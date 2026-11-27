@@ -32,6 +32,16 @@ impl InstalledApp {
     }
 }
 
+/// A user's launch agent that names the program it runs: a property list of the user's launch agents folder whose
+/// top-level `Program` is an absolute path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LaunchAgent {
+    /// The property list.
+    pub plist: PathBuf,
+    /// The program it runs.
+    pub program: PathBuf,
+}
+
 /// The apps a listing found, and what it could not read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InstalledList {
@@ -92,6 +102,15 @@ pub trait InstalledApps: Send + Sync {
     fn signed_by(&self, file: &Path, team: &TeamId, cancel: &CancelToken) -> bool {
         let _ = (file, team, cancel);
         false
+    }
+
+    /// The launch agents in `folder` (the user's launch agents folder) that name their program by an absolute path,
+    /// by property list. Reads each regular property list file of at most the plist cap, never following a link; one
+    /// that cannot be read or names no such program is left out. The default answers none: a port that does not read
+    /// launch agents proves no agent is an app's.
+    fn launch_agents(&self, folder: &Path) -> Vec<LaunchAgent> {
+        let _ = folder;
+        Vec::new()
     }
 }
 

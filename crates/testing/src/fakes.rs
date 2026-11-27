@@ -7,12 +7,22 @@ use std::time::{Duration, SystemTime};
 use fresher_core::{
     ByteSize, CancelToken, ChangeJournal, Changes, Clock, CommandOutput, CommandRunError, CommandRunner, DiskSpace,
     JournalGap, JournalPosition, Landed, MountKind, ReadError, ScanCache, ScopeKey, StoreError, Trash, TrashError,
-    VolumeFacts, VolumeId, Volumes,
+    UserGroups, VolumeFacts, VolumeId, Volumes,
 };
 
 /// Locks `mutex`; a test that panicked while holding it leaves the data as it was.
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The user's groups as a test states them; `FixedGroups(vec![])` counts no group.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FixedGroups(pub Vec<u32>);
+
+impl UserGroups for FixedGroups {
+    fn groups(&self, _cancel: &CancelToken) -> Vec<u32> {
+        self.0.clone()
+    }
 }
 
 /// A clock that stands still until a test moves it.

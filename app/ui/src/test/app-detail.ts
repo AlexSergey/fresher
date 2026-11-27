@@ -8,13 +8,14 @@ import type {
   FootprintItem,
   FootprintKind,
   KeptReason,
+  PartSizes,
   Sizes,
   Text,
   UninstallChoice,
 } from '../ipc/bindings.generated';
 
-import { MANAGED, NEEDS_ADMIN, OLD_EDITOR, OPEN_NOW, VIDEO_STUDIO } from './apps-list';
-import { planOf } from './cleanup-plan';
+import { MANAGED, NEEDS_ADMIN, OLD_EDITOR, OPEN_NOW, TWIN_CARRIER, TWIN_OLDER, VIDEO_STUDIO } from './apps-list';
+import { leftOutOf, planOf } from './cleanup-plan';
 
 // The page of an app as the core answers it, and the uninstall plan of each choice: the sums add up, the dangers are
 // the kinds', a kept part goes with neither choice, and the plan is one finding whose removal lists the bundle first.
@@ -39,6 +40,7 @@ const DANGERS: Readonly<Record<FootprintKind, DangerLevel>> = {
   'group-container': 'high',
   'launch-agents': 'medium',
   logs: 'safe',
+  'other-copy': 'medium',
   'saved-state': 'low',
   settings: 'medium',
   support: 'high',
@@ -59,15 +61,30 @@ const itemOf = (kind: FootprintKind, path: string, bytes: number, kept?: KeptRea
   sizes: sized(bytes),
 });
 
-const choiceOf = (choice: UninstallChoice, items: readonly FootprintItem[]): ChoiceView => {
+// What goes by kind, largest first, as the core sums it.
+const partsOf = (going: readonly FootprintItem[]): PartSizes[] => {
+  const kinds = new Map<FootprintKind, number>();
+
+  for (const item of going) {
+    kinds.set(item.kind, (kinds.get(item.kind) ?? 0) + item.sizes.allocated);
+  }
+
+  return [...kinds]
+    .map(([kind, bytes]) => ({ kind, sizes: sized(bytes) }))
+    .toSorted((first, second) => second.sizes.allocated - first.sizes.allocated);
+};
+
+const choiceOf = (choice: UninstallChoice, items: readonly FootprintItem[], labels: string = choice): ChoiceView => {
   const going = items.filter((item) => (choice === 'keep-data' ? item.keepData : item.everything));
   const bytes = going.reduce((sum, item) => sum + item.sizes.allocated, 0);
 
   return {
     choice,
-    description: text(`core.uninstall.choice.${choice}.description`),
+    danger: choice === 'keep-data' ? 'medium' : 'high',
+    description: text(`core.uninstall.choice.${labels}.description`),
     items: going.length,
-    label: text(`core.uninstall.choice.${choice}.label`),
+    label: text(`core.uninstall.choice.${labels}.label`),
+    parts: partsOf(going),
     sizes: sized(bytes),
   };
 };
@@ -137,6 +154,51 @@ export const OLD_EDITOR_DETAIL: AppDetail = {
   summary: OLD_EDITOR,
 };
 
+const EDITOR_LIBRARY_ID = 'com.example.editor';
+
+// A part the two copies share: on the copy macOS opens it goes only with everything.
+const sharedOf = (kind: FootprintKind, path: string, bytes: number): FootprintItem => ({
+  ...itemOf(kind, path, bytes),
+  keepData: false,
+});
+
+const CARRIER_ITEMS: readonly FootprintItem[] = [
+  itemOf('bundle', '/Applications/Editor.app', 1_200 * MB),
+  { ...itemOf('other-copy', '/Users/someone/Applications/Editor.app', 1_100 * MB), keepData: false },
+  sharedOf('caches', `${LIBRARY}/Caches/${EDITOR_LIBRARY_ID}`, 820 * MB),
+  sharedOf('logs', `${LIBRARY}/Logs/Editor`, 80 * MB),
+  sharedOf('saved-state', `${LIBRARY}/Saved Application State/${EDITOR_LIBRARY_ID}.savedState`, 40 * MB),
+  sharedOf('launch-agents', `${LIBRARY}/LaunchAgents/${EDITOR_LIBRARY_ID}.helper.plist`, 2 * MB),
+  sharedOf('web-data', `${LIBRARY}/WebKit/${EDITOR_LIBRARY_ID}`, 310 * MB),
+  sharedOf('settings', `${LIBRARY}/Preferences/${EDITOR_LIBRARY_ID}.plist`, 3 * MB),
+  sharedOf('support', `${LIBRARY}/Application Support/Editor`, 1_600 * MB),
+];
+
+// The copy macOS opens of an app installed twice: the other copy's bundle is listed after its own and goes with
+// everything, with the data they share; keep-data takes its bundle alone.
+export const TWIN_CARRIER_DETAIL: AppDetail = {
+  categories: [],
+  choices: [choiceOf('keep-data', CARRIER_ITEMS), choiceOf('everything', CARRIER_ITEMS)],
+  command: null,
+  items: [...CARRIER_ITEMS],
+  notice: NOT_ASKED,
+  summary: TWIN_CARRIER,
+};
+
+const OLDER_COPY_ITEMS: readonly FootprintItem[] = [
+  itemOf('bundle', '/Users/someone/Applications/Editor.app', 1_100 * MB),
+];
+
+// The older copy: its bundle only, and one choice, keep-data told as removing this copy.
+export const TWIN_OLDER_DETAIL: AppDetail = {
+  categories: [],
+  choices: [choiceOf('keep-data', OLDER_COPY_ITEMS, 'this-copy')],
+  command: null,
+  items: [...OLDER_COPY_ITEMS],
+  notice: NOT_ASKED,
+  summary: TWIN_OLDER,
+};
+
 // The page of every app of the list, for the e2e mock.
 export const APP_DETAILS: readonly AppDetail[] = [
   VIDEO_STUDIO_DETAIL,
@@ -174,5 +236,28 @@ export const uninstallFindingOf = (detail: AppDetail, choice: UninstallChoice, i
 export const uninstallPlanOf = (detail: AppDetail, choice: UninstallChoice, plan = 1): CleanupPlanView => ({
   ...planOf([uninstallFindingOf(detail, choice)], { plan }),
   // An uninstall always goes to the Trash.
+  permanentAvailable: false,
+});
+
+// The plan of `detail` under `choice` once the guard refused `part` of its one item: the whole item is left out, its
+// line naming that part, and nothing is left to confirm.
+export const uninstallRefusedPlanOf = (
+  detail: AppDetail,
+  choice: UninstallChoice,
+  part: string,
+  plan = 1,
+): CleanupPlanView => ({
+  ...planOf([], {
+    leftOut: [
+      {
+        ...leftOutOf(uninstallFindingOf(detail, choice), {
+          kind: 'not-removable',
+          removability: 'needs-administrator',
+        }),
+        part,
+      },
+    ],
+    plan,
+  }),
   permanentAvailable: false,
 });

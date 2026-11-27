@@ -230,6 +230,10 @@
       "category": "core.uninstall-keep-data",
       "danger": "medium",
       "items": 1,
+      "kinds": [
+        "bundle",
+        "caches"
+      ],
       "paths": [
         "Applications/Sketch.app",
         "home/Library/Caches/com.example.Sketch"

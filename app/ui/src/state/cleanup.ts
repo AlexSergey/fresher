@@ -10,30 +10,48 @@ import type {
   Method,
   Refusal,
   Text,
+  UninstallChoice,
 } from '../ipc/bindings.generated';
 
 // What the UI did about the cleanup, and the core's answers.
 export type CleanupAction =
-  // The confirmation was sent; the progress shows until the core names the cleanup.
-  | { readonly app?: AppId; readonly origin: CleanupOrigin; readonly type: 'cleanup-preparing' }
+  // An uninstall's plan is asked for with its choice and its request, and answered with the request.
+  | {
+      readonly app?: AppId;
+      readonly choice?: UninstallChoice;
+      readonly origin: CleanupOrigin;
+      readonly request?: number;
+      readonly type: 'cleanup-preparing';
+    }
   | { readonly cleanup: CleanupId; readonly type: 'cleanup-confirmed' }
+  // The confirmation was sent; the progress shows until the core names the cleanup.
   | { readonly method: Method; readonly type: 'cleanup-confirming' }
-  | { readonly plan: CleanupPlanView; readonly type: 'cleanup-prepared' }
+  | { readonly plan: CleanupPlanView; readonly request?: number; readonly type: 'cleanup-prepared' }
+  // A refusal of the core; one with a request is the answer to that prepare only.
+  | { readonly refusal: Refusal; readonly request?: number; readonly type: 'cleanup-refused' }
   // Cancel, Done, Review it again: nothing is shown any more.
-  | { readonly refusal: Refusal; readonly type: 'cleanup-refused' }
   | { readonly type: 'cleanup-dismissed' }
   | { readonly type: 'cleanup-stopping' };
 
 // Where the cleanup is, from the review screen's button to its result. `running.cleanup` is `null` from the confirm
 // until the core names the cleanup; `plan` is the one the user confirmed (`null` for a cleanup this UI did not start).
+// `choice` is the uninstall's choice the plan is asked for or shown for (`null` for a selection's plan); `request` is
+// the prepare being waited for (`null` for a selection's), whose answer alone is taken.
 export type CleanupState =
   | {
       readonly app: AppId | null;
+      readonly choice: null | UninstallChoice;
       readonly kind: 'confirming';
       readonly origin: CleanupOrigin;
       readonly plan: CleanupPlanView;
     }
-  | { readonly app: AppId | null; readonly kind: 'preparing'; readonly origin: CleanupOrigin }
+  | {
+      readonly app: AppId | null;
+      readonly choice: null | UninstallChoice;
+      readonly kind: 'preparing';
+      readonly origin: CleanupOrigin;
+      readonly request: null | number;
+    }
   | { readonly app: AppId | null; readonly kind: 'refused'; readonly origin: CleanupOrigin; readonly refusal: Refusal }
   | {
       readonly cleanup: CleanupId;
@@ -153,6 +171,24 @@ const reduceEvent = (state: CleanupState, event: CleanupEvent): CleanupState => 
   }
 };
 
+// The refusal shown. A prepare's refusal counts only while that prepare is waited for: never over a removal or another
+// plan.
+const refusedOf = (
+  state: CleanupState,
+  action: Extract<CleanupAction, { readonly type: 'cleanup-refused' }>,
+): CleanupState => {
+  if (action.request !== undefined && !(state.kind === 'preparing' && state.request === action.request)) {
+    return state;
+  }
+
+  return {
+    app: state.kind === 'preparing' || state.kind === 'confirming' ? state.app : null,
+    kind: 'refused',
+    origin: state.kind === 'idle' ? 'selection' : state.origin,
+    refusal: action.refusal,
+  };
+};
+
 export const reduceCleanup = (state: CleanupState, action: CleanupAction | CleanupEvent): CleanupState => {
   switch (action.type) {
     case 'cleanup-confirmed':
@@ -179,19 +215,23 @@ export const reduceCleanup = (state: CleanupState, action: CleanupAction | Clean
     case 'cleanup-items':
     case 'cleanup-started':
       return reduceEvent(state, action);
+    // Only the answer of the prepare waited for is shown: a late answer of an earlier one is dropped.
     case 'cleanup-prepared':
-      return state.kind === 'preparing'
-        ? { app: state.app, kind: 'confirming', origin: state.origin, plan: action.plan }
+      return state.kind === 'preparing' && state.request === (action.request ?? null)
+        ? { app: state.app, choice: state.choice, kind: 'confirming', origin: state.origin, plan: action.plan }
         : state;
     case 'cleanup-preparing':
-      return state.kind === 'running' ? state : { app: action.app ?? null, kind: 'preparing', origin: action.origin };
+      return state.kind === 'running'
+        ? state
+        : {
+            app: action.app ?? null,
+            choice: action.choice ?? null,
+            kind: 'preparing',
+            origin: action.origin,
+            request: action.request ?? null,
+          };
     case 'cleanup-refused':
-      return {
-        app: state.kind === 'preparing' || state.kind === 'confirming' ? state.app : null,
-        kind: 'refused',
-        origin: state.kind === 'idle' ? 'selection' : state.origin,
-        refusal: action.refusal,
-      };
+      return refusedOf(state, action);
     case 'cleanup-stopping':
       return state.kind === 'running' && !state.stopping ? { ...state, stopping: true } : state;
   }

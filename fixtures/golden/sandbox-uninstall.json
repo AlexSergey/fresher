@@ -59,6 +59,25 @@
       ]
     },
     {
+      "allocated": 8192,
+      "bundle": "Applications/Pair.app",
+      "logical": 4514,
+      "name": "Pair",
+      "offer": "offered",
+      "parts": [
+        {
+          "allocated": 4096,
+          "kind": "bundle",
+          "logical": 418
+        },
+        {
+          "allocated": 4096,
+          "kind": "support",
+          "logical": 4096
+        }
+      ]
+    },
+    {
       "allocated": 2117632,
       "bundle": "Applications/Purger.app",
       "logical": 2113958,
@@ -117,6 +136,35 @@
       ]
     },
     {
+      "allocated": 16384,
+      "bundle": "Applications/Runner.app",
+      "logical": 12710,
+      "name": "Runner",
+      "offer": "offered",
+      "parts": [
+        {
+          "allocated": 4096,
+          "kind": "bundle",
+          "logical": 422
+        },
+        {
+          "allocated": 4096,
+          "kind": "launch-agents",
+          "logical": 4096
+        },
+        {
+          "allocated": 4096,
+          "kind": "settings",
+          "logical": 4096
+        },
+        {
+          "allocated": 4096,
+          "kind": "container",
+          "logical": 4096
+        }
+      ]
+    },
+    {
       "allocated": 8192,
       "bundle": "Applications/Twin.app",
       "logical": 4514,
@@ -136,9 +184,23 @@
       ]
     },
     {
-      "allocated": 8192,
+      "allocated": 4096,
+      "bundle": "home/Applications/Pair.app",
+      "logical": 418,
+      "name": "Pair",
+      "offer": "offered",
+      "parts": [
+        {
+          "allocated": 4096,
+          "kind": "bundle",
+          "logical": 418
+        }
+      ]
+    },
+    {
+      "allocated": 4096,
       "bundle": "home/Applications/Twin.app",
-      "logical": 4514,
+      "logical": 418,
       "name": "Twin",
       "offer": "offered",
       "parts": [
@@ -146,11 +208,6 @@
           "allocated": 4096,
           "kind": "bundle",
           "logical": 418
-        },
-        {
-          "allocated": 4096,
-          "kind": "support",
-          "logical": 4096
         }
       ]
     }
@@ -174,13 +231,13 @@
             }
           },
           {
-            "allocated": 3198976,
+            "allocated": 3231744,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67108695,
+            "allocated": 67106156,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -207,7 +264,7 @@
             }
           },
           {
-            "allocated": 734998697,
+            "allocated": 734968468,
             "part": {
               "kind": "disk-own"
             }
@@ -281,6 +338,26 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "Applications/Pair.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Pair.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 418,
+        "path": "Applications/Pair.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Pair.app/Contents/MacOS"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "Applications/Purger.app"
       },
       {
@@ -317,6 +394,26 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "Applications/Rooted.app/Contents/MacOS"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Runner.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Runner.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 422,
+        "path": "Applications/Runner.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Runner.app/Contents/MacOS"
       },
       {
         "kind": "dir",
@@ -416,6 +513,26 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Applications/Pair.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Applications/Pair.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 418,
+        "path": "home/Applications/Pair.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Applications/Pair.app/Contents/MacOS"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Applications/Twin.app"
       },
       {
@@ -441,6 +558,21 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Application Scripts"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Scripts/com.example.Runner"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Scripts/com.example.Runner/helper.scpt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Application Support"
       },
       {
@@ -452,6 +584,16 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Library/Application Support/com.example.Keeper/library.db"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/com.example.Pair"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/com.example.Pair/state.db"
       },
       {
         "kind": "dir",
@@ -529,6 +671,21 @@
         "path": "home/Library/LaunchAgents/com.example.Purger.helper.plist"
       },
       {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/LaunchAgents/org.example.runner-arguments.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/LaunchAgents/org.example.runner-outside.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/LaunchAgents/org.example.runner-updater.plist"
+      },
+      {
         "kind": "dir",
         "logical_size": 0,
         "path": "home/Library/Logs"
@@ -557,6 +714,21 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/Library/Preferences"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Preferences/ByHost"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Preferences/ByHost/com.example.Runner.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Preferences/ByHost/com.example.Runnerx.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist"
       },
       {
         "kind": "file",
@@ -595,17 +767,23 @@
       },
       {
         "kind": "file",
-        "logical_size": 455,
+        "logical_size": 754,
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 3198807
+    "totalLogicalSize": 3229036
   },
   "uninstalls": [
     {
       "category": "core.uninstall-keep-data",
       "danger": "medium",
       "items": 1,
+      "kinds": [
+        "bundle",
+        "caches",
+        "logs",
+        "saved-state"
+      ],
       "paths": [
         "Applications/Keeper.app",
         "home/Library/Caches/com.example.Keeper",
@@ -617,6 +795,15 @@
       "category": "core.uninstall-everything",
       "danger": "high",
       "items": 1,
+      "kinds": [
+        "bundle",
+        "caches",
+        "logs",
+        "saved-state",
+        "launch-agents",
+        "settings",
+        "support"
+      ],
       "paths": [
         "Applications/Purger.app",
         "home/Library/Caches/com.example.Purger",
@@ -628,11 +815,46 @@
       ]
     },
     {
+      "category": "core.uninstall-keep-data",
+      "danger": "medium",
+      "items": 1,
+      "kinds": [
+        "bundle"
+      ],
+      "paths": [
+        "home/Applications/Twin.app"
+      ]
+    },
+    {
       "category": "core.uninstall-everything",
       "danger": "high",
       "items": 1,
+      "kinds": [
+        "bundle",
+        "other-copy",
+        "support"
+      ],
       "paths": [
-        "home/Applications/Twin.app"
+        "Applications/Pair.app",
+        "home/Applications/Pair.app",
+        "home/Library/Application Support/com.example.Pair"
+      ]
+    },
+    {
+      "category": "core.uninstall-everything",
+      "danger": "high",
+      "items": 1,
+      "kinds": [
+        "bundle",
+        "launch-agents",
+        "settings",
+        "container"
+      ],
+      "paths": [
+        "Applications/Runner.app",
+        "home/Library/LaunchAgents/org.example.runner-updater.plist",
+        "home/Library/Preferences/ByHost/com.example.Runner.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist",
+        "home/Library/Application Scripts/com.example.Runner"
       ]
     }
   ]

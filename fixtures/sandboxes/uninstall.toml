@@ -2,6 +2,8 @@
 # alone (a package manager's, the system's, an open one), and an uninstall moves the bundle and the files named by its
 # exact bundle id to the sandbox's Trash, never a look-alike's; Cleanups puts all of it back. Every bundle and file is
 # inside the sandbox: its apps folders and its Trash, never the Mac's. The names are apart from every other case file.
+# A launch agent names its program by an absolute path: its text writes `{root}` as the sandbox folder, padded with
+# spaces to 4 KiB so its size does not depend on where the sandbox is.
 feature = "uninstall"
 module = "trial"
 
@@ -69,6 +71,42 @@ name = "a look-alike id's files stay"
 kind = "negative"
 [[case.file]]
 path = "home/Library/Caches/com.example.Keeperx/blob.bin"
+size = 4096
+fill = "data"
+
+# Its program is in `Runnerx.app`, which no app installs: the agent is no app's, so Runner's everything leaves it.
+[[case]]
+name = "an agent whose program is outside the bundle stays"
+kind = "negative"
+[[case.file]]
+path = "home/Library/LaunchAgents/org.example.runner-outside.plist"
+size = 4096
+text = """
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Label</key><string>org.example.runner-outside</string>\
+<key>Program</key><string>{root}/Applications/Runnerx.app/Contents/MacOS/Runner</string></dict></plist>
+"""
+
+# It names Runner's program only in its arguments: no `Program`, so nothing proves it is Runner's.
+[[case]]
+name = "an agent with only program arguments stays"
+kind = "negative"
+[[case.file]]
+path = "home/Library/LaunchAgents/org.example.runner-arguments.plist"
+size = 4096
+text = """
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Label</key><string>org.example.runner-arguments</string>\
+<key>ProgramArguments</key><array><string>{root}/Applications/Runner.app/Contents/MacOS/Runner</string></array>\
+</dict></plist>
+"""
+
+# Runner's id is a prefix of this one's: everything of Runner takes no ByHost settings of it.
+[[case]]
+name = "a look-alike id's ByHost settings stay"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Preferences/ByHost/com.example.Runnerx.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist"
 size = 4096
 fill = "data"
 
@@ -162,7 +200,9 @@ trashed = [
   "home/Library/Application Support/com.example.Purger",
 ]
 
-# Two copies of one id: the other copy still names the support folder, so it stays (shared).
+# Two copies of one id: the older copy, in the user's apps folder, offers only "Remove this copy", which moves its
+# bundle alone; the support folder the copies share stays with the copy macOS opens. Its row is its bundle only, with
+# the older copy's line, and its page refuses everything.
 [[case]]
 name = "the user's copy of a twin goes alone"
 kind = "positive"
@@ -170,18 +210,88 @@ kind = "positive"
 path = "Applications/Twin.app"
 bundle-id = "com.example.Twin"
 name = "Twin"
-version = "1.0"
+version = "1.1"
 [[case.app]]
 path = "home/Applications/Twin.app"
 bundle-id = "com.example.Twin"
 name = "Twin"
-version = "1.1"
+version = "1.0"
 [[case.file]]
 path = "home/Library/Application Support/com.example.Twin/state.db"
 size = 4096
 fill = "data"
 [case.uninstall]
 app = "home/Applications/Twin.app"
-choice = "everything"
+choice = "keep-data"
 trashed = ["home/Applications/Twin.app"]
 kept = ["Applications/Twin.app", "home/Library/Application Support/com.example.Twin"]
+size = 4096
+summary = "older-copy"
+refused = "everything"
+
+# The pair of the twin above, with an id of its own (two cases never write one path): the newer copy, in Applications,
+# is the one macOS opens; its everything lists the older copy's bundle right after its own and takes it with the
+# support folder the copies share, as one item put back together. Its row counts the shared folder, never the other
+# copy's bundle.
+[[case]]
+name = "the copy macOS opens takes the shared data and the other copy with everything"
+kind = "positive"
+[[case.app]]
+path = "Applications/Pair.app"
+bundle-id = "com.example.Pair"
+name = "Pair"
+version = "2.0"
+[[case.app]]
+path = "home/Applications/Pair.app"
+bundle-id = "com.example.Pair"
+name = "Pair"
+version = "1.0"
+[[case.file]]
+path = "home/Library/Application Support/com.example.Pair/state.db"
+size = 4096
+fill = "data"
+[case.uninstall]
+app = "Applications/Pair.app"
+choice = "everything"
+trashed = ["Applications/Pair.app", "home/Applications/Pair.app", "home/Library/Application Support/com.example.Pair"]
+size = 8192
+
+# Small files of 4 KiB the walk keeps as nodes: Runner's ByHost settings, its application scripts (a container: other
+# apps' data is granted) and a launch agent named after no id whose program is inside Runner's bundle, found by its
+# `Program` as the sandbox's own `LaunchAgents` is read. Everything takes all three; the agents and the look-alike's
+# settings of the negative cases stay.
+[[case]]
+name = "everything takes the ByHost settings, the application scripts and the agent that runs from the bundle"
+kind = "positive"
+access = { other-apps-data = "granted" }
+[[case.app]]
+path = "Applications/Runner.app"
+bundle-id = "com.example.Runner"
+name = "Runner"
+version = "3.0"
+[[case.file]]
+path = "home/Library/Preferences/ByHost/com.example.Runner.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/Application Scripts/com.example.Runner/helper.scpt"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/LaunchAgents/org.example.runner-updater.plist"
+size = 4096
+text = """
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Label</key><string>org.example.runner-updater</string>\
+<key>Program</key><string>{root}/Applications/Runner.app/Contents/MacOS/Runner</string></dict></plist>
+"""
+[case.uninstall]
+app = "Applications/Runner.app"
+choice = "everything"
+trashed = [
+  "Applications/Runner.app",
+  "home/Library/LaunchAgents/org.example.runner-updater.plist",
+  "home/Library/Preferences/ByHost/com.example.Runner.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist",
+  "home/Library/Application Scripts/com.example.Runner",
+]
+size = 16384

@@ -1002,7 +1002,11 @@ more: Array<string>, };
 /**
  * A finding of the selection that will not be removed, and why; shown under "These will not be removed".
  */
-export type LeftOut = { finding: FindingId, title: Text, reason: SkipReason, };
+export type LeftOut = { finding: FindingId, title: Text, reason: SkipReason, 
+/**
+ * The part the guard refused, for an item of several paths; absent (null) for any other item.
+ */
+part: string | null, };
 
 /**
  * Why an item is left out of a plan or skipped by the cleaner: every check that can fail, each with its text.
@@ -1239,7 +1243,7 @@ export type AppOffer = { "kind": "offered" } | { "kind": "not-offered", reason: 
 /**
  * Why an app is listed but not offered for uninstall.
  */
-export type NotOffered = "unmeasured" | "installed-by" | "needs-administrator" | "locked" | "protected" | "open" | "too-many-files";
+export type NotOffered = "unmeasured" | "installed-by" | "needs-administrator" | "locked" | "protected" | "open" | "too-many-files" | "other-copy";
 
 /**
  * What the parts of one kind take.
@@ -1249,7 +1253,7 @@ export type PartSizes = { kind: FootprintKind, sizes: Sizes, };
 /**
  * What a part of an app's footprint is.
  */
-export type FootprintKind = "bundle" | "caches" | "logs" | "saved-state" | "launch-agents" | "web-data" | "settings" | "support" | "container" | "group-container";
+export type FootprintKind = "bundle" | "other-copy" | "caches" | "logs" | "saved-state" | "launch-agents" | "web-data" | "settings" | "support" | "container" | "group-container";
 
 /**
  * An app's page.
@@ -1293,12 +1297,16 @@ export type KeptItem = { reason: KeptReason, text: Text, };
 /**
  * Why a part is listed but never in an uninstall.
  */
-export type KeptReason = "shared" | "team-shared" | "link" | "needs-permission" | "not-scanned" | "ignored";
+export type KeptReason = "shared" | "team-shared" | "link" | "needs-permission" | "not-scanned" | "ignored" | "shared-with-copy";
 
 /**
  * One uninstall choice of an app's page: what goes under it.
  */
 export type ChoiceView = { choice: UninstallChoice, label: Text, description: Text, 
+/**
+ * The danger level of the choice's category.
+ */
+danger: DangerLevel, 
 /**
  * The bundle and the parts that go.
  */
@@ -1306,7 +1314,11 @@ sizes: Sizes,
 /**
  * How many paths go, the bundle included.
  */
-items: number, };
+items: number, 
+/**
+ * What goes by kind, largest first; the kinds add up to `sizes`.
+ */
+parts: Array<PartSizes>, };
 
 /**
  * How much of an app an uninstall takes.

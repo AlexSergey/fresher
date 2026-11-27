@@ -1,68 +1,40 @@
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, useEffect } from 'react';
 
-import type { AppDetail, AppId, UninstallChoice } from '../../ipc/bindings.generated';
+import type { AppId } from '../../ipc/bindings.generated';
 
 import { SizeText } from '../../design/data/size-text/size-text';
 import { Notice } from '../../design/feedback/notice/notice';
-import { ChevronLeft } from '../../design/icons/icons';
+import { ChevronLeft, Trash2 } from '../../design/icons/icons';
 import { PageHeader } from '../../design/layout/page-header/page-header';
 import { Toolbar } from '../../design/layout/toolbar/toolbar';
 import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
-import { ConfirmDialog } from '../../product/confirm-dialog/confirm-dialog';
 import { FootprintList } from '../../product/footprint-list/footprint-list';
 import { honestSize } from '../../product/sizes';
-import { UninstallChoices } from '../../product/uninstall-choices/uninstall-choices';
-import { confirm, discard, prepareUninstallPlan } from '../../state/cleanup-actions';
+import { UninstallDialog } from '../../product/uninstall-dialog/uninstall-dialog';
 import { useNavigation } from '../../state/navigation';
-import { useCore, useCoreStore } from '../../state/store';
+import { useCoreStore } from '../../state/store';
+import { useAppInfo } from '../use-app-info';
 import { AppManagementNotice } from './app-management-notice';
 import styles from './app-screen.module.css';
 import { NotOffered } from './not-offered';
 import { useApp } from './use-app';
+import { useUninstall } from './use-uninstall';
 
 export type AppScreenProps = {
   readonly app: AppId;
 };
 
-type OfferedProps = {
-  readonly detail: AppDetail;
-  readonly onUninstall: (choice: UninstallChoice) => void;
-  readonly preparing: boolean;
-};
-
-// The two choices with `keep-data` chosen when the page opens, and the button that asks the core for the plan.
-const Offered = ({ detail, onUninstall, preparing }: OfferedProps): JSX.Element => {
-  const [choice, setChoice] = useState<UninstallChoice>('keep-data');
-
-  return (
-    <UninstallChoices
-      choices={detail.choices}
-      onChoose={setChoice}
-      onUninstall={() => {
-        onUninstall(choice);
-      }}
-      preparing={preparing}
-      value={choice}
-    />
-  );
-};
-
 // "What would this take with it?": one app's page. Its sentence and size, the notice about App Management, a link to each
-// of its cleanable categories, every file it would lose, and when the core offers the uninstall, the two choices and the
-// button that opens the confirmation. When it does not, the reason, and the one thing the user can do instead.
+// of its cleanable categories, every file it would lose, and when the core offers the uninstall, the button that opens
+// its confirmation, where the choice is made. When it does not, the reason, and the one thing the user can do instead.
 export const AppScreen = ({ app }: AppScreenProps): JSX.Element => {
   const store = useCoreStore();
   const { navigate } = useNavigation();
-  const { index: appIndex, state: appState } = app;
   const { detail, refusal, reload, stale } = useApp(app);
-  const cleanup = useCore((state) => state.cleanup);
-  // What the cleanup state holds for this page: an uninstall of this very app, never another app's.
-  const own =
-    cleanup.kind === 'preparing' || cleanup.kind === 'confirming' || cleanup.kind === 'refused'
-      ? cleanup.origin === 'uninstall' && cleanup.app?.state === appState && cleanup.app.index === appIndex
-      : false;
-  const refused = own && cleanup.kind === 'refused' ? cleanup.refusal : null;
+  const uninstall = useUninstall(app);
+  const home = useAppInfo()?.home ?? null;
+  const { refused } = uninstall;
 
   // A new scan made the id stale: the list has the app's new one.
   useEffect(() => {
@@ -70,23 +42,6 @@ export const AppScreen = ({ app }: AppScreenProps): JSX.Element => {
       navigate({ kind: 'apps' });
     }
   }, [navigate, stale]);
-
-  // Leaving the page forgets an uninstall still being asked for or confirmed: a late plan opens nowhere.
-  useEffect(
-    () => (): void => {
-      const { cleanup: left } = store.getState();
-
-      if (
-        (left.kind === 'preparing' || left.kind === 'confirming') &&
-        left.origin === 'uninstall' &&
-        left.app?.state === appState &&
-        left.app.index === appIndex
-      ) {
-        discard(store);
-      }
-    },
-    [appIndex, appState, store],
-  );
 
   // The core refused the uninstall: what the page offers may have changed, so the page is read again.
   useEffect(() => {
@@ -175,30 +130,32 @@ export const AppScreen = ({ app }: AppScreenProps): JSX.Element => {
           <p className={styles.note}>{tText({ args: {}, key: 'core.apps.other-names' })}</p>
         </section>
         {summary.offer.kind === 'offered' ? (
-          <Offered
-            detail={detail}
-            onUninstall={(choice) => {
-              prepareUninstallPlan(store, app, choice);
+          <Button
+            icon={Trash2}
+            onClick={() => {
+              uninstall.start(detail.choices);
             }}
-            preparing={own && cleanup.kind === 'preparing'}
-          />
+            size="large"
+            variant="primary"
+          >
+            {t('ui.screen.app.uninstall')}
+          </Button>
         ) : (
           <NotOffered app={app} detail={detail} offer={summary.offer} />
         )}
       </div>
-      {own && cleanup.kind === 'confirming' ? (
-        <ConfirmDialog
-          onCancel={() => {
-            discard(store);
-          }}
-          onConfirm={(method, highRiskUnderstood) => {
-            confirm(store, method, highRiskUnderstood);
-            navigate({ kind: 'review' });
-          }}
+      {uninstall.dialog === null ? null : (
+        <UninstallDialog
+          choices={detail.choices}
+          chosen={uninstall.dialog.chosen}
+          home={home}
+          onCancel={uninstall.cancel}
+          onChoose={uninstall.choose}
+          onConfirm={uninstall.confirm}
           open
-          plan={cleanup.plan}
+          plan={uninstall.dialog.plan}
         />
-      ) : null}
+      )}
     </>
   );
 };

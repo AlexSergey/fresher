@@ -1,61 +1,57 @@
 # 045 — Uninstall everything, and two copies of one app
 
-**Status:** 📝 draft · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, system, engine, testing, sandbox,
-e2e, app/ui, docs
+**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, macos,
+system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs
 
-A one-file draft with the recommended decisions taken. Asked by the user on 2026-11-26 after finding two copies of one
-app on the Apps screen: "can we add an Uninstall button to our Apps that really removes everything? As a separate plan,
-with the fix of the same size shown twice." Builds on plan [036](../036-uninstall/readme.md) and needs
-[043](../043-build-flags/readme.md) (High offered again).
+Asked by the user on 2026-11-26 after finding two copies of one app on the Apps screen; written as a one-file draft
+that day with the recommended decisions taken; turned into plans and steps on 2026-11-27 from a read-only research of
+the causes (`feat/043-build-flags`) and the user's delegation of the decisions. The design, with its open questions
+and agent's calls: [`00-design.md`](./00-design.md). Builds on plan [036](../036-uninstall/readme.md) and needs
+[043](../043-build-flags/readme.md) (High offered again). Branch `feat/045-uninstall-everything`, squash-merged into
+`main` once, when plan 04 is done.
 
-## What the user saw
+## Intent
 
-Two rows of one app (same bundle id), 26.3 in `/Applications` and an older 26.2 in `~/Applications` left there
-months ago, both "takes 1.4 GB". The bundles are about 1 GB each; the rest is the app's data in `~/Library`, shared
-by both copies and counted on each row. The newer copy said "Removing this app needs an administrator", although its
-bundle is the user's and `/Applications` is writable by the `admin` group the user is in.
-
-## How it is today
-
-- The app's page offers **Uninstall…** with two choices (plan 036): "Remove the app, keep its settings and data" and
-  "Remove the app and everything it left". The second is High, so while High is withheld (plan 042) it is refused and
-  not shown. Plan 043 offers High again; this plan makes sure the whole path works and is easy to find.
-- Two copies of one id are already safe: the shared data is marked `shared` and kept when one copy goes. But each
-  row's size counts the shared data again, and the screen's total does too.
-- Apps that truly need an administrator stay not offered (the no-administrator rule,
-  [`../../restrictions/deletion-safety.md`](../../restrictions/deletion-safety.md)): Show in Finder only. Not changed.
+The user's task (translated, 2026-11-26): "can we add an Uninstall button to our Apps that really removes everything?
+As a separate plan, with the fix of the same size shown twice." Two rows of one app (one bundle id): 26.3 in
+`/Applications` and an older 26.2 in `~/Applications`, both "takes 1.4 GB" (the shared data counted on each), and the
+newer copy said "Removing this app needs an administrator" although its bundle is the user's and `/Applications` is
+writable by the `admin` group the user is in.
 
 ## Goals
 
-1. **Uninstall in sight**: an offered app's row has an **Uninstall…** button, not only its page; the choice of what
-   goes (keep settings, or everything) is made in the confirmation, "Remove everything" shown with its High mark and
-   its list of files.
-2. **"Everything" really is everything Fresher can prove**: the bundle, its caches, support folders, preferences,
-   containers, group containers of its team that no other installed app uses, saved state, logs, launch agents of the
-   user; one item, moved to the Trash together, put back together (plan 036's `MoveTogether`). Each kind's list is
-   checked against a real app on the developer's Mac.
-3. **Two copies, counted once**: the copy macOS opens (the newest version; at equal versions the one in
-   `/Applications`) carries the shared data; the other row shows only what is its own (its bundle) and says "An older
-   copy of <app> <version>. Its settings are shared and stay." The screen's total counts the shared data once.
-4. **The right reason**: find why a user-owned bundle in `/Applications` read as needing an administrator (the user's
-   groups not read, a part of the footprint owned by root, or another fact), fix the cause, and when a part does need
-   an administrator, the text names that part.
-
-## Decisions taken (recommended)
-
-- The older copy is offered as "Remove this copy" (its bundle only), never with the shared data.
-- The no-administrator rule stays; the plan does not add an administrator's removal.
-- No new module: the engine's apps view, the core's footprint and the UI change.
+1. **Uninstall in sight**: an offered app's row has an **Uninstall…** button; the choice (keep the settings, or
+   everything with its High mark and its list of files) is made in the confirmation.
+2. **"Everything" really is everything Fresher can prove**: the bundle and every part proved by the app's id or its
+   bundle path, small files among them, one item moved to the Trash and put back together; what cannot be proved
+   stays out, deferred.
+3. **Two copies, counted once**: the copy macOS opens carries the shared data; the other row shows only its own and
+   says "An older copy of {app} {version}. Its settings are shared and stay.", offering only "Remove this copy".
+4. **The right reason**: a user-owned bundle in `/Applications` is offered and its rehearsal agrees; a part that
+   cannot go is named.
 
 ## Plans
 
-1. Findings first: reproduce both cases in the sandbox (twins with shared data; a user's bundle in a group-writable
-   apps folder) and find the cause of the wrong reason, written down before any fix.
-2. The core and the engine: twins' sizes and the "older copy" row; the reason fix; tests and goldens.
-3. The UI: Uninstall… on the row, the choice in the confirmation, the twin's text; mockup first; e2e, axe, visual.
-4. Finish: test cases, the categories doc, the user's walk with this very app.
+| #   | Plan                                                                   | Status   | Depends on | What                                                                                                   |
+| --- | ---------------------------------------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| 01  | [The causes, reproduced](./01-findings/readme.md)                      | ✅ approved | —          | the findings in the design; one red test per cause, ignored until its fix                              |
+| 02  | [The core and the engine](./02-core-and-engine/readme.md)              | ✅ approved | 01         | the shared access rule, the groups in the cleaner, the part named, the carrier, twins, small files, places, sandbox |
+| 03  | [The Apps screen and the confirmation](./03-ui/readme.md)              | ✅ approved | 02         | the mockup, the uninstall dialog, the row's button, the older copy; e2e, axe, visual                    |
+| 04  | [Docs, test cases and the walk](./04-docs-and-walk/readme.md)          | ✅ approved | 03         | architecture, categories, restrictions, deferred; EV-01 to EV-06; the walk with the two copies         |
 
-## Agent's calls to check
+### Order
 
-- Which copy carries the shared data (newest version, then `/Applications`).
-- The choice of what goes moves from the page into the confirmation.
+```
+01/01 ─ 02/01 ─ 02/02 ─ 02/03 ─ 02/04 ─ 02/05 ─ 02/06 ─ 02/07 ─ 02/08 ─ 02/09 ─ 03/01 ─ 03/02 ─ 03/03 ─ 03/04 ─ 04/01 ─ 04/02
+```
+
+Every step is one commit and leaves the workspace green (`cargo nextest`, clippy, fmt, `npm run lint:ts`, the unit
+tests and the e2e specs it touches): 01/01's tests are committed `#[ignore = "red until 045/02/NN"]`, run red by hand
+with `--run-ignored only`, and each fixing step removes its `ignore`. The steps run one at a time: 02/03 to 03/04
+share the bindings, and `Cargo.lock`, `package-lock.json` and `bindings.generated.ts` are never merged by hand. 03/02
+builds from 03/01's mockup, approved by the user on 2026-11-27. 02/07 measures the scan before and after.
+
+## Conclusions
+
+To be written when plan 04 is done: what was built, what changed from the design, the calls taken while building,
+the scan's budget before and after 02/07, and the user's walk.

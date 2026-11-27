@@ -51,10 +51,11 @@ Largest no longer lists it, with a notice that a cleanup changed the disk. Clean
 
 ### HL-04 Uninstall everything
 
-`uninstall`. Scan, open **Apps**, open **Purger**. The page offers two choices, "Remove the app, keep its settings and
-data" (chosen at first) and "Remove the app and everything it left", and the **Uninstall…** button. Choose the second
-and press Uninstall…: the confirmation names High, opens with the High tick unchecked and **Yes, move to the Trash**
-disabled, and "and N more files that go with it" opens the list: its caches, logs, saved windows, login item, settings
-and `Application Support` folder. Tick and confirm: `Applications/Purger.app` and all its files are in the sandbox's
-Trash, and the app leaves the Apps list. Cleanups: **Put back all still in the Trash** returns all of them. With the
-first choice, the confirmation shows no High tick and its button is enabled at once.
+`uninstall`. Scan, open **Apps**, open **Purger**, press **Uninstall…**: the dialog opens with "Remove the app, keep
+its settings and data" chosen, no High tick and its button enabled once the list is read. Choose "Remove the app and
+everything it left": the confirmation names High, the High tick is unchecked and **Yes, move to the Trash** disabled,
+and "and N more files that go with it" opens the list: its caches, logs, saved windows, login item, settings and
+`Application Support` folder. Tick and confirm: `Applications/Purger.app` and all its files are in the sandbox's
+Trash, and the app leaves the Apps list. Cleanups: **Put back all still in the Trash** returns all of them. Since plan
+045 the choice is made in the confirmation; the whole of it, from an Apps row and with two copies of an app, is
+[EV-02](./uninstall-everything.md#ev-02-everything-in-the-confirmation) and the cases after it.

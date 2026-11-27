@@ -1,32 +1,55 @@
 /*
- * An app of the Apps list: a name over the core's sentences, the size at the end, and under them the disclosure of
- * what the app takes. The row grows with its text and opens the app's page.
+ * An app of the Apps list: a name over the core's sentences, the size at the end, then the column of Uninstall…, and
+ * under them the disclosure of what the app takes. The name, the lines and the size open the app's page.
  */
 @layer components {
   .row {
     display: grid;
     padding: var(--space-3);
-    border-radius: var(--radius-sm);
     color: var(--text-primary);
-    cursor: default;
     gap: var(--space-2);
-    outline: none;
-    transition: background-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .row:hover {
-    background-color: var(--surface-hover);
-  }
-
-  .row:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--accent-text);
   }
 
   .head {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  .open {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: var(--space-1);
+    border: 0;
+    margin: calc(-1 * var(--space-1));
+    background: none;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    cursor: default;
+    font: inherit;
+    gap: var(--space-3);
+    outline: none;
+    text-align: start;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .open:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .open:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+  }
+
+  /* As wide as Uninstall…, on every row: an empty one keeps the sizes in line. */
+  .action {
+    display: flex;
+    width: calc(var(--space-16) + var(--space-8));
+    flex: none;
+    justify-content: flex-end;
   }
 
   .text {

@@ -1,13 +1,33 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AppsQuery, AppsView, Coverage, Overview, Refusal } from '../../ipc/bindings.generated';
+import type {
+  AppDetail,
+  AppId,
+  AppsQuery,
+  AppsView,
+  CleanupPlanView,
+  Coverage,
+  Overview,
+  Refusal,
+  UninstallChoice,
+} from '../../ipc/bindings.generated';
 import type { CoreAnswers } from '../../ipc/mock';
 
 import { mockCore, pushEvents, refuse, sampleAgreementAnswers } from '../../ipc/mock';
 import { createCoreStore } from '../../state/store';
 import { setMotion } from '../../test/animation';
-import { APPS, APPS_DICTIONARY, APPS_VIEW, MANAGED } from '../../test/apps-list';
+import { TWIN_CARRIER_DETAIL, TWIN_OLDER_DETAIL, uninstallPlanOf, VIDEO_STUDIO_DETAIL } from '../../test/app-detail';
+import {
+  APPS,
+  APPS_DICTIONARY,
+  APPS_VIEW,
+  MANAGED,
+  TWIN_CARRIER,
+  TWIN_OLDER,
+  VIDEO_STUDIO,
+} from '../../test/apps-list';
+import { CLEANUP_DICTIONARY } from '../../test/cleanup-plan';
 import {
   ACCESS_DICTIONARY,
   accessStatus,
@@ -17,11 +37,14 @@ import {
   IDLE,
   LIMITED_COVERAGE,
 } from '../../test/demo-scan';
+import { FINDING_DICTIONARY } from '../../test/finding-fixtures';
 import { AppProviders } from '../app-providers';
 import { AppsScreen } from './apps-screen';
 
 const DICTIONARY = {
+  ...FINDING_DICTIONARY,
   ...APPS_DICTIONARY,
+  ...CLEANUP_DICTIONARY,
   ...ACCESS_DICTIONARY,
   'core.access.other-apps-data.missing': 'The data other apps keep for themselves was not looked at.',
   'core.access.other-apps-data.name': "Other apps' data",
@@ -46,6 +69,23 @@ const FOLDERS_LEFT_OUT: Coverage = {
 const REFUSAL = { error: { code: 'no-scan' }, text: { args: {}, key: 'core.error.no-scan' } } as unknown as Refusal;
 
 const queryOf = (args: unknown): AppsQuery => (args as { readonly query: AppsQuery }).query;
+
+const STALE = {
+  error: { code: 'unknown-app', id: VIDEO_STUDIO.app },
+  text: { args: {}, key: 'core.error.unknown-app' },
+} as unknown as Refusal;
+
+// The page of the copy asked for, among the two copies of one app.
+const twinOf = (args: unknown): AppDetail =>
+  [TWIN_CARRIER_DETAIL, TWIN_OLDER_DETAIL].find(
+    ({ summary }) => summary.app.index === (args as { readonly app: AppId }).app.index,
+  ) as AppDetail;
+
+// The uninstall plan of the app asked for, read with `detailOf`, under the choice asked for.
+const preparedOf =
+  (detailOf: (args: unknown) => AppDetail) =>
+  (args: unknown): CleanupPlanView =>
+    uninstallPlanOf(detailOf(args), (args as { readonly choice: UninstallChoice }).choice);
 
 const show = async (answers: Partial<CoreAnswers> = {}, overview = DEMO_OVERVIEW): Promise<void> => {
   mockCore({
@@ -162,6 +202,17 @@ describe('AppsScreen', () => {
       expect(screen.queryByRole('button', { name: 'Scan again' })).toBeNull();
     });
 
+    it('a refused detail opens no dialog and shows the refusal', async () => {
+      const prepareUninstall = vi.fn();
+      await show({ getApp: refuse(STALE), getApps: () => ({ apps: [VIDEO_STUDIO], notice: null }), prepareUninstall });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Uninstall Video Studio…' }));
+
+      expect(await screen.findByText('This app is no longer listed. Open Apps again.')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(prepareUninstall).not.toHaveBeenCalled();
+    });
+
     it('while a scan runs shows neither Scan again nor Stop', async () => {
       await show();
       await screen.findByRole('button', { name: 'Scan again' });
@@ -177,6 +228,38 @@ describe('AppsScreen', () => {
   });
 
   describe('positive cases', () => {
+    it("Uninstall on a row opens the dialog with the app's choices", async () => {
+      const prepareUninstall = vi.fn(preparedOf(() => VIDEO_STUDIO_DETAIL));
+      await show({
+        getApp: () => VIDEO_STUDIO_DETAIL,
+        getApps: () => ({ apps: [VIDEO_STUDIO], notice: null }),
+        prepareUninstall,
+      });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Uninstall Video Studio…' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Choose what goes, then confirm' });
+      expect(within(dialog).getByRole('radio', { name: /keep its settings and data/u })).toBeChecked();
+      expect(within(dialog).getByRole('radio', { name: /everything it left/u })).not.toBeChecked();
+      expect(prepareUninstall).toHaveBeenLastCalledWith({ app: VIDEO_STUDIO.app, choice: 'keep-data' });
+      expect(await within(dialog).findByText('Video Studio')).toBeVisible();
+    });
+
+    it("the older copy's dialog offers only Remove this copy", async () => {
+      const getApp = vi.fn(twinOf);
+      const prepareUninstall = vi.fn(preparedOf(twinOf));
+      await show({ getApp, getApps: () => ({ apps: [TWIN_CARRIER, TWIN_OLDER], notice: null }), prepareUninstall });
+      const [, older] = await screen.findAllByRole('button', { name: 'Uninstall Editor…' });
+
+      fireEvent.click(older as HTMLElement);
+
+      const dialog = await screen.findByRole('dialog');
+      expect(getApp).toHaveBeenCalledWith({ app: TWIN_OLDER.app });
+      expect(within(dialog).getByRole('heading', { name: 'Remove this copy' })).toBeVisible();
+      expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
+      expect(prepareUninstall).toHaveBeenLastCalledWith({ app: TWIN_OLDER.app, choice: 'keep-data' });
+    });
+
     it('after a scan Scan again starts a scan', async () => {
       const startScan = vi.fn(() => 2);
       await show({ startScan });
@@ -192,9 +275,7 @@ describe('AppsScreen', () => {
       await show();
       const list = await screen.findByRole('list', { name: 'Apps, largest first' });
 
-      const rows = within(list)
-        .getAllByRole('listitem')
-        .filter((row) => row.tabIndex === 0);
+      const rows = within(list).getAllByRole('listitem');
 
       expect(rows).toHaveLength(APPS.length);
       rows.forEach((row, index) => {

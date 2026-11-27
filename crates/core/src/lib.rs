@@ -42,6 +42,7 @@ mod removal;
 mod scan_cache;
 mod settings;
 mod size;
+mod stat_access;
 mod storage;
 mod store;
 mod subject;
@@ -59,8 +60,8 @@ pub use agreement::{AGREEMENT_LINES, AGREEMENT_VERSION, Acceptance, AgreementVie
 pub use app_info::{AppInfo, Build, SandboxTrashAt, Simulated};
 pub use apps::{
     AppDetail, AppId, AppOffer, AppSummary, AppsError, AppsQuery, AppsView, BundleFacts, ChoiceView, FootprintItem,
-    FootprintKind, InstalledBy, KeptItem, KeptReason, LastUse, Manager, NotOffered, PartSizes, UninstallChoice,
-    UnusedFor, uninstall_categories, uninstall_category, uninstall_title,
+    FootprintKind, InstalledBy, KeptItem, KeptReason, LastUse, Manager, NotOffered, OtherCopy, PartSizes,
+    UninstallChoice, UnusedFor, uninstall_categories, uninstall_category, uninstall_title,
 };
 pub use cachedir::{CACHEDIR_SIGNATURE, CACHEDIR_TAG, is_valid_cachedir_tag};
 pub use cancel::CancelToken;
@@ -114,7 +115,7 @@ pub use module::{
 };
 pub use ports::{
     AccessProbe, AutoEmpty, Clock, CommandOutput, CommandRunError, CommandRunner, FinderSettings, Landed, OpenFiles,
-    OpenFilesError, OpenSet, SystemUi, SystemUiError, Trash, TrashError,
+    OpenFilesError, OpenSet, SystemUi, SystemUiError, Trash, TrashError, UserGroups,
 };
 pub use removability::{EntryFacts, Removability};
 pub use removal::{MAX_PARTS, Parts, Removal, RemovalError, ToolCommand};
@@ -127,6 +128,7 @@ pub use settings::{
     min_size_of,
 };
 pub use size::{ByteSize, Completeness, Sizes};
+pub use stat_access::{StatAccess, entry_facts};
 pub use storage::{
     AppRef, CategoryShare, Descent, MapPart, MapPhase, MapPlace, MeaningGroup, PartKind, PlaceName, PlaceRow,
     PlaceShare, PlaceView, RemainderReason, StorageMap, StorageMapError, SummaryKind, SummaryPart, VolumeMap,
@@ -135,10 +137,11 @@ pub use store::{FormatVersion, SettingsStore, StoreError, StoredSettings, Versio
 pub use subject::Subject;
 pub use system::is_bundle_id_shaped;
 pub use system::{
-    AppIdError, Artifact, BundleId, InstallRecords, InstalledApp, InstalledApps, InstalledList, LastChange, Project,
-    ProjectFinder, ProjectKind, ReaderFiles, Receipt, RunningApp, RunningApps, RunningSet, SMALL_FILE_LIMIT, SmallFile,
-    SmallFiles, SystemError, SystemFacts, SystemPorts, SystemVersion, TeamId,
+    AppIdError, Artifact, BundleId, InstallRecords, InstalledApp, InstalledApps, InstalledList, LastChange,
+    LaunchAgent, Project, ProjectFinder, ProjectKind, ReaderFiles, Receipt, RunningApp, RunningApps, RunningSet,
+    SMALL_FILE_LIMIT, SmallFile, SmallFiles, SystemError, SystemFacts, SystemPorts, SystemVersion, TeamId,
 };
+pub use system::{carrier, compare_versions};
 pub use text::{DETAIL_ARG, Text, TextArg, TextKey, TextKeyError};
 pub use texts::core_dictionary;
 pub use volume::{DiskSpace, MountKind, Neighbour, NeighbourRole, VolumeFacts, VolumeId, Volumes};

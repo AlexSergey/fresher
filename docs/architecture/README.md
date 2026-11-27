@@ -124,6 +124,13 @@ Rules of the layout:
   every module as `cx.system()`; the engine adds its own interests for the projects (`ProjectFinder::interests()`, in
   the core, so the module harness finds the same projects) under `ModuleId::system()` and, after the walk, asks the walk
   what it saw of them (`DiskWalk::subtrees`) and sets the projects before any `finish`. Nothing of it is written to disk.
+  The engine also adds the Apps view's interests (`apps::file_interests`: every child of `Preferences`,
+  `Preferences/ByHost`, `LaunchAgents`, `HTTPStorages` and `Cookies`) under `ModuleId::apps()`: their matches are
+  dropped, and a small file there stays a node, so a settings plist or a launch agent of a few KiB is a part of an
+  app's footprint. The interest set changed with them, so the first scan after that update reads the whole disk once.
+  The system facts also hold the user's launch agents that name their program (`SystemFacts::launch_agents`, read
+  once per scan through `InstalledApps::launch_agents`; plan 045), kept in the committed places beside the installed
+  list, so the Apps view reads no disk.
 - The UI gets everything it shows (names, descriptions, sizes, danger levels, the text of a refusal) from the core, as
   dictionary keys with arguments; the UI's own dictionary holds only its chrome. A technical detail (a tool's own
   message) travels as the arg `detail` (`DETAIL_ARG`), which no template names: the sentence stays plain and the UI
@@ -140,7 +147,8 @@ Rules of the layout:
 | `OpenFiles`      | `fresher-macos`'s `MacOpenFiles` (the user's own processes, `libproc`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `FakeOpenFiles`                                                                            |
 | `CommandRunner`  | `fresher-system`'s `ProcessCommandRunner` (`std::process`, no shell; a 60 s timeout; the caller's cancel token kills it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `FakeCommandRunner`                                                                        |
 | `KnownFolders`   | `fresher-system`'s `MacKnownFolders` (the macOS layout of a home folder; opens nothing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `FakeKnownFolders` (`home_layout` of a fixture root)                                       |
-| `InstalledApps`  | `fresher-system`'s `MacInstalledApps` (the apps folders and one below, the older JetBrains Toolbox's folder four below; an app link read where it points; `Info.plist`, code signature; what it cannot read in `unread`; `find` by bundle id through Spotlight, `mdfind`, or a sandbox's declared apps; `bundle`: one bundle's facts (the measure by `lstat`, the entry's owner and flags, Spotlight's last-used date, the Homebrew cask that links it) through `BundleReader`, `BundleReader::stated` in sandbox mode; `is_as_listed`: the canonical-path check of the uninstall; `search_complete`: Spotlight knows the Finder and every mounted volume is indexed, `mdutil -s` through its own 10 s runner, a network volume never asked) | `FakeInstalledApps` (`partial`, `failing_search`), `installed_app`                         |
+| `InstalledApps`  | `fresher-system`'s `MacInstalledApps` (the apps folders and one below, the older JetBrains Toolbox's folder four below; an app link read where it points; `Info.plist`, code signature; what it cannot read in `unread`; `find` by bundle id through Spotlight, `mdfind`, or a sandbox's declared apps; `bundle`: one bundle's facts (the measure by `lstat`, the entry's owner and flags, Spotlight's last-used date, the Homebrew cask that links it) through `BundleReader`, `BundleReader::stated` in sandbox mode; `launch_agents`: the regular `*.plist` files of the user's `~/Library/LaunchAgents` whose top-level `Program` is an absolute path (`fresher_system::launch_agents`, at most `MAX_PLIST` each, a link never followed; in sandbox mode the stated folder's); `is_as_listed`: the canonical-path check of the uninstall; `search_complete`: Spotlight knows the Finder and every mounted volume is indexed, `mdutil -s` through its own 10 s runner, a network volume never asked) | `FakeInstalledApps` (`partial`, `failing_search`), `installed_app`                         |
+| `UserGroups`     | `fresher-system`'s `IdGroups` (`id -G` through the `CommandRunner`, read at first use and kept; a failure kept until the next run of the bundle facts, a cancelled read not kept); one shared by the bundle reader and the cleaner's check 8; `IdGroups::none()` in sandbox mode | `FixedGroups` |
 | `RunningApps`    | `fresher-system`'s `MacRunningApps` (`fresher-macos`'s process table, each executable's bundles)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `FakeRunningApps` (a script), `running_app`                                                |
 | `InstallRecords` | `fresher-system`'s `MacInstallRecords` (the installer receipts in `/var/db/receipts`, read only; the version of macOS from its own version file)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `FakeInstallRecords`, `changed_at`                                                         |
 | `Cleaner`        | `fresher-cleaner`'s `DiskCleaner`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `FakeCleaner` (records the executed plan)                                                  |
@@ -406,14 +414,29 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   `~/Applications` or one folder below that the protection passes. Each row is offered or carries one reason, the first
   that holds: not measured, installed by a package manager (a Homebrew cask link), needs an administrator, locked or
   protected (`Removability::of` the bundle's entry), open (the app or a helper is running, asked again at each listing
-  and at prepare). When the installed list could not be read the view says so and lists nothing.
+  and at prepare). When the installed list could not be read the view says so and lists nothing. The bundle's facts
+  and the cleaner's check 8 come from one pure rule, `fresher_core::entry_facts` (`crates/core/src/stat_access.rs`,
+  plan 045): write access by the owner's, the group's (the user's groups, `UserGroups`) or the others' bit, and the
+  parent's locks without its no-unlink flag ([`../restrictions/deletion-safety.md`](../restrictions/deletion-safety.md),
+  "No administrator rights"), so the row and the rehearsal never disagree.
+- **Two copies of one app** (plan 045): the listed copies of one bundle id are twins; the copy macOS opens, the
+  carrier (`fresher_core::carrier`, `crates/core/src/system/version.rs`: the newest `version`, then `build`, by
+  `compare_versions`; at a tie the one directly in `/Applications`, then fewer path components, then byte order),
+  carries the data they share. Such a part (named by the id, or an own-team group container no app of another id
+  shares) is kept `SharedWithCopy` on every other copy, whose row leaves it out of its size and says "An older copy of
+  {app} {version}. Its settings are shared and stay." (`OtherCopy::Older`, or `Other` when not older). On the carrier
+  it goes only with Everything, and only while every other copy is offered now; else it is kept there too. The storage
+  map attributes a twin id to the carrier.
 - **The footprint** (`footprint.rs`, `places.rs`): pure over the committed state and the installed list. A const table
   of places (caches, logs, saved state, launch agents, web data, settings, support, containers, group containers); a
   part is a first-level child named by the app's bundle id or a helper's (`BundleId::names`, the longest naming id
   wins), never by name, a vendor prefix or a look-alike. A part is kept, listed and never in a plan, when another
   installed bundle names the id, the group container's team is shared, the node is a link, a container needs other
   apps' data and it is not granted, the node was not read in full or the user ignored it. When the installed list is
-  incomplete every part but the bundle is kept.
+  incomplete every part but the bundle is kept. Plan 045 adds `Preferences/ByHost/<id>.<host id>.plist`,
+  `Application Scripts/<id>` (a container) and the launch agents whose `Program` is inside the bundle (from the system
+  facts; an agent run from another copy's bundle is named from the carrier, `Naming::CopyProgram`, and goes with that
+  copy).
 - **The measure** (`cache.rs`): the bundle's size, owner and last-use date are read once per committed state, on
   demand, on at most four threads, outside every engine lock, and cancelled when a scan starts; a gate keeps two
   listings from measuring twice. "Last used" is the later of Spotlight's date and the newest change of the app's own
@@ -425,7 +448,14 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   category `core.uninstall-keep-data` (Medium, the default choice) or `core.uninstall-everything` (High): the bundle,
   then the parts the choice takes, as one item that moves together (`MoveTogether`; a bundle alone is a plain move to
   the Trash). At most 64 paths, else the uninstall is refused, never truncated. The finding is never in the results, on
-  Scan or in a total; the ordinary prepare, rehearsal, confirmation, journal and put back run unchanged.
+  Scan or in a total; the ordinary prepare, rehearsal, confirmation, journal and put back run unchanged. On the
+  carrier, Everything also takes each other copy's bundle (`FootprintKind::OtherCopy`, listed right after the bundle,
+  counted in the choice and never in the row), in the same item; a non-carrier offers one choice, "Remove this copy"
+  (`KeepData` relabelled, `ChoiceView::this_copy`), and its Everything is refused (`NotOffered::OtherCopy`). The other
+  copies travel in the pending plan (`Purpose::Uninstall.copies`): at confirm `judge_again` refuses with `PlanGone`
+  when the carrier or its copies changed or a copy is no longer offered or on disk as listed, and App Management is
+  asked for every bundle. The bundles App Management guards go first in the item, so a refused one ends it before
+  anything moved. Each choice carries its sizes by kind (`ChoiceView.parts`) and its danger.
 - **The context** (`cleanup/context.rs`): the plan's context holds the apps folder as a root only for an uninstall;
   every other plan (a cleanup, a Largest pick) refuses both apps folders (`Protection::with_refused`), and put back adds
   no refusal. The protection itself lets through only a whole `.app` bundle in an apps folder
@@ -441,8 +471,12 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   (`app/tauri/src/apps_commands.rs`); the engine reveals only a listed app's own path.
 - **UI**: the screens `apps` (the list, filters, "not used for"; while a scan runs, the Scan screen's scanning card,
   `screens/scan/scan-progress-card.tsx`; then "Measuring your apps · n of m" with its bar from `AppsMeasuring`, the
-  line alone before the first count and after the last) and `app` (the footprint item by item, the two choices as
-  radios, the notice, Uninstall...); the sidebar lists Scan, Largest, Apps, Review, Cleanups and Settings. The
+  line alone before the first count and after the last; an offered row has its own **Uninstall…** button, outside
+  its open action) and `app` (the footprint item by item, the notice, Uninstall…); both open the uninstall dialog
+  (`product/uninstall-dialog/`, plan 045): the choice at its top, then the plan's bar by kind and its items. Opening it
+  prepares keep-data and a switch prepares the other choice again; each prepare has its request token, and an answer
+  to an older request is dropped, so the plan shown is the one confirmed. The sidebar lists Scan, Largest, Apps,
+  Review, Cleanups and Settings. The
   cleanup state carries an `origin` (`selection` or `uninstall`): a finished uninstall keeps the Scan selection, and a
   refusal of the confirmation shows on Review for either origin.
 - **While High is withheld** (plan 042): an app's page offers only "Keep my settings" and lists no file of a High

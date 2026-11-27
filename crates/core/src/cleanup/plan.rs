@@ -285,15 +285,23 @@ impl PlanItem {
 
 /// A finding of the selection that will not be removed, and why; shown under "These will not be removed".
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct LeftOut {
     finding: FindingId,
     title: Text,
     reason: SkipReason,
+    /// The part the guard refused, for an item of several paths; absent (null) for any other item.
+    part: Option<PathBuf>,
 }
 
 impl LeftOut {
     pub fn new(finding: &Finding, reason: SkipReason) -> Self {
-        Self { finding: finding.id(), title: finding.finding().title().clone(), reason }
+        Self { finding: finding.id(), title: finding.finding().title().clone(), reason, part: None }
+    }
+
+    /// An item of several paths left out because the guard refused `part`.
+    pub fn of_part(finding: &Finding, reason: SkipReason, part: PathBuf) -> Self {
+        Self { part: Some(part), ..Self::new(finding, reason) }
     }
 
     pub const fn finding(&self) -> FindingId {
@@ -306,6 +314,10 @@ impl LeftOut {
 
     pub const fn reason(&self) -> &SkipReason {
         &self.reason
+    }
+
+    pub fn part(&self) -> Option<&Path> {
+        self.part.as_deref()
     }
 }
 
@@ -561,7 +573,7 @@ mod tests {
     }
 
     mod positive {
-        use std::path::Path;
+        use std::path::{Path, PathBuf};
 
         use serde_json::json;
 
@@ -700,6 +712,19 @@ mod tests {
             assert_eq!(left.title(), finding.finding().title());
             assert_eq!(left.reason(), &SkipReason::Covered);
             assert_eq!(serde_json::to_value(&left).unwrap()["reason"], json!({ "kind": "covered" }));
+            assert_eq!(left.part(), None);
+            assert_eq!(serde_json::to_value(&left).unwrap()["part"], json!(null));
+        }
+
+        #[test]
+        fn a_left_out_item_of_several_paths_names_its_refused_part() {
+            let finding = sample::trash(8, DangerLevel::Low, 1);
+
+            let left = LeftOut::of_part(&finding, SkipReason::ThroughLink, PathBuf::from("/home/Library/a"));
+
+            assert_eq!(left.reason(), &SkipReason::ThroughLink);
+            assert_eq!(left.part(), Some(Path::new("/home/Library/a")));
+            assert_eq!(serde_json::to_value(&left).unwrap()["part"], json!("/home/Library/a"));
         }
     }
 }

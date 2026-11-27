@@ -11,5 +11,5 @@ pub use categories::{uninstall_categories, uninstall_category, uninstall_title};
 pub use kinds::{FootprintKind, KeptReason, NotOffered, UninstallChoice};
 pub use view::{
     AppDetail, AppId, AppOffer, AppSummary, AppsQuery, AppsView, ChoiceView, FootprintItem, KeptItem, LastUse,
-    PartSizes, UnusedFor,
+    OtherCopy, PartSizes, UnusedFor,
 };

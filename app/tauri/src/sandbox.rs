@@ -19,7 +19,7 @@ use fresher_macos::{
 use fresher_sandbox::{Sandbox, StatedSpace, StatedTimes, World};
 use fresher_store::{DataFolder, FileCleanupJournal};
 use fresher_system::{
-    AppSearch, BundleReader, COMMAND_TIMEOUT, DeclaredSearch, MacFinderSettings, MacInstalledApps,
+    AppSearch, BundleReader, COMMAND_TIMEOUT, DeclaredSearch, IdGroups, MacFinderSettings, MacInstalledApps,
     ProcessCommandRunner, StartedClock, SystemClock,
 };
 use fresher_testing::{FactsLens, FakeTrash, StatedFacts, StatedInstalledApps};
@@ -332,6 +332,7 @@ pub(crate) fn compose(
         running: Arc::clone(&ports.running),
         commands: Arc::clone(&ports.commands),
         clock: Arc::clone(&ports.clock),
+        groups: Arc::new(IdGroups::none()),
     };
     let cleaner = DiskCleaner::new(Reach::SandboxFolder(folder), user, home.clone(), joined, cleaner);
     let cleanup = CleanupPorts {

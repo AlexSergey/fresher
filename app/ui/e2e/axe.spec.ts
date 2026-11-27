@@ -65,6 +65,17 @@ const go = async (page: Page, nav: RegExp | string, heading: string): Promise<vo
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeFocused();
 };
 
+// Opens an app's page by its row's open action, the button over its name, lines and size.
+const openAppRow = async (page: Page, name: string): Promise<void> => {
+  await page
+    .getByRole('list', { name: 'Apps, largest first' })
+    .getByRole('listitem')
+    .filter({ hasText: name })
+    .first()
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click();
+};
+
 // The demo scan with one category ticked on its card and one finding on the details of the other.
 const selectSome = async (page: Page): Promise<void> => {
   await open(page, SCRIPTS.demo);
@@ -530,7 +541,7 @@ test.describe('positive cases', () => {
 
       expect(await violations(page)).toStrictEqual([]);
 
-      await page.getByRole('listitem').filter({ hasText: 'Video Studio' }).first().click();
+      await openAppRow(page, 'Video Studio');
       await expect(page.getByRole('heading', { level: 1, name: 'Video Studio' })).toBeFocused();
 
       expect(await violations(page)).toStrictEqual([]);
@@ -540,16 +551,52 @@ test.describe('positive cases', () => {
       await open(page, SCRIPTS.appsDenied);
       await scan(page, '1.1 GB');
       await go(page, 'Apps', 'Apps');
-      await page.getByRole('listitem').filter({ hasText: 'Terminal Pro' }).first().click();
+      await openAppRow(page, 'Terminal Pro');
       await expect(page.getByRole('heading', { level: 1, name: 'Terminal Pro' })).toBeFocused();
 
       expect(await violations(page)).toStrictEqual([]);
 
       await page.getByRole('button', { name: 'All apps' }).click();
-      await page.getByRole('listitem').filter({ hasText: 'Video Studio' }).first().click();
+      await openAppRow(page, 'Video Studio');
       await expect(page.getByRole('button', { name: 'Open System Settings' })).toBeVisible();
-      await page.getByRole('button', { name: 'Uninstall…' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.getByRole('button', { exact: true, name: 'Uninstall…' }).click();
+      await expect(page.getByRole('dialog').getByRole('region', { name: 'In all' })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the apps with two copies of one app, and the uninstall dialog with two choices and with one', async ({
+      page,
+    }) => {
+      await open(page, SCRIPTS.appsTwins);
+      await scan(page, '1.1 GB');
+      await go(page, 'Apps', 'Apps');
+      const list = page.getByRole('list', { name: 'Apps, largest first' });
+      await expect(list).toContainText('An older copy of Editor');
+
+      expect(await violations(page)).toStrictEqual([]);
+
+      await list
+        .getByRole('listitem')
+        .filter({ hasText: 'Version 26.3' })
+        .getByRole('button', { exact: true, name: 'Uninstall Editor…' })
+        .click();
+      const choose = page.getByRole('dialog', { name: 'Choose what goes, then confirm' });
+      await choose.getByRole('radio', { name: /everything it left/ }).click();
+      await expect(choose.getByRole('checkbox', { name: /only copy of my data/ })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+
+      await choose.getByRole('button', { name: 'Cancel' }).click();
+      await expect(choose).toHaveCount(0);
+      await list
+        .getByRole('listitem')
+        .filter({ hasText: 'An older copy of Editor' })
+        .getByRole('button', { exact: true, name: 'Uninstall Editor…' })
+        .click();
+      await expect(
+        page.getByRole('dialog', { name: 'Remove this copy' }).getByRole('region', { name: 'In all' }),
+      ).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);
     });

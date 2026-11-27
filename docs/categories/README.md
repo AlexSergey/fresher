@@ -3,16 +3,16 @@
 The catalogue of everything the app can name on a disk. Every category the app shows has a file here, and every file
 here matches a category of a module. A category that is not documented here is not shipped (rule 3 of
 [`../rules.md`](../rules.md)): each module's contract test (`assert_module_contract` of `fresher-testing` with
-`Catalogue::Required`) fails for a category without its file or with another danger level in it. The dev-only `demo`
-and `trial` modules have no files here. One category is the core's, not a module's: `core.own-file`, the items the
-user picks by hand on the Largest screen ([`core-own-file.md`](./core-own-file.md), plan
+`Catalogue::Required`) fails for a category without its file or with another danger level in it. The dev-only `demo` and
+`trial` modules have no files here. One category is the core's, not a module's: `core.own-file`, the items the user
+picks by hand on the Largest screen ([`core-own-file.md`](./core-own-file.md), plan
 [035](../plans/035-large-files/readme.md)); two more are the core's, `core.uninstall-keep-data` and
-`core.uninstall-everything`, the app an uninstall takes with or without its data, offered only from an app's page,
-never on Scan ([`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md),
-[`core-uninstall-everything.md`](./core-uninstall-everything.md), plan [036](../plans/036-uninstall/readme.md)). Beside
-`core.own-file`, Largest's Folders and Browse are information views, not categories (plan
-[044](../plans/044-largest-folders/readme.md)): nothing on them is removed, counted in a total or sent to a plan; they
-only show a folder and open it in the Finder. How a module is written:
+`core.uninstall-everything`, the app an uninstall takes with or without its data, offered only from an app's row on Apps
+and its page, never on Scan ([`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md),
+[`core-uninstall-everything.md`](./core-uninstall-everything.md), plans [036](../plans/036-uninstall/readme.md) and
+[045](../plans/045-uninstall-everything/readme.md)). Beside `core.own-file`, Largest's Folders and Browse are
+information views, not categories (plan [044](../plans/044-largest-folders/readme.md)): nothing on them is removed,
+counted in a total or sent to a plan; they only show a folder and open it in the Finder. How a module is written:
 [`../architecture/modules.md`](../architecture/modules.md).
 
 There is no "Other", "Miscellaneous" or "System data" category. Space no rule recognizes is shown as its real folders.
@@ -145,8 +145,8 @@ Each reason's key is `<module>.left-out.<reason>`; each module's contract test l
 | `xcode.simulator-caches`        | Safe         | none (the module's code, `modules/xcode`)      | [`xcode-simulator-caches.md`](./xcode-simulator-caches.md)               |
 | `xcode.archives`                | High         | none (the module's code, `modules/xcode`)      | [`xcode-archives.md`](./xcode-archives.md)                               |
 | `core.own-file`                 | High         | none (the core's code, `crates/engine/src/own.rs`; made by no module: the user picks each item on the Largest screen) | [`core-own-file.md`](./core-own-file.md) |
-| `core.uninstall-keep-data`      | Medium       | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it on an app's page) | [`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md) |
-| `core.uninstall-everything`     | High         | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it on an app's page) | [`core-uninstall-everything.md`](./core-uninstall-everything.md) |
+| `core.uninstall-keep-data`      | Medium       | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it in an app's uninstall dialog) | [`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md) |
+| `core.uninstall-everything`     | High         | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it in an app's uninstall dialog) | [`core-uninstall-everything.md`](./core-uninstall-everything.md) |
 
 The next one (`node_modules`) comes with the plan that implements its rules.
 

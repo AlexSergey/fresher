@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use fresher_core::{NotOffered, UninstallChoice};
+use fresher_core::{NotOffered, OtherCopy, UninstallChoice};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -13,6 +13,12 @@ use fresher_testing::TreeDescription;
 pub struct UninstallExpectation {
     app: PathBuf,
     expected: Uninstall,
+    /// The allocated size of the app's row, in bytes.
+    size: Option<u64>,
+    /// The row's line of a copy macOS does not open.
+    summary: Option<OtherCopy>,
+    /// A choice the app's page does not offer and whose plan is refused.
+    refused: Option<UninstallChoice>,
 }
 
 /// How the Apps screen shows the app.
@@ -38,12 +44,17 @@ pub(crate) struct RawUninstall {
     trashed: Option<Vec<PathBuf>>,
     #[serde(default)]
     kept: Vec<PathBuf>,
+    size: Option<u64>,
+    summary: Option<String>,
+    refused: Option<String>,
 }
 
 impl UninstallExpectation {
     /// Checks the table against the case: `app` is one of its `[[case.app]]`; exactly one of `listed = false`,
     /// `offered = false` with a `reason`, or a `choice` with `trashed` (the bundle first) and `kept`, every path one
-    /// the case writes and in one list only; a choice on a positive case, the two others on a negative one.
+    /// the case writes and in one list only; a choice on a positive case, the two others on a negative one. A listed
+    /// app may state its row's `size` and `summary` (`older-copy` or `other-copy`); a choice may state another choice
+    /// `refused`.
     pub(crate) fn from_raw(
         case: &str,
         kind: CaseKind,
@@ -75,7 +86,24 @@ impl UninstallExpectation {
             _ => return Err(forms()),
         };
         let chosen = matches!(expected, Uninstall::Chosen { .. });
-        if !chosen && lists {
+        let row = raw.size.is_some() || raw.summary.is_some();
+        if (!chosen && (lists || raw.refused.is_some())) || (expected == Uninstall::NotListed && row) {
+            return Err(forms());
+        }
+        let summary = raw.summary.map(|summary| match summary.as_str() {
+            "older-copy" => Ok(OtherCopy::Older),
+            "other-copy" => Ok(OtherCopy::Other),
+            _ => Err(CaseError::UninstallSummary { case: case.into(), summary }),
+        });
+        let summary = summary.transpose()?;
+        let refused = raw.refused.map(|refused| {
+            serde_json::from_value::<UninstallChoice>(Value::String(refused.clone()))
+                .map_err(|_| CaseError::UninstallChoice { case: case.into(), choice: refused })
+        });
+        let refused = refused.transpose()?;
+        if let (Some(refused), Uninstall::Chosen { choice, .. }) = (refused, &expected)
+            && refused == *choice
+        {
             return Err(forms());
         }
         match (kind, chosen) {
@@ -84,7 +112,7 @@ impl UninstallExpectation {
                 return Err(CaseError::UninstallOnTheWrongKind { case: case.into() });
             }
         }
-        Ok(Self { app: raw.app, expected })
+        Ok(Self { app: raw.app, expected, size: raw.size, summary, refused })
     }
 
     /// The app's bundle, relative to the sandbox folder.
@@ -100,6 +128,21 @@ impl UninstallExpectation {
     /// How the Apps screen shows it, and what its uninstall does.
     pub const fn expected(&self) -> &Uninstall {
         &self.expected
+    }
+
+    /// The allocated size of the app's row, in bytes, when the case states it.
+    pub const fn size(&self) -> Option<u64> {
+        self.size
+    }
+
+    /// The row's line of a copy macOS does not open, when the case states it.
+    pub const fn summary(&self) -> Option<OtherCopy> {
+        self.summary
+    }
+
+    /// The choice the app's page does not offer and whose plan is refused, when the case states one.
+    pub const fn refused(&self) -> Option<UninstallChoice> {
+        self.refused
     }
 }
 
@@ -255,6 +298,33 @@ mod tests {
         }
 
         #[test]
+        fn a_row_on_an_app_not_listed_or_a_refused_choice_without_its_own_is_refused() {
+            for (kind, body) in [
+                ("negative", "listed = false\nsize = 4096\n"),
+                ("negative", "listed = false\nsummary = \"older-copy\"\n"),
+                ("negative", "offered = false\nreason = \"open\"\nrefused = \"everything\"\n"),
+                (
+                    "positive",
+                    "choice = \"keep-data\"\ntrashed = [\"Applications/Keeper.app\"]\nrefused = \"keep-data\"\n",
+                ),
+            ] {
+                let error = refused(&with_uninstall(kind, body));
+
+                assert!(matches!(&error, CaseError::UninstallForms { case } if case == "c"), "{body}: {error}");
+            }
+        }
+
+        #[test]
+        fn an_unknown_summary_or_refused_choice_is_refused() {
+            let chosen = "choice = \"keep-data\"\ntrashed = [\"Applications/Keeper.app\"]\n";
+            let summary = refused(&with_uninstall("positive", &format!("{chosen}summary = \"old\"\n")));
+            let choice = refused(&with_uninstall("positive", &format!("{chosen}refused = \"all\"\n")));
+
+            assert!(matches!(&summary, CaseError::UninstallSummary { summary, .. } if summary == "old"), "{summary}");
+            assert!(matches!(&choice, CaseError::UninstallChoice { choice, .. } if choice == "all"), "{choice}");
+        }
+
+        #[test]
         fn an_unknown_uninstall_field_is_refused() {
             let error = refused(&with_uninstall("negative", "listed = false\nshown = true\n"));
 
@@ -265,7 +335,7 @@ mod tests {
     mod positive {
         use std::path::PathBuf;
 
-        use fresher_core::{NotOffered, UninstallChoice};
+        use fresher_core::{NotOffered, OtherCopy, UninstallChoice};
 
         use super::{CACHE, SETTINGS, with_uninstall};
         use crate::{CaseFile, Uninstall};
@@ -305,6 +375,25 @@ mod tests {
                 }
             );
             assert!(file.cases()[0].expect().is_none());
+        }
+
+        #[test]
+        fn a_listed_app_reads_its_row_and_a_choice_its_refused_choice() {
+            let body = "choice = \"keep-data\"\ntrashed = [\"Applications/Keeper.app\"]\nsize = 4096\n\
+                        summary = \"older-copy\"\nrefused = \"everything\"\n";
+            let file = CaseFile::parse(&with_uninstall("positive", body)).unwrap();
+            let not_offered = CaseFile::parse(&with_uninstall(
+                "negative",
+                "offered = false\nreason = \"open\"\nsummary = \"other-copy\"\n",
+            ))
+            .unwrap();
+
+            let uninstall = file.cases()[0].uninstall().unwrap();
+            assert_eq!(uninstall.size(), Some(4096));
+            assert_eq!(uninstall.summary(), Some(OtherCopy::Older));
+            assert_eq!(uninstall.refused(), Some(UninstallChoice::Everything));
+            let shown = not_offered.cases()[0].uninstall().unwrap();
+            assert_eq!((shown.size(), shown.summary(), shown.refused()), (None, Some(OtherCopy::Other), None));
         }
 
         #[test]

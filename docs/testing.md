@@ -335,10 +335,13 @@ cleanups of a hundred items through the real journal.
   `--update-snapshots` keeps a baseline whose difference is under the tolerance (50 pixels), so a small change can
   leave a committed screenshot that is not the real render: after a change that touches many screens, delete the
   baselines first and take them again (`npm run test:e2e:update --workspace app/ui`), then look at them.
-- **The Apps screens' flows** (plan 036, `e2e/apps.spec.ts`, `e2e/support/apps-mock.ts`): the list, its filter and each
-  not-offered reason; the app's page with its footprint item by item; the two choices (radios, by keyboard); the
-  notice of App Management; a refused uninstall reloading the page; the confirmation with one item and "and N more
-  files"; Review showing a refusal. Scenarios `apps` and `appsDenied`; the gallery holds the product components.
+- **The Apps screens' flows** (plans 036 and 045, `e2e/apps.spec.ts`, `e2e/support/apps-mock.ts`): the list, its
+  filter and each not-offered reason (no Uninstall… on such a row); the app's page with its footprint item by item; the
+  uninstall from a row's Uninstall… or the page's, its choice made in the confirmation (by keyboard too), the High tick
+  of everything, Cancel giving the focus back to the button that opened it; the two copies of one app (the carrier's
+  everything takes the other copy, the older copy goes alone); a refused part named on its left-out line; the notice of
+  App Management; a refused uninstall reloading the page; the confirmation with one item and "and N more files"; Review
+  showing a refusal. Scenarios `apps`, `appsDenied` and `appsTwins`; the gallery holds the product components.
 - **The Scan screen's flows** (`e2e/scan.spec.ts`, `e2e/flows.spec.ts`; plan 042): the disk card's legend and arcs
   highlight each other and each "i" opens the core's description; the scanning card's percent and "Looking at";
   a group's Select all (Safe and Usually safe only) ticks only that group, and a Look before removing group has none;
@@ -471,7 +474,10 @@ target = "Library/Caches/com.example.editor/Cache.db"
 # (at most 1 GiB a file and 4 GiB a description; a larger one is refused). `fill = "cachedir-tag"` writes a valid
 # cache directory tag (its standard signature line, then a comment), never with a `size` or a `kind`.
 # `text = "..."` writes the file's bytes as UTF-8 (at most 4096, the small-file reader's limit; its size is theirs),
-# never with a `size`, a `fill` or a `kind`: a pin, a manager's settings file or a pointer a module reads in `finish`.
+# never with a `fill` or a `kind`: a pin, a manager's settings file or a pointer a module reads in `finish`. `{root}` in
+# it is written as the folder the tree is built in (a fixture tree's canonical path, a sandbox's folder): a launch
+# agent names a program of the tree by its absolute path. With a `size` (at most 4096) the text is followed by spaces
+# up to it, so the file's size, and a golden report, do not depend on where the tree is built.
 [[file]]
 path = "Library/Caches/com.example.editor/old.bin"
 size = 1048576
@@ -616,9 +622,8 @@ The case files:
 - `uninstall.toml` and `uninstall-open.toml`: the Apps screen, on the `trial` module (plan 036). An app of the system and
   one with Apple's id are not listed; an app Homebrew installed and one owned by the system are listed and never
   offered; a look-alike id's cache beside an uninstalled app stays; Keeper with keep-data moves its bundle, caches,
-  logs and saved state and keeps its settings (a 1 MiB plist: the scan folds a smaller file no module asks for, so a
-  footprint may miss it, see [`deferred/uninstall-small-library-parts.md`](./deferred/uninstall-small-library-parts.md))
-  and support; Purger with everything also moves its settings and a launch agent; Twin, two copies of one id, keeps
+  logs and saved state and keeps its settings (a 1 MiB plist; the walk keeps a smaller file of an app's file places as a
+  node too, as the Apps view asks for them, so it is a part as well) and support; Purger with everything also moves its settings and a launch agent; Twin, two copies of one id, keeps
   the data as shared. The second file has an open app, kept, and a closed one uninstalled beside it. Cleanups puts each
   back.
 - `trial.toml`: the `trial` module. A look-alike folder, a trial folder with no marker next to it, a file named like a
@@ -870,6 +875,9 @@ reason = "installed-by"      # required with offered = false, refused otherwise
 choice = "keep-data"         # keep-data | everything: the plan's paths are checked, then it is confirmed
 trashed = ["Applications/Keeper.app", "home/Library/Caches/com.example.Keeper"]   # the bundle first; in the sandbox's Trash afterwards
 kept = ["home/Library/Application Support/com.example.Keeper"]   # in place afterwards
+refused = "everything"       # optional, with a choice: the other choice is not on the page and its plan is refused
+size = 4096                  # optional, a listed app: the row's allocated size, in bytes
+summary = "older-copy"       # optional, a listed app: older-copy | other-copy, the row's line of a copy macOS does not open
 ```
 
 A case's files use the fixture homes' vocabulary (`[[case.file]]`, `[[case.dir]]`, `[[case.symlink]]`,
@@ -962,8 +970,10 @@ offered, and a `choice` with `trashed` and `kept` an app that is uninstalled. A 
 and a positive the third; `trashed` is the exact set of paths the plan moves (the bundle first, which the case file
 refuses otherwise), each one the case writes, and the sandbox's Trash must hold exactly one new entry per path with
 the bytes that path held. The autotest (`app/tauri/tests/sandboxes/uninstall.rs`) lists the apps after the scan,
-checks every expectation, prepares and confirms the choice with the module's cleanup, checks that every path that is
-not `trashed` is in place, and puts the cleanup back. A positive uninstall's bundle may not be written to by another
+checks every expectation (a listed app's row by its `size` and `summary`), checks that a `refused` choice is not offered
+and its plan is refused, prepares the choice, checks that its plan moves exactly the paths the app's page lists for it
+(the report gives each path's kind, `other-copy` for another copy's bundle), confirms it with the module's cleanup,
+checks that every path that is not `trashed` is in place, and puts the cleanup back. A positive uninstall's bundle may not be written to by another
 case. `EXPECTED.md` writes a line per expectation from the core's dictionary and, for a positive, "uninstalled on the
 Apps screen". Three keys of `[[case.app]]` state facts a run by hand cannot make: `last-used` (an age, Spotlight's
 date), `installed-by` (`homebrew:<token>`, a package manager's link) and `owner` (`system` or `other`, the bundle's

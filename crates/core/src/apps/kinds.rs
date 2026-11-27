@@ -11,6 +11,8 @@ use crate::{CategoryId, DangerLevel, Removability, Text, TextKey};
 pub enum FootprintKind {
     /// The app's bundle itself.
     Bundle,
+    /// Another copy of the app's bundle, which goes with the copy macOS opens when it takes the data they share.
+    OtherCopy,
     Caches,
     Logs,
     /// The windows it reopens.
@@ -30,8 +32,9 @@ pub enum FootprintKind {
 }
 
 impl FootprintKind {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Bundle,
+        Self::OtherCopy,
         Self::Caches,
         Self::Logs,
         Self::SavedState,
@@ -53,25 +56,29 @@ impl FootprintKind {
         match self {
             Self::Logs => DangerLevel::Safe,
             Self::Caches | Self::SavedState => DangerLevel::Low,
-            Self::Bundle | Self::LaunchAgents | Self::WebData | Self::Settings => DangerLevel::Medium,
+            Self::Bundle | Self::OtherCopy | Self::LaunchAgents | Self::WebData | Self::Settings => DangerLevel::Medium,
             Self::Support | Self::Container | Self::GroupContainer => DangerLevel::High,
         }
     }
 
     /// Whether a part of this kind goes with `choice`: what the app rebuilds goes with both, what it keeps for the
-    /// user only with `Everything`.
+    /// user, and another copy of the app, only with `Everything`.
     pub const fn goes_with(self, choice: UninstallChoice) -> bool {
         match self {
             Self::Bundle | Self::Caches | Self::Logs | Self::SavedState | Self::LaunchAgents => true,
-            Self::WebData | Self::Settings | Self::Support | Self::Container | Self::GroupContainer => {
-                matches!(choice, UninstallChoice::Everything)
-            }
+            Self::OtherCopy
+            | Self::WebData
+            | Self::Settings
+            | Self::Support
+            | Self::Container
+            | Self::GroupContainer => matches!(choice, UninstallChoice::Everything),
         }
     }
 
     const fn id(self) -> &'static str {
         match self {
             Self::Bundle => "bundle",
+            Self::OtherCopy => "other-copy",
             Self::Caches => "caches",
             Self::Logs => "logs",
             Self::SavedState => "saved-state",
@@ -145,11 +152,20 @@ pub enum KeptReason {
     NotScanned,
     /// The user ignored it, something inside it or a folder holding it.
     Ignored,
+    /// Only another copy of the same app shares it.
+    SharedWithCopy,
 }
 
 impl KeptReason {
-    pub const ALL: [Self; 6] =
-        [Self::Shared, Self::TeamShared, Self::Link, Self::NeedsPermission, Self::NotScanned, Self::Ignored];
+    pub const ALL: [Self; 7] = [
+        Self::Shared,
+        Self::TeamShared,
+        Self::Link,
+        Self::NeedsPermission,
+        Self::NotScanned,
+        Self::Ignored,
+        Self::SharedWithCopy,
+    ];
 
     /// Why it stays: `core.apps.kept.<reason>`.
     pub fn text(self) -> Text {
@@ -160,6 +176,7 @@ impl KeptReason {
             Self::NeedsPermission => "needs-permission",
             Self::NotScanned => "not-scanned",
             Self::Ignored => "ignored",
+            Self::SharedWithCopy => "shared-with-copy",
         };
         Text::new(TextKey::from_valid(format!("core.apps.kept.{id}")))
     }
@@ -183,10 +200,12 @@ pub enum NotOffered {
     Open,
     /// Its bundle and parts are more paths than one item may hold.
     TooManyFiles,
+    /// It is another copy of an app: only the copy macOS opens takes the data they share.
+    OtherCopy,
 }
 
 impl NotOffered {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Unmeasured,
         Self::InstalledBy,
         Self::NeedsAdministrator,
@@ -194,6 +213,7 @@ impl NotOffered {
         Self::Protected,
         Self::Open,
         Self::TooManyFiles,
+        Self::OtherCopy,
     ];
 
     /// The reason for a bundle the user may not move; `None` for a removable one.
@@ -216,6 +236,7 @@ impl NotOffered {
             Self::Protected => "protected",
             Self::Open => "open",
             Self::TooManyFiles => "too-many-files",
+            Self::OtherCopy => "other-copy",
         }
     }
 
@@ -254,6 +275,7 @@ mod tests {
                 table,
                 [
                     row("bundle", DangerLevel::Medium, [true, true]),
+                    row("other-copy", DangerLevel::Medium, [false, true]),
                     row("caches", DangerLevel::Low, [true, true]),
                     row("logs", DangerLevel::Safe, [true, true]),
                     row("saved-state", DangerLevel::Low, [true, true]),

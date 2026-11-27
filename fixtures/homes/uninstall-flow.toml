@@ -5,8 +5,8 @@
 # footprint: caches (its own and its helper's), logs, saved windows, a launch agent, settings, support files, web data
 # and a group container of its team (`TEAM123456`, which the flows state, as a fixture bundle is unsigned).
 # `com.example.Viewer` has no data. `com.example.Editorx`, whose id only starts like Editor's, keeps a cache: no
-# uninstall of Editor takes it. The settings plist and the launch agent are 1 MiB: the scan folds a smaller file no
-# module looks at into its folder's total, and the footprint finds only the scan's nodes.
+# uninstall of Editor takes it. The settings plist and the launch agent are 1 MiB; the flows of a small file add their
+# own of 4 KiB, which the walk keeps as a node as the Apps view asks for its file places.
 
 [[app]]
 path = "Applications/Editor.app"

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setCoreDictionary } from '../../i18n';
-import { APPS_DICTIONARY, MANAGED, VIDEO_STUDIO } from '../../test/apps-list';
+import { APPS_DICTIONARY, MANAGED, TWIN_OLDER, VIDEO_STUDIO } from '../../test/apps-list';
 import { AppRow } from './app-row';
 
 beforeEach(() => {
@@ -38,6 +38,23 @@ describe('AppRow', () => {
 
       expect(onOpen).not.toHaveBeenCalled();
     });
+
+    it('a not-offered row has no Uninstall button', () => {
+      render(<AppRow onOpen={vi.fn()} onUninstall={vi.fn()} summary={MANAGED} />);
+
+      expect(screen.queryByRole('button', { name: /^Uninstall/u })).not.toBeInTheDocument();
+    });
+
+    it("pressing Uninstall does not open the app's page", () => {
+      const onOpen = vi.fn();
+      const onUninstall = vi.fn();
+      render(<AppRow onOpen={onOpen} onUninstall={onUninstall} summary={VIDEO_STUDIO} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Uninstall Video Studio…' }));
+
+      expect(onUninstall).toHaveBeenCalledOnce();
+      expect(onOpen).not.toHaveBeenCalled();
+    });
   });
 
   describe('positive cases', () => {
@@ -58,15 +75,29 @@ describe('AppRow', () => {
       expect(screen.getByText('Files it keeps for you')).toBeVisible();
     });
 
-    it('opens the page on Enter and on a click', () => {
+    it('opens the page on a click of its name, lines and size', () => {
       const onOpen = vi.fn();
       render(<AppRow onOpen={onOpen} summary={VIDEO_STUDIO} />);
-      const row = screen.getByRole('listitem');
 
-      fireEvent.keyDown(row, { key: 'Enter' });
-      fireEvent.click(row);
+      fireEvent.click(screen.getByRole('button', { name: /^Video Studio/u }));
 
-      expect(onOpen).toHaveBeenCalledTimes(2);
+      expect(onOpen).toHaveBeenCalledOnce();
+    });
+
+    it('an offered row has an Uninstall button that names the app', () => {
+      render(<AppRow onOpen={vi.fn()} onUninstall={vi.fn()} summary={VIDEO_STUDIO} />);
+
+      const button = screen.getByRole('button', { name: 'Uninstall Video Studio…' });
+      expect(button).toHaveTextContent('Uninstall…');
+      expect(screen.getByRole('button', { name: /^Video Studio/u })).not.toContainElement(button);
+    });
+
+    it("an older copy shows the core's line and its own size", () => {
+      render(<AppRow onOpen={vi.fn()} onUninstall={vi.fn()} summary={TWIN_OLDER} />);
+
+      expect(screen.getByText('An older copy of Editor 26.2. Its settings are shared and stay.')).toBeVisible();
+      expect(screen.getAllByText('1.1 GB').length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: 'Uninstall Editor…' })).toBeVisible();
     });
   });
 });

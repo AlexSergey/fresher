@@ -141,6 +141,16 @@ const answersItsKey = async (page: Page, stop: Locator, key: 'Enter' | 'Space'):
 
 const heading = (page: Page, name: string): Locator => page.getByRole('heading', { level: 1, name });
 
+// Scans the Apps world and opens the Apps screen.
+const openApps = async (page: Page): Promise<void> => {
+  await mockCore(page, SCRIPTS.apps);
+  await page.goto('/');
+  await scanButton(page).click();
+  await scanFinished(page);
+  await page.getByRole('navigation').getByRole('button', { name: 'Apps' }).click();
+  await expect(page.getByRole('list', { name: 'Apps, largest first' })).toBeVisible();
+};
+
 // Whether the focus is on an element of the page, not dropped on its body.
 const focusKept = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body);
@@ -341,6 +351,75 @@ test.describe('positive cases', () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(remove).toBeFocused();
+  });
+
+  test("Tab reaches a row's Uninstall… after its open action, and Cancel gives the focus back to it", async ({
+    page,
+  }) => {
+    await openApps(page);
+    const row = page
+      .getByRole('list', { name: 'Apps, largest first' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Video Studio' });
+    const uninstall = row.getByRole('button', { exact: true, name: 'Uninstall Video Studio…' });
+    await row.getByRole('button', { name: /^Video Studio/ }).focus();
+
+    await page.keyboard.press('Tab');
+    await expect(uninstall).toBeFocused();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Choose what goes, then confirm' });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await expect(dialog.getByRole('region', { name: 'In all' })).toBeVisible();
+    await page.keyboard.press('Enter');
+
+    await expect(dialog).toHaveCount(0);
+    await expect(uninstall).toBeFocused();
+  });
+
+  test("the uninstall dialog's choice is reached and switched by keys, and Escape cancels it", async ({ page }) => {
+    await openApps(page);
+    const uninstall = page.getByRole('button', { exact: true, name: 'Uninstall Video Studio…' });
+    await uninstall.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Choose what goes, then confirm' });
+    const keep = dialog.getByRole('radio', { name: /keep its settings and data/ });
+    const everything = dialog.getByRole('radio', { name: /everything it left/ });
+    await expect(dialog.getByRole('region', { name: 'In all' })).toBeVisible();
+
+    // From Cancel, the focus walks back to the chosen segment: the choice is one tab stop.
+    for (let stop = 0; stop < 20 && !(await keep.evaluate((element) => element === document.activeElement)); stop++) {
+      await page.keyboard.press('Shift+Tab');
+    }
+    await expect(keep).toBeFocused();
+    await expect(everything).toHaveAttribute('tabindex', '-1');
+    await page.keyboard.press('ArrowRight');
+
+    await expect(everything).toBeFocused();
+    await expect(everything).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: /only copy of my data/ })).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(keep).toBeChecked();
+    await expect(dialog.getByRole('region', { name: 'In all' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await expect(dialog).toHaveCount(0);
+    await expect(uninstall).toBeFocused();
+  });
+
+  test("the page's Uninstall… opens the dialog by keyboard and Cancel gives the focus back to it", async ({ page }) => {
+    await openApps(page);
+    await page.getByRole('button', { name: /^Video Studio/ }).click();
+    await expect(heading(page, 'Video Studio')).toBeFocused();
+    const uninstall = page.getByRole('button', { exact: true, name: 'Uninstall…' });
+    await uninstall.focus();
+
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Choose what goes, then confirm' });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(dialog).toHaveCount(0);
+    await expect(uninstall).toBeFocused();
   });
 
   test("Space on a Review tile's focused row unticks it, and its pill follows", async ({ page }) => {

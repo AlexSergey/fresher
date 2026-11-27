@@ -14,11 +14,11 @@ mod tests {
 
     use crate::{
         AGREEMENT_LINES, AGREEMENT_VERSION, Access, AppDetail, AppOffer, AppsView, BlockedReason, ByteSize, Capability,
-        CapabilityState, CapabilityText, CategoryText, CommandError, Completeness, DangerLevel, Ended, FootprintKind,
-        ItemKind, KeptReason, KnownFolder, LastUse, Manager, MapPart, ModuleGroup, ModuleOutcome, MountKind,
-        NotOffered, NotScanned, PartKind, Place, PlaceName, RemainderReason, Removability, SandboxTrashAt, ScanOutcome,
-        SettingGroup, SettingsSchema, SkipCode, SkipReason, SummaryKind, Text, TextArg, TextKey, ToolId, TrashState,
-        Unchanged, UninstallChoice, VolumeMap, Withheld,
+        CapabilityState, CapabilityText, CategoryText, ChoiceView, CommandError, Completeness, DangerLevel, Ended,
+        FootprintKind, ItemKind, KeptReason, KnownFolder, LastUse, Manager, MapPart, ModuleGroup, ModuleOutcome,
+        MountKind, NotOffered, NotScanned, OtherCopy, PartKind, Place, PlaceName, RemainderReason, Removability,
+        SandboxTrashAt, ScanOutcome, SettingGroup, SettingsSchema, SkipCode, SkipReason, SummaryKind, Text, TextArg,
+        TextKey, ToolId, TrashState, Unchanged, UninstallChoice, VolumeMap, Withheld,
     };
 
     use crate::cleanup::outcome_sample;
@@ -164,8 +164,11 @@ mod tests {
             .into_iter()
             .flat_map(|category| CategoryText::ALL.map(|text| category.text_key(text)));
         let parts = FootprintKind::ALL.map(FootprintKind::name_key);
-        let choices =
-            UninstallChoice::ALL.into_iter().flat_map(|choice| [choice.label_key(), choice.description_key()]);
+        let this_copy = ChoiceView::this_copy(crate::Sizes::ZERO, 1, Vec::new());
+        let choices = UninstallChoice::ALL
+            .into_iter()
+            .flat_map(|choice| [choice.label_key(), choice.description_key()])
+            .chain([this_copy.label.key().clone(), this_copy.description.key().clone()]);
         let kept = KeptReason::ALL.map(|reason| reason.text().key().clone());
         let not_offered = NotOffered::ALL.map(NotOffered::text_key);
         let notices = [AppsView::unlisted(), AppsView::listed(Vec::new())].into_iter().filter_map(|view| view.notice);
@@ -187,6 +190,7 @@ mod tests {
         let since = crate::Timestamp::from_secs(1);
         let summaries = [LastUse::Unused { since }, LastUse::Used, LastUse::Unknown]
             .map(|last_use| last_use.summary("Editor", size));
+        let copies = [OtherCopy::Older, OtherCopy::Other].map(|copy| copy.summary("Editor", "1.0"));
         let reasons = UninstallChoice::ALL.map(|choice| {
             Text::new(choice.reason_key()).with("app", TextArg::Text("Editor".into())).with("size", TextArg::Size(size))
         });
@@ -194,7 +198,13 @@ mod tests {
             AppOffer::NotOffered { text, .. } => Some(text),
             AppOffer::Offered => None,
         };
-        summaries.into_iter().chain(reasons).chain(installed_by).chain([crate::uninstall_title("Editor")]).collect()
+        summaries
+            .into_iter()
+            .chain(copies)
+            .chain(reasons)
+            .chain(installed_by)
+            .chain([crate::uninstall_title("Editor")])
+            .collect()
     }
 
     /// The own-file category's six texts, the title of a picked item and the two reasons.

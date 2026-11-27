@@ -346,3 +346,16 @@ The app deletes files from a real person's disk. These rules hold in every versi
   (`crates/core/src/removability.rs`); the plan builder's `SkipReason::NotRemovable`
   (`crates/engine/src/cleanup/plan.rs`); the `Info.plist` test, which allows no privileged-helper key
   (`app/tauri/tests/info_plist.rs`); review.
+- **Who may remove an entry** (plan 045): one pure rule, `fresher_core::entry_facts` (`crates/core/src/stat_access.rs`),
+  used by the bundle facts of the Apps list (`crates/system/src/bundle_facts/entry.rs`) and by the cleaner's check 8
+  (`crates/cleaner/src/guard/facts.rs`), so the row and the rehearsal never disagree. Write access is read from the mode
+  bits only: the owner's bit when the user owns the entry, else the group's bit when the user is in its group (the
+  groups from `id -G`, `UserGroups`; none read means no group counts), else the others' bit; an access list never
+  counts. The parent lets an entry out when it is writable so and carries none of `UF_IMMUTABLE`, `UF_APPEND`,
+  `SF_IMMUTABLE`, `SF_APPEND`, `SF_RESTRICTED`. The parent's `SF_NOUNLINK` is not among them: it forbids removing or
+  renaming the folder itself, not its entries (`/Applications` carries it on macOS). The entry's own flags keep it in
+  place: `UF_IMMUTABLE` and `UF_APPEND` lock it, `SF_IMMUTABLE`, `SF_APPEND` and `SF_NOUNLINK` protect it. So a bundle
+  of the user's in `/Applications`, which is `root:admin 0775`, is offered when the user is in the `admin` group; an App
+  Store app, owned by root, still needs an administrator. Tests: `stat_access.rs` (each lock on the parent, the
+  no-unlink flag, the group's bit), `guard/facts.rs` (`a_parent_locked_by_the_user_refuses_the_item`,
+  `a_group_writable_parent_of_the_user_s_group_lets_the_item_out`, `no_group_read_refuses_a_group_writable_parent`).

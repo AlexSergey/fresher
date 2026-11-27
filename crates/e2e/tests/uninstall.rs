@@ -27,8 +27,8 @@ mod flows {
     use std::path::PathBuf;
 
     use fresher_core::{
-        Access, CleanupPlanView, CommandError, Confirmation, DangerLevel, ItemOutcome, LeftOut, NotOffered,
-        PutBackOutcome, SkipReason, UninstallChoice,
+        Access, CleanupPlanView, CommandError, Confirmation, DangerLevel, FootprintItem, FootprintKind, ItemOutcome,
+        LeftOut, NotOffered, PutBackOutcome, SkipReason, UninstallChoice,
     };
     use fresher_testing::TreeReport;
     use serde_json::{Value, json};
@@ -54,12 +54,53 @@ mod flows {
     const LOOK_ALIKE: &str = "home/Library/Caches/com.example.Editorx";
     const VIEWER: &str = "Applications/Viewer.app";
     const SECOND_COPY: &str = "home/Applications/Editor.app";
+    /// An older copy of Editor in the home's apps folder: the copy macOS does not open.
+    const OLDER_COPY: &str = r#"
+        [[app]]
+        path = "home/Applications/Editor.app"
+        bundle-id = "com.example.Editor"
+        name = "Editor"
+        version = "0.9"
+    "#;
+    /// A launch agent named after no app's id: only its program can tell whose it is.
+    const UPDATER: &str = "home/Library/LaunchAgents/org.example.editor-updater.plist";
+    const BYHOST: &str =
+        "home/Library/Preferences/ByHost/com.example.Editor.0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D.plist";
+    const SCRIPTS: &str = "home/Library/Application Scripts/com.example.Editor";
     /// `app-caches`' category of an installed app's caches.
     const APP_CACHES: &str = "app-caches.library-caches";
 
     /// Every path of Editor, in the plan's order of `everything`.
     fn every_part() -> Vec<&'static str> {
         KEEP_DATA.iter().chain(&DATA).copied().collect()
+    }
+
+    /// A `[[file]]` of the fixture: a launch agent of 4 KiB at `path` whose top-level `Program` is `program`, relative to
+    /// the sandbox, written as an absolute path.
+    fn agent(path: &str, program: &str) -> String {
+        let text = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Program</key>\
+             <string>{{root}}/{program}</string></dict></plist>\n"
+        );
+        format!("[[file]]\npath = \"{path}\"\nsize = 4096\ntext = {text:?}\n")
+    }
+
+    /// The home with `extra` added to its fixture, scanned.
+    fn scanned_with(extra: String) -> Home {
+        let home = Home::with(Setup { extra: extra.leak(), ..Setup::default() });
+        home.scan();
+        home
+    }
+
+    /// The paths the page of the app at `bundle` lists as going with `choice`, in its order.
+    fn listed(home: &Home, bundle: &str, choice: UninstallChoice) -> Vec<String> {
+        let app = home.app_id(bundle).unwrap();
+        let items = home.engine.app(app).unwrap().items;
+        let goes = |item: &&FootprintItem| match choice {
+            UninstallChoice::KeepData => item.keep_data,
+            UninstallChoice::Everything => item.everything,
+        };
+        items.iter().filter(goes).map(|item| home.relative_path(&item.path)).collect()
     }
 
     /// Every file at or under `paths`, with its bytes.
@@ -336,29 +377,43 @@ mod flows {
         assert!(names.iter().any(|name| name == "editor.app"), "{names:?}");
     }
 
-    /// A second copy of the app with the same id in the home's apps folder: every part may be the other copy's, so the
-    /// plan of everything holds the bundle alone, and the data and the other copy stay once it went.
-    pub(crate) fn a_second_copy_keeps_the_data() {
-        let extra = r#"
-            [[app]]
-            path = "home/Applications/Editor.app"
-            bundle-id = "com.example.Editor"
-            name = "Editor"
-            version = "1.0"
-        "#;
-        let home = Home::with(Setup { extra, ..Setup::default() });
-        let view = planned(&home, UninstallChoice::Everything);
-        assert_eq!(home.planned(&view), [BUNDLE]);
-        let parts = files(&home, &every_part()[1..]);
-        let copy = files(&home, &[SECOND_COPY]);
+    /// An older copy of the app with the same id in the home's apps folder: its row is its bundle alone with the older
+    /// copy's line, everything is refused, and its one choice, removing only this copy, holds its bundle alone; the
+    /// data the copies share and the copy macOS opens stay once it went.
+    pub(crate) fn the_older_copy_keeps_the_data() {
+        let home = Home::with(Setup { extra: OLDER_COPY, ..Setup::default() });
+        home.scan();
+        let older = home.app_id(SECOND_COPY).unwrap();
+        let detail = home.engine.app(older).unwrap();
+        assert_eq!(detail.summary.summary.key().as_str(), "core.apps.summary.older-copy");
+        assert_eq!(detail.items.len(), 1, "the shared data is not on its page: {:?}", detail.items);
+        assert_eq!(detail.summary.sizes, detail.items[0].sizes, "its row is its bundle alone");
+        assert_eq!(detail.choices.len(), 1, "only this copy is offered");
+        assert_eq!(detail.choices[0].label.key().as_str(), "core.uninstall.choice.this-copy.label");
+        let refused = home.uninstall(SECOND_COPY, UninstallChoice::Everything).unwrap_err();
+        assert_eq!(refused, CommandError::UninstallRefused { reason: NotOffered::OtherCopy });
+        let view = home.uninstall(SECOND_COPY, UninstallChoice::KeepData).unwrap();
+        assert_eq!(home.planned(&view), [SECOND_COPY]);
+        let parts = files(&home, &every_part());
 
         let (_, events) = home.clean(&view);
 
-        assert_eq!(home.outcomes(&view, &events), [(BUNDLE.to_owned(), ItemOutcome::Moved)]);
-        assert!(!exists(&home, BUNDLE));
-        assert_eq!(files(&home, &every_part()[1..]), parts, "the data stays");
-        assert_eq!(files(&home, &[SECOND_COPY]), copy, "the other copy stays");
-        assert!(home.app_id(SECOND_COPY).is_some(), "the other copy is still listed");
+        assert_eq!(home.outcomes(&view, &events), [(SECOND_COPY.to_owned(), ItemOutcome::Moved)]);
+        assert!(!exists(&home, SECOND_COPY));
+        assert_eq!(files(&home, &every_part()), parts, "the data and the copy macOS opens stay");
+        assert!(home.app_id(BUNDLE).is_some(), "the copy macOS opens is still listed");
+    }
+
+    /// A launch agent named after Viewer's id whose program is inside Editor's bundle is Editor's, never Viewer's:
+    /// the scan keeps it as a node, and Viewer's page and plan hold only its bundle.
+    pub(crate) fn an_agent_named_after_an_app_that_runs_another_s_program_is_not_its_part() {
+        const VIEWER_AGENT: &str = "home/Library/LaunchAgents/com.example.Viewer.plist";
+        let home = scanned_with(agent(VIEWER_AGENT, "Applications/Editor.app/Contents/MacOS/Editor"));
+
+        assert!(is_a_node(&home, VIEWER_AGENT));
+        assert_eq!(listed(&home, VIEWER, UninstallChoice::KeepData), [VIEWER]);
+        let view = home.uninstall(VIEWER, UninstallChoice::Everything).unwrap();
+        assert_eq!(home.planned(&view), [VIEWER]);
     }
 
     /// The look-alike's cache is never one of Editor's parts, and an uninstall of everything leaves it in place.
@@ -498,6 +553,94 @@ mod flows {
         assert_eq!(originals, expected.iter().collect::<Vec<_>>(), "the bundle first: put back takes it last");
     }
 
+    /// The older copy and an agent named after no id that runs the older copy's program, scanned.
+    fn two_copies() -> Home {
+        let program = format!("{SECOND_COPY}/Contents/MacOS/Editor");
+        scanned_with(format!("{OLDER_COPY}\n{}", agent(UPDATER, &program)))
+    }
+
+    /// What the carrier's everything moves: its bundle, the other copy's, then every part in the table's order, the
+    /// agent that runs the other copy's program among the launch agents.
+    fn both_copies() -> Vec<&'static str> {
+        let mut paths = vec![BUNDLE, SECOND_COPY];
+        paths.extend(every_part().into_iter().skip(1));
+        let agent = paths.iter().position(|path| *path == AGENT).unwrap();
+        paths.insert(agent + 1, UPDATER);
+        paths
+    }
+
+    /// The copy macOS opens lists the older copy's bundle right after its own, as another copy, and its everything
+    /// moves exactly what its page lists: both bundles, the data the copies share and the agent of the older copy, in
+    /// one item through the real cleaner; neither copy is listed afterwards.
+    pub(crate) fn the_carrier_s_everything_takes_both_copies() {
+        let home = two_copies();
+        let carrier = home.app_id(BUNDLE).unwrap();
+        let items = home.engine.app(carrier).unwrap().items;
+        assert_eq!((items[1].kind, home.relative_path(&items[1].path)), (FootprintKind::OtherCopy, SECOND_COPY.into()));
+        let view = home.uninstall(BUNDLE, UninstallChoice::Everything).unwrap();
+        assert_eq!(home.planned(&view), both_copies());
+        assert_eq!(home.planned(&view), listed(&home, BUNDLE, UninstallChoice::Everything), "nothing unlisted goes");
+        let moving = files(&home, &both_copies());
+        let before = snapshot(&home);
+
+        let (_, events) = home.clean(&view);
+
+        assert_eq!(home.outcomes(&view, &events), [(BUNDLE.to_owned(), ItemOutcome::Moved)]);
+        assert!(both_copies().iter().all(|path| !exists(&home, path)), "every path went");
+        assert_eq!(trash_entries(&home), both_copies().len());
+        assert_eq!(trashed_bytes(&home), bytes_of(&moving), "exactly those files are in the Trash");
+        assert_eq!(home.app_id(BUNDLE), None);
+        assert_eq!(home.app_id(SECOND_COPY), None);
+        assert!(home.app_id(VIEWER).is_some());
+        the_look_alike_stays(&home, &before);
+    }
+
+    /// Put back of the carrier's everything brings both bundles and every part back byte for byte, in one item.
+    pub(crate) fn put_back_restores_both_copies() {
+        let home = two_copies();
+        let view = home.uninstall(BUNDLE, UninstallChoice::Everything).unwrap();
+        let before = files(&home, &both_copies());
+        let (cleanup, _) = home.clean(&view);
+        assert!(both_copies().iter().all(|path| !exists(&home, path)));
+
+        let back = home.engine.put_back(cleanup, None).unwrap();
+
+        assert_eq!(back.items.len(), 1);
+        assert_eq!(back.items[0].outcome, PutBackOutcome::PutBack, "{back:?}");
+        assert_eq!(files(&home, &both_copies()), before, "both copies and every part are back byte for byte");
+        assert_eq!(trash_entries(&home), 0);
+    }
+
+    /// Editor's `ByHost` settings, its application scripts and an agent named after no id that runs its program are
+    /// nodes of the committed state and parts of its page: keep-data takes the agent, everything all three.
+    pub(crate) fn a_byhost_plist_and_an_agent_go_with_everything() {
+        let small = |path: &str| format!("[[file]]\npath = \"{path}\"\nsize = 4096\nfill = \"data\"\n");
+        let extra = [
+            small(BYHOST),
+            small(&format!("{SCRIPTS}/helper.scpt")),
+            agent(UPDATER, &format!("{BUNDLE}/Contents/MacOS/Editor")),
+        ];
+        let home = scanned_with(extra.concat());
+        for path in [BYHOST, SCRIPTS, UPDATER] {
+            assert!(is_a_node(&home, path), "{path} is a node");
+        }
+        let mut keep_data = KEEP_DATA.to_vec();
+        keep_data.push(UPDATER);
+        let mut everything = keep_data.clone();
+        everything.extend([WEB_DATA, SETTINGS, BYHOST, SUPPORT, SCRIPTS, GROUP]);
+        let kept = home.uninstall(BUNDLE, UninstallChoice::KeepData).unwrap();
+        assert_eq!(home.planned(&kept), keep_data);
+        let view = home.uninstall(BUNDLE, UninstallChoice::Everything).unwrap();
+        assert_eq!(home.planned(&view), everything);
+        let moving = files(&home, &everything);
+
+        let (_, events) = home.clean(&view);
+
+        assert_eq!(home.outcomes(&view, &events), [(BUNDLE.to_owned(), ItemOutcome::Moved)]);
+        assert!(everything.iter().all(|path| !exists(&home, path)), "every part went");
+        assert_eq!(trashed_bytes(&home), bytes_of(&moving));
+    }
+
     /// Viewer has no data: its plan is one path, the bundle, moved alone.
     pub(crate) fn an_app_with_no_data_is_one_path() {
         let home = Home::new();
@@ -514,6 +657,51 @@ mod flows {
         assert_eq!(trashed_bytes(&home), bytes_of(&bundle));
         assert_eq!(home.app_id(VIEWER), None);
         assert!(home.app_id(BUNDLE).is_some(), "Editor stays");
+    }
+
+    /// The home with Viewer's file of 4 KiB at `path` added, scanned: a file the walk folds unless an interest names
+    /// it.
+    fn with_a_small_file(path: &str) -> Home {
+        let extra = format!("[[file]]\npath = \"{path}\"\nsize = 4096\nfill = \"data\"\n");
+        let home = Home::with(Setup { extra: extra.leak(), ..Setup::default() });
+        home.scan();
+        home
+    }
+
+    /// Whether the scan kept the file at `path` as a node of its own.
+    fn is_a_node(home: &Home, path: &str) -> bool {
+        let state = home.engine.disk_state().unwrap().expect("the scan committed a state");
+        state.find(&home.path(path)).is_some()
+    }
+
+    /// A small file outside the apps view's file places stays folded into its folder: no node, no part of Viewer.
+    pub(crate) fn a_small_file_outside_the_places_is_still_folded() {
+        const NOT_A_PLACE: &str = "home/Library/Application Support/com.example.Viewer.plist";
+        let home = with_a_small_file(NOT_A_PLACE);
+
+        assert!(!is_a_node(&home, NOT_A_PLACE));
+        let view = home.uninstall(VIEWER, UninstallChoice::Everything).unwrap();
+        assert_eq!(home.planned(&view), [VIEWER]);
+    }
+
+    /// Viewer's settings plist of 4 KiB is a node, so everything takes it with the bundle.
+    pub(crate) fn a_small_settings_plist_is_a_part() {
+        const SETTINGS: &str = "home/Library/Preferences/com.example.Viewer.plist";
+        let home = with_a_small_file(SETTINGS);
+
+        assert!(is_a_node(&home, SETTINGS));
+        let view = home.uninstall(VIEWER, UninstallChoice::Everything).unwrap();
+        assert_eq!(home.planned(&view), [VIEWER, SETTINGS]);
+    }
+
+    /// Viewer's launch agent of 4 KiB is a node, so even keep-data takes it with the bundle.
+    pub(crate) fn a_small_launch_agent_is_a_part() {
+        const AGENT: &str = "home/Library/LaunchAgents/com.example.Viewer.plist";
+        let home = with_a_small_file(AGENT);
+
+        assert!(is_a_node(&home, AGENT));
+        let view = home.uninstall(VIEWER, UninstallChoice::KeepData).unwrap();
+        assert_eq!(home.planned(&view), [VIEWER, AGENT]);
     }
 }
 
@@ -576,8 +764,13 @@ mod negative {
     }
 
     #[test]
-    fn a_second_copy_keeps_the_data() {
-        flows::a_second_copy_keeps_the_data();
+    fn the_older_copy_keeps_the_data() {
+        flows::the_older_copy_keeps_the_data();
+    }
+
+    #[test]
+    fn an_agent_named_after_an_app_that_runs_another_s_program_is_not_its_part() {
+        flows::an_agent_named_after_an_app_that_runs_another_s_program_is_not_its_part();
     }
 
     #[test]
@@ -593,6 +786,11 @@ mod negative {
     #[test]
     fn a_bundle_moved_and_scanned_again_kills_the_plan() {
         flows::a_bundle_moved_and_scanned_again_kills_the_plan();
+    }
+
+    #[test]
+    fn a_small_file_outside_the_places_is_still_folded() {
+        flows::a_small_file_outside_the_places_is_still_folded();
     }
 }
 
@@ -616,7 +814,32 @@ mod positive {
     }
 
     #[test]
+    fn the_carrier_s_everything_takes_both_copies() {
+        flows::the_carrier_s_everything_takes_both_copies();
+    }
+
+    #[test]
+    fn put_back_restores_both_copies() {
+        flows::put_back_restores_both_copies();
+    }
+
+    #[test]
+    fn a_byhost_plist_and_an_agent_go_with_everything() {
+        flows::a_byhost_plist_and_an_agent_go_with_everything();
+    }
+
+    #[test]
     fn an_app_with_no_data_is_one_path() {
         flows::an_app_with_no_data_is_one_path();
+    }
+
+    #[test]
+    fn a_small_settings_plist_is_a_part() {
+        flows::a_small_settings_plist_is_a_part();
+    }
+
+    #[test]
+    fn a_small_launch_agent_is_a_part() {
+        flows::a_small_launch_agent_is_a_part();
     }
 }

@@ -14,7 +14,7 @@ use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach};
 use fresher_core::{
     AccessProbe, Build, BuildFlags, Clock, CommandRunner, DiskWalk, FinderSettings, FolderReader, InstallRecords,
     InstalledApps, KnownFolders, Module, ModuleGroup, ModuleId, OpenFiles, Protection, ProtectionError, ReaderFiles,
-    RunningApps, SchemaError, SystemPorts, Volumes,
+    RunningApps, SchemaError, SystemPorts, UserGroups, Volumes,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry, RegistryError};
 #[cfg(not(debug_assertions))]
@@ -27,9 +27,9 @@ use fresher_scanner::{Scanner, ScannerOptions, known_folders_anchor};
 use fresher_store::{CachePolicy, DataFolder, DataFolderError, FileCleanupJournal, FileScanCache, FileSettingsStore};
 
 use fresher_system::{
-    AppSearch, BundleReader, COMMAND_TIMEOUT, INDEX_CHECK_TIMEOUT, MacAccess, MacFinderSettings, MacInstallRecords,
-    MacInstalledApps, MacKnownFolders, MacMounts, MacRunningApps, MacSystemUi, ProcessCommandRunner, SpotlightSearch,
-    SystemClock, macos_version,
+    AppSearch, BundleReader, COMMAND_TIMEOUT, INDEX_CHECK_TIMEOUT, IdGroups, MacAccess, MacFinderSettings,
+    MacInstallRecords, MacInstalledApps, MacKnownFolders, MacMounts, MacRunningApps, MacSystemUi, ProcessCommandRunner,
+    SpotlightSearch, SystemClock, macos_version,
 };
 
 /// Why the app could not start its engine.
@@ -235,6 +235,8 @@ fn normal(
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let running: Arc<dyn RunningApps> = Arc::new(MacRunningApps::new());
     let commands: Arc<dyn CommandRunner> = Arc::new(ProcessCommandRunner::new(COMMAND_TIMEOUT));
+    // One read of the user's groups, at its first use, for the bundles' rows and the cleaner's rehearsal alike.
+    let groups: Arc<dyn UserGroups> = Arc::new(IdGroups::mac(Arc::clone(&commands)));
     // The system's Trash goes to the cleaner and to nothing else; a development build's cleaner gets a Trash that
     // refuses.
     #[cfg(debug_assertions)]
@@ -247,6 +249,7 @@ fn normal(
         running: Arc::clone(&running),
         commands: Arc::clone(&commands),
         clock: Arc::clone(&clock),
+        groups: Arc::clone(&groups),
     };
     let user_temp = user_temp();
     let finder = Arc::new(MacFinderSettings::new(Arc::clone(&commands)));
@@ -273,7 +276,7 @@ fn normal(
                     Arc::new(MacMounts),
                 )),
             )
-            .with_bundle_reader(BundleReader::mac(Arc::clone(&commands)), current_user()),
+            .with_bundle_reader(BundleReader::mac(Arc::clone(&commands), groups), current_user()),
         ),
         installs: Arc::new(MacInstallRecords::new("/")),
         commands,

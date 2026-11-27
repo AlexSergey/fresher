@@ -10,8 +10,8 @@ export type UsageBarProps = {
   readonly label: string;
   // Shows a legend under the bar: each segment's dot, label and size.
   readonly legend?: boolean;
-  // The legend in three even columns, whatever the width; otherwise as many as fit.
-  readonly legendColumns?: 3;
+  // The legend in two or three even columns, whatever the width; otherwise as many as fit.
+  readonly legendColumns?: 2 | 3;
   readonly segments: readonly Segment[];
   // The whole each segment takes its share of.
   readonly total: number;

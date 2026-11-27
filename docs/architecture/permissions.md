@@ -82,8 +82,9 @@ Only `fresher-macos` and the adapters on top of it know what macOS guards. A mod
   ([`../hacks/README.md`](../hacks/README.md)).
 - App Management (moving other developers' app bundles, macOS 13 on) has no call that tells it without trying a
   move, so it is never probed: `MacAccess` answers `NotAsked` and never tries it. The engine learns it for the session
-  from the first uninstall (`apps/management.rs`): the bundle refused by the Trash → `Denied`, moved → `Granted`; any
-  other outcome, and every ordinary cleanup, teaches nothing. `AccessView` puts the learned state in the status
+  from the first uninstall (`apps/management.rs`): the bundles it guards go first in the item; the first refused by
+  the Trash → `Denied`, moved → `Granted`; any other outcome, an item whose first path it does not guard, and every
+  ordinary cleanup, teach nothing. `AccessView` puts the learned state in the status
   (`AccessChanged` once when it changes); nothing is retried. An offered app's page carries a notice while it is
   `NotAsked` (macOS may ask) or `Denied` (what to do, with "Open System Settings" at `Privacy_AppBundles`, an address
   still to verify).

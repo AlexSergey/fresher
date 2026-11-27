@@ -50,8 +50,8 @@ const APP = VIDEO_STUDIO_DETAIL.summary.app;
 
 // The uninstall of the demo plan's cleanup, confirmed for the Trash and named cleanup 1 by the core.
 const UNINSTALLING: readonly CoreAction[] = [
-  { origin: 'uninstall', type: 'cleanup-preparing' },
-  { plan: DEMO_PLAN, type: 'cleanup-prepared' },
+  { choice: 'keep-data', origin: 'uninstall', request: 1, type: 'cleanup-preparing' },
+  { plan: DEMO_PLAN, request: 1, type: 'cleanup-prepared' },
   { method: 'trash', type: 'cleanup-confirming' },
   { cleanup: 1, type: 'cleanup-confirmed' },
 ];
@@ -60,6 +60,43 @@ const settle = (): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
+
+type Held = {
+  readonly reject: (at: number, error: unknown) => void;
+  readonly resolve: (at: number, plan: CleanupPlanView) => void;
+  readonly start: () => Promise<CleanupPlanView>;
+};
+
+// The core's answers to the uninstall prepares, held until the test gives each one, in any order.
+const held = (): Held => {
+  const pending: { readonly reject: (error: unknown) => void; readonly resolve: (plan: CleanupPlanView) => void }[] =
+    [];
+
+  return {
+    reject: (at, error): void => {
+      pending[at]?.reject(error);
+    },
+    resolve: (at, plan): void => {
+      pending[at]?.resolve(plan);
+    },
+    start: () =>
+      new Promise<CleanupPlanView>((resolve, reject) => {
+        pending.push({ reject, resolve });
+      }),
+  };
+};
+
+// A store with the agreement accepted, whose uninstall prepares wait for `answers`.
+const uninstallStore = (
+  answers: Held,
+  more: Parameters<typeof mockCore>[0] = {},
+): ReturnType<typeof createCoreStore> => {
+  mockCore({ ...sampleAgreementAnswers, prepareUninstall: answers.start, ...more });
+  const store = createCoreStore();
+  store.dispatch({ type: 'agreement-loaded', view: AGREEMENT_ACCEPTED });
+
+  return store;
+};
 
 describe('the cleanup state', () => {
   describe('negative cases', () => {
@@ -71,7 +108,13 @@ describe('the cleanup state', () => {
       store.dispatch({ category: 'demo.caches', type: 'toggle-category' });
 
       prepare(store);
-      expect(store.getState().cleanup).toStrictEqual({ app: null, kind: 'preparing', origin: 'selection' });
+      expect(store.getState().cleanup).toStrictEqual({
+        app: null,
+        choice: null,
+        kind: 'preparing',
+        origin: 'selection',
+        request: null,
+      });
       await settle();
 
       expect(store.getState().cleanup).toStrictEqual({
@@ -85,8 +128,10 @@ describe('the cleanup state', () => {
       expect(store.getState().selection.categories.has('demo.caches')).toBe(true);
       expect(reduce(store.getState(), { origin: 'selection', type: 'cleanup-preparing' }).cleanup).toStrictEqual({
         app: null,
+        choice: null,
         kind: 'preparing',
         origin: 'selection',
+        request: null,
       });
     });
 
@@ -196,6 +241,90 @@ describe('the cleanup state', () => {
       expect(store.getState().failure).toBeNull();
     });
 
+    it('drops a prepared plan of a choice not asked for', async () => {
+      const answers = held();
+      const store = uninstallStore(answers);
+      prepareUninstallPlan(store, APP, 'keep-data');
+      prepareUninstallPlan(store, APP, 'everything');
+      await settle();
+
+      answers.resolve(0, uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'keep-data', 1));
+      await settle();
+      expect(store.getState().cleanup).toMatchObject({ choice: 'everything', kind: 'preparing' });
+
+      const shown = uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'everything', 2);
+      answers.resolve(1, shown);
+      await settle();
+      expect(store.getState().cleanup).toMatchObject({ choice: 'everything', kind: 'confirming', plan: shown });
+    });
+
+    it('shows only the last of three prepares, whatever order they answer in', async () => {
+      const answers = held();
+      const store = uninstallStore(answers);
+      prepareUninstallPlan(store, APP, 'keep-data');
+      prepareUninstallPlan(store, APP, 'everything');
+      prepareUninstallPlan(store, APP, 'keep-data');
+      await settle();
+
+      const last = uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'keep-data', 3);
+      answers.resolve(0, uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'keep-data', 1));
+      await settle();
+      expect(store.getState().cleanup).toMatchObject({ choice: 'keep-data', kind: 'preparing' });
+      answers.resolve(2, last);
+      answers.resolve(1, uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'everything', 2));
+      await settle();
+
+      expect(store.getState().cleanup).toMatchObject({ choice: 'keep-data', kind: 'confirming', plan: last });
+    });
+
+    it('a stale refusal while another choice’s plan is shown changes nothing', async () => {
+      const answers = held();
+      const store = uninstallStore(answers);
+      prepareUninstallPlan(store, APP, 'keep-data');
+      prepareUninstallPlan(store, APP, 'everything');
+      await settle();
+      answers.resolve(1, uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'everything', 2));
+      await settle();
+      const shown = store.getState().cleanup;
+
+      answers.reject(0, TOO_MANY_ITEMS);
+      await settle();
+
+      expect(store.getState().cleanup).toBe(shown);
+      expect(store.getState().failure).toBeNull();
+    });
+
+    it('a stale refusal while running leaves the removal running', async () => {
+      const answers = held();
+      const store = uninstallStore(answers, { confirmCleanup: () => new Promise(() => undefined) });
+      prepareUninstallPlan(store, APP, 'keep-data');
+      prepareUninstallPlan(store, APP, 'everything');
+      await settle();
+      answers.resolve(1, uninstallPlanOf(VIDEO_STUDIO_DETAIL, 'everything', 2));
+      await settle();
+      confirm(store, 'trash', true);
+      expect(store.getState().cleanup).toMatchObject({ kind: 'running' });
+
+      answers.reject(0, TOO_MANY_ITEMS);
+      await settle();
+
+      expect(store.getState().cleanup).toMatchObject({ kind: 'running', origin: 'uninstall' });
+    });
+
+    it('a stale unreachable prepare is the frame’s failure and hides nothing', async () => {
+      const answers = held();
+      const store = uninstallStore(answers);
+      prepareUninstallPlan(store, APP, 'keep-data');
+      prepareUninstallPlan(store, APP, 'everything');
+      await settle();
+
+      answers.reject(0, new Error('the core is gone'));
+      await settle();
+
+      expect(store.getState().failure).toMatchObject({ kind: 'unreachable' });
+      expect(store.getState().cleanup).toMatchObject({ choice: 'everything', kind: 'preparing' });
+    });
+
     it('a finished uninstall does not empty the selection', () => {
       const selected = run([
         TOTALS_LOADED,
@@ -268,7 +397,13 @@ describe('the cleanup state', () => {
       store.dispatch({ type: 'agreement-loaded', view: AGREEMENT_ACCEPTED });
 
       prepareUninstallPlan(store, APP, 'keep-data');
-      expect(store.getState().cleanup).toStrictEqual({ app: APP, kind: 'preparing', origin: 'uninstall' });
+      expect(store.getState().cleanup).toStrictEqual({
+        app: APP,
+        choice: 'keep-data',
+        kind: 'preparing',
+        origin: 'uninstall',
+        request: expect.any(Number) as number,
+      });
       await settle();
 
       expect(prepareUninstall).toHaveBeenCalledWith({ app: APP, choice: 'keep-data' });
@@ -322,6 +457,7 @@ describe('the cleanup state', () => {
       await settle();
       expect(store.getState().cleanup).toStrictEqual({
         app: null,
+        choice: null,
         kind: 'confirming',
         origin: 'selection',
         plan: DEMO_PLAN,

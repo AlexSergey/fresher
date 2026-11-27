@@ -27,7 +27,9 @@ enforces: [`restrictions/deletion-safety.md`](../restrictions/deletion-safety.md
    files of the Largest screen, plan 035: a picked file joins as one more finding of `core.own-file`, nothing else
    changes) asks for every check of every item (`Depth::Quick`, no folder walk) and gets each item's identity or why
    it would be skipped. A full rehearsal is the same with `Depth::Full`. An item of several paths runs every check on each part, in order: the first part refused skips the
-   item with that part's reason, else it answers every part's identity (`PassedTogether`).
+   item with that part's reason and the part itself (`Rehearsal::SkippedPart`, plan 045), else it answers every
+   part's identity (`PassedTogether`). The plan's left-out line names that part (`LeftOut.part`), so "Only an
+   administrator can remove this" says which file.
    A rehearsal holds an unconfirmed plan's items and no `Act`, so it cannot call a removal: the types say so.
 2. **Execute** (`pipeline.rs`): only a `ConfirmedPlan`, taken by value, so it runs once. Item by item in plan order,
    never in parallel: the cancel token (once set, every item left is `NotReached`), the snapshot of open files taken
@@ -101,7 +103,7 @@ skips the item with its reason. It reads the disk only through paths and handles
 | 5   | Opened beneath the canonical root with `O_SYMLINK \| O_NOFOLLOW_ANY`, kept open until the act | `paths.rs`       | `ThroughLink`, `Vanished`           |
 | 6   | On its root's volume                                                                        | `paths.rs`         | `OtherVolume`                       |
 | 7   | Still the confirmed item: device, file id, kind; a socket, a pipe or a device (`EntryKind::Other`) is refused whatever was confirmed | `guard/identity.rs` | `Replaced`, `KindChanged` |
-| 8   | Removable now: owner, write access, flags, read again from the handle and its parent        | `guard/facts.rs`   | `NotRemovable { removability }`     |
+| 8   | Removable now: owner, write access, flags, read again from the handle and its parent, by the core's `entry_facts` with the user's groups (plan 045) | `guard/facts.rs` | `NotRemovable { removability }` |
 | 9   | Capability of each guarded place it lies in or holds                                        | `guard/access.rs`  | `MissingCapability { capability }`  |
 | 10  | Not in use: no open file of the user's processes is the item or inside it, and no running app owns it by bundle id (plan 009) | `guard/in_use.rs`  | `InUse { app }`                     |
 | 11  | Not grown (`Depth::Full`): over by more than 25 % and 64 MiB; no other volume inside, walked beneath the handle | `guard/walk.rs` | `Grown`, `OtherVolume` |

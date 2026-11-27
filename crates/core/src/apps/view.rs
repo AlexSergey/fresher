@@ -92,6 +92,28 @@ impl LastUse {
     }
 }
 
+/// A copy of an app that macOS does not open, beside the one it opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OtherCopy {
+    /// Its version is older than the opened copy's.
+    Older,
+    /// Its version is not older than the opened copy's.
+    Other,
+}
+
+impl OtherCopy {
+    /// The copy's sentence: `core.apps.summary.<older-copy|other-copy>`, naming `app` and its `version`.
+    pub fn summary(self, app: &str, version: &str) -> Text {
+        let key = match self {
+            Self::Older => "core.apps.summary.older-copy",
+            Self::Other => "core.apps.summary.other-copy",
+        };
+        Text::new(TextKey::from_valid(key.into()))
+            .with("app", TextArg::Text(app.into()))
+            .with("version", TextArg::Text(version.into()))
+    }
+}
+
 /// One row of the Apps list.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -158,20 +180,36 @@ pub struct ChoiceView {
     pub choice: UninstallChoice,
     pub label: Text,
     pub description: Text,
+    /// The danger level of the choice's category.
+    pub danger: DangerLevel,
     /// The bundle and the parts that go.
     pub sizes: Sizes,
     /// How many paths go, the bundle included.
     pub items: u32,
+    /// What goes by kind, largest first; the kinds add up to `sizes`.
+    pub parts: Vec<PartSizes>,
 }
 
 impl ChoiceView {
-    pub fn new(choice: UninstallChoice, sizes: Sizes, items: u32) -> Self {
+    pub fn new(choice: UninstallChoice, sizes: Sizes, items: u32, parts: Vec<PartSizes>) -> Self {
         Self {
             choice,
             label: Text::new(choice.label_key()),
             description: Text::new(choice.description_key()),
+            danger: crate::uninstall_category(choice).danger(),
             sizes,
             items,
+            parts,
+        }
+    }
+
+    /// `KeepData` on another copy of an app, told as removing only this copy: the data the copies share stays.
+    pub fn this_copy(sizes: Sizes, items: u32, parts: Vec<PartSizes>) -> Self {
+        let text = |key: &str| Text::new(TextKey::from_valid(key.into()));
+        Self {
+            label: text("core.uninstall.choice.this-copy.label"),
+            description: text("core.uninstall.choice.this-copy.description"),
+            ..Self::new(UninstallChoice::KeepData, sizes, items, parts)
         }
     }
 }
@@ -343,7 +381,7 @@ mod tests {
             let detail = AppDetail {
                 summary: summary(),
                 items: vec![item],
-                choices: vec![ChoiceView::new(UninstallChoice::KeepData, Sizes::ZERO, 1)],
+                choices: vec![ChoiceView::new(UninstallChoice::KeepData, Sizes::ZERO, 1, Vec::new())],
                 categories: Vec::new(),
                 command: Some("brew uninstall --cask editor".into()),
                 notice: None,
@@ -360,6 +398,8 @@ mod tests {
             assert_eq!(json["items"][0]["danger"], "medium");
             assert_eq!(json["choices"][0]["choice"], "keep-data");
             assert_eq!(json["choices"][0]["label"]["key"], "core.uninstall.choice.keep-data.label");
+            assert_eq!(json["choices"][0]["danger"], "medium");
+            assert_eq!(json["choices"][0]["parts"], json!([]));
             assert_eq!(serde_json::to_value(AppOffer::Offered).unwrap(), json!({ "kind": "offered" }));
         }
 

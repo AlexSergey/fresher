@@ -123,6 +123,7 @@ impl Setup {
         GuardContext {
             reach: &self.reach,
             user: self.user,
+            groups: &[],
             system: &self.system,
             protection: &self.protection,
             roots: &self.roots,
@@ -282,6 +283,7 @@ impl Rig {
             running: Arc::clone(&running) as Arc<dyn RunningApps>,
             commands: Arc::clone(&runner) as Arc<dyn CommandRunner>,
             clock: Arc::clone(&clock) as Arc<dyn Clock>,
+            groups: Arc::new(fresher_testing::FixedGroups(vec![])),
         };
         let home = setup.tree.root().to_path_buf();
         let cleaner = DiskCleaner::new(reach, setup.user, home, Protection::default(), ports);
@@ -304,6 +306,12 @@ impl Rig {
     pub(crate) fn with_open_files(mut self, open_files: FakeOpenFiles) -> Self {
         self.open_files = Arc::new(open_files);
         self.cleaner.ports.open_files = Arc::clone(&self.open_files) as Arc<dyn OpenFiles>;
+        self
+    }
+
+    /// The same rig reading the user's groups from `groups`.
+    pub(crate) fn with_groups(mut self, groups: Arc<dyn fresher_core::UserGroups>) -> Self {
+        self.cleaner.ports.groups = groups;
         self
     }
 
@@ -343,7 +351,7 @@ impl Rig {
             .map(|(item, rehearsal)| match rehearsal {
                 fresher_core::Rehearsal::Passed(identity) => item.with_identity(identity),
                 fresher_core::Rehearsal::PassedTogether(identities) => item.with_part_identities(identities),
-                fresher_core::Rehearsal::Skipped(_) => item,
+                fresher_core::Rehearsal::Skipped(_) | fresher_core::Rehearsal::SkippedPart { .. } => item,
             })
             .collect()
     }

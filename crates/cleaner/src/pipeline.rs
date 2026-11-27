@@ -57,12 +57,14 @@ impl Cleaning<'_> {
         cx: &'a CleanupContext<'_>,
         roots: &'a Roots,
         in_use: &'a InUse,
+        groups: &'a [u32],
         purpose: Purpose,
         cancel: &'a CancelToken,
     ) -> GuardContext<'a> {
         GuardContext {
             reach: self.reach,
             user: self.user,
+            groups,
             system: self.system,
             protection: cx.protection,
             roots,
@@ -93,7 +95,8 @@ pub(crate) fn rehearse(
         return items.iter().map(|_| Rehearsal::Skipped(SkipReason::CheckFailed)).collect();
     };
     let never = CancelToken::new();
-    let guard = cleaning.guard(cx, &roots, &in_use, Purpose::Rehearse, &never);
+    let groups = cleaning.ports.groups.groups(&never);
+    let guard = cleaning.guard(cx, &roots, &in_use, &groups, Purpose::Rehearse, &never);
     let rehearse_one = |item: &PlanItem| match item.action() {
         Action::Tool(command) => match verify_tool(command, &guard) {
             Ok(()) => Rehearsal::Passed(None),
@@ -101,13 +104,11 @@ pub(crate) fn rehearse(
         },
         Action::Remove(_) | Action::Empty(_) => match verify(item, &guard, depth) {
             Ok(verified) => Rehearsal::Passed(Some(verified.identity())),
-            Err(Unverified::Skipped(reason)) => Rehearsal::Skipped(reason),
-            Err(Unverified::Cancelled) => Rehearsal::Skipped(SkipReason::CheckFailed),
+            Err(unverified) => refused(unverified),
         },
         Action::RemoveTogether(_) => match verify_together(item, &guard, depth) {
             Ok(parts) => Rehearsal::PassedTogether(parts.iter().map(Verified::identity).collect()),
-            Err(Unverified::Skipped(reason)) => Rehearsal::Skipped(reason),
-            Err(Unverified::Cancelled) => Rehearsal::Skipped(SkipReason::CheckFailed),
+            Err(unverified) => refused(unverified),
         },
     };
     items.iter().map(rehearse_one).collect()
@@ -128,6 +129,7 @@ pub(crate) fn execute(
     let ports = cleaning.ports;
     let roots = cleaning.roots(plan.plan().roots(), cx.roots);
     let within = roots.within();
+    let groups = ports.groups.groups(cancel);
     let mut snapshot = InUse::take(ports, &within);
     let mut taken = ports.clock.now();
     for (index, item) in (0..).zip(plan.items()) {
@@ -139,7 +141,7 @@ pub(crate) fn execute(
         let removed = if cancel.is_cancelled() {
             Removed::ended(ItemOutcome::NotReached)
         } else if let Some(in_use) = &snapshot {
-            let guard = cleaning.guard(cx, &roots, in_use, Purpose::Act, cancel);
+            let guard = cleaning.guard(cx, &roots, in_use, &groups, Purpose::Act, cancel);
             act_on(item, &guard, plan, ports)
         } else {
             Removed::ended(ItemOutcome::Skipped { reason: SkipReason::CheckFailed })
@@ -207,10 +209,22 @@ fn act_on(item: &PlanItem, guard: &GuardContext<'_>, plan: &ConfirmedPlan, ports
     }
 }
 
+/// A rehearsal's answer for an item that did not pass the guard: its reason, with the refused part of an item of
+/// several paths; a cancel during the walk is `CheckFailed`.
+fn refused(unverified: Unverified) -> Rehearsal {
+    match unverified {
+        Unverified::Skipped(reason) => Rehearsal::Skipped(reason),
+        Unverified::Part { path, reason } => Rehearsal::SkippedPart { reason, part: path },
+        Unverified::Cancelled => Rehearsal::Skipped(SkipReason::CheckFailed),
+    }
+}
+
 /// The end of an item that did not pass the guard: skipped with the check's reason, or not reached on a cancel.
 fn not_verified(unverified: Unverified) -> Removed {
     match unverified {
-        Unverified::Skipped(reason) => Removed::ended(ItemOutcome::Skipped { reason }),
+        Unverified::Skipped(reason) | Unverified::Part { reason, .. } => {
+            Removed::ended(ItemOutcome::Skipped { reason })
+        }
         Unverified::Cancelled => Removed::ended(ItemOutcome::NotReached),
     }
 }
@@ -727,5 +741,6 @@ mod tests {
         }
     }
 
+    mod groups;
     mod together;
 }

@@ -78,7 +78,7 @@ fn matcher(criterion: &mut Criterion) {
 /// The interests of a real scan's shape: a whole dependency folder, a valid tag, an anchored cache, an extension, a `*`
 /// that takes only names shaped as bundle ids, over a folder holding both kinds of names (`Data`), and beside it a `*`
 /// that takes only names ending with `.download` or `.app`, which none of `Data`'s plain names does: every name there
-/// pays the suffix check.
+/// pays the suffix check. Then the Apps view's item claims of every child of its file places, as the engine adds them.
 fn scan_interests() -> InterestSet {
     let interest = |pattern, claim, siblings: &[&str]| {
         Interest::new(pattern, claim, siblings.iter().map(|&name| name.into()).collect())
@@ -100,6 +100,18 @@ fn scan_interests() -> InterestSet {
                 .unwrap_or_else(|error| panic!("a bench interest: {error}")),
         ],
     );
+    let places = [
+        "Library/Preferences/*",
+        "Library/Preferences/ByHost/*",
+        "Library/LaunchAgents/*",
+        "Library/HTTPStorages/*",
+        "Library/Cookies/*",
+    ];
+    let apps: Vec<Interest> = places
+        .iter()
+        .map(|place| interest(Pattern::Under(KnownFolder::Home, (*place).into()), Claim::Item, &[]))
+        .collect();
+    set.add(ModuleId::new("bench-apps").unwrap_or_else(|error| panic!("{error}")), &apps);
     set
 }
 

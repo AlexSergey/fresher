@@ -181,6 +181,7 @@ fn started(tree: FixtureTree, setup: Setup, data: Arc<tempfile::TempDir>) -> Hom
         running: Arc::new(fresher_testing::FakeRunningApps::default()),
         commands: Arc::clone(&commands) as _,
         clock: Arc::clone(&clock) as _,
+        groups: Arc::new(fresher_testing::FixedGroups(vec![])),
     };
     let user = fs::metadata(&fixture).unwrap().uid();
     let disk = Arc::new(DiskCleaner::new(Reach::Sandbox, user, root.clone(), protection, ports));

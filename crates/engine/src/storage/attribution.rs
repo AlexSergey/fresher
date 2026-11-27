@@ -2,10 +2,13 @@
 //! the known folders of app data, its bundle when a root holds it, and the Trash. Worked out once at the commit, with the
 //! scan's facts of the system; nothing is written anywhere.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::iter;
+use std::path::Path;
 
-use fresher_core::{AppRef, BundleId, ChildOrder, DiskState, InstalledApp, KnownFolder, NodeId, SystemFacts};
+use fresher_core::{
+    AppRef, BundleId, ChildOrder, DiskState, InstalledApp, KnownFolder, LaunchAgent, NodeId, SystemFacts, carrier,
+};
 
 /// The known folders whose first-level children are named after the app they belong to.
 const APP_DATA: [KnownFolder; 7] = [
@@ -27,6 +30,9 @@ pub(crate) struct AppPlaces {
     installed: Option<Vec<InstalledApp>>,
     /// Whether the listing read every apps folder and bundle: no installed app is missing from `installed`.
     complete: bool,
+    /// The user's launch agents that name their program, read with the installed apps; none when they could not be
+    /// listed.
+    launch_agents: Vec<LaunchAgent>,
     /// Each installed app's id and its helpers', in lower case: the app's position in `apps`.
     ids: HashMap<String, usize>,
     /// The data folders and bundles found, each with its app's position in `apps`.
@@ -47,7 +53,9 @@ impl AppPlaces {
             }
         };
         let complete = system.installed_apps_complete().is_ok();
-        let ids = ids(installed);
+        let launch_agents = system.launch_agents().to_vec();
+        let mut ids = ids(installed);
+        to_carriers(&mut ids, installed, system);
         let mut places = Vec::new();
         for folder in APP_DATA {
             let Some(node) = system.locate(folder).and_then(|path| state.find(&path)) else { continue };
@@ -67,7 +75,7 @@ impl AppPlaces {
             .iter()
             .map(|app| AppRef { id: app.bundle_id.clone(), name: app.name.clone(), installed: true })
             .collect();
-        Self { apps: Some(apps), installed: Some(installed.to_vec()), complete, ids, places, trash }
+        Self { apps: Some(apps), installed: Some(installed.to_vec()), complete, launch_agents, ids, places, trash }
     }
 }
 
@@ -104,6 +112,45 @@ impl AppPlaces {
     pub(crate) const fn installed_complete(&self) -> bool {
         self.complete
     }
+
+    /// The user's launch agents that name their program, as the scan read them; none when the installed apps could
+    /// not be listed.
+    pub(crate) fn launch_agents(&self) -> &[LaunchAgent] {
+        &self.launch_agents
+    }
+}
+
+/// Points each id of an app installed twice or more, in or one folder below an apps folder, to the copy macOS opens
+/// among those copies, so the data they share is named after it.
+fn to_carriers(ids: &mut HashMap<String, usize>, installed: &[InstalledApp], system: &SystemFacts) {
+    let folders: Vec<_> = [KnownFolder::Applications, KnownFolder::UserApplications]
+        .into_iter()
+        .filter_map(|folder| system.locate(folder))
+        .collect();
+    let mut copies: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (position, app) in installed.iter().enumerate() {
+        if folders.iter().any(|folder| is_bundle_in(&app.path, folder)) {
+            copies.entry(app.bundle_id.folded()).or_default().push(position);
+        }
+    }
+    let applications = system.locate(KnownFolder::Applications).unwrap_or_default();
+    for copies in copies.into_values().filter(|copies| copies.len() > 1) {
+        let apps: Vec<&InstalledApp> = copies.iter().filter_map(|&position| installed.get(position)).collect();
+        let Some(&carrier) = carrier(&apps, &applications).and_then(|at| copies.get(at)) else { continue };
+        let Some(app) = installed.get(carrier) else { continue };
+        for id in iter::once(&app.bundle_id).chain(&app.helpers) {
+            if let Some(position) = ids.get_mut(id.folded()).filter(|position| copies.contains(position)) {
+                *position = carrier;
+            }
+        }
+    }
+}
+
+/// `<folder>/<name>.app` or `<folder>/<sub>/<name>.app`, `<sub>` not itself a bundle.
+pub(crate) fn is_bundle_in(path: &Path, folder: &Path) -> bool {
+    let is_bundle = |path: &Path| path.extension().is_some_and(|extension| extension == "app");
+    let Some(parent) = path.parent() else { return false };
+    is_bundle(path) && (parent == folder || (parent.parent() == Some(folder) && !is_bundle(parent)))
 }
 
 /// Every id of `installed`, the app's own and its helpers', in lower case, with the app's position; an id two apps

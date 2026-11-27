@@ -7,16 +7,19 @@ mod last_used;
 mod managers;
 mod measure;
 
+pub use groups::IdGroups;
+
 use std::fmt;
 use std::fs::{self, Metadata};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
-use fresher_core::{BundleFacts, CancelToken, CommandRunner, InstalledApp, SystemError};
+use fresher_core::{
+    BundleFacts, CancelToken, CommandRunner, EntryKind, InstalledApp, SystemError, UserGroups, entry_facts,
+};
 
-use entry::{Access, entry_facts};
-use groups::{GroupsUnread, user_groups};
+use entry::stat_access;
 use last_used::last_used;
 use managers::{CASKROOMS, CaskIndex};
 use measure::measure;
@@ -25,11 +28,11 @@ use measure::measure;
 /// reads Homebrew's Caskrooms; a sandbox's or a test's ([`BundleReader::stated`]) asks nothing of the Mac. The
 /// Caskrooms' links are read once per run (a listing of the installed apps starts one: [`BundleReader::start_run`]),
 /// for every bundle measured in it, so a cask installed while the app runs is seen at the next listing. The user's
-/// groups are kept once read; a failed read is tried again at the next run.
+/// groups come from [`UserGroups`]; a run starts theirs too, so a failed read is tried again.
 pub struct BundleReader {
     runner: Option<Arc<dyn CommandRunner>>,
     casks: Vec<PathBuf>,
-    groups: OnceLock<Vec<u32>>,
+    groups: Arc<dyn UserGroups>,
     run: Mutex<Run>,
 }
 
@@ -37,8 +40,6 @@ pub struct BundleReader {
 #[derive(Debug, Default)]
 struct Run {
     index: Option<Arc<CaskIndex>>,
-    /// The user's groups could not be read in this run: no group counts until the next run.
-    groups_failed: bool,
 }
 
 impl fmt::Debug for BundleReader {
@@ -48,25 +49,30 @@ impl fmt::Debug for BundleReader {
 }
 
 impl BundleReader {
-    /// The Mac's reader: Spotlight's date and the user's groups through `runner`, Homebrew's casks from its Caskrooms.
-    pub fn mac(runner: Arc<dyn CommandRunner>) -> Self {
-        Self::with(Some(runner), CASKROOMS.iter().map(PathBuf::from).collect())
+    /// The Mac's reader: Spotlight's date through `runner`, the user's `groups`, Homebrew's casks from its Caskrooms.
+    pub fn mac(runner: Arc<dyn CommandRunner>, groups: Arc<dyn UserGroups>) -> Self {
+        Self::with(Some(runner), CASKROOMS.iter().map(PathBuf::from).collect(), groups)
     }
 
     /// A reader that runs no command and reads no Caskroom: no last-used date, no package manager, no group (only
     /// the owner's and the others' write bits count). What a sandbox states is laid over it.
     pub fn stated() -> Self {
-        Self::with(None, Vec::new())
+        Self::with(None, Vec::new(), Arc::new(IdGroups::none()))
     }
 
-    pub(crate) fn with(runner: Option<Arc<dyn CommandRunner>>, casks: Vec<PathBuf>) -> Self {
-        Self { runner, casks, groups: OnceLock::new(), run: Mutex::new(Run::default()) }
+    pub(crate) fn with(
+        runner: Option<Arc<dyn CommandRunner>>,
+        casks: Vec<PathBuf>,
+        groups: Arc<dyn UserGroups>,
+    ) -> Self {
+        Self { runner, casks, groups, run: Mutex::new(Run::default()) }
     }
 
     /// Starts a new run: the Caskrooms are read again at the next bundle, and a failed read of the groups is tried
     /// again.
     pub(crate) fn start_run(&self) {
         *self.lock_run() = Run::default();
+        self.groups.start_run();
     }
 
     /// The facts of `app`'s bundle for `user`. Only a whole bundle is read: a real folder (not a link) holding a real
@@ -83,7 +89,8 @@ impl BundleReader {
                 unreadable()
             }
         })?;
-        let entry = entry_facts(Access::of(&own), Access::of(&parent), user, &self.groups(cancel));
+        let entry =
+            entry_facts(stat_access(&own), EntryKind::Folder, stat_access(&parent), user, &self.groups.groups(cancel));
         let last_used = self.runner.as_deref().and_then(|runner| last_used(runner, bundle, cancel));
         let installed_by = self.index().installed_by(bundle);
         Ok(BundleFacts { sizes, entry, last_used, installed_by })
@@ -93,26 +100,6 @@ impl BundleReader {
     fn index(&self) -> Arc<CaskIndex> {
         let mut run = self.lock_run();
         Arc::clone(run.index.get_or_insert_with(|| Arc::new(CaskIndex::read(&self.casks))))
-    }
-
-    /// The user's groups: kept once read; a failure is kept for the rest of the run, a cancelled read is not kept.
-    fn groups(&self, cancel: &CancelToken) -> Vec<u32> {
-        if let Some(groups) = self.groups.get() {
-            return groups.clone();
-        }
-        let Some(runner) = self.runner.as_deref() else { return Vec::new() };
-        let mut run = self.lock_run();
-        if run.groups_failed {
-            return Vec::new();
-        }
-        match user_groups(runner, cancel) {
-            Ok(groups) => self.groups.get_or_init(|| groups).clone(),
-            Err(GroupsUnread::Failed) => {
-                run.groups_failed = true;
-                Vec::new()
-            }
-            Err(GroupsUnread::Cancelled) => Vec::new(),
-        }
     }
 
     fn lock_run(&self) -> std::sync::MutexGuard<'_, Run> {
@@ -163,8 +150,8 @@ mod tests {
         use fresher_testing::FakeCommandRunner;
 
         use super::{app_at, caskroom};
-        use crate::BundleReader;
         use crate::bundle::fixture::app;
+        use crate::{BundleReader, IdGroups};
 
         #[test]
         fn what_is_not_a_whole_bundle_is_not_read() {
@@ -193,6 +180,7 @@ mod tests {
             let reader = BundleReader::with(
                 Some(Arc::clone(&runner) as Arc<dyn fresher_core::CommandRunner>),
                 vec![caskroom(root.path(), &link)],
+                Arc::new(IdGroups::mac(Arc::clone(&runner) as Arc<dyn fresher_core::CommandRunner>)),
             );
 
             for bundle in
@@ -240,8 +228,8 @@ mod tests {
         use fresher_testing::FakeCommandRunner;
 
         use super::{app_at, caskroom};
-        use crate::BundleReader;
         use crate::bundle::fixture::app;
+        use crate::{BundleReader, IdGroups};
 
         #[test]
         fn a_whole_bundle_has_its_sizes_entry_date_and_manager() {
@@ -259,6 +247,7 @@ mod tests {
             let reader = BundleReader::with(
                 Some(Arc::clone(&runner) as Arc<dyn CommandRunner>),
                 vec![caskroom(root.path(), &bundle)],
+                Arc::new(IdGroups::mac(Arc::clone(&runner) as Arc<dyn CommandRunner>)),
             );
 
             let facts = reader.read(&app_at(&bundle), user, &CancelToken::new()).unwrap();
@@ -290,7 +279,7 @@ mod tests {
             let first = app(root.path(), "First", "com.example.First");
             let second = app(root.path(), "Second", "com.example.Second");
             let records = caskroom(root.path(), &first);
-            let reader = BundleReader::with(None, vec![records.clone()]);
+            let reader = BundleReader::with(None, vec![records.clone()], Arc::new(IdGroups::none()));
             let cancel = CancelToken::new();
 
             assert!(reader.read(&app_at(&first), 501, &cancel).unwrap().installed_by.is_some());
@@ -306,29 +295,18 @@ mod tests {
         }
 
         #[test]
-        fn read_groups_are_kept_and_a_failed_read_is_tried_at_the_next_run() {
+        fn a_new_run_starts_the_groups_run_too() {
             let root = tempfile::tempdir().unwrap();
             let bundle = app(root.path(), "Tool", "com.example.Tool");
-            let cancel = CancelToken::new();
-            let count =
-                |runner: &FakeCommandRunner| runner.calls().iter().filter(|call| *call == "/usr/bin/id -G").count();
-
-            let answering = Arc::new(FakeCommandRunner::default().answering("/usr/bin/id -G", "20"));
-            let reader = BundleReader::with(Some(Arc::clone(&answering) as Arc<dyn CommandRunner>), Vec::new());
-            for _ in 0..2 {
-                reader.read(&app_at(&bundle), 501, &cancel).unwrap();
-                reader.start_run();
-            }
-            assert_eq!(count(&answering), 1);
-
             let failing = Arc::new(FakeCommandRunner::default().exiting("/usr/bin/id -G", 1));
-            let reader = BundleReader::with(Some(Arc::clone(&failing) as Arc<dyn CommandRunner>), Vec::new());
-            reader.read(&app_at(&bundle), 501, &cancel).unwrap();
-            reader.read(&app_at(&bundle), 501, &cancel).unwrap();
-            assert_eq!(count(&failing), 1);
+            let groups = Arc::new(IdGroups::mac(Arc::clone(&failing) as Arc<dyn CommandRunner>));
+            let reader = BundleReader::with(None, Vec::new(), groups);
+            reader.read(&app_at(&bundle), 501, &CancelToken::new()).unwrap();
+
             reader.start_run();
-            reader.read(&app_at(&bundle), 501, &cancel).unwrap();
-            assert_eq!(count(&failing), 2);
+            reader.read(&app_at(&bundle), 501, &CancelToken::new()).unwrap();
+
+            assert_eq!(failing.calls(), ["/usr/bin/id -G", "/usr/bin/id -G"]);
         }
     }
 }

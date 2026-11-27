@@ -156,6 +156,7 @@ pub(crate) fn engine_with(
         running,
         commands,
         clock,
+        groups: Arc::new(fresher_testing::FixedGroups(vec![])),
     };
     let user = user(sandbox.path());
     let reach = Reach::SandboxFolder(SandboxFolder::new(sandbox.path(), user, &Protection::default()).unwrap());

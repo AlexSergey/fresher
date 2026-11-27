@@ -11,6 +11,20 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Items at High are offered again**, in their own group, each with its own tick in the confirmation.
 - **Largest is back in the sidebar**: pick a large file to remove.
 
+### Apps
+
+- **Uninstall from the Apps list**: an app you can remove has its own **Uninstall…** button on its row. You choose
+  what goes in the confirmation: the app alone, keeping its settings and data, or the app and everything it left.
+- **"Everything" really is everything Fresher can prove is the app's**: its settings for this Mac, its application
+  scripts and the login items that run from inside the app now go too, small files among them.
+- **Two copies of one app are counted once**: the copy macOS opens carries the data they share; the older copy's row
+  shows only its own size, says the settings are shared and stay, and offers "Remove this copy". Removing everything
+  from the copy macOS opens takes the other copy too, listed in the confirmation and put back together.
+- **An app you own in `/Applications` is no longer said to need an administrator.** When one file of an uninstall
+  cannot be removed, the confirmation now names it.
+- **The first scan after updating reads your whole disk once**, as Fresher now keeps the small settings files and
+  login items it needs for an uninstall; the scans after it are as quick as before.
+
 ### How it keeps you safe
 
 - **What a build ships with is set in one place before the build**, and the release's text lists it.

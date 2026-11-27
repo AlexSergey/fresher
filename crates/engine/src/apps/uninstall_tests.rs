@@ -1,14 +1,15 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fresher_core::{
     Access, AppId, BundleFacts, CancelToken, Capability, Cleaner, CleanupContext, CleanupPlanView, ConfirmedPlan,
-    DangerLevel, Depth, Ended, FindingId, InstalledApp, ItemDone, NodeKind, PlanItem, Protected, PutBackOutcome,
-    Rehearsal, RunningApp, RunningApps, StateId, TrashState, TrashedItem,
+    DangerLevel, Depth, Ended, FindingId, InstalledApp, InstalledApps, InstalledList, ItemDone, NodeKind, PlanItem,
+    Protected, PutBackOutcome, Rehearsal, RunningApp, RunningApps, StateId, SystemError, TrashState, TrashedItem,
 };
 use fresher_testing::{FakeAccess, FakeCleaner, FakeInstalledApps, FixedDiskState, running_app};
 
-use super::super::fixture::{app, facts, idle, state, system};
+use super::super::fixture::{app, at, facts, idle, state, system};
 use crate::Engine;
 use crate::cleanup::testing::{echo, wait_for_cleanup};
 use crate::testing::{Fixture, ScriptedWalk, TestModule, bytes, scan};
@@ -213,6 +214,66 @@ fn opened(ids: &[&str]) -> Vec<RunningApp> {
     vec![running_app("Editor", ids).unwrap()]
 }
 
+/// The copy macOS opens of two copies of the editor, first in the installed list, and the older copy.
+const CARRIER: AppId = AppId::new(StateId::new(1), 0);
+const OLDER: AppId = AppId::new(StateId::new(1), 1);
+const HOME_BUNDLE: &str = "/home/Applications/Editor.app";
+/// A helper only the older copy has.
+const LEGACY: &str = "com.example.Legacy";
+
+/// The editor at 1.1 in `carrier`, 100 bytes, and its 1.0 copy in `older`, with the helper `LEGACY`, of facts
+/// `older_facts`.
+fn copies(carrier: &str, older: &str, older_facts: BundleFacts) -> FakeInstalledApps {
+    let newer = InstalledApp { version: Some("1.1".into()), ..at(editor(), carrier) };
+    let mut old = at(editor(), older);
+    old.helpers = vec![fresher_core::BundleId::new(LEGACY).unwrap()];
+    FakeInstalledApps::new(vec![newer, old])
+        .with_bundle(carrier, Ok(facts(100, None)))
+        .with_bundle(older, Ok(older_facts))
+}
+
+/// The editor's home with the 1.1 copy in `/Applications` and the 1.0 copy, 50 bytes, in the user's apps folder.
+fn twins() -> World {
+    World { apps: copies(BUNDLE, HOME_BUNDLE, facts(50, None)), ..World::new() }
+}
+
+/// The pending plan's other copies; `None` when no uninstall is pending.
+fn planned_copies(engine: &Engine) -> Option<Vec<PathBuf>> {
+    match engine.shared.pending.lock().unwrap().pending()?.1 {
+        crate::cleanup::Purpose::Uninstall { copies, .. } => Some(copies.clone()),
+        crate::cleanup::Purpose::Selection => None,
+    }
+}
+
+/// The installed apps of `inner`, whose bundle `path` is no longer on disk as listed once `gone` is set.
+struct Vanishing {
+    inner: FakeInstalledApps,
+    path: PathBuf,
+    gone: AtomicBool,
+}
+
+impl InstalledApps for Vanishing {
+    fn list(&self) -> Result<InstalledList, SystemError> {
+        self.inner.list()
+    }
+
+    fn find(&self, ids: &[fresher_core::BundleId], cancel: &CancelToken) -> Result<Vec<PathBuf>, SystemError> {
+        self.inner.find(ids, cancel)
+    }
+
+    fn search_complete(&self, cancel: &CancelToken) -> Result<(), SystemError> {
+        self.inner.search_complete(cancel)
+    }
+
+    fn bundle(&self, app: &InstalledApp, cancel: &CancelToken) -> Result<BundleFacts, SystemError> {
+        self.inner.bundle(app, cancel)
+    }
+
+    fn is_as_listed(&self, path: &Path) -> bool {
+        !(self.gone.load(Ordering::SeqCst) && path == self.path) && self.inner.is_as_listed(path)
+    }
+}
+
 mod negative {
     use std::sync::Arc;
 
@@ -225,12 +286,15 @@ mod negative {
     use serde_json::json;
 
     use super::super::super::fixture::facts;
+    use super::super::super::fixture::idle;
     use super::{
-        BUNDLE, CACHES, EDITOR, Probe, World, confirm, editor, has_pending, home, installed, library, listed, opened,
-        planned, scanned, shown, state,
+        AtomicBool, BUNDLE, CACHES, CARRIER, EDITOR, HOME_BUNDLE, LEGACY, OLDER, Ordering, Path, PathBuf, Probe,
+        Vanishing, World, confirm, copies, editor, has_pending, home, installed, library, listed, opened, planned,
+        planned_copies, scanned, shown, state, system, twins,
     };
     use crate::cleanup::testing::{echo, select};
     use crate::testing::{MemorySettings, ScriptedWalk, engine, scan, wait_for_finish};
+    use fresher_testing::running_app;
 
     #[test]
     fn prepare_uninstall_while_scanning_is_busy() {
@@ -382,13 +446,13 @@ mod negative {
             let is_kept =
                 |item: &&fresher_core::FootprintItem| item.kept.as_ref().is_some_and(|kept| kept.reason == reason);
             let kept: Vec<_> = items.iter().filter(is_kept).map(|item| item.path.clone()).collect();
-            assert_ne!(kept, Vec::<std::path::PathBuf>::new(), "{reason:?}");
+            assert_ne!(kept, Vec::<PathBuf>::new(), "{reason:?}");
 
             engine.prepare_uninstall(EDITOR, UninstallChoice::Everything).unwrap();
 
             let planned = planned(&engine);
             assert!(kept.iter().all(|path| !planned.contains(path)), "{reason:?}: {planned:?}");
-            assert_eq!(planned[0], std::path::PathBuf::from(BUNDLE));
+            assert_eq!(planned[0], PathBuf::from(BUNDLE));
         }
     }
 
@@ -412,7 +476,8 @@ mod negative {
     #[test]
     fn a_part_the_rehearsal_refuses_leaves_the_whole_app_out() {
         let uninstall = FindingId::new(1);
-        let cleaner = FakeCleaner::default().skipping(uninstall, SkipReason::Vanished);
+        let refused = PathBuf::from(CACHES);
+        let cleaner = FakeCleaner::default().skipping_part(uninstall, SkipReason::Vanished, refused.clone());
         let engine = World { cleaner: Arc::new(cleaner), ..World::new() }.scanned();
 
         let view = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData).unwrap();
@@ -421,6 +486,7 @@ mod negative {
         assert_eq!(view.left_out.len(), 1);
         assert_eq!(view.left_out[0].finding(), uninstall);
         assert_eq!(view.left_out[0].reason(), &SkipReason::Vanished);
+        assert_eq!(view.left_out[0].part(), Some(refused.as_path()));
         assert_eq!(engine.confirm_cleanup(&echo(&view, "trash")), Err(CommandError::NothingToClean));
     }
 
@@ -473,6 +539,102 @@ mod negative {
         assert_eq!(shown(&engine), [FindingId::new(1)]);
         assert_eq!(listed(&engine), ["Editor"]);
     }
+    #[test]
+    fn everything_on_an_older_copy_is_refused() {
+        let engine = twins().scanned();
+
+        let refused = engine.prepare_uninstall(OLDER, UninstallChoice::Everything);
+
+        assert_eq!(refused, Err(CommandError::UninstallRefused { reason: NotOffered::OtherCopy }));
+        assert!(!has_pending(&engine));
+    }
+
+    #[test]
+    fn the_carrier_s_everything_keeps_the_shared_data_while_a_copy_is_running() {
+        let running = FakeRunningApps::new(vec![running_app("Legacy", &[LEGACY]).unwrap()]);
+        let engine = World { running: Arc::new(running), ..twins() }.scanned();
+
+        engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        assert_eq!(planned(&engine), [PathBuf::from(BUNDLE)], "neither the shared data nor the other copy");
+        assert_eq!(planned_copies(&engine), Some(Vec::new()));
+    }
+
+    #[test]
+    fn the_carrier_s_everything_keeps_it_while_a_copy_needs_an_administrator() {
+        let root_owned = BundleFacts { entry: EntryFacts::default(), ..facts(50, None) };
+        let engine = World { apps: copies(BUNDLE, HOME_BUNDLE, root_owned), ..World::new() }.scanned();
+
+        engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        assert_eq!(planned(&engine), [PathBuf::from(BUNDLE)]);
+        assert_eq!(planned_copies(&engine), Some(Vec::new()));
+    }
+
+    #[test]
+    fn a_carrier_changed_before_the_confirmation_is_plan_gone() {
+        // Within one state the copy macOS opens never changes through the engine's own calls: a plan that takes the
+        // other copies is judged here for an app that no longer carries them.
+        let engine = twins().scanned();
+        engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        let judged = super::super::judge_again(&engine.shared, OLDER, Path::new(HOME_BUNDLE), &[PathBuf::from(BUNDLE)]);
+
+        assert_eq!(judged, Err(CommandError::PlanGone));
+    }
+
+    #[test]
+    fn an_other_copy_gone_before_the_confirmation_is_plan_gone() {
+        let cleaner = Arc::new(FakeCleaner::default());
+        let world = World { cleaner: Arc::clone(&cleaner) as _, ..twins() };
+        let vanishing = Arc::new(Vanishing {
+            inner: copies(BUNDLE, HOME_BUNDLE, facts(50, None)),
+            path: PathBuf::from(HOME_BUNDLE),
+            gone: AtomicBool::new(false),
+        });
+        let engine = scanned(world.fixture().system(system(Arc::clone(&vanishing) as _, idle())));
+        let view = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+        assert_eq!(planned_copies(&engine), Some(vec![PathBuf::from(HOME_BUNDLE)]));
+
+        vanishing.gone.store(true, Ordering::SeqCst);
+        let refused = engine.confirm_cleanup(&echo(&view, "trash"));
+
+        assert_eq!(refused, Err(CommandError::PlanGone));
+        assert_eq!(cleaner.executed(), []);
+        assert!(!has_pending(&engine));
+        let again = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything);
+        assert_eq!(again, Err(CommandError::UninstallRefused { reason: NotOffered::Unmeasured }));
+    }
+
+    #[test]
+    fn an_other_copy_opened_before_the_confirmation_is_plan_gone() {
+        let cleaner = Arc::new(FakeCleaner::default());
+        // Asked twice at the plan (the copy macOS opens, then the other copy), then the older copy's helper runs.
+        let running = FakeRunningApps::default().then(Vec::new()).then(vec![running_app("Legacy", &[LEGACY]).unwrap()]);
+        let world = World { running: Arc::new(running), cleaner: Arc::clone(&cleaner) as _, ..twins() };
+        let engine = world.scanned();
+        let view = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+        assert_eq!(planned_copies(&engine), Some(vec![PathBuf::from(HOME_BUNDLE)]));
+
+        let refused = engine.confirm_cleanup(&echo(&view, "trash"));
+
+        assert_eq!(refused, Err(CommandError::PlanGone));
+        assert_eq!(cleaner.executed(), []);
+    }
+
+    #[test]
+    fn too_many_parts_with_the_other_copies_are_refused() {
+        let names: Vec<String> =
+            (0..55).map(|n| format!("/home/Library/LaunchAgents/com.example.Editor.agent{n:02}.plist")).collect();
+        let more: Vec<(&str, NodeKind, u64)> = names.iter().map(|name| (name.as_str(), NodeKind::File, 1)).collect();
+        let engine = World { state: home(&more), ..twins() }.scanned();
+
+        // 1 bundle, 1 other copy, 8 parts and 55 more agents: 65 paths; without the other copy they would be 64.
+        let refused = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything);
+
+        assert_eq!(refused, Err(CommandError::UninstallRefused { reason: NotOffered::TooManyFiles }));
+        assert!(!has_pending(&engine));
+    }
 }
 
 mod positive {
@@ -481,7 +643,11 @@ mod positive {
 
     use fresher_core::{Action, ActionKind, CommandError, DangerLevel, FindingId, NodeKind, UninstallChoice};
 
-    use super::{BUNDLE, CACHES, EDITOR, Probe, World, confirm, home, library, listed, planned, shown, state};
+    use super::super::super::fixture::facts;
+    use super::{
+        BUNDLE, CACHES, CARRIER, EDITOR, HOME_BUNDLE, OLDER, Probe, World, confirm, copies, home, library, listed,
+        planned, planned_copies, shown, state, twins,
+    };
 
     #[test]
     fn keep_data_moves_the_bundle_caches_logs_saved_state_and_agents_together() {
@@ -638,5 +804,80 @@ mod positive {
 
         assert_eq!(listed(&engine), Vec::<String>::new());
         assert_eq!(engine.app(EDITOR), Err(CommandError::UnknownApp { id: EDITOR }));
+    }
+
+    #[test]
+    fn this_copy_moves_the_older_bundle_alone() {
+        let engine = twins().scanned();
+
+        let view = engine.prepare_uninstall(OLDER, UninstallChoice::KeepData).unwrap();
+
+        let pending = engine.shared.pending.lock().unwrap();
+        let (plan, _) = pending.pending().unwrap();
+        assert_eq!(plan.items()[0].action(), &Action::Remove(PathBuf::from(HOME_BUNDLE)));
+        assert_eq!(view.summary.sizes.logical.bytes(), 50);
+    }
+
+    #[test]
+    fn the_carrier_s_everything_moves_both_bundles_and_the_shared_data_together() {
+        let engine = twins().scanned();
+
+        let view = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        let mut expected = vec![PathBuf::from(BUNDLE), PathBuf::from(HOME_BUNDLE)];
+        expected.extend(library(&[
+            "Caches/com.example.Editor",
+            "Logs/com.example.Editor",
+            "Saved Application State/com.example.Editor.savedState",
+            "LaunchAgents/com.example.Editor.plist",
+            "HTTPStorages/com.example.Editor",
+            "Preferences/com.example.Editor.plist",
+            "Application Support/com.example.Editor",
+            "Containers/com.example.Editor",
+        ]));
+        assert_eq!(planned(&engine), expected);
+        assert_eq!(planned_copies(&engine), Some(vec![PathBuf::from(HOME_BUNDLE)]));
+        assert_eq!(view.summary.count, 1);
+        assert_eq!(view.summary.sizes.logical.bytes(), 221, "both bundles and the shared data");
+
+        confirm(&engine, &view);
+
+        assert_eq!(listed(&engine), Vec::<String>::new(), "both copies went");
+    }
+
+    #[test]
+    fn the_carrier_s_keep_data_leaves_the_shared_data_and_the_other_copy() {
+        let engine = twins().scanned();
+
+        engine.prepare_uninstall(CARRIER, UninstallChoice::KeepData).unwrap();
+
+        assert_eq!(planned(&engine), [PathBuf::from(BUNDLE)]);
+        assert_eq!(planned_copies(&engine), Some(Vec::new()));
+    }
+
+    #[test]
+    fn the_plan_s_roots_hold_both_apps_folders() {
+        // The copy macOS opens in the user's apps folder, which the walked home holds; the other copy in
+        // `/Applications`, which only the other copy brings.
+        let engine = World { apps: copies(HOME_BUNDLE, BUNDLE, facts(50, None)), ..World::new() }.scanned();
+
+        engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        let pending = engine.shared.pending.lock().unwrap();
+        let (plan, _) = pending.pending().unwrap();
+        assert_eq!(plan.roots(), [PathBuf::from("~"), PathBuf::from("/Applications")]);
+    }
+
+    #[test]
+    fn the_bundle_app_management_guards_goes_first() {
+        // The copy macOS opens is in the user's apps folder, which App Management does not guard; the other copy is in
+        // `/Applications`, which it does: that one goes first, so a refusal of it ends the item before anything moved.
+        let engine = World { apps: copies(HOME_BUNDLE, BUNDLE, facts(50, None)), ..World::new() }.scanned();
+
+        let view = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        assert_eq!(planned(&engine)[..2], [PathBuf::from(BUNDLE), PathBuf::from(HOME_BUNDLE)]);
+        assert_eq!(planned_copies(&engine), Some(vec![PathBuf::from(BUNDLE)]));
+        assert_eq!(view.summary.count, 1);
     }
 }

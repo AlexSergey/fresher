@@ -41,6 +41,22 @@ fn scanned(system_ui: FakeSystemUi) -> (Engine, Arc<FakeSystemUi>) {
 
 const EDITOR: AppId = AppId::new(StateId::new(1), 0);
 const VIEWER: AppId = AppId::new(StateId::new(1), 1);
+/// Of two copies of the editor: the older one, second in the installed list.
+const OLDER: AppId = AppId::new(StateId::new(1), 1);
+const OLDER_BUNDLE: &str = "/home/Applications/Editor.app";
+
+/// An engine after one scan of `editor_home` with the editor at 1.1 in `/Applications`, 100 bytes, and its 1.0 copy
+/// in the user's apps folder, 50 bytes.
+fn twins() -> Engine {
+    let newer = InstalledApp { version: Some("1.1".into()), ..editor() };
+    let older = super::super::fixture::at(editor(), OLDER_BUNDLE);
+    let apps = FakeInstalledApps::new(vec![newer.clone(), older])
+        .with_bundle(newer.path, Ok(facts(100, None)))
+        .with_bundle(OLDER_BUNDLE, Ok(facts(50, None)));
+    let engine = fixture(vec![editor_home()], Arc::new(apps), idle()).engine();
+    scan(&engine);
+    engine
+}
 
 /// An engine after one scan of `editor_home` with the editor and a viewer installed, once an uninstall of the editor
 /// ended `outcome`.
@@ -70,8 +86,49 @@ mod negative {
     use fresher_testing::{FakeInstalledApps, FakeSystemUi, SystemUiCall};
 
     use super::super::super::fixture::{facts, fixture, idle, state};
-    use super::{EDITOR, VIEWER, editor, scanned, uninstalled};
+    use super::{EDITOR, OLDER, VIEWER, editor, scanned, twins, uninstalled};
     use crate::testing::{ScriptedWalk, engine, scan};
+
+    #[test]
+    fn an_older_copy_s_page_lists_no_shared_part() {
+        let engine = twins();
+
+        let page = engine.app(OLDER).unwrap();
+
+        let items: Vec<_> =
+            page.items.iter().map(|item| (item.kind, item.kept.as_ref().map(|kept| kept.reason))).collect();
+        // The link is kept for its own reason, told first, so it still shows; every other part is shared and left out.
+        let link = (fresher_core::FootprintKind::WebData, Some(fresher_core::KeptReason::Link));
+        assert_eq!(items, [(fresher_core::FootprintKind::Bundle, None), link]);
+    }
+
+    #[test]
+    fn a_kept_part_is_not_in_the_choice_parts() {
+        let engine = twins();
+
+        let kinds = |app| {
+            let page = engine.app(app).unwrap();
+            page.choices
+                .iter()
+                .filter(|view| view.choice == fresher_core::UninstallChoice::KeepData)
+                .flat_map(|view| view.parts.iter().map(|part| part.kind))
+                .collect::<Vec<_>>()
+        };
+
+        // The data the copies share stays with keep-data on the carrier, and the older copy never lists it.
+        assert_eq!(kinds(EDITOR), [fresher_core::FootprintKind::Bundle]);
+        assert_eq!(kinds(OLDER), [fresher_core::FootprintKind::Bundle]);
+    }
+
+    #[test]
+    fn an_older_copy_offers_no_everything() {
+        let engine = twins();
+
+        let page = engine.app(OLDER).unwrap();
+
+        let choices: Vec<_> = page.choices.iter().map(|view| view.choice).collect();
+        assert_eq!(choices, [fresher_core::UninstallChoice::KeepData]);
+    }
 
     #[test]
     fn the_page_before_any_scan_is_no_scan() {
@@ -172,8 +229,76 @@ mod positive {
     use fresher_testing::{FakeInstalledApps, FakeSystemUi, SystemUiCall};
 
     use super::super::super::fixture::{facts, fixture, idle, state};
-    use super::{EDITOR, VIEWER, editor, editor_home, scanned, uninstalled};
+    use super::{EDITOR, OLDER, OLDER_BUNDLE, VIEWER, editor, editor_home, scanned, twins, uninstalled};
     use crate::testing::{TestModule, bytes, category, finding, scan};
+
+    #[test]
+    fn an_older_copy_offers_remove_this_copy() {
+        let engine = twins();
+
+        let page = engine.app(OLDER).unwrap();
+
+        let choice = &page.choices[0];
+        assert_eq!(choice.label.key().as_str(), "core.uninstall.choice.this-copy.label");
+        assert_eq!(choice.description.key().as_str(), "core.uninstall.choice.this-copy.description");
+        assert_eq!((choice.sizes, choice.items), (bytes(50), 1));
+    }
+
+    #[test]
+    fn the_carrier_s_page_lists_the_other_copy_after_its_bundle() {
+        let engine = twins();
+
+        let page = engine.app(EDITOR).unwrap();
+
+        let other = &page.items[1];
+        assert_eq!(page.items[0].kind, FootprintKind::Bundle);
+        assert_eq!(
+            (other.kind, &other.path, other.sizes),
+            (FootprintKind::OtherCopy, &PathBuf::from(OLDER_BUNDLE), bytes(50))
+        );
+        assert_eq!((other.danger, other.keep_data, other.everything), (DangerLevel::Medium, false, true));
+        let shared = &page.items[2..];
+        assert_eq!(shared.len(), 8);
+        assert!(shared.iter().all(|item| !item.keep_data), "the shared data never goes with keep-data: {shared:?}");
+    }
+
+    #[test]
+    fn the_choice_parts_add_up_to_its_size() {
+        let engine = twins();
+
+        let page = engine.app(EDITOR).unwrap();
+
+        for view in &page.choices {
+            let total: u64 = view.parts.iter().map(|part| part.sizes.allocated.bytes()).sum();
+            assert_eq!(total, view.sizes.allocated.bytes(), "{:?}", view.choice);
+        }
+        let everything: Vec<_> = page.choices[1].parts.iter().map(|part| (part.kind, part.sizes)).collect();
+        assert_eq!(
+            everything,
+            [
+                (FootprintKind::Bundle, bytes(100)),
+                (FootprintKind::OtherCopy, bytes(50)),
+                (FootprintKind::Support, bytes(20)),
+                (FootprintKind::Caches, bytes(10)),
+                (FootprintKind::Settings, bytes(3)),
+                (FootprintKind::SavedState, bytes(2)),
+                (FootprintKind::LaunchAgents, bytes(2)),
+                (FootprintKind::Logs, bytes(1)),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_carrier_s_everything_counts_the_other_copy() {
+        let engine = twins();
+
+        let page = engine.app(EDITOR).unwrap();
+
+        let choices: Vec<_> = page.choices.iter().map(|view| (view.choice, view.sizes, view.items)).collect();
+        // Everything: both bundles and the shared parts but the link (100 + 50 + 38); keep-data: the bundle alone.
+        assert_eq!(choices, [(UninstallChoice::KeepData, bytes(100), 1), (UninstallChoice::Everything, bytes(188), 9)]);
+        assert_eq!(page.summary.sizes, bytes(143), "its row never counts the other copy");
+    }
 
     #[test]
     fn the_page_lists_every_part_in_order() {

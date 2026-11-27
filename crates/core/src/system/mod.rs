@@ -10,8 +10,9 @@ mod installs;
 mod projects;
 mod running;
 mod small_file;
+mod version;
 
-pub use apps::{InstalledApp, InstalledApps, InstalledList};
+pub use apps::{InstalledApp, InstalledApps, InstalledList, LaunchAgent};
 pub use facts::{SystemFacts, SystemPorts};
 pub use finder::ProjectFinder;
 pub use ids::{AppIdError, BundleId, TeamId, is_bundle_id_shaped};
@@ -19,6 +20,7 @@ pub use installs::{InstallRecords, Receipt, SystemVersion};
 pub use projects::{Artifact, LastChange, Project, ProjectKind};
 pub use running::{RunningApp, RunningApps, RunningSet};
 pub use small_file::{ReaderFiles, SMALL_FILE_LIMIT, SmallFile, SmallFiles};
+pub use version::{carrier, compare_versions};
 
 #[cfg(test)]
 pub(crate) use facts::nothing_known;

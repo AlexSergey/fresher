@@ -66,6 +66,7 @@ const summaryOf = (findings: readonly Finding[]): PlanSummary => ({
 // A finding of the selection the plan leaves out, with its reason.
 export const leftOutOf = (finding: Finding, reason: SkipReason): LeftOut => ({
   finding: finding.id,
+  part: null,
   reason,
   title: finding.title,
 });

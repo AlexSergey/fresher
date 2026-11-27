@@ -62,10 +62,12 @@ pub enum FixtureError {
     WrittenWithFill { path: PathBuf },
     #[error("the file {path} has more `written` bytes than its `size`")]
     WrittenOverSize { path: PathBuf },
-    #[error("the file {path} has a `text` and a `{field}`: the text sets the size and the content")]
+    #[error("the file {path} has a `text` and a `{field}`: the text sets the content")]
     TextWith { path: PathBuf, field: &'static str },
-    #[error("the file {path} has a `text` of more than 4096 bytes: a small file is read whole")]
+    #[error("the file {path} has a `text` or a `size` of more than 4096 bytes: a small file is read whole")]
     TextTooLong { path: PathBuf },
+    #[error("the file {path} has a `text` longer than its `size` or, built, than 4096 bytes")]
+    TextOverSize { path: PathBuf },
 }
 
 impl FixtureTree {
@@ -79,15 +81,16 @@ impl FixtureTree {
         })
     }
 
-    /// Builds the tree described by a TOML string.
+    /// Builds the tree described by a TOML string, at the temporary folder's canonical path (what a file's `{root}`
+    /// writes, the path a scan reports).
     pub fn from_toml_str(text: &str) -> Result<Self, FixtureError> {
         let description = TreeDescription::from_toml_str(text)?;
         let root = TempDir::new().map_err(|source| FixtureError::Create { path: PathBuf::from("<temp>"), source })?;
         let now = SystemTime::UNIX_EPOCH + Duration::from_secs(FIXTURE_NOW);
-        description.build_at(root.path(), now)?;
-        let stated = description.stated(now)?;
         let canonical = fs::canonicalize(root.path())
             .map_err(|source| FixtureError::Create { path: root.path().to_path_buf(), source })?;
+        description.build_at(&canonical, now)?;
+        let stated = description.stated(now)?;
         let entries = || stated.iter().map(|(path, facts)| (path.as_path(), facts));
         let stated = StatedFacts::under(root.path(), entries()).joined(StatedFacts::under(&canonical, entries()));
         Ok(Self { root, stated })

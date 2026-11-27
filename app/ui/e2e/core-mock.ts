@@ -232,8 +232,13 @@ export type CoreScript = {
   readonly agreement?: AgreementScript;
   readonly answers?: Partial<Readonly<Record<CommandKey, unknown>>>;
   // The Apps screen's commands: the list, an app's page and Show in Finder (support/apps-mock.ts); `denied` is the world
-  // after macOS refused to let Fresher move an app.
-  readonly apps?: { readonly denied?: boolean; readonly measuring?: boolean; readonly withheld?: boolean };
+  // after macOS refused to let Fresher move an app; `twins` lists an app installed twice.
+  readonly apps?: {
+    readonly denied?: boolean;
+    readonly measuring?: boolean;
+    readonly twins?: boolean;
+    readonly withheld?: boolean;
+  };
   // The cleanup commands over the scan's findings (support/cleanup-mock.ts); without it they are not answered.
   readonly cleanup?: CleanupScript;
   // The build's flags the app info answers; by default `{ high: 'offered', largest: 'shown' }`, what the core can produce.
@@ -1287,6 +1292,16 @@ export const SCRIPTS = {
   appsDenied: {
     answers: { ...APPS_ANSWERS, getAccessStatus: appsAccess('denied') },
     apps: { denied: true },
+    cleanup: appsCleanup(),
+    ignoring: true,
+    scan: APP_CACHES_SCAN,
+    scanned: APP_CACHES_OVERVIEW,
+  },
+  // The same world with an app installed twice: the copy macOS opens, whose everything takes the other copy, and the
+  // older copy, which goes alone.
+  appsTwins: {
+    answers: { ...APPS_ANSWERS, getAccessStatus: appsAccess('not-asked') },
+    apps: { twins: true },
     cleanup: appsCleanup(),
     ignoring: true,
     scan: APP_CACHES_SCAN,

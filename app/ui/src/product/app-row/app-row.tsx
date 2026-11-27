@@ -1,10 +1,11 @@
-import { type JSX, type KeyboardEvent, useId, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 import type { AppSummary } from '../../ipc/bindings.generated';
 
 import { SizeText } from '../../design/data/size-text/size-text';
 import { Icon } from '../../design/icons/icon';
 import { ChevronDown, ChevronRight, Info } from '../../design/icons/icons';
+import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
 import { honestSize } from '../sizes';
 import styles from './app-row.module.css';
@@ -12,55 +13,65 @@ import styles from './app-row.module.css';
 export type AppRowProps = {
   // Opens the app's page.
   readonly onOpen: () => void;
+  // Opens the app's uninstall; given, every row keeps a column for its button, which an offered row shows.
+  readonly onUninstall?: () => void;
   // The "What it takes" breakdown starts open.
   readonly partsOpen?: boolean;
   readonly summary: AppSummary;
 };
 
 // One app of the Apps list: its name and version, the core's sentence, why it is not offered when it is not, and on
-// demand what it takes by kind. A click or Enter on the row opens the app's page; the size ends the row.
-export const AppRow = ({ onOpen, partsOpen = false, summary }: AppRowProps): JSX.Element => {
+// demand what it takes by kind. The name, the lines and the size are the button that opens the app's page; after it,
+// an offered row's Uninstall…, outside it.
+export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppRowProps): JSX.Element => {
   const [open, setOpen] = useState(partsOpen);
   const partsId = useId();
   const { name, offer, parts, sizes, version } = summary;
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === 'Enter' && event.target === event.currentTarget) {
-      onOpen();
-    }
-  };
-
   return (
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions, jsx-a11y-x/no-noninteractive-tabindex -- the row is a list item that opens the app's page; the disclosure inside is its own button
-    <div className={styles.row} onClick={onOpen} onKeyDown={onKeyDown} role="listitem" tabIndex={0}>
+    <div className={styles.row} role="listitem">
       <div className={styles.head}>
-        <div className={styles.text}>
-          <span className={styles.name}>
-            {name}
-            {version === null ? null : (
-              <span className={styles.version}>
-                {t('ui.product.app-row.version', { version: { kind: 'text', value: version } })}
-              </span>
-            )}
-          </span>
-          <span className={styles.line}>{tText(summary.summary)}</span>
-          {offer.kind === 'not-offered' ? (
-            <span className={`${styles.line} ${styles.muted}`}>
-              <Icon icon={Info} />
-              {tText(offer.text)}
+        <button className={styles.open} onClick={onOpen} type="button">
+          <span className={styles.text}>
+            <span className={styles.name}>
+              {name}
+              {version === null ? null : (
+                <span className={styles.version}>
+                  {t('ui.product.app-row.version', { version: { kind: 'text', value: version } })}
+                </span>
+              )}
             </span>
-          ) : null}
-        </div>
-        <span className={styles.size}>
-          <SizeText {...honestSize(sizes)} />
-        </span>
+            <span className={styles.line}>{tText(summary.summary)}</span>
+            {offer.kind === 'not-offered' ? (
+              <span className={`${styles.line} ${styles.muted}`}>
+                <Icon icon={Info} />
+                {tText(offer.text)}
+              </span>
+            ) : null}
+          </span>
+          <span className={styles.size}>
+            <SizeText {...honestSize(sizes)} />
+          </span>
+        </button>
+        {onUninstall === undefined ? null : (
+          <span className={styles.action}>
+            {offer.kind === 'offered' ? (
+              <Button
+                aria-label={t('ui.product.app-row.uninstall-label', { app: { kind: 'text', value: name } })}
+                onClick={onUninstall}
+                size="small"
+              >
+                {t('ui.product.app-row.uninstall')}
+              </Button>
+            ) : null}
+          </span>
+        )}
       </div>
       <button
         aria-controls={partsId}
         aria-expanded={open}
         className={styles.toggle}
-        onClick={(event) => {
-          event.stopPropagation();
+        onClick={() => {
           setOpen(!open);
         }}
         type="button"

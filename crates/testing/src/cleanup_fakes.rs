@@ -193,6 +193,7 @@ pub struct ExecutedPlan {
 #[derive(Debug, Default)]
 pub struct FakeCleaner {
     skips: HashMap<FindingId, SkipReason>,
+    refused_parts: HashMap<FindingId, PathBuf>,
     outcomes: HashMap<FindingId, ItemOutcome>,
     partly: HashMap<FindingId, u32>,
     unknown_landings: HashMap<FindingId, u32>,
@@ -217,6 +218,15 @@ impl FakeCleaner {
     #[must_use]
     pub fn skipping(mut self, finding: FindingId, reason: SkipReason) -> Self {
         self.skips.insert(finding, reason);
+        self
+    }
+
+    /// `finding`, an item of several paths, fails a check on `part`, in a rehearsal and in an execution; its rehearsal
+    /// names the part.
+    #[must_use]
+    pub fn skipping_part(mut self, finding: FindingId, reason: SkipReason, part: PathBuf) -> Self {
+        self.skips.insert(finding, reason);
+        self.refused_parts.insert(finding, part);
         self
     }
 
@@ -374,7 +384,10 @@ impl Cleaner for FakeCleaner {
         items
             .iter()
             .map(|item| match self.skips.get(&item.finding()) {
-                Some(reason) => Rehearsal::Skipped(reason.clone()),
+                Some(reason) => match self.refused_parts.get(&item.finding()) {
+                    Some(part) => Rehearsal::SkippedPart { reason: reason.clone(), part: part.clone() },
+                    None => Rehearsal::Skipped(reason.clone()),
+                },
                 None if matches!(item.action(), Action::RemoveTogether(_)) => {
                     Rehearsal::PassedTogether(Self::part_identities(item))
                 }

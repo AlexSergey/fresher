@@ -20,7 +20,13 @@ import type {
 } from '../../src/ipc/bindings.generated';
 
 import { COMMANDS } from '../../src/ipc';
-import { APP_DETAILS, uninstallPlanOf } from '../../src/test/app-detail';
+import {
+  APP_DETAILS,
+  TWIN_CARRIER_DETAIL,
+  TWIN_OLDER_DETAIL,
+  uninstallPlanOf,
+  uninstallRefusedPlanOf,
+} from '../../src/test/app-detail';
 import {
   cleanupEventsOf,
   HIGH_RISK_NOT_UNDERSTOOD,
@@ -50,6 +56,9 @@ export type CleanupScript = {
   readonly outcomes?: readonly ItemOutcome[];
   // What `get_trash` answers once a cleanup finished (the Trash then holds what it moved).
   readonly trashAfterCleanup?: TrashView;
+  // The part of an app's uninstall the guard refuses, by the app's index: every plan of its uninstall leaves the whole
+  // item out, its line naming that part.
+  readonly uninstallRefused?: Readonly<Record<number, string>>;
 };
 
 // The names the core mock's own script shares with this one, on `globalThis`.
@@ -173,13 +182,21 @@ export const mockCleanup = async (
 
     return planOfSelection(selection, id);
   });
-  // The plan of the uninstall of an app of the mock's apps (support/apps-mock.ts): never over the scan's findings.
+  // The plan of the uninstall of an app of the mock's apps (support/apps-mock.ts), the two copies of its `twins` world
+  // among them: never over the scan's findings.
   await page.exposeFunction(UNINSTALL_PLAN_OF, (app: AppId, choice: UninstallChoice, id: number) => {
-    const detail = APP_DETAILS.find(
+    const detail = [...APP_DETAILS, TWIN_CARRIER_DETAIL, TWIN_OLDER_DETAIL].find(
       ({ summary }) => summary.app.state === app.state && summary.app.index === app.index,
     );
+    const refused = script.uninstallRefused?.[app.index];
 
-    return detail === undefined ? null : uninstallPlanOf(detail, choice, id);
+    if (detail === undefined) {
+      return null;
+    }
+
+    return refused === undefined
+      ? uninstallPlanOf(detail, choice, id)
+      : uninstallRefusedPlanOf(detail, choice, refused, id);
   });
   await page.exposeFunction(CLEANUP_OF, (plan: CleanupPlanView, method: Method) => {
     confirmed?.(plan);

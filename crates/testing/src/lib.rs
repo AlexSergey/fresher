@@ -1,8 +1,8 @@
 //! Test helpers of Fresher: fixture trees and app bundles, fake known folders, installed and running apps, fake clock,
-//! fake Trash, fake external commands, fake volumes and change journal, an in-memory scan cache, fake open files, an
-//! in-memory cleanup journal, a fake cleaner, a fixed disk state, fake access and system interface, the reference
-//! walk, named pipes, a folder swapped for a link in a race, the facts a tree states and the lens that reports them
-//! over a real reader, the small-file readers, and the module harness and contract checks.
+//! fake Trash, fake external commands, fixed user groups, fake volumes and change journal, an in-memory scan cache,
+//! fake open files, an in-memory cleanup journal, a fake cleaner, a fixed disk state, fake access and system
+//! interface, the reference walk, named pipes, a folder swapped for a link in a race, the facts a tree states and the
+//! lens that reports them over a real reader, the small-file readers, and the module harness and contract checks.
 //!
 //! A test never touches the real home folder: it builds a [`FixtureTree`] in a temporary folder and gives the code
 //! under test that folder as its only root (docs/testing.md). A module's tests run it with [`run_module`] and check it
@@ -42,7 +42,9 @@ pub use contract::{
 };
 pub use facts_lens::{FactsLens, OTHER_USER, Stated, StatedFacts, StatedFlag, StatedKind, StatedOwner};
 pub use fake_access::{FakeAccess, FakeSystemUi, SystemUiCall};
-pub use fakes::{FakeChangeJournal, FakeClock, FakeCommandRunner, FakeTrash, FakeVolumes, MemoryScanCache};
+pub use fakes::{
+    FakeChangeJournal, FakeClock, FakeCommandRunner, FakeTrash, FakeVolumes, FixedGroups, MemoryScanCache,
+};
 pub use fixed_disk_state::FixedDiskState;
 pub use fixture_tree::{FixtureError, FixtureTree};
 pub use known_folders::FakeKnownFolders;

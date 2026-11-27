@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use fresher_core::{
     BundleFacts, BundleId, CancelToken, InstalledApp, InstalledApps, InstalledList, KnownFolder, KnownFolders,
-    SystemError, TeamId, Timestamp,
+    LaunchAgent, SystemError, TeamId, Timestamp,
 };
 
 use crate::bundle::{bundle_team, helpers, is_as_listed, is_bundle, read_bundle};
@@ -127,6 +127,10 @@ impl InstalledApps for MacInstalledApps {
     /// (the listing runs no program of its own otherwise).
     fn signed_by(&self, file: &Path, team: &TeamId, cancel: &CancelToken) -> bool {
         crate::code_check::signed_by(&ProcessCommandRunner::new(COMMAND_TIMEOUT), file, team, cancel)
+    }
+
+    fn launch_agents(&self, folder: &Path) -> Vec<LaunchAgent> {
+        crate::launch_agents(folder)
     }
 
     /// Asks Spotlight once per id (the id is checked reverse-DNS, so it cannot break out of the quotes); a path it
@@ -635,7 +639,7 @@ mod tests {
             let version = casks.join("tool/1.0");
             std::fs::create_dir_all(&version).unwrap();
             let folders = FakeKnownFolders::new().with(KnownFolder::Applications, &apps_folder);
-            let reader = crate::BundleReader::with(None, vec![casks]);
+            let reader = crate::BundleReader::with(None, vec![casks], Arc::new(crate::IdGroups::none()));
             let apps =
                 MacInstalledApps::new(Arc::new(folders), crate::AppSearch::Declared(crate::DeclaredSearch::listed()))
                     .with_bundle_reader(reader, fresher_macos::current_user());

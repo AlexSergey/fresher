@@ -3,7 +3,7 @@
 //! follow no link.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 mod access;
 mod facts;
@@ -38,6 +38,8 @@ pub(crate) struct GuardContext<'a> {
     pub(crate) reach: &'a Reach,
     /// The uid the app runs as.
     pub(crate) user: u32,
+    /// The user's groups, read once for the call (empty: no group counts).
+    pub(crate) groups: &'a [u32],
     /// The system's protected places, given to the cleaner when it was made.
     pub(crate) system: &'a Protection,
     /// The call's protected places, with the user's ignored paths.
@@ -61,6 +63,8 @@ pub(crate) struct GuardContext<'a> {
 pub(crate) enum Unverified {
     /// A check failed: the item is skipped with this reason.
     Skipped(SkipReason),
+    /// A check failed on one part of an item of several paths: the whole item is skipped with this reason.
+    Part { path: PathBuf, reason: SkipReason },
     /// The cleanup was cancelled during the walk: the item is not reached.
     Cancelled,
 }
@@ -125,8 +129,8 @@ pub(crate) fn verify(item: &PlanItem, cx: &GuardContext<'_>, depth: Depth) -> Re
 
 /// The checks of an item of several paths: every part through checks 1 to 10, in order, each against its own
 /// identity, and with `Depth::Full` measured; then check 11 once, on the sum of the parts against the item's size
-/// (the item's sizes are its parts' together). The first refusal refuses the whole item; on success every part is
-/// held open, in part order, the subject first.
+/// (the item's sizes are its parts' together). The first refusal refuses the whole item, naming the part it refused;
+/// on success every part is held open, in part order, the subject first.
 pub(crate) fn verify_together(
     item: &PlanItem,
     cx: &GuardContext<'_>,
@@ -143,7 +147,11 @@ pub(crate) fn verify_together(
     let mut verified = Vec::with_capacity(parts.all().len());
     let mut measured = 0_u64;
     for (index, path) in parts.all().iter().enumerate() {
-        let (part, now) = verify_path(path, identities.get(index).copied(), Shape::Any, cx, depth)?;
+        let (part, now) =
+            verify_path(path, identities.get(index).copied(), Shape::Any, cx, depth).map_err(|error| match error {
+                Unverified::Skipped(reason) => Unverified::Part { path: path.clone(), reason },
+                refused @ (Unverified::Part { .. } | Unverified::Cancelled) => refused,
+            })?;
         measured = measured.saturating_add(now.unwrap_or(0));
         verified.push(part);
     }
@@ -178,7 +186,7 @@ fn verify_path(
     if shape == Shape::Folder && !handle.metadata().is_dir() {
         return Err(SkipReason::KindChanged.into());
     }
-    facts::check(&handle, &placed, cx.user)?;
+    facts::check(&handle, &placed, cx.user, cx.groups)?;
     access::check(&placed, cx.guarded, cx.access)?;
     in_use::check(&placed, cx.open, cx.running)?;
     let measured = if depth == Depth::Full && identity.kind() != EntryKind::Symlink {
@@ -224,7 +232,7 @@ pub(crate) fn verify_tool(command: &ToolCommand, cx: &GuardContext<'_>) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use fresher_core::{Action, Depth, PlanItem, SkipReason};
+    use fresher_core::{Action, Cleaner as _, Depth, PlanItem, SkipReason};
 
     use crate::guard::{Purpose, Unverified, Verified, identity, verify};
     use crate::test_support::{Setup, plan_item};
@@ -245,6 +253,7 @@ mod tests {
     fn check(setup: &Setup, item: &PlanItem, purpose: Purpose) -> Result<Verified, SkipReason> {
         verify(item, &setup.cx(purpose), Depth::Quick).map_err(|error| match error {
             Unverified::Skipped(reason) => reason,
+            Unverified::Part { .. } => unreachable!("a single item has no parts"),
             Unverified::Cancelled => unreachable!("a quick check never walks"),
         })
     }
@@ -290,6 +299,24 @@ mod tests {
         (answer, walk.calls())
     }
 
+    /// The tree with a link `home/link` to `home/folder`: `home/link/inner` is reached through it.
+    const LINKED: &str = r#"
+        [[file]]
+        path = "home/cache/a.bin"
+        [[file]]
+        path = "home/Desktop/b.txt"
+        [[dir]]
+        path = "home/folder/inner"
+        [[symlink]]
+        path = "home/link"
+        target = "folder"
+        "#;
+
+    /// `items` rehearsed quickly by a cleaner of the linked tree.
+    fn rehearsed(rig: &crate::test_support::Rig, items: &[PlanItem]) -> Vec<fresher_core::Rehearsal> {
+        rig.cleaner.rehearse(&[rig.setup.tree.root().to_path_buf()], items, &rig.cx(), Depth::Quick)
+    }
+
     fn remove(setup: &Setup, relative: &str) -> PlanItem {
         plan_item(1, Action::Remove(setup.at(relative)), 4096)
     }
@@ -309,14 +336,14 @@ mod tests {
         use fresher_testing::make_pipe;
 
         use fresher_core::{
-            Access, Action, Capability, GuardedFolder, GuardedPlace, OpenSet, Protection, SkipReason, ToolCommand,
-            ToolId,
+            Access, Action, Capability, GuardedFolder, GuardedPlace, OpenSet, Protection, Rehearsal, SkipReason,
+            ToolCommand, ToolId,
         };
 
         use super::{MIB, check, frozen, remove, tree, walked};
         use crate::guard::walk::WalkStop;
         use crate::guard::{GROWTH_FLOOR, Purpose, Unverified, grown, verify, verify_tool};
-        use crate::test_support::{Flags, Setup, plan_item};
+        use crate::test_support::{Flags, Rig, Setup, plan_item};
         use fresher_core::Depth;
 
         #[test]
@@ -435,7 +462,29 @@ mod tests {
         fn an_act_on_parts_without_their_identities_is_refused() {
             let (answer, _) = super::together(4096, 0, Depth::Full, 0);
 
-            assert_eq!(answer.unwrap_err(), Unverified::Skipped(SkipReason::CheckFailed));
+            assert!(matches!(answer.unwrap_err(), Unverified::Part { reason: SkipReason::CheckFailed, .. }));
+        }
+
+        #[test]
+        fn a_single_item_names_no_part() {
+            let rig = Rig::new(super::LINKED);
+            let item = plan_item(1, Action::Remove(rig.at("home/link/inner")), 4096);
+
+            let answer = super::rehearsed(&rig, &[item]);
+
+            assert_eq!(answer, [Rehearsal::Skipped(SkipReason::ThroughLink)]);
+        }
+
+        #[test]
+        fn a_refused_part_refuses_the_whole_item() {
+            let setup = Setup::new(super::LINKED);
+            let parts = ["home/cache/a.bin", "home/link/inner", "home/Desktop/b.txt"].map(|path| setup.at(path));
+            let parts = fresher_core::Parts::new(parts.to_vec()).unwrap();
+            let item = plan_item(1, Action::RemoveTogether(parts), 4096);
+
+            let answer = crate::guard::verify_together(&item, &setup.cx(Purpose::Rehearse), Depth::Quick);
+
+            assert!(matches!(answer, Err(Unverified::Part { reason: SkipReason::ThroughLink, .. })));
         }
 
         #[test]
@@ -566,11 +615,11 @@ mod tests {
     mod positive {
         use std::os::unix::fs::MetadataExt as _;
 
-        use fresher_core::{Access, Capability, EntryKind, GuardedFolder, GuardedPlace};
+        use fresher_core::{Access, Capability, EntryKind, GuardedFolder, GuardedPlace, Rehearsal, SkipReason};
 
         use super::{MIB, check, frozen, remove, tree, walked};
         use crate::guard::Purpose;
-        use crate::test_support::Setup;
+        use crate::test_support::{Rig, Setup};
 
         #[test]
         fn an_untouched_item_verifies() {
@@ -611,6 +660,18 @@ mod tests {
             assert_eq!(parts.len(), 2);
             assert!(parts[0].placed().lexical.ends_with("home/cache/a.bin"));
             assert!(parts[1].placed().lexical.ends_with("home/Desktop/b.txt"));
+        }
+
+        #[test]
+        fn the_refused_part_of_parts_is_named() {
+            let rig = Rig::new(super::LINKED);
+            let action = rig.together(&["home/cache/a.bin", "home/link/inner", "home/Desktop/b.txt"]);
+            let item = crate::test_support::plan_item(1, action, 4096);
+
+            let answer = super::rehearsed(&rig, &[item]);
+
+            let part = rig.at("home/link/inner");
+            assert_eq!(answer, [Rehearsal::SkippedPart { reason: SkipReason::ThroughLink, part }]);
         }
 
         #[test]

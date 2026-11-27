@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::{
     BundleId, CancelToken, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder, KnownFolders,
-    Project, Receipt, RunningApps, RunningSet, SystemError, SystemVersion, TeamId,
+    LaunchAgent, Project, Receipt, RunningApps, RunningSet, SystemError, SystemVersion, TeamId,
 };
 
 use super::small_file::{SMALL_FILE_LIMIT, SmallFile, SmallFiles, judge};
@@ -39,7 +39,11 @@ pub struct SystemFacts {
     receipts: OnceLock<Result<Vec<Receipt>, SystemError>>,
     version: OnceLock<Result<SystemVersion, SystemError>>,
     projects: OnceLock<Vec<Project>>,
+    launch_agents: OnceLock<Vec<LaunchAgent>>,
 }
+
+/// The user's launch agents folder, under the library folder.
+const LAUNCH_AGENTS: &str = "LaunchAgents";
 
 impl SystemFacts {
     pub fn new(ports: &SystemPorts) -> Self {
@@ -51,6 +55,7 @@ impl SystemFacts {
             receipts: OnceLock::new(),
             version: OnceLock::new(),
             projects: OnceLock::new(),
+            launch_agents: OnceLock::new(),
         }
     }
 
@@ -92,6 +97,17 @@ impl SystemFacts {
     /// every call: a module asks it right before it runs the program.
     pub fn signed_by(&self, file: &Path, team: &TeamId, cancel: &CancelToken) -> bool {
         self.ports.apps.signed_by(file, team, cancel)
+    }
+
+    /// The user's launch agents that name their program by an absolute path (`InstalledApps::launch_agents`), read
+    /// from the library's `LaunchAgents` folder on the first ask and kept until the scan ends; none when the library
+    /// folder is not known.
+    pub fn launch_agents(&self) -> &[LaunchAgent] {
+        self.launch_agents.get_or_init(|| {
+            self.locate(KnownFolder::Library)
+                .map(|library| self.ports.apps.launch_agents(&library.join(LAUNCH_AGENTS)))
+                .unwrap_or_default()
+        })
     }
 
     fn installed(&self) -> Result<&InstalledList, SystemError> {
@@ -226,7 +242,8 @@ mod tests {
 
     use crate::{
         BundleId, CancelToken, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder, KnownFolders,
-        ReadError, Receipt, RunningApp, RunningApps, SmallFiles, SystemError, SystemPorts, SystemVersion, Timestamp,
+        LaunchAgent, ReadError, Receipt, RunningApp, RunningApps, SmallFiles, SystemError, SystemPorts, SystemVersion,
+        Timestamp,
     };
 
     /// Counts the asks; answers one app and one running app, or an error; with `partial`, a bundle left unread; with
@@ -235,6 +252,7 @@ mod tests {
     struct Counting {
         asked: AtomicUsize,
         searched: AtomicUsize,
+        agents: AtomicUsize,
         fails: bool,
         partial: bool,
         blind: bool,
@@ -249,7 +267,11 @@ mod tests {
 
     impl KnownFolders for Counting {
         fn locate(&self, folder: KnownFolder) -> Option<PathBuf> {
-            (folder == KnownFolder::Home).then(|| PathBuf::from("/home"))
+            match folder {
+                KnownFolder::Home => Some(PathBuf::from("/home")),
+                KnownFolder::Library => Some(PathBuf::from("/home/Library")),
+                _ => None,
+            }
         }
     }
 
@@ -277,6 +299,11 @@ mod tests {
         fn search_complete(&self, _cancel: &CancelToken) -> Result<(), SystemError> {
             self.searched.fetch_add(1, Ordering::SeqCst);
             if self.blind { Err(SystemError { reason: "a volume is not indexed".into() }) } else { Ok(()) }
+        }
+
+        fn launch_agents(&self, folder: &Path) -> Vec<LaunchAgent> {
+            self.agents.fetch_add(1, Ordering::SeqCst);
+            vec![LaunchAgent { plist: folder.join("agent.plist"), program: "/Applications/App.app/agent".into() }]
         }
     }
 
@@ -334,6 +361,7 @@ mod tests {
             assert_eq!(facts.projects(), None);
             assert_eq!(facts.locate(KnownFolder::Trash), None);
             assert_eq!(counting.asked.load(Ordering::SeqCst), 0);
+            assert_eq!(counting.agents.load(Ordering::SeqCst), 0);
             assert!(format!("{facts:?}").contains("SystemFacts"));
         }
 
@@ -431,6 +459,19 @@ mod tests {
             }
             assert_eq!(counting.asked.load(Ordering::SeqCst), 2);
             assert_eq!(counting.searched.load(Ordering::SeqCst), 1);
+        }
+
+        #[test]
+        fn the_launch_agents_are_read_from_the_library_once_per_scan() {
+            let counting = Arc::new(Counting::default());
+            let facts = SystemFacts::new(&ports(&counting));
+
+            for _ in 0..2 {
+                let agents = facts.launch_agents();
+                assert_eq!(agents.len(), 1);
+                assert_eq!(agents[0].plist, Path::new("/home/Library/LaunchAgents/agent.plist"));
+            }
+            assert_eq!(counting.agents.load(Ordering::SeqCst), 1);
         }
 
         #[test]

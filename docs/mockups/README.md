@@ -27,10 +27,13 @@ shaped it: [`manual-testing/2026-11-24-feedback.md`](../manual-testing/2026-11-2
 
 ## 0.2.0
 
-Approved on 2026-11-26 for [plan 044](../plans/044-largest-folders/readme.md), step
-[03/01](../plans/044-largest-folders/03-ui/01-mockup.md). Each frame is drawn in the app's dark theme, which binds, and,
-as a sketch, in a light one (the app has no light theme yet).
+`largest.dc.html` was approved on 2026-11-26 for [plan 044](../plans/044-largest-folders/readme.md), step
+[03/01](../plans/044-largest-folders/03-ui/01-mockup.md). `apps-uninstall.dc.html` was drawn on 2026-11-27 for
+[plan 045](../plans/045-uninstall-everything/readme.md), step
+[03/01](../plans/045-uninstall-everything/03-ui/01-mockup.md), approved by the user on 2026-11-27. Each frame is drawn
+in the app's dark theme, which binds, and, as a sketch, in a light one (the app has no light theme yet).
 
-| File                                         | Screen                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| [`largest.dc.html`](./0.2.0/largest.dc.html) | Largest: Files as today; Folders with its bar, tiles and rows; Browse, read-only |
+| File                                                       | Screen                                                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [`largest.dc.html`](./0.2.0/largest.dc.html)               | Largest: Files as today; Folders with its bar, tiles and rows; Browse, read-only                |
+| [`apps-uninstall.dc.html`](./0.2.0/apps-uninstall.dc.html) | Apps: Uninstall… on a row, the two copies; the uninstall's confirmation with its choice and bar |

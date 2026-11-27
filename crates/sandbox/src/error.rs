@@ -179,7 +179,7 @@ pub enum CaseError {
     /// `[case.uninstall]` has more or fewer than one of its forms, or a field of another form.
     #[error(
         "case \"{case}\": `[case.uninstall]` has exactly one of `listed = false`, `offered = false` with a `reason`, \
-         or a `choice` with `trashed` and `kept`"
+         or a `choice` with `trashed`, `kept` and another choice `refused`; a listed app may state `size` and `summary`"
     )]
     UninstallForms { case: String },
     /// `[case.uninstall]`'s `reason` is no reason an app is not offered for.
@@ -191,6 +191,9 @@ pub enum CaseError {
     /// A `choice` without `trashed`, or with a `trashed` whose first path is not the app's bundle.
     #[error("case \"{case}\": an uninstall's `choice` needs `trashed`, the app's bundle first")]
     UninstallTrashed { case: String },
+    /// `[case.uninstall]`'s `summary` is neither `older-copy` nor `other-copy`.
+    #[error("case \"{case}\": the uninstall's `summary` is `older-copy` or `other-copy`, not {summary:?}")]
+    UninstallSummary { case: String, summary: String },
     /// A path of `trashed` or `kept` the case does not write.
     #[error("case \"{case}\": the uninstall's path {path} is not one of the case's paths or their folders")]
     UninstallPathNotInCase { case: String, path: PathBuf },

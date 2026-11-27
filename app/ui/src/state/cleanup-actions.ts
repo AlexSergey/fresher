@@ -19,17 +19,26 @@ import { confirmationOf } from './cleanup';
 import { cleanupSelectionOf } from './selection';
 
 // A failed cleanup command: a refusal is shown with the cleanup, with the core's text; an unreachable core is the
-// frame's error, and nothing is shown of the cleanup.
+// frame's error, and nothing is shown of the cleanup. The answer of an uninstall's `request` counts only while that
+// prepare is the one waited for: a later prepare took its place.
 const refused =
-  (store: CoreStore) =>
+  (store: CoreStore, request?: number) =>
   (error: unknown): void => {
     const failure = failureOf(error);
+    const { cleanup } = store.getState();
+    const stale = request !== undefined && !(cleanup.kind === 'preparing' && cleanup.request === request);
 
     if (failure.kind === 'refused') {
-      store.dispatch({ refusal: failure.refusal, type: 'cleanup-refused' });
+      store.dispatch(
+        request === undefined
+          ? { refusal: failure.refusal, type: 'cleanup-refused' }
+          : { refusal: failure.refusal, request, type: 'cleanup-refused' },
+      );
     } else {
       store.dispatch({ failure, type: 'command-failed' });
-      store.dispatch({ type: 'cleanup-dismissed' });
+      if (!stale) {
+        store.dispatch({ type: 'cleanup-dismissed' });
+      }
     }
   };
 
@@ -46,11 +55,19 @@ const startPrepare = (store: CoreStore): void => {
   }, refused(store));
 };
 
+// Every uninstall's prepare gets its own number: only the answer of the last one asked is taken.
+let requests = 0;
+
 const startUninstall = (store: CoreStore, app: AppId, choice: UninstallChoice): void => {
-  store.dispatch({ app, origin: 'uninstall', type: 'cleanup-preparing' });
-  prepareUninstall(app, choice).then((plan) => {
-    store.dispatch({ plan, type: 'cleanup-prepared' });
-  }, refused(store));
+  requests += 1;
+  const request = requests;
+  store.dispatch({ app, choice, origin: 'uninstall', request, type: 'cleanup-preparing' });
+  prepareUninstall(app, choice).then(
+    (plan) => {
+      store.dispatch({ plan, request, type: 'cleanup-prepared' });
+    },
+    refused(store, request),
+  );
 };
 
 const run = (store: CoreStore, next: AgreementNext): void => {
@@ -90,8 +107,9 @@ export const prepare = (store: CoreStore): void => {
   afterAgreement(store, { kind: 'prepare' });
 };
 
-// Asks the core for the plan that uninstalls `app` with `choice`; its plan opens the same confirmation. Nothing is
-// removed, and the selection is not touched. Before the agreement is accepted it asks for the agreement instead.
+// Asks the core for the plan that uninstalls `app` with `choice`; the core's new plan replaces the one it held, and
+// only the answer for the choice asked last is shown. Nothing is removed, and the selection is not touched. Before the
+// agreement is accepted it asks for the agreement instead.
 export const prepareUninstallPlan = (store: CoreStore, app: AppId, choice: UninstallChoice): void => {
   afterAgreement(store, { app, choice, kind: 'uninstall' });
 };

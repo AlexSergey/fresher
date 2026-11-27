@@ -23,6 +23,7 @@ import { Checkbox } from '../../design/primitives/checkbox/checkbox';
 import { t, tText } from '../../i18n';
 import { skipReasonText } from '../cleanup-texts';
 import { levelMeaning, levelName } from '../finding-row/texts';
+import { shortPath } from '../paths/short-path';
 import { honestSize } from '../sizes';
 import styles from './confirm-dialog.module.css';
 
@@ -136,10 +137,10 @@ const ItemRow = ({
   />
 );
 
-// A plain group's item: its row, and under it the other paths when asked for.
-const PlainItem = ({ item }: { readonly item: PlanItemView }): JSX.Element => {
+// A plain group's item: its row, and under it the other paths when asked for, or from the start when `moreOpen`.
+const PlainItem = ({ item, moreOpen }: { readonly item: PlanItemView; readonly moreOpen: boolean }): JSX.Element => {
   const id = useId();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(moreOpen);
 
   if (item.more.length === 0) {
     return <ItemRow item={item} />;
@@ -215,18 +216,36 @@ const VirtualItems = ({ group, label }: { readonly group: PlanGroup; readonly la
   );
 };
 
-const Items = ({ group, label }: { readonly group: PlanGroup; readonly label: string }): JSX.Element =>
+const Items = ({
+  group,
+  label,
+  moreOpen,
+}: {
+  readonly group: PlanGroup;
+  readonly label: string;
+  readonly moreOpen: boolean;
+}): JSX.Element =>
   group.items.length > PLAIN_ITEMS ? (
     <VirtualItems group={group} label={label} />
   ) : (
     <div aria-label={label} role="list">
       {group.items.map((item) => (
-        <PlainItem item={item} key={item.finding} />
+        <PlainItem item={item} key={item.finding} moreOpen={moreOpen} />
       ))}
     </div>
   );
 
-const Group = ({ group, method }: { readonly group: PlanGroup; readonly method: Method }): JSX.Element => {
+// One group of a plan: its category, danger, count and size, how its items go and what is lost, then its items; with
+// `moreOpen`, the other files of each item in a short list start shown.
+export const PlanGroupSection = ({
+  group,
+  method,
+  moreOpen = false,
+}: {
+  readonly group: PlanGroup;
+  readonly method: Method;
+  readonly moreOpen?: boolean;
+}): JSX.Element => {
   const name = tText({ args: {}, key: `${group.category}.name` });
   const { summary } = group;
 
@@ -246,24 +265,64 @@ const Group = ({ group, method }: { readonly group: PlanGroup; readonly method: 
         {t(HOW[group.action][method])}
       </p>
       <p className={styles.lost}>{tText({ args: {}, key: `${group.category}.if-removed` })}</p>
-      <Items group={group} label={t('ui.confirm.items', { category: { kind: 'text', value: name } })} />
+      <Items
+        group={group}
+        label={t('ui.confirm.items', { category: { kind: 'text', value: name } })}
+        moreOpen={moreOpen}
+      />
     </section>
   );
 };
 
+// An item's reason; when the core names the part it refused, that part too, from `~` when `home` is known.
+const leftOutReason = ({ part, reason }: LeftOut, home: null | string): string =>
+  part === null
+    ? skipReasonText(reason)
+    : t('ui.confirm.refused-part', {
+        part: { kind: 'text', value: shortPath(part, home) },
+        reason: { kind: 'text', value: skipReasonText(reason) },
+      });
+
 // What the selection held that the plan leaves out, each with the core's reason: not in the count.
-const LeftOutList = ({ items }: { readonly items: readonly LeftOut[] }): JSX.Element => (
+export const LeftOutList = ({
+  home = null,
+  items,
+}: {
+  readonly home?: null | string;
+  readonly items: readonly LeftOut[];
+}): JSX.Element => (
   <section aria-label={t('ui.confirm.left-out')} className={styles.group}>
     <h3 className={styles.groupName}>{t('ui.confirm.left-out')}</h3>
     <ul className={styles.leftOut}>
       {items.map((item) => (
         <li className={styles.leftOutItem} key={item.finding}>
           <span className={styles.leftOutTitle}>{tText(item.title)}</span>
-          <span className={styles.leftOutReason}>{skipReasonText(item.reason)}</span>
+          <span className={styles.leftOutReason}>{leftOutReason(item, home)}</span>
         </li>
       ))}
     </ul>
   </section>
+);
+
+// The tick a High plan asks for before it can be confirmed, off when the dialog opens; `id` names it for the button
+// it holds back.
+export const HighTick = ({
+  checked,
+  id,
+  onChange,
+}: {
+  readonly checked: boolean;
+  readonly id: string;
+  readonly onChange: (checked: boolean) => void;
+}): JSX.Element => (
+  <div className={styles.high} id={id}>
+    <Checkbox
+      checked={checked}
+      description={t('ui.confirm.high-description')}
+      label={t('ui.confirm.high')}
+      onChange={onChange}
+    />
+  </div>
 );
 
 // How the plan's items go: each by its tool (nothing can be put back), each to the Trash with no other choice (an
@@ -356,16 +415,7 @@ export const ConfirmDialog = ({ onCancel, onConfirm, open, plan }: ConfirmDialog
       })}
       footer={
         <div className={styles.actions}>
-          {high ? (
-            <div className={styles.high} id={highId}>
-              <Checkbox
-                checked={understood}
-                description={t('ui.confirm.high-description')}
-                label={t('ui.confirm.high')}
-                onChange={setUnderstood}
-              />
-            </div>
-          ) : null}
+          {high ? <HighTick checked={understood} id={highId} onChange={setUnderstood} /> : null}
           {way === 'tools' ? null : (
             <div className={styles.choice}>
               {method === 'trash' ? <p className={styles.space}>{t('ui.confirm.space-later')}</p> : null}
@@ -414,7 +464,7 @@ export const ConfirmDialog = ({ onCancel, onConfirm, open, plan }: ConfirmDialog
           </div>
         </div>
         {plan.groups.map((group) => (
-          <Group group={group} key={`${group.category} ${group.action}`} method={method} />
+          <PlanGroupSection group={group} key={`${group.category} ${group.action}`} method={method} />
         ))}
         {plan.leftOut.length === 0 ? null : <LeftOutList items={plan.leftOut} />}
       </div>

@@ -22,8 +22,9 @@ pub(crate) enum Purpose {
     /// The findings and picks the user selected.
     #[default]
     Selection,
-    /// The uninstall of app `id`, of bundle id `app`, whose bundle is `bundle` as the system listed it.
-    Uninstall { id: AppId, app: BundleId, bundle: PathBuf },
+    /// The uninstall of app `id`, of bundle id `app`, whose bundle is `bundle` as the system listed it; `copies` are
+    /// the other copies' bundles that go with it (none unless it is the copy macOS opens and removes everything).
+    Uninstall { id: AppId, app: BundleId, bundle: PathBuf, copies: Vec<PathBuf> },
 }
 
 impl Purpose {

@@ -3,7 +3,8 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use fresher_core::{
-    Access, Capability, DangerLevel, Dictionary, HighLevel, ModuleId, SkipCode, Timestamp, core_dictionary,
+    Access, Capability, ChoiceView, DangerLevel, Dictionary, HighLevel, ModuleId, Sizes, SkipCode, Timestamp,
+    UninstallChoice, core_dictionary,
 };
 use fresher_testing::{AppBundle, Stated, StatedFlag, StatedKind, StatedOwner};
 
@@ -106,6 +107,9 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
                 let _ = writeln!(text, "  - {}", largest_sentence(largest, texts.as_ref()));
             }
             if let Some(uninstall) = case.uninstall() {
+                if let Some(row) = row_sentence(uninstall, case, texts.as_ref()) {
+                    let _ = writeln!(text, "  - {row}");
+                }
                 let _ = writeln!(text, "  - {}", uninstall_sentence(uninstall, case, texts.as_ref()));
             }
             for insight in case.insights() {
@@ -329,14 +333,50 @@ fn uninstall_sentence(uninstall: &UninstallExpectation, case: &Case, texts: Opti
         }
         Uninstall::Chosen { choice, trashed, kept } => {
             let stay = if kept.is_empty() { "nothing".to_owned() } else { paths(kept) };
+            let refused = uninstall.refused().map_or_else(String::new, |refused| {
+                format!(" \"{}\" is not offered, and its plan is refused.", text(refused.label_key()))
+            });
             format!(
                 "Apps: uninstall `{name}` with \"{}\": these go to the Trash: {}; these stay: {stay}. Then Cleanups → \
-                 put back: all of them are back.",
-                text(choice.label_key()),
+                 put back: all of them are back.{refused}",
+                text(choice_label(*choice, uninstall)),
                 paths(trashed)
             )
         }
     }
+}
+
+/// The label of `choice` on the app's page: keep-data on a copy macOS does not open removes only this copy.
+fn choice_label(choice: UninstallChoice, uninstall: &UninstallExpectation) -> fresher_core::TextKey {
+    match (choice, uninstall.summary()) {
+        (UninstallChoice::KeepData, Some(_)) => ChoiceView::this_copy(Sizes::ZERO, 0, Vec::new()).label.key().clone(),
+        _ => choice.label_key(),
+    }
+}
+
+/// What the case states of the app's row on the Apps screen, its line and its size, with the line from the core's
+/// dictionary (its id when it cannot be read); `None` when it states neither. The bundle is named, as copies of one
+/// app share a name.
+fn row_sentence(uninstall: &UninstallExpectation, case: &Case, texts: Option<&Dictionary>) -> Option<String> {
+    if uninstall.size().is_none() && uninstall.summary().is_none() {
+        return None;
+    }
+    let app = case.tree().apps().iter().find(|app| app.path == uninstall.app())?;
+    let mut parts = Vec::new();
+    if let Some(copy) = uninstall.summary() {
+        let version = app.version.as_deref().or(app.build.as_deref()).unwrap_or_default();
+        let line = copy.summary(&app.name, version);
+        let template = texts.and_then(|texts| texts.get(line.key().as_str()));
+        let said = template.map_or_else(
+            || line.key().as_str().to_owned(),
+            |template| template.replace("{app}", &app.name).replace("{version}", version),
+        );
+        parts.push(format!("says \"{said}\""));
+    }
+    if let Some(size) = uninstall.size() {
+        parts.push(format!("takes {size} bytes on disk"));
+    }
+    Some(format!("Apps: the row of `{}` (`{}`) {}.", app.name, uninstall.app().display(), parts.join(" and ")))
 }
 
 /// The case's paths that are not below another of its paths, each in backticks.
@@ -734,6 +774,31 @@ reason = "in-use"
                 "{text}"
             );
             assert!(text.contains("  - `Applications/Keeper.app` stated: last used 240 days ago."), "{text}");
+        }
+
+        #[test]
+        fn the_checklist_says_an_older_copy_s_row_its_one_choice_and_the_refused_one() {
+            let cases = "feature = \"uninstall\"\nmodule = \"trial\"\n[[case]]\nname = \"t\"\nkind = \"positive\"\n\
+                         [[case.app]]\npath = \"Applications/Twin.app\"\nbundle-id = \"com.example.Twin\"\n\
+                         name = \"Twin\"\nversion = \"1.1\"\n[[case.app]]\npath = \"home/Applications/Twin.app\"\n\
+                         bundle-id = \"com.example.Twin\"\nname = \"Twin\"\nversion = \"1.0\"\n[case.uninstall]\n\
+                         app = \"home/Applications/Twin.app\"\nchoice = \"keep-data\"\n\
+                         trashed = [\"home/Applications/Twin.app\"]\nsize = 4096\nsummary = \"older-copy\"\n\
+                         refused = \"everything\"\n";
+
+            let text = checklist(&[CaseFile::parse(cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - Apps")).collect();
+            assert_eq!(
+                lines,
+                [
+                    "  - Apps: the row of `Twin` (`home/Applications/Twin.app`) says \"An older copy of Twin 1.0. Its \
+                     settings are shared and stay.\" and takes 4096 bytes on disk.",
+                    "  - Apps: uninstall `Twin` with \"Remove this copy\": these go to the Trash: \
+                     `home/Applications/Twin.app`; these stay: nothing. Then Cleanups → put back: all of them are back. \
+                     \"Remove the app and everything it left\" is not offered, and its plan is refused.",
+                ]
+            );
         }
 
         #[test]

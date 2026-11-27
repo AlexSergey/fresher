@@ -26,6 +26,8 @@ const APPS_KEYS = [
   'core.access.app-management.',
   'core.error.uninstall-refused',
   'core.error.unknown-app',
+  'core.cleanup.skip.',
+  'core.removability.',
 ];
 
 export const APPS_DICTIONARY: Dictionary = {
@@ -120,6 +122,7 @@ const MANAGER_TEXT: Readonly<Record<NotOffered, Text>> = {
   locked: text('core.apps.not-offered.locked'),
   'needs-administrator': text('core.apps.not-offered.needs-administrator'),
   open: text('core.apps.not-offered.open'),
+  'other-copy': text('core.apps.not-offered.other-copy'),
   protected: text('core.apps.not-offered.protected'),
   'too-many-files': text('core.apps.not-offered.too-many-files'),
   unmeasured: text('core.apps.not-offered.unmeasured'),
@@ -147,6 +150,40 @@ export const UNDATED: AppSummary = {
   lastUsed: null,
   name: 'Sketch Pad',
   summary: text('core.apps.summary.unknown', { ...name('Sketch Pad'), size: { kind: 'size', value: 802 * MB } }),
+};
+
+// Two copies of one app: the copy macOS opens, in /Applications, counts the data they share; its Everything also
+// takes the other copy, whose own row is its bundle alone.
+export const TWIN_CARRIER: AppSummary = {
+  app: { index: 6, state: STATE },
+  lastUsed: 1_735_689_600,
+  name: 'Editor',
+  offer: { kind: 'offered' },
+  parts: [
+    { kind: 'bundle', sizes: sized(1_200 * MB) },
+    { kind: 'caches', sizes: sized(820 * MB) },
+    { kind: 'logs', sizes: sized(80 * MB) },
+    { kind: 'saved-state', sizes: sized(40 * MB) },
+    { kind: 'launch-agents', sizes: sized(2 * MB) },
+    { kind: 'web-data', sizes: sized(310 * MB) },
+    { kind: 'settings', sizes: sized(3 * MB) },
+    { kind: 'support', sizes: sized(1_600 * MB) },
+  ],
+  sizes: sized(4_055 * MB),
+  summary: text('core.apps.summary.used', { ...name('Editor'), size: { kind: 'size', value: 4_055 * MB } }),
+  version: '26.3',
+};
+
+// The older copy of the same app, in the user's own apps folder: the core's line says so, and its size is its bundle.
+export const TWIN_OLDER: AppSummary = {
+  app: { index: 7, state: STATE },
+  lastUsed: 1_672_531_200,
+  name: 'Editor',
+  offer: { kind: 'offered' },
+  parts: [{ kind: 'bundle', sizes: sized(1_100 * MB) }],
+  sizes: sized(1_100 * MB),
+  summary: text('core.apps.summary.older-copy', { ...name('Editor'), version: { kind: 'text', value: '26.2' } }),
+  version: '26.2',
 };
 
 export const APPS: readonly AppSummary[] = [VIDEO_STUDIO, OLD_EDITOR, MANAGED, OPEN_NOW];

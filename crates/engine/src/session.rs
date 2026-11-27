@@ -103,6 +103,10 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
                 projects.add(local, &found);
                 return;
             }
+            // The apps view's interests only keep its places' files as nodes.
+            if owner == ModuleId::apps() {
+                return;
+            }
             // A module that is off is not in the plan, one not run for what it lacks has its outcome: no match.
             let Some(index) = ids.iter().position(|&id| id == owner) else { return };
             if outcomes[index].is_some() {
@@ -172,13 +176,15 @@ fn begin(shared: &Shared, plan: &ScanPlan) -> (Option<u32>, Option<ByteSize>) {
 
 /// Every registered module's interests, enabled or not, so turning one off never changes what the walk reads (design
 /// call 22; the matches of a module that is off are dropped), then the project finder's, owned by
-/// `ModuleId::system()`.
+/// `ModuleId::system()`, then the apps view's, owned by `ModuleId::apps()`: their matches are dropped, and the small
+/// files of an app's places stay nodes the footprint finds.
 fn all_interests(shared: &Shared) -> InterestSet {
     let mut interests = InterestSet::new();
     for module in shared.registry.registered() {
         interests.add(module.descriptor().id(), module.interests());
     }
     interests.add(ModuleId::system(), &ProjectFinder::interests());
+    interests.add(ModuleId::apps(), &crate::apps::file_interests());
     interests
 }
 
@@ -545,9 +551,11 @@ mod tests {
     }
 
     mod negative {
+        use std::path::PathBuf;
+
         use fresher_core::{
-            CommandError, DangerLevel, EngineStatus, Event, FindingOrder, FindingsQuery, ModuleError, ModuleId,
-            ModuleOutcome, ScanOutcome, WalkError,
+            CommandError, DangerLevel, EngineStatus, Event, FindingOrder, FindingsQuery, KnownFolder, ModuleError,
+            ModuleId, ModuleOutcome, ScanOutcome, WalkError,
         };
         use serde_json::json;
 
@@ -584,6 +592,23 @@ mod tests {
             scan(&engine);
 
             assert_eq!(engine.fallback(fresher_core::ScanId::new(2)), None);
+        }
+
+        #[test]
+        fn the_interest_makes_no_finding() {
+            let plist = "/home/Library/Preferences/com.example.App.plist";
+            let walk = ScriptedWalk::new().under(KnownFolder::Preferences, "*", plist, bytes(4096));
+            let delivered = walk.delivered();
+            let module = TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).folder("Caches");
+            let seen = module.seen();
+            let engine = Fixture::new(walk).module(module).engine();
+
+            let events = scan(&engine);
+
+            assert_eq!(*delivered.lock().unwrap(), [PathBuf::from(plist)], "the walk carries the apps view's interest");
+            assert!(seen.lock().unwrap().is_empty());
+            assert_eq!(ids(&events), [] as [u32; 0]);
+            assert_eq!(module_outcomes(&events), [(alpha(), ModuleOutcome::Completed)]);
         }
 
         #[test]

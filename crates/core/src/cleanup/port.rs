@@ -12,9 +12,9 @@ use crate::{AccessStatus, CancelToken, FindingId, GuardedPlace, Sizes};
 pub trait Cleaner: Send + Sync {
     /// Runs every check of the guard on each item of an unconfirmed plan, in order, and does nothing: each answer is
     /// the item's identity or why it would be skipped. An item of several paths runs every check on each part, in
-    /// order: its answer is the first refused part's reason, or `PassedTogether` with every part's identity. `roots`
-    /// are the roots of the scan the items come from, its places included. It has no `Act`, so it cannot remove
-    /// anything.
+    /// order: its answer is the first refused part with its reason (`SkippedPart`), or `PassedTogether` with every
+    /// part's identity. `roots` are the roots of the scan the items come from, its places included. It has no `Act`,
+    /// so it cannot remove anything.
     fn rehearse(&self, roots: &[PathBuf], items: &[PlanItem], cx: &CleanupContext<'_>, depth: Depth) -> Vec<Rehearsal>;
 
     /// Acts on the items of `plan`, one at a time in plan order: the checks again right before each item, then its
@@ -69,7 +69,10 @@ pub enum Rehearsal {
     Passed(Option<ItemIdentity>),
     /// Every check passed on every part of an item of several paths; the identity of each, in part order.
     PassedTogether(Vec<ItemIdentity>),
+    /// A check failed on an item of one path or a tool's, or on the whole of an item of several paths (its growth).
     Skipped(SkipReason),
+    /// A check failed on one part of an item of several paths: the whole item is skipped, and `part` names it.
+    SkippedPart { reason: SkipReason, part: PathBuf },
 }
 
 /// One item of a cleanup as it ended: what the events, the report and the journal need of it, since the plan itself

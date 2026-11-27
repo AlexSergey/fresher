@@ -12,13 +12,19 @@ import type {
 } from '../../src/ipc/bindings.generated';
 
 import { COMMANDS } from '../../src/ipc';
-import { APP_DETAILS, VIDEO_STUDIO_DENIED_DETAIL } from '../../src/test/app-detail';
+import {
+  APP_DETAILS,
+  TWIN_CARRIER_DETAIL,
+  TWIN_OLDER_DETAIL,
+  VIDEO_STUDIO_DENIED_DETAIL,
+} from '../../src/test/app-detail';
 import { CLEANUP_HOOKS } from './cleanup-mock';
 
 // The Apps screen's commands of the mocked core: the list under its filter, an app's page and Show in Finder. It states
 // only what the core can produce together: the list comes largest first, the filter keeps the apps whose last use is
 // known and old enough (counted from the scan's time, never from the clock), and an id of another state is refused.
-// `denied` is the world after macOS refused to let Fresher move an app: the page says so.
+// `denied` is the world after macOS refused to let Fresher move an app: the page says so. `twins` adds an app installed
+// twice: the copy macOS opens and the older copy.
 
 // The scan's time (1 January 2025).
 const TAKEN = 1_735_689_600;
@@ -28,6 +34,9 @@ const DAY = 86_400;
 const DAYS: Readonly<Record<UnusedFor, number>> = { 'a-year': 365, 'six-months': 182, 'three-months': 90 };
 
 const STATE = 1;
+
+// The two copies of one app, listed only in the `twins` world.
+const TWIN_DETAILS: readonly AppDetail[] = [TWIN_CARRIER_DETAIL, TWIN_OLDER_DETAIL];
 
 const UNKNOWN_APP = (id: AppId): Refusal => ({
   error: { code: 'unknown-app', id },
@@ -109,27 +118,33 @@ const withheldSummary = ({ items, summary }: AppDetail): AppSummary => {
 // `withheld` is the world of a core that withholds High: no page offers Everything or lists an item at High, and no
 // row of the list shows a part at High or counts its bytes.
 // `measuring` holds the first list as a slow measure of the bundles does, telling how far it got, until
-// `releaseMeasure`.
+// `releaseMeasure`. `twins` lists the two copies of one app too.
 export const mockApps = async (
   page: Page,
   {
     denied = false,
     measuring = false,
+    twins = false,
     withheld = false,
-  }: { readonly denied?: boolean; readonly measuring?: boolean; readonly withheld?: boolean } = {},
+  }: {
+    readonly denied?: boolean;
+    readonly measuring?: boolean;
+    readonly twins?: boolean;
+    readonly withheld?: boolean;
+  } = {},
 ): Promise<void> => {
-  const details = APP_DETAILS.map((detail) =>
-    denied && detail.summary.app.index === 0 ? VIDEO_STUDIO_DENIED_DETAIL : detail,
-  ).map((detail) =>
-    withheld
-      ? {
-          ...detail,
-          choices: detail.choices.filter(({ choice }) => choice !== 'everything'),
-          items: detail.items.filter(({ danger }) => danger !== 'high'),
-          summary: withheldSummary(detail),
-        }
-      : detail,
-  );
+  const details = [...APP_DETAILS, ...(twins ? TWIN_DETAILS : [])]
+    .map((detail) => (denied && detail.summary.app.index === 0 ? VIDEO_STUDIO_DENIED_DETAIL : detail))
+    .map((detail) =>
+      withheld
+        ? {
+            ...detail,
+            choices: detail.choices.filter(({ choice }) => choice !== 'everything'),
+            items: detail.items.filter(({ danger }) => danger !== 'high'),
+            summary: withheldSummary(detail),
+          }
+        : detail,
+    );
 
   await page.exposeFunction(ANSWER, (command: string, args: Record<string, unknown>): Answer => {
     if (command === COMMANDS.getApps) {

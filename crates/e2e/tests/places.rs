@@ -218,6 +218,7 @@ mod home {
             running,
             commands,
             clock,
+            groups: Arc::new(fresher_testing::FixedGroups(vec![])),
         };
         let user = fs::metadata(root).unwrap().uid();
         let home = root.join("home");

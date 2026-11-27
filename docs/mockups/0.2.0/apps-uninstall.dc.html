@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apps: uninstall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.canvas{width:3540px;box-sizing:border-box;padding:40px 48px;background:#08090b;color:#eceef2;font-family:system-ui,-apple-system,'Helvetica Neue',sans-serif;display:flex;flex-direction:column;gap:40px}
+.canvas>h1{margin:0;font-size:22px;font-weight:600}
+.canvas>h1 span{margin-left:12px;font-size:13px;font-weight:400;color:#8a919c}
+.board-title{margin:0 0 16px;font-size:16px;font-weight:600;color:var(--t1)}
+.board-title span{margin-left:10px;font-size:12px;font-weight:400;color:var(--t3)}
+.theme{padding:24px;border-radius:20px;background:var(--board)}
+.board{display:flex;align-items:flex-start;gap:40px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:13px;font-weight:600;color:var(--t1);max-width:720px}
+figcaption span{font-weight:400;color:var(--t3);margin-left:6px}
+.states{display:flex;flex-direction:column;gap:28px}
+
+.dark{--board:#0b0c0f;--win:#0e0f12;--side:linear-gradient(180deg,#08090b,#0e0f12);--side-border:#1f232a;--raised:#15171b;--sheen:linear-gradient(180deg,rgb(255 255 255/3.5%),rgb(255 255 255/0%) 48%);--b-subtle:rgb(255 255 255/6%);--b-default:rgb(255 255 255/10%);--b-control:rgb(255 255 255/36%);--t1:#eceef2;--t2:#a3a9b4;--t3:#8a919c;--accent:#8b98ff;--fill:linear-gradient(180deg,#5465eb,#4553dc);--nav-on:#1f232a;--btn:#1f232a;--btn-border:#313741;--hover:rgb(255 255 255/4%);--card:radial-gradient(120% 140% at 20% 0%,#1d2140 0%,#15171b 55%);--card-border:#262b33;--sep:linear-gradient(90deg,#313741,rgb(49 55 65/0%));--track:rgb(255 255 255/6%);--shadow:0 24px 60px rgb(0 0 0/60%);--logo-top:#2a2f38;--logo-bottom:#0e0f12;--logo-star:#eceef2;--c1:#5b7cfa;--c2:#b18cf5;--c3:#f07ab0;--c4:#5f9590;--c5:#9d9180;--rest:#7d8696;--safe:#3dd68c;--safe-tint:#1b322b;--safe-border:rgb(61 214 140/32%);--low:#4cc3e6;--low-tint:#1d2f37;--low-border:rgb(76 195 230/32%);--medium:#f5b544;--medium-tint:#342d21;--medium-border:rgb(245 181 68/32%);--high:#ff6b70;--high-tint:#362327;--high-border:rgb(255 107 112/32%)}
+.light{--board:#e9ebef;--win:#f6f7f9;--side:linear-gradient(180deg,#eceef2,#f1f2f5);--side-border:#dcdfe5;--raised:#ffffff;--sheen:linear-gradient(180deg,rgb(255 255 255/0%),rgb(255 255 255/0%));--b-subtle:rgb(0 0 0/7%);--b-default:rgb(0 0 0/11%);--b-control:rgb(0 0 0/30%);--t1:#15171b;--t2:#4a505b;--t3:#6b717c;--accent:#4553dc;--fill:linear-gradient(180deg,#5465eb,#4553dc);--nav-on:#dfe2e8;--btn:#ffffff;--btn-border:#cfd3da;--hover:rgb(0 0 0/4%);--card:radial-gradient(120% 140% at 20% 0%,#e4e7ff 0%,#ffffff 55%);--card-border:#dcdfe5;--sep:linear-gradient(90deg,#c9ced6,rgb(201 206 214/0%));--track:rgb(0 0 0/7%);--shadow:0 24px 60px rgb(0 0 0/18%);--logo-top:#2a2f38;--logo-bottom:#0e0f12;--logo-star:#eceef2;--c1:#3d5ee8;--c2:#8e63e0;--c3:#d4508c;--c4:#3f7d77;--c5:#8a7a63;--rest:#8a919c;--safe:#1f9d62;--safe-tint:rgb(31 157 98/10%);--safe-border:rgb(31 157 98/35%);--low:#1d8fb3;--low-tint:rgb(29 143 179/10%);--low-border:rgb(29 143 179/35%);--medium:#a8700c;--medium-tint:rgb(168 112 12/10%);--medium-border:rgb(168 112 12/35%);--high:#cc2f36;--high-tint:rgb(204 47 54/9%);--high-border:rgb(204 47 54/35%)}
+
+.app{width:1100px;height:980px;display:flex;background:var(--win);color:var(--t1);font-size:13px;overflow:hidden;border-radius:12px;border:1px solid var(--side-border);position:relative}
+.side{width:232px;flex:none;background:var(--side);border-right:1px solid var(--side-border);padding:48px 8px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;padding:0 10px 22px}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;color:var(--t2);text-decoration:none}
+.nav .ic{color:var(--t3)}
+.nav.on{background:var(--nav-on);color:var(--t1);box-shadow:inset 2px 0 0 var(--accent)}
+.nav.on .ic{color:var(--accent)}
+.main{flex:1;min-width:0;padding:52px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;position:relative}
+.head{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.head h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-0.015em}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.hint{font-weight:400;font-size:12px;color:var(--t2)}
+.select{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:26px;width:160px;padding:0 8px;border:1px solid var(--b-control);border-radius:6px;font-weight:400;color:var(--t1)}
+.select .ic{color:var(--t2)}
+.surface{border-radius:14px;background:var(--raised);background-image:var(--sheen);border:1px solid var(--b-subtle)}
+.list{margin:0;padding:4px;list-style:none;display:grid}
+.arow{display:grid;gap:6px;padding:10px 12px;border-radius:10px}
+.arow+.arow{box-shadow:0 -1px 0 var(--b-subtle)}
+.ahead{display:flex;align-items:flex-start;gap:12px}
+.open{flex:1;min-width:0;display:flex;align-items:flex-start;gap:14px;margin:-4px;padding:4px;border-radius:8px}
+.open.hover{background:var(--hover)}
+.open.focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.name{font-weight:600}
+.version{margin-left:8px;font-size:12px;font-weight:400;color:var(--t2)}
+.line{font-size:12px;color:var(--t2);display:flex;align-items:flex-start;gap:5px}
+.line.muted{color:var(--t3)}
+.size{width:80px;flex:none;text-align:right;font-size:13px}
+.act{width:96px;flex:none;display:flex;justify-content:flex-end}
+.btn{flex:none;font-size:12px;font-weight:500;color:var(--t1);background:var(--btn);border:1px solid var(--btn-border);border-radius:6px;padding:3px 10px;white-space:nowrap}
+.toggle{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2)}
+.parts{margin:0;padding:0 0 0 20px;list-style:none;display:grid;gap:3px;font-size:12px;color:var(--t2);max-width:440px}
+.parts li{display:flex;justify-content:space-between;gap:12px}
+
+.dlg{width:720px;box-sizing:border-box;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--b-default);background:var(--raised);background-image:var(--sheen);box-shadow:var(--shadow);color:var(--t1);font-size:13px;overflow:hidden}
+.dhead{display:flex;align-items:flex-start;gap:12px;padding:22px 24px 0}
+.dtitle{flex:1;display:flex;flex-direction:column;gap:4px}
+.dtitle h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em}
+.ddesc{color:var(--t2)}
+.close{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
+.dbody{display:flex;flex-direction:column;gap:16px;padding:18px 24px 20px}
+.dfoot{display:grid;gap:14px;padding:16px 24px 20px;border-top:1px solid var(--b-subtle)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--track)}
+.opt{display:grid;gap:6px;align-content:start;padding:12px 14px;border-radius:9px;color:var(--t2)}
+.opt.on{background:var(--raised);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--accent),0 1px 2px rgb(0 0 0/25%)}
+.otop{display:flex;align-items:center;gap:8px}
+.olabel{flex:1;font-weight:600}
+.odesc{font-size:12px;line-height:16px;color:var(--t2)}
+.osize{font-size:15px;font-weight:700}
+.radio{width:14px;height:14px;flex:none;box-sizing:border-box;border-radius:9999px;border:1px solid var(--b-control)}
+.opt.on .radio{border:4px solid var(--accent)}
+.single{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;background:var(--track)}
+.single .odesc{flex:1}
+.lv{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:11px;font-weight:600;line-height:17px;border-radius:9px;padding:0 8px;color:var(--lv);background:var(--lv-tint);border:1px solid var(--lv-border);white-space:nowrap}
+.lv::before{content:"";width:6px;height:6px;border-radius:9999px;background:var(--lv)}
+.lv.big{font-size:13px;line-height:20px;padding:2px 10px;border-radius:11px}
+.lvbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.lvbox span.meaning{font-size:12px;color:var(--t2)}
+[data-level=safe]{--lv:var(--safe);--lv-tint:var(--safe-tint);--lv-border:var(--safe-border)}
+[data-level=low]{--lv:var(--low);--lv-tint:var(--low-tint);--lv-border:var(--low-border)}
+[data-level=medium]{--lv:var(--medium);--lv-tint:var(--medium-tint);--lv-border:var(--medium-border)}
+[data-level=high]{--lv:var(--high);--lv-tint:var(--high-tint);--lv-border:var(--high-border)}
+.card{display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:16px;border:1px solid var(--card-border);background:var(--card)}
+.ctop{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.total{display:flex;flex-direction:column;gap:2px}
+.total span{font-size:12px;color:var(--t2)}
+.total strong{font-size:28px;font-weight:700;letter-spacing:-0.02em}
+.bar{display:flex;height:10px;border-radius:9999px;background:var(--track);overflow:hidden;gap:2px}
+.seg{min-width:3px}
+[data-tone=c1]{--tone:var(--c1)}[data-tone=c2]{--tone:var(--c2)}[data-tone=c3]{--tone:var(--c3)}[data-tone=c4]{--tone:var(--c4)}[data-tone=c5]{--tone:var(--c5)}[data-tone=rest]{--tone:var(--rest)}
+.seg,.dot{background:var(--tone)}
+.legend{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px}
+.legend li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--t2)}
+.dot{width:8px;height:8px;border-radius:9999px;flex:none}
+.lname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsize{margin-left:auto;color:var(--t1);white-space:nowrap}
+.sep{display:flex;align-items:center;gap:14px;padding-top:2px}
+.sep>span:first-child{color:var(--t2);font-size:12px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;white-space:nowrap}
+.sep-line{flex:1;height:1px;background:var(--sep)}
+.group{display:flex;flex-direction:column;gap:8px}
+.ghead{display:flex;align-items:center;gap:12px}
+.ghead h3{flex:1;margin:0;font-size:13px;font-weight:600}
+.gcount{color:var(--t2);white-space:nowrap}
+.gsize{min-width:72px;text-align:right}
+.how{margin:0;font-weight:600}
+.lost{margin:0;color:var(--t2)}
+.item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;border:1px solid var(--b-subtle)}
+.ititle{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.path{font-size:11px;color:var(--t2);font-family:ui-monospace,'SF Mono',Menlo,monospace}
+.isub{display:flex;align-items:center;gap:10px}
+.morebtn{font-size:11px;color:var(--accent)}
+.morepaths{margin:0;padding:6px 12px 2px 24px;list-style:none;display:grid;gap:4px}
+.high{display:flex;align-items:flex-start;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--b-subtle)}
+.box{width:16px;height:16px;flex:none;box-sizing:border-box;border:1px solid var(--b-control);border-radius:4px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.box.ticked{background:var(--fill);border-color:transparent}
+.hlabel{display:flex;flex-direction:column;gap:2px}
+.hlabel span{font-size:12px;color:var(--t2)}
+.space{margin:0;color:var(--t2)}
+.buttons{display:flex;justify-content:flex-end;gap:8px}
+.sbtn{font-weight:500;color:var(--t1);background:var(--btn);border:1px solid var(--btn-border);border-radius:7px;padding:5px 14px}
+.primary{display:flex;align-items:center;gap:6px;color:#fff;background:var(--fill);border-radius:7px;padding:5px 14px;font-weight:600}
+.primary.off{opacity:.42}
+.state{margin:0;padding:36px 0;text-align:center;color:var(--t2)}
+.nothing h3{margin:0 0 4px;font-size:13px;font-weight:600}
+.nothing p{margin:0;color:var(--t2)}
+.leftout{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.leftout li{display:grid;gap:2px;padding:8px 12px;border:1px solid var(--b-subtle);border-radius:8px}
+.leftout .reason{font-size:12px;line-height:16px;color:var(--t2)}
+.leftout .part{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:var(--t1)}
+</style>
+</helmet>
+<div class="canvas">
+  <h1>Apps: Uninstall… on the row, the choice in the confirmation<span>0.2.0 · plan 045 · made-up data</span></h1>
+  <section class="theme dark" aria-label="Dark">
+    <h2 class="board-title">Dark<span>the app as it is: the tokens of app/ui/src/design/tokens</span></h2>
+    <div class="board">
+      <figure id="dark-apps"><figcaption>1 · Apps <span>Uninstall… sits after the size, outside the row's open action (the hovered and the focused areas show it); a not-offered row keeps the column empty, so the sizes line up; the two copies of Editor: 26.3 counts the shared data, 26.2 only its bundle</span></figcaption>
+    <div class="app">
+      <nav class="side" aria-label="Main">
+        <div class="brand"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dark-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="dark-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="dark-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#dark-body)"></path>
+          <g clip-path="url(#dark-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#dark-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>Fresher</div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>Scan</a>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5v11M1.5 11l2.5 2.5L6.5 11M8.5 4h6M8.5 7.5h4.5M8.5 11h3"/></svg>Largest</a>
+        <a class="nav on" href="#" aria-current="page"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13"/></svg>Apps</a>
+        <div style="height: 14px"></div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l1.2 1.2L5.5 3M2 10l1.2 1.2L5.5 9M8 4.5h6M8 10.5h6"/></svg>Review</a>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg>Cleanups</a>
+        <div style="flex-grow: 1"></div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a>
+      </nav>
+      <main class="main">
+        <header class="head"><h1>Apps</h1></header>
+        <label class="field">
+          <span>Not used for</span>
+          <span class="select">Any time<svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></span>
+          <span class="hint">Lists only apps you have not opened for at least this long.</span>
+        </label>
+        <div class="surface">
+          <ul class="list" aria-label="Apps, largest first">
+            <li class="arow">
+              <div class="ahead">
+                <span class="open hover" role="button" aria-label="Open Photo Studio">
+                  <span class="text">
+                    <span class="name">Photo Studio<span class="version">Version 14.1</span></span>
+                    <span class="line">You have not used Photo Studio since Mar 4, 2025, and it takes 6.8 GB.</span>
+                  </span>
+                  <span class="size">6.8 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Photo Studio…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open focus" role="button" aria-label="Open Editor">
+                  <span class="text">
+                    <span class="name">Editor<span class="version">Version 26.3</span></span>
+                    <span class="line">Editor takes 4.2 GB.</span>
+                  </span>
+                  <span class="size">4.2 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Editor…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="true"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>What it takes</span><ul class="parts"><li><span>The app</span><span>1.2 GB</span></li><li><span>Files it keeps for you</span><span>1.6 GB</span></li><li><span>Caches</span><span>820 MB</span></li><li><span>Website data and sign-ins</span><span>310 MB</span></li><li><span>Settings</span><span>240 MB</span></li><li><span>Logs</span><span>45 MB</span></li><li><span>Saved windows</span><span>8 MB</span></li><li><span>Starts at login</span><span>4 KB</span></li></ul>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Notes Sync">
+                  <span class="text">
+                    <span class="name">Notes Sync<span class="version">Version 3.2</span></span>
+                    <span class="line">Notes Sync takes 2.3 GB.</span><span class="line muted"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2v.1"/></svg>This app, or a part of it, is open. Quit it, then uninstall it.</span>
+                  </span>
+                  <span class="size">2.3 GB</span>
+                </span>
+                <span class="act"></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Editor">
+                  <span class="text">
+                    <span class="name">Editor<span class="version">Version 26.2</span></span>
+                    <span class="line">An older copy of Editor 26.2. Its settings are shared and stay.</span>
+                  </span>
+                  <span class="size">1.1 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Editor…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Map Viewer">
+                  <span class="text">
+                    <span class="name">Map Viewer<span class="version">Version 2.0</span></span>
+                    <span class="line">Fresher cannot tell when you last used Map Viewer. It takes 640 MB.</span>
+                  </span>
+                  <span class="size">640 MB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Map Viewer…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+          </ul>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="dark-carrier"><figcaption>2 · The confirmation, from Editor 26.3 <span>the choice on top, Everything chosen; the bar of what goes by kind, the separator, then the plan's one item with its files, the other copy (~/Applications/Editor.app) first among them; the High tick ticked, so the button is on</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2><span class="ddesc">1 item, 5.3 GB, danger level High.</span></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          
+          <section class="card" aria-label="What goes, by kind">
+            <div class="ctop">
+              <div class="total"><span>In all</span><strong>5.3 GB</strong></div>
+              <div class="lvbox"><span class="lv big" data-level="high">High</span><span class="meaning">May hold the only copy of your data</span></div>
+            </div>
+            <div class="bar" role="img" aria-label="5.3 GB by kind: Files it keeps for you 1.6 GB, The app 1.2 GB, Another copy of the app 1.1 GB, Caches 820 MB, Website data and sign-ins 310 MB, 4 more 293 MB"><span class="seg" data-tone="c1" style="width: 30.06%"></span><span class="seg" data-tone="c2" style="width: 22.54%"></span><span class="seg" data-tone="c3" style="width: 20.67%"></span><span class="seg" data-tone="c4" style="width: 15.4%"></span><span class="seg" data-tone="c5" style="width: 5.82%"></span><span class="seg" data-tone="rest" style="width: 5.5%"></span></div>
+            <ul class="legend"><li><span class="dot" data-tone="c1"></span><span class="lname">Files it keeps for you</span><span class="lsize">1.6 GB</span></li><li><span class="dot" data-tone="c2"></span><span class="lname">The app</span><span class="lsize">1.2 GB</span></li><li><span class="dot" data-tone="c3"></span><span class="lname">Another copy of the app</span><span class="lsize">1.1 GB</span></li><li><span class="dot" data-tone="c4"></span><span class="lname">Caches</span><span class="lsize">820 MB</span></li><li><span class="dot" data-tone="c5"></span><span class="lname">Website data and sign-ins</span><span class="lsize">310 MB</span></li><li><span class="dot" data-tone="rest"></span><span class="lname">4 more</span><span class="lsize">293 MB</span></li></ul>
+          </section>
+          <div class="sep"><span>What goes</span><span class="sep-line" aria-hidden="true"></span></div>
+          <section class="group" aria-label="Apps and their data">
+            <header class="ghead"><h3>Apps and their data</h3><span class="lv" data-level="high">High</span><span class="gcount">1 item</span><span class="gsize">5.3 GB</span></header>
+            <p class="how">Goes to the Trash.</p>
+            <p class="lost">All of it goes to the Trash, and if you install the app again it starts fresh, with no settings or sign-ins.</p>
+            <div role="list" aria-label="The items of Apps and their data">
+              <div class="item" role="listitem">
+                <span class="ititle"><span>Editor</span><span class="isub"><span class="path">/Applications/Editor.app</span><span class="morebtn" role="button" aria-expanded="true">and 8 more files that go with it</span></span></span>
+                <span class="lv" data-level="high">High</span><span class="gsize">5.3 GB</span>
+              </div>
+              <ul class="morepaths" aria-label="The other files that go with Editor"><li class="path">~/Applications/Editor.app</li><li class="path">~/Library/Application Support/Editor</li><li class="path">~/Library/Caches/com.example.editor</li><li class="path">~/Library/WebKit/com.example.editor</li><li class="path">~/Library/Preferences/com.example.editor.plist</li><li class="path">~/Library/Logs/Editor</li><li class="path">~/Library/Saved Application State/com.example.editor.savedState</li><li class="path">~/Library/LaunchAgents/com.example.editor.helper.plist</li></ul>
+            </div>
+          </section>
+        </div>
+        
+        <footer class="dfoot">
+          <div class="high"><span class="box ticked"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="hlabel">I understand these may be the only copy of my data<span>Fresher cannot tell whether you keep a copy elsewhere. Check before you go on.</span></span></div>
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary" role="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+      </figure>
+      <figure id="dark-older"><figcaption>3 · The confirmation, from Editor 26.2 <span>one choice: no control, its label is the heading, its sentence under it; the bundle only; no High tick</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Remove this copy">
+        <header class="dhead">
+          <div class="dtitle"><h2>Remove this copy</h2><span class="ddesc">1 item, 1.1 GB, danger level Medium.</span></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="single"><span class="odesc">Moves only this copy to the Trash. The other copy and the settings they share stay.</span><span class="osize">1.1 GB</span></div>
+          
+          <section class="card" aria-label="What goes, by kind">
+            <div class="ctop">
+              <div class="total"><span>In all</span><strong>1.1 GB</strong></div>
+              <div class="lvbox"><span class="lv big" data-level="medium">Medium</span><span class="meaning">May hold something you still want</span></div>
+            </div>
+            <div class="bar" role="img" aria-label="1.1 GB by kind: The app 1.1 GB"><span class="seg" data-tone="c2" style="width: 100%"></span></div>
+            <ul class="legend"><li><span class="dot" data-tone="c2"></span><span class="lname">The app</span><span class="lsize">1.1 GB</span></li></ul>
+          </section>
+          <div class="sep"><span>What goes</span><span class="sep-line" aria-hidden="true"></span></div>
+          <section class="group" aria-label="Apps, keeping their data">
+            <header class="ghead"><h3>Apps, keeping their data</h3><span class="lv" data-level="medium">Medium</span><span class="gcount">1 item</span><span class="gsize">1.1 GB</span></header>
+            <p class="how">Goes to the Trash.</p>
+            <p class="lost">The app and those files go to the Trash. Its settings and the files it keeps for you stay, so it starts where it left off if you install it again.</p>
+            <div role="list" aria-label="The items of Apps, keeping their data">
+              <div class="item" role="listitem">
+                <span class="ititle"><span>Editor</span><span class="path">~/Applications/Editor.app</span></span>
+                <span class="lv" data-level="medium">Medium</span><span class="gsize">1.1 GB</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        
+        <footer class="dfoot">
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary" role="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+      </figure>
+      <div class="states">
+        <figure id="dark-reading"><figcaption>4 · After a switch <span>Everything just chosen: its plan is read, the list waits and the button is off; the heading's sentence comes with the plan</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          <p class="state" role="status">Reading the list.</p>
+        </div>
+        
+        <footer class="dfoot">
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary off" role="button" aria-disabled="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+        </figure>
+        <figure id="dark-left-out"><figcaption>5 · A part left out <span>Keep data chosen; the guard refused one file of the item, so the whole item stays and its line names that file; nothing to confirm, only Cancel</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          <div class="nothing"><h3>Nothing here can be removed</h3><p>Fresher checked each item and kept them all, for the reasons below. Nothing was removed.</p></div>
+          <section class="group" aria-label="These will not be removed">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 600">These will not be removed</h3>
+            <ul class="leftout">
+              <li><span>Editor</span><span class="reason">Fresher cannot remove it. Only an administrator can remove this. Show it in Finder and drag it to the Trash; macOS asks for the password. (<span class="part">~/Library/LaunchAgents/com.example.editor.helper.plist</span>)</span></li>
+            </ul>
+          </section>
+        </div>
+        <footer class="dfoot"><div class="buttons"><span class="sbtn" role="button">Cancel</span></div></footer>
+      </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+  <section class="theme light" aria-label="Light">
+    <h2 class="board-title">Light<span>a sketch only: the app has no light theme yet</span></h2>
+    <div class="board">
+      <figure id="light-apps"><figcaption>1 · Apps <span>Uninstall… sits after the size, outside the row's open action (the hovered and the focused areas show it); a not-offered row keeps the column empty, so the sizes line up; the two copies of Editor: 26.3 counts the shared data, 26.2 only its bundle</span></figcaption>
+    <div class="app">
+      <nav class="side" aria-label="Main">
+        <div class="brand"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="light-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="light-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="light-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#light-body)"></path>
+          <g clip-path="url(#light-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#light-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>Fresher</div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>Scan</a>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5v11M1.5 11l2.5 2.5L6.5 11M8.5 4h6M8.5 7.5h4.5M8.5 11h3"/></svg>Largest</a>
+        <a class="nav on" href="#" aria-current="page"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13"/></svg>Apps</a>
+        <div style="height: 14px"></div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l1.2 1.2L5.5 3M2 10l1.2 1.2L5.5 9M8 4.5h6M8 10.5h6"/></svg>Review</a>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.5H5M8 5v3l2 1.5"/></svg>Cleanups</a>
+        <div style="flex-grow: 1"></div>
+        <a class="nav" href="#"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a>
+      </nav>
+      <main class="main">
+        <header class="head"><h1>Apps</h1></header>
+        <label class="field">
+          <span>Not used for</span>
+          <span class="select">Any time<svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></span>
+          <span class="hint">Lists only apps you have not opened for at least this long.</span>
+        </label>
+        <div class="surface">
+          <ul class="list" aria-label="Apps, largest first">
+            <li class="arow">
+              <div class="ahead">
+                <span class="open hover" role="button" aria-label="Open Photo Studio">
+                  <span class="text">
+                    <span class="name">Photo Studio<span class="version">Version 14.1</span></span>
+                    <span class="line">You have not used Photo Studio since Mar 4, 2025, and it takes 6.8 GB.</span>
+                  </span>
+                  <span class="size">6.8 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Photo Studio…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open focus" role="button" aria-label="Open Editor">
+                  <span class="text">
+                    <span class="name">Editor<span class="version">Version 26.3</span></span>
+                    <span class="line">Editor takes 4.2 GB.</span>
+                  </span>
+                  <span class="size">4.2 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Editor…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="true"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>What it takes</span><ul class="parts"><li><span>The app</span><span>1.2 GB</span></li><li><span>Files it keeps for you</span><span>1.6 GB</span></li><li><span>Caches</span><span>820 MB</span></li><li><span>Website data and sign-ins</span><span>310 MB</span></li><li><span>Settings</span><span>240 MB</span></li><li><span>Logs</span><span>45 MB</span></li><li><span>Saved windows</span><span>8 MB</span></li><li><span>Starts at login</span><span>4 KB</span></li></ul>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Notes Sync">
+                  <span class="text">
+                    <span class="name">Notes Sync<span class="version">Version 3.2</span></span>
+                    <span class="line">Notes Sync takes 2.3 GB.</span><span class="line muted"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2v.1"/></svg>This app, or a part of it, is open. Quit it, then uninstall it.</span>
+                  </span>
+                  <span class="size">2.3 GB</span>
+                </span>
+                <span class="act"></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Editor">
+                  <span class="text">
+                    <span class="name">Editor<span class="version">Version 26.2</span></span>
+                    <span class="line">An older copy of Editor 26.2. Its settings are shared and stay.</span>
+                  </span>
+                  <span class="size">1.1 GB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Editor…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+            <li class="arow">
+              <div class="ahead">
+                <span class="open" role="button" aria-label="Open Map Viewer">
+                  <span class="text">
+                    <span class="name">Map Viewer<span class="version">Version 2.0</span></span>
+                    <span class="line">Fresher cannot tell when you last used Map Viewer. It takes 640 MB.</span>
+                  </span>
+                  <span class="size">640 MB</span>
+                </span>
+                <span class="act"><span class="btn" role="button" aria-label="Uninstall Map Viewer…">Uninstall…</span></span>
+              </div>
+              <span class="toggle" role="button" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5L10 8l-3.5 3.5"/></svg>What it takes</span>
+            </li>
+          </ul>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="light-carrier"><figcaption>2 · The confirmation, from Editor 26.3 <span>the choice on top, Everything chosen; the bar of what goes by kind, the separator, then the plan's one item with its files, the other copy (~/Applications/Editor.app) first among them; the High tick ticked, so the button is on</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2><span class="ddesc">1 item, 5.3 GB, danger level High.</span></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          
+          <section class="card" aria-label="What goes, by kind">
+            <div class="ctop">
+              <div class="total"><span>In all</span><strong>5.3 GB</strong></div>
+              <div class="lvbox"><span class="lv big" data-level="high">High</span><span class="meaning">May hold the only copy of your data</span></div>
+            </div>
+            <div class="bar" role="img" aria-label="5.3 GB by kind: Files it keeps for you 1.6 GB, The app 1.2 GB, Another copy of the app 1.1 GB, Caches 820 MB, Website data and sign-ins 310 MB, 4 more 293 MB"><span class="seg" data-tone="c1" style="width: 30.06%"></span><span class="seg" data-tone="c2" style="width: 22.54%"></span><span class="seg" data-tone="c3" style="width: 20.67%"></span><span class="seg" data-tone="c4" style="width: 15.4%"></span><span class="seg" data-tone="c5" style="width: 5.82%"></span><span class="seg" data-tone="rest" style="width: 5.5%"></span></div>
+            <ul class="legend"><li><span class="dot" data-tone="c1"></span><span class="lname">Files it keeps for you</span><span class="lsize">1.6 GB</span></li><li><span class="dot" data-tone="c2"></span><span class="lname">The app</span><span class="lsize">1.2 GB</span></li><li><span class="dot" data-tone="c3"></span><span class="lname">Another copy of the app</span><span class="lsize">1.1 GB</span></li><li><span class="dot" data-tone="c4"></span><span class="lname">Caches</span><span class="lsize">820 MB</span></li><li><span class="dot" data-tone="c5"></span><span class="lname">Website data and sign-ins</span><span class="lsize">310 MB</span></li><li><span class="dot" data-tone="rest"></span><span class="lname">4 more</span><span class="lsize">293 MB</span></li></ul>
+          </section>
+          <div class="sep"><span>What goes</span><span class="sep-line" aria-hidden="true"></span></div>
+          <section class="group" aria-label="Apps and their data">
+            <header class="ghead"><h3>Apps and their data</h3><span class="lv" data-level="high">High</span><span class="gcount">1 item</span><span class="gsize">5.3 GB</span></header>
+            <p class="how">Goes to the Trash.</p>
+            <p class="lost">All of it goes to the Trash, and if you install the app again it starts fresh, with no settings or sign-ins.</p>
+            <div role="list" aria-label="The items of Apps and their data">
+              <div class="item" role="listitem">
+                <span class="ititle"><span>Editor</span><span class="isub"><span class="path">/Applications/Editor.app</span><span class="morebtn" role="button" aria-expanded="true">and 8 more files that go with it</span></span></span>
+                <span class="lv" data-level="high">High</span><span class="gsize">5.3 GB</span>
+              </div>
+              <ul class="morepaths" aria-label="The other files that go with Editor"><li class="path">~/Applications/Editor.app</li><li class="path">~/Library/Application Support/Editor</li><li class="path">~/Library/Caches/com.example.editor</li><li class="path">~/Library/WebKit/com.example.editor</li><li class="path">~/Library/Preferences/com.example.editor.plist</li><li class="path">~/Library/Logs/Editor</li><li class="path">~/Library/Saved Application State/com.example.editor.savedState</li><li class="path">~/Library/LaunchAgents/com.example.editor.helper.plist</li></ul>
+            </div>
+          </section>
+        </div>
+        
+        <footer class="dfoot">
+          <div class="high"><span class="box ticked"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="hlabel">I understand these may be the only copy of my data<span>Fresher cannot tell whether you keep a copy elsewhere. Check before you go on.</span></span></div>
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary" role="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+      </figure>
+      <figure id="light-older"><figcaption>3 · The confirmation, from Editor 26.2 <span>one choice: no control, its label is the heading, its sentence under it; the bundle only; no High tick</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Remove this copy">
+        <header class="dhead">
+          <div class="dtitle"><h2>Remove this copy</h2><span class="ddesc">1 item, 1.1 GB, danger level Medium.</span></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="single"><span class="odesc">Moves only this copy to the Trash. The other copy and the settings they share stay.</span><span class="osize">1.1 GB</span></div>
+          
+          <section class="card" aria-label="What goes, by kind">
+            <div class="ctop">
+              <div class="total"><span>In all</span><strong>1.1 GB</strong></div>
+              <div class="lvbox"><span class="lv big" data-level="medium">Medium</span><span class="meaning">May hold something you still want</span></div>
+            </div>
+            <div class="bar" role="img" aria-label="1.1 GB by kind: The app 1.1 GB"><span class="seg" data-tone="c2" style="width: 100%"></span></div>
+            <ul class="legend"><li><span class="dot" data-tone="c2"></span><span class="lname">The app</span><span class="lsize">1.1 GB</span></li></ul>
+          </section>
+          <div class="sep"><span>What goes</span><span class="sep-line" aria-hidden="true"></span></div>
+          <section class="group" aria-label="Apps, keeping their data">
+            <header class="ghead"><h3>Apps, keeping their data</h3><span class="lv" data-level="medium">Medium</span><span class="gcount">1 item</span><span class="gsize">1.1 GB</span></header>
+            <p class="how">Goes to the Trash.</p>
+            <p class="lost">The app and those files go to the Trash. Its settings and the files it keeps for you stay, so it starts where it left off if you install it again.</p>
+            <div role="list" aria-label="The items of Apps, keeping their data">
+              <div class="item" role="listitem">
+                <span class="ititle"><span>Editor</span><span class="path">~/Applications/Editor.app</span></span>
+                <span class="lv" data-level="medium">Medium</span><span class="gsize">1.1 GB</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        
+        <footer class="dfoot">
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary" role="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+      </figure>
+      <div class="states">
+        <figure id="light-reading"><figcaption>4 · After a switch <span>Everything just chosen: its plan is read, the list waits and the button is off; the heading's sentence comes with the plan</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          <p class="state" role="status">Reading the list.</p>
+        </div>
+        
+        <footer class="dfoot">
+          <p class="space">You get the space back when you empty the Trash.</p>
+          <div class="buttons"><span class="sbtn" role="button">Cancel</span><span class="primary off" role="button" aria-disabled="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4"/></svg>Yes, move to the Trash</span></div>
+        </footer>
+      </div>
+        </figure>
+        <figure id="light-left-out"><figcaption>5 · A part left out <span>Keep data chosen; the guard refused one file of the item, so the whole item stays and its line names that file; nothing to confirm, only Cancel</span></figcaption>
+      <div class="dlg" role="dialog" aria-label="Choose what goes, then confirm">
+        <header class="dhead">
+          <div class="dtitle"><h2>Choose what goes, then confirm</h2></div>
+          <span class="close" role="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </header>
+        <div class="dbody">
+          <div class="choices" role="radiogroup" aria-label="How to uninstall it">
+            <span class="opt on" role="radio" aria-checked="true">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app, keep its settings and data</span><span class="lv" data-level="medium">Medium</span></span>
+              <span class="odesc">Moves the app, its caches, logs, saved windows and login items to the Trash. Its settings and files stay, in case you install it again.</span>
+              <span class="osize">2.1 GB</span>
+            </span>
+            <span class="opt" role="radio" aria-checked="false">
+              <span class="otop"><span class="radio" aria-hidden="true"></span><span class="olabel">Remove the app and everything it left</span><span class="lv" data-level="high">High</span></span>
+              <span class="odesc">Also moves its settings, sign-ins and the files it keeps for you to the Trash. If you install it again, it starts fresh.</span>
+              <span class="osize">5.3 GB</span>
+            </span>
+          </div>
+          <div class="nothing"><h3>Nothing here can be removed</h3><p>Fresher checked each item and kept them all, for the reasons below. Nothing was removed.</p></div>
+          <section class="group" aria-label="These will not be removed">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 600">These will not be removed</h3>
+            <ul class="leftout">
+              <li><span>Editor</span><span class="reason">Fresher cannot remove it. Only an administrator can remove this. Show it in Finder and drag it to the Trash; macOS asks for the password. (<span class="part">~/Library/LaunchAgents/com.example.editor.helper.plist</span>)</span></li>
+            </ul>
+          </section>
+        </div>
+        <footer class="dfoot"><div class="buttons"><span class="sbtn" role="button">Cancel</span></div></footer>
+      </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3540,"height":2430}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

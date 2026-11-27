@@ -278,6 +278,7 @@ mod model {
                 running: Arc::new(fresher_testing::FakeRunningApps::default()),
                 commands: Arc::clone(&runner) as _,
                 clock: Arc::new(FakeClock::at(1_000)),
+                groups: Arc::new(fresher_testing::FixedGroups(vec![])),
             };
             let user = fs::metadata(tree.root()).unwrap().uid();
             let cleaner = DiskCleaner::new(reach, user, tree.root().to_path_buf(), Protection::default(), ports);
@@ -312,7 +313,7 @@ mod model {
                 .map(|(item, rehearsal)| match rehearsal {
                     Rehearsal::Passed(identity) => item.with_identity(identity),
                     Rehearsal::PassedTogether(identities) => item.with_part_identities(identities),
-                    Rehearsal::Skipped(_) => item,
+                    Rehearsal::Skipped(_) | Rehearsal::SkippedPart { .. } => item,
                 })
                 .collect();
             let plan = CleanupPlan::new(

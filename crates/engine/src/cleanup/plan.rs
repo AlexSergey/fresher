@@ -162,6 +162,9 @@ pub(crate) fn freeze(
             }
             (Some(Rehearsal::Passed(_)), true) => return Err(EngineError::Rehearsal { items: parts, answers: 1 }),
             (Some(Rehearsal::Skipped(reason)), _) => left_out.push(LeftOut::new(finding, reason)),
+            (Some(Rehearsal::SkippedPart { reason, part }), _) => {
+                left_out.push(LeftOut::of_part(finding, reason, part));
+            }
             (None, _) => return Err(EngineError::Rehearsal { items: kept, answers: kept }),
         }
     }

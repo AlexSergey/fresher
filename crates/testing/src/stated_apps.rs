@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
-    BundleFacts, BundleId, CancelToken, InstalledApp, InstalledApps, InstalledList, SystemError, TeamId,
+    BundleFacts, BundleId, CancelToken, InstalledApp, InstalledApps, InstalledList, LaunchAgent, SystemError, TeamId,
 };
 
 use crate::{StatedFacts, StatedFlag};
@@ -55,6 +55,12 @@ impl InstalledApps for StatedInstalledApps {
     /// and in sandbox mode no program is ever run (the world's commands answer every call). Anything else is not.
     fn signed_by(&self, file: &Path, _team: &TeamId, _cancel: &CancelToken) -> bool {
         self.inner.list().is_ok_and(|list| list.apps.iter().any(|app| file.starts_with(&app.path) && file != app.path))
+    }
+
+    /// The sandbox's own launch agents: `folder` is located in the sandbox's home, and its files are read as `inner`
+    /// reads them.
+    fn launch_agents(&self, folder: &Path) -> Vec<LaunchAgent> {
+        self.inner.launch_agents(folder)
     }
 
     /// A stated owner is never the user (root or another user); stated flags replace the bundle's own.
@@ -210,6 +216,21 @@ mod tests {
 
             assert_eq!(apps.find(&[id], &cancel).unwrap(), [PathBuf::from("/box/Applications/Tool.app")]);
             assert!(apps.search_complete(&cancel).is_err());
+        }
+
+        #[test]
+        fn the_launch_agents_pass_through() {
+            let program = "/box/Applications/Tool.app/Contents/MacOS/agent";
+            let inner = FakeInstalledApps::new(Vec::new())
+                .with_launch_agent("/box/Library/LaunchAgents/tool.plist", program)
+                .with_launch_agent("/home/Library/LaunchAgents/tool.plist", program);
+            let apps = StatedInstalledApps::new(Arc::new(inner), StatedFacts::new());
+
+            let agents = apps.launch_agents(Path::new("/box/Library/LaunchAgents"));
+
+            assert_eq!(agents.len(), 1);
+            assert_eq!(agents[0].plist, Path::new("/box/Library/LaunchAgents/tool.plist"));
+            assert_eq!(agents[0].program, Path::new(program));
         }
     }
 }

@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex};
 
 use fresher_core::{
     AppIdError, AutoEmpty, BundleFacts, BundleId, ByteSize, CancelToken, EntryFacts, FinderSettings, InstallRecords,
-    InstalledApp, InstalledApps, InstalledList, Receipt, RunningApp, RunningApps, Sizes, SystemError, SystemPorts,
-    SystemVersion, TeamId, Timestamp,
+    InstalledApp, InstalledApps, InstalledList, LaunchAgent, Receipt, RunningApp, RunningApps, Sizes, SystemError,
+    SystemPorts, SystemVersion, TeamId, Timestamp,
 };
 
 use crate::fakes::lock;
@@ -75,6 +75,8 @@ pub struct FakeInstalledApps {
     bundle_calls: AtomicUsize,
     /// The programs signed by a developer, each with its team.
     signed: Vec<(PathBuf, TeamId)>,
+    /// The user's launch agents, each in the folder its property list is in.
+    agents: Vec<LaunchAgent>,
 }
 
 impl FakeInstalledApps {
@@ -94,6 +96,7 @@ impl FakeInstalledApps {
             calls: AtomicUsize::new(0),
             bundle_calls: AtomicUsize::new(0),
             signed: Vec::new(),
+            agents: Vec::new(),
         }
     }
 
@@ -101,6 +104,13 @@ impl FakeInstalledApps {
     #[must_use]
     pub fn signing(mut self, file: impl Into<PathBuf>, team: TeamId) -> Self {
         self.signed.push((file.into(), team));
+        self
+    }
+
+    /// The same apps, and the launch agent `plist` that runs `program`: answered for the folder `plist` is in.
+    #[must_use]
+    pub fn with_launch_agent(mut self, plist: impl Into<PathBuf>, program: impl Into<PathBuf>) -> Self {
+        self.agents.push(LaunchAgent { plist: plist.into(), program: program.into() });
         self
     }
 
@@ -207,6 +217,10 @@ impl InstalledApps for FakeInstalledApps {
 
     fn signed_by(&self, file: &Path, team: &TeamId, _cancel: &CancelToken) -> bool {
         self.signed.iter().any(|(signed, by)| signed == file && by == team)
+    }
+
+    fn launch_agents(&self, folder: &Path) -> Vec<LaunchAgent> {
+        self.agents.iter().filter(|agent| agent.plist.parent() == Some(folder)).cloned().collect()
     }
 }
 

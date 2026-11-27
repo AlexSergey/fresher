@@ -108,7 +108,7 @@ describe('AppScreen', () => {
     it.each([
       ['an app a manager installed', MANAGED_DETAIL],
       ['an app that needs an administrator', NEEDS_ADMIN_DETAIL],
-    ])('shows no button and no choice for %s', async (_name, detail) => {
+    ])('a not-offered app has no Uninstall button: %s', async (_name, detail) => {
       await show(detail);
       await screen.findByRole('heading', { level: 1, name: detail.summary.name });
 
@@ -202,13 +202,17 @@ describe('AppScreen', () => {
       ).toStrictEqual(['trash']);
     });
 
-    it('opens no confirmation while the plan is being prepared', async () => {
-      await show(VIDEO_STUDIO_DETAIL, { prepareUninstall: () => new Promise(() => undefined) });
+    it('confirms nothing while the plan is being prepared', async () => {
+      const confirmCleanup = vi.fn(() => 1);
+      await show(VIDEO_STUDIO_DETAIL, { confirmCleanup, prepareUninstall: () => new Promise(() => undefined) });
       await screen.findByRole('button', { name: 'Uninstall…' });
 
       uninstall();
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('status')).toHaveTextContent('Reading the list.');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, move to the Trash' }));
+      expect(confirmCleanup).not.toHaveBeenCalled();
     });
 
     it('shows no open-settings button before the permission was refused', async () => {
@@ -247,26 +251,32 @@ describe('AppScreen', () => {
       expect(screen.getByText('Files an app keeps under another name are not listed.')).toBeVisible();
     });
 
-    it('chooses keep-data when it opens', async () => {
-      await show();
-
-      expect(await screen.findByRole('radio', { name: /keep its settings and data/u })).toBeChecked();
-      expect(screen.getByRole('radio', { name: /everything it left/u })).not.toBeChecked();
-    });
-
-    it.each<[string, RegExp, UninstallChoice]>([
-      ['keep-data', /keep its settings and data/u, 'keep-data'],
-      ['everything', /everything it left/u, 'everything'],
-    ])('asks for the %s plan and opens the confirmation', async (_name, label, choice) => {
+    it('Uninstall opens the dialog with keep-data prepared', async () => {
       const { prepareUninstall } = preparing();
       await show(VIDEO_STUDIO_DETAIL, { prepareUninstall });
-      fireEvent.click(await screen.findByRole('radio', { name: label }));
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
 
       uninstall();
 
+      const dialog = await screen.findByRole('dialog', { name: 'Choose what goes, then confirm' });
+      expect(prepareUninstall.mock.calls).toStrictEqual([[{ app: APP, choice: 'keep-data' }]]);
+      expect(within(dialog).getByRole('radio', { name: /keep its settings and data/u })).toBeChecked();
+      expect(within(dialog).getByRole('radio', { name: /everything it left/u })).not.toBeChecked();
+      expect(await within(dialog).findByText('Video Studio')).toBeVisible();
+    });
+
+    it('asks for the everything plan on a switch in the dialog', async () => {
+      const { prepareUninstall } = preparing();
+      await show(VIDEO_STUDIO_DETAIL, { prepareUninstall });
+      uninstall();
       const dialog = await screen.findByRole('dialog');
-      expect(prepareUninstall).toHaveBeenCalledWith({ app: APP, choice });
-      expect(within(dialog).getByText('Video Studio')).toBeVisible();
+      await within(dialog).findByText('Video Studio');
+
+      fireEvent.click(within(dialog).getByRole('radio', { name: /everything it left/u }));
+
+      expect(prepareUninstall).toHaveBeenLastCalledWith({ app: APP, choice: 'everything' });
+      expect(within(dialog).getByRole('radio', { name: /everything it left/u })).toBeChecked();
+      expect(await within(dialog).findByRole('checkbox', { name: /only copy of my data/u })).toBeVisible();
     });
 
     it('cancels the confirmation and tells the core to forget the plan', async () => {
@@ -301,9 +311,12 @@ describe('AppScreen', () => {
     it('an uninstall of everything is confirmed with the risk understood', async () => {
       const confirmCleanup = vi.fn<(args: unknown) => number>(() => 1);
       await show(VIDEO_STUDIO_DETAIL, { ...preparing(), confirmCleanup });
-      fireEvent.click(await screen.findByRole('radio', { name: /everything it left/u }));
+      await screen.findByRole('button', { name: 'Uninstall…' });
       uninstall();
       const dialog = await screen.findByRole('dialog');
+      await within(dialog).findByText('Video Studio');
+      fireEvent.click(within(dialog).getByRole('radio', { name: /everything it left/u }));
+      await within(dialog).findByRole('checkbox', { name: /only copy of my data/u });
       const confirm = within(dialog).getByRole('button', { name: 'Yes, move to the Trash' });
 
       expect(confirm).toBeDisabled();

@@ -1,16 +1,17 @@
 //! Which installed apps the Apps list holds, which of them may be uninstalled, and what each row says.
 
-use std::cmp::Reverse;
-use std::path::{Path, PathBuf};
+use std::cmp::{Ordering, Reverse};
+use std::path::PathBuf;
 
 use fresher_core::{
     AppId, AppOffer, AppSummary, AppsQuery, BundleFacts, Completeness, DiskState, FootprintKind, HighLevel,
-    InstalledApp, InstalledBy, KnownFolder, KnownFolders, LastUse, NotOffered, PartSizes, Protection, RunningApp,
-    Sizes, StateId, SystemError, Timestamp,
+    InstalledApp, InstalledBy, KeptReason, KnownFolder, KnownFolders, LastUse, NotOffered, OtherCopy, PartSizes,
+    Protection, RunningApp, Sizes, StateId, SystemError, Text, Timestamp, compare_versions,
 };
 
-use super::footprint::{FootprintCx, Part, footprint};
+use super::footprint::{FootprintCx, Part, footprint, twin_of};
 use crate::results::add;
+use crate::storage::attribution::is_bundle_in;
 
 /// An app is "not used" in its sentence once its last use is older than this.
 const UNUSED_AFTER: u64 = 30 * DAY;
@@ -56,6 +57,20 @@ pub(crate) struct Listed {
     pub(crate) parts: Vec<Part>,
     pub(crate) last_used: Option<Timestamp>,
     pub(crate) installed_by: Option<InstalledBy>,
+    /// How it compares with the copy macOS opens, when it is another copy of that app.
+    pub(crate) other_copy: Option<OtherCopy>,
+    /// The other copies' bundles, in the installed list's order, when this is the copy macOS opens and every other
+    /// copy is offered now: they go with its `Everything`, and its row never counts them.
+    pub(crate) copies: Vec<CopyBundle>,
+}
+
+/// Another copy's bundle, as the copy macOS opens takes it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CopyBundle {
+    /// Its position in the installed list.
+    pub(crate) index: usize,
+    pub(crate) path: PathBuf,
+    pub(crate) sizes: Sizes,
 }
 
 /// Whether `app` is listed at all: not Apple's nor Fresher's own, not under the system's apps folder, directly in an
@@ -81,13 +96,6 @@ pub(crate) fn is_listed(
     !apple && !own && !system && in_apps_folder && !went && protection.check(&app.path).is_ok()
 }
 
-/// `<folder>/<name>.app` or `<folder>/<sub>/<name>.app`, `<sub>` not itself a bundle.
-fn is_bundle_in(path: &Path, folder: &Path) -> bool {
-    let is_bundle = |path: &Path| path.extension().is_some_and(|extension| extension == "app");
-    let Some(parent) = path.parent() else { return false };
-    is_bundle(path) && (parent == folder || (parent.parent() == Some(folder) && !is_bundle(parent)))
-}
-
 /// The listed apps of `listing`, in the installed list's order, each with its offer: the design's rows 2 to 8.
 pub(crate) fn rows(listing: &Listing<'_>) -> Vec<Listed> {
     listing
@@ -103,11 +111,59 @@ pub(crate) fn rows(listing: &Listing<'_>) -> Vec<Listed> {
 pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Listed {
     let mut parts = footprint(listing.state, listing.folders, listing.installed, index, &listing.cx);
     parts.retain(|part| !listing.gone.iter().any(|path| part.path.starts_with(path)));
-    let facts = listing.facts.get(index).and_then(Option::as_ref).and_then(|facts| facts.as_ref().ok());
-    let open = listing
-        .running
-        .is_none_or(|running| running.iter().any(|running| running.bundle_ids.iter().any(|id| app.owns(id))));
-    let offer = match facts {
+    let facts = facts_of(listing.facts, index);
+    let offer = offer(facts, listing.running, app);
+    let used = parts.iter().filter(|part| USED_BY.contains(&part.kind)).filter_map(|part| part.modified);
+    let last_used = facts.and_then(|facts| facts.last_used).into_iter().chain(used).max();
+    let other_copy = twin_of(listing.cx.twins, index)
+        .filter(|twin| twin.carrier != index)
+        .and_then(|twin| listing.installed.get(twin.carrier))
+        .map(|carrier| match compare_versions(app.version.as_deref(), carrier.version.as_deref()) {
+            Ordering::Less => OtherCopy::Older,
+            Ordering::Equal | Ordering::Greater => OtherCopy::Other,
+        });
+    let copies = twin_of(listing.cx.twins, index)
+        .filter(|twin| twin.carrier == index && twin.offered)
+        .map(|twin| {
+            let others = twin.copies.iter().filter(|&&at| at != index);
+            let copy = |at: usize| {
+                let copy = listing.installed.get(at)?;
+                Some(CopyBundle {
+                    index: at,
+                    path: copy.path.clone(),
+                    sizes: bundle_sizes(facts_of(listing.facts, at)),
+                })
+            };
+            others.filter_map(|&at| copy(at)).collect()
+        })
+        .unwrap_or_default();
+    Listed {
+        index,
+        offer,
+        bundle: bundle_sizes(facts),
+        parts,
+        last_used,
+        installed_by: facts.and_then(|facts| facts.installed_by.clone()),
+        other_copy,
+        copies,
+    }
+}
+
+/// The facts of the bundle at `index`, when they were read.
+fn facts_of(facts: &[Option<Result<BundleFacts, SystemError>>], index: usize) -> Option<&BundleFacts> {
+    facts.get(index).and_then(Option::as_ref).and_then(|facts| facts.as_ref().ok())
+}
+
+/// A bundle's sizes; unknown when it was not measured.
+fn bundle_sizes(facts: Option<&BundleFacts>) -> Sizes {
+    facts.map_or(Sizes { completeness: Completeness::Unknown, ..Sizes::ZERO }, |facts| facts.sizes)
+}
+
+/// Whether `app`, its bundle's facts `facts`, is offered with `running` running (`None`: every app counts as open).
+fn offer(facts: Option<&BundleFacts>, running: Option<&[RunningApp]>, app: &InstalledApp) -> AppOffer {
+    let open =
+        running.is_none_or(|running| running.iter().any(|running| running.bundle_ids.iter().any(|id| app.owns(id))));
+    match facts {
         None => AppOffer::not_offered(NotOffered::Unmeasured),
         Some(BundleFacts { installed_by: Some(installed), .. }) => AppOffer::installed_by(installed.manager()),
         Some(facts) => match NotOffered::of(facts.removability()) {
@@ -115,21 +171,24 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
             None if open => AppOffer::not_offered(NotOffered::Open),
             None => AppOffer::Offered,
         },
-    };
-    let used = parts.iter().filter(|part| USED_BY.contains(&part.kind)).filter_map(|part| part.modified);
-    let last_used = facts.and_then(|facts| facts.last_used).into_iter().chain(used).max();
-    Listed {
-        index,
-        offer,
-        bundle: facts.map_or(Sizes { completeness: Completeness::Unknown, ..Sizes::ZERO }, |facts| facts.sizes),
-        parts,
-        last_used,
-        installed_by: facts.and_then(|facts| facts.installed_by.clone()),
     }
 }
 
+/// Whether the app at `index` of `installed` is offered now, as its row says: what the twins' carrier is judged with
+/// before any footprint is read.
+pub(crate) fn is_offered(
+    installed: &[InstalledApp],
+    facts: &[Option<Result<BundleFacts, SystemError>>],
+    running: Option<&[RunningApp]>,
+    index: usize,
+) -> bool {
+    installed.get(index).is_some_and(|app| offer(facts_of(facts, index), running, app) == AppOffer::Offered)
+}
+
 /// The row of `listed`, an app of `state`, as the list shows it at `now`. Its sizes and parts are those `high` offers:
-/// while High is withheld, no part of a High kind and none of its bytes.
+/// while High is withheld, no part of a High kind and none of its bytes. Another copy of an app counts none of the
+/// data it shares with the copy macOS opens: that copy's row counts it. The copy macOS opens counts none of another
+/// copy's own parts (its launch agent), as it counts none of its bundle: that copy's row counts them.
 pub(crate) fn summary(
     listed: &Listed,
     app: &InstalledApp,
@@ -137,20 +196,21 @@ pub(crate) fn summary(
     now: Timestamp,
     high: HighLevel,
 ) -> AppSummary {
-    let shown = listed.parts.iter().filter(|part| high.offers(part.kind.danger()));
+    let shown = listed
+        .parts
+        .iter()
+        .filter(|part| high.offers(part.kind.danger()))
+        .filter(|part| listed.other_copy.is_none() || part.kept != Some(KeptReason::SharedWithCopy))
+        .filter(|part| !part.of_copy);
     let sizes = shown.clone().fold(listed.bundle, |total, part| add(total, part.sizes));
     let last_use = match listed.last_used {
         Some(since) if now.secs().saturating_sub(since.secs()) > UNUSED_AFTER => LastUse::Unused { since },
         Some(_) => LastUse::Used,
         None => LastUse::Unknown,
     };
-    let mut parts = vec![PartSizes { kind: FootprintKind::Bundle, sizes: listed.bundle }];
-    for part in shown {
-        match parts.iter_mut().find(|sizes| sizes.kind == part.kind) {
-            Some(sizes) => sizes.sizes = add(sizes.sizes, part.sizes),
-            None => parts.push(PartSizes { kind: part.kind, sizes: part.sizes }),
-        }
-    }
+    let parts = by_kind(
+        std::iter::once((FootprintKind::Bundle, listed.bundle)).chain(shown.map(|part| (part.kind, part.sizes))),
+    );
     AppSummary {
         app: AppId::new(state, u32::try_from(listed.index).unwrap_or(u32::MAX)),
         name: app.name.clone(),
@@ -158,9 +218,28 @@ pub(crate) fn summary(
         sizes,
         parts,
         last_used: listed.last_used,
-        summary: last_use.summary(&app.name, sizes.allocated),
+        summary: copy_summary(listed.other_copy, app).unwrap_or_else(|| last_use.summary(&app.name, sizes.allocated)),
         offer: listed.offer.clone(),
     }
+}
+
+/// The sizes of `parts` summed by kind, each kind where it first comes.
+pub(super) fn by_kind(parts: impl Iterator<Item = (FootprintKind, Sizes)>) -> Vec<PartSizes> {
+    let mut kinds: Vec<PartSizes> = Vec::new();
+    for (kind, sizes) in parts {
+        match kinds.iter_mut().find(|part| part.kind == kind) {
+            Some(part) => part.sizes = add(part.sizes, sizes),
+            None => kinds.push(PartSizes { kind, sizes }),
+        }
+    }
+    kinds
+}
+
+/// The sentence of another copy of an app, naming its version, else its build; `None` for the copy macOS opens, an
+/// app listed once, or a copy with neither.
+fn copy_summary(other_copy: Option<OtherCopy>, app: &InstalledApp) -> Option<Text> {
+    let version = app.version.as_deref().or(app.build.as_deref())?;
+    Some(other_copy?.summary(&app.name, version))
 }
 
 /// The rows `query` keeps, largest first, then by name: with a filter, only the apps whose last use is known and at

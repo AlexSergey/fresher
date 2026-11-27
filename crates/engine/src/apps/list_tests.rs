@@ -1,13 +1,39 @@
 use std::sync::Arc;
 
-use fresher_core::{AppOffer, AppSummary, NodeKind};
+use fresher_core::{AppOffer, AppSummary, InstalledApp, NodeKind};
 use fresher_testing::{FakeInstalledApps, FakeRunningApps};
 
-use super::super::fixture::{fixture, state};
+use super::super::fixture::{app, at, facts, fixture, rows, scanned, state};
 use crate::Engine;
 use crate::testing::scan;
 
 const DAY: u64 = 24 * 60 * 60;
+const MIB: u64 = 1 << 20;
+
+/// The app `com.example.Editor` named Editor at `version` and `path`.
+fn editor(version: Option<&str>, path: &str) -> InstalledApp {
+    InstalledApp { version: version.map(str::to_owned), ..at(app("com.example.Editor", "Editor"), path) }
+}
+
+/// The rows, in the installed list's order, of `copies` installed, each with its bundle's bytes, over a home whose
+/// Caches and Application Support folders of `com.example.Editor` take 1 MiB each.
+fn copies(copies: &[(InstalledApp, u64)]) -> Vec<AppSummary> {
+    let apps = copies
+        .iter()
+        .fold(FakeInstalledApps::new(copies.iter().map(|(copy, _)| copy.clone()).collect()), |apps, (copy, size)| {
+            apps.with_bundle(&copy.path, Ok(facts(*size, None)))
+        });
+    let state = state(
+        1,
+        &[
+            ("/home/Library/Caches/com.example.Editor", NodeKind::Folder, MIB),
+            ("/home/Library/Application Support/com.example.Editor", NodeKind::Folder, MIB),
+        ],
+    );
+    let mut rows = rows(&scanned(state, Arc::new(apps)));
+    rows.sort_by_key(|row| row.app.index());
+    rows
+}
 
 /// An engine after one scan of an empty home, with `apps` installed and `running` running.
 fn running(apps: FakeInstalledApps, running: FakeRunningApps) -> Engine {
@@ -25,13 +51,65 @@ mod negative {
 
     use fresher_core::{
         AppId, AppOffer, AppsQuery, AppsView, BundleFacts, BundleId, CommandError, Completeness, EntryFacts,
-        InstalledBy, Manager, NodeKind, NotOffered, Protection, StateId, UnusedFor,
+        FootprintKind, InstalledBy, Manager, NodeKind, NotOffered, PartSizes, Protection, StateId, UnusedFor,
     };
     use fresher_testing::{FakeInstalledApps, FakeRunningApps, running_app};
 
     use super::super::super::fixture::{app, at, facts, fixture, names, rows, scanned, state};
-    use super::{DAY, offer, running};
-    use crate::testing::{Protecting, START, ScriptedWalk, engine, scan};
+    use super::{DAY, MIB, copies, editor, offer, running};
+    use crate::testing::{Protecting, START, ScriptedWalk, bytes, engine, scan};
+
+    #[test]
+    fn an_older_copy_s_row_counts_its_bundle_only() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.0"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        let row = |version: &str| rows.iter().find(|row| row.version.as_deref() == Some(version)).unwrap();
+        assert_eq!(row("1.0").sizes, bytes(2 * MIB), "the older copy's row holds its bundle only");
+        assert_eq!(row("1.1").sizes, bytes(5 * MIB), "the newer copy's row holds its bundle and both shared parts");
+    }
+
+    #[test]
+    fn an_older_copy_s_row_lists_no_shared_part() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.0"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        assert_eq!(rows[1].parts, [PartSizes { kind: FootprintKind::Bundle, sizes: bytes(2 * MIB) }]);
+    }
+
+    #[test]
+    fn an_agent_of_the_older_copy_is_counted_on_its_row_only() {
+        const AGENT: &str = "/home/Library/LaunchAgents/org.tools.agent.plist";
+        let (carrier, older) =
+            (editor(Some("1.1"), "/Applications/Editor.app"), editor(Some("1.0"), "/home/Applications/Editor.app"));
+        let apps = FakeInstalledApps::new(vec![carrier.clone(), older.clone()])
+            .with_bundle(&carrier.path, Ok(facts(3 * MIB, None)))
+            .with_bundle(&older.path, Ok(facts(2 * MIB, None)))
+            .with_launch_agent(AGENT, "/home/Applications/Editor.app/Contents/MacOS/agent");
+        let engine = scanned(state(1, &[(AGENT, NodeKind::File, MIB)]), Arc::new(apps));
+
+        let mut rows = rows(&engine);
+        rows.sort_by_key(|row| row.app.index());
+
+        assert_eq!(rows[0].sizes, bytes(3 * MIB), "the carrier's row counts neither the copy's bundle nor its agent");
+        assert_eq!(rows[0].parts, [PartSizes { kind: FootprintKind::Bundle, sizes: bytes(3 * MIB) }]);
+        assert_eq!(rows[1].sizes, bytes(3 * MIB), "the older copy's row counts its bundle and its agent");
+    }
+
+    #[test]
+    fn a_copy_with_neither_a_version_nor_a_build_keeps_the_last_use_summary() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(None, "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        assert_eq!(rows[1].summary.key().as_str(), "core.apps.summary.unknown");
+        assert_eq!(rows[1].sizes, bytes(2 * MIB), "its own sizes only");
+    }
 
     #[test]
     fn the_list_before_any_scan_is_no_scan() {
@@ -242,14 +320,73 @@ mod positive {
     use std::sync::Arc;
 
     use fresher_core::{
-        AppId, AppOffer, AppsQuery, AppsView, ByteSize, FootprintKind, NodeKind, PartSizes, Sizes, StateId, TextArg,
-        Timestamp, UnusedFor,
+        AppId, AppOffer, AppsQuery, AppsView, ByteSize, FootprintKind, InstalledApp, NodeKind, PartSizes, Sizes,
+        StateId, TextArg, Timestamp, UnusedFor,
     };
     use fresher_testing::FakeInstalledApps;
 
     use super::super::super::fixture::{app, at, facts, names, rows, scanned, state};
-    use super::DAY;
+    use super::{DAY, MIB, copies, editor};
     use crate::testing::{START, bytes};
+
+    #[test]
+    fn the_carrier_s_row_counts_the_shared_data_once() {
+        let rows = copies(&[
+            (editor(Some("1.0"), "/home/Applications/Editor.app"), 2 * MIB),
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+        ]);
+
+        assert_eq!(rows[1].sizes, bytes(5 * MIB), "its bundle and the shared parts, never the other copy's bundle");
+        assert_eq!(
+            rows[1].parts,
+            [
+                PartSizes { kind: FootprintKind::Bundle, sizes: bytes(3 * MIB) },
+                PartSizes { kind: FootprintKind::Caches, sizes: bytes(MIB) },
+                PartSizes { kind: FootprintKind::Support, sizes: bytes(MIB) },
+            ]
+        );
+        assert_eq!(rows[1].summary.key().as_str(), "core.apps.summary.unknown");
+    }
+
+    #[test]
+    fn an_older_copy_says_it_is_an_older_copy() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.0"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        let summary = &rows[1].summary;
+        assert_eq!(summary.key().as_str(), "core.apps.summary.older-copy");
+        assert_eq!(summary.args().get("app"), Some(&TextArg::Text("Editor".into())));
+        assert_eq!(summary.args().get("version"), Some(&TextArg::Text("1.0".into())));
+    }
+
+    #[test]
+    fn a_copy_of_the_same_version_says_it_is_another_copy() {
+        let built = |build: &str, path: &str| InstalledApp { build: Some(build.into()), ..editor(None, path) };
+        let same = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.1"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+        let by_build = copies(&[
+            (built("7", "/Applications/Editor.app"), 3 * MIB),
+            (built("7", "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        assert_eq!(same[1].summary.key().as_str(), "core.apps.summary.other-copy");
+        assert_eq!(same[1].summary.args().get("version"), Some(&TextArg::Text("1.1".into())));
+        assert_eq!(same[1].sizes, bytes(2 * MIB));
+        assert_eq!(by_build[1].summary.key().as_str(), "core.apps.summary.other-copy");
+        assert_eq!(by_build[1].summary.args().get("version"), Some(&TextArg::Text("7".into())), "its build");
+    }
+
+    #[test]
+    fn a_single_copy_s_row_is_unchanged() {
+        let rows = copies(&[(editor(Some("1.0"), "/Applications/Editor.app"), 3 * MIB)]);
+
+        assert_eq!(rows[0].sizes, bytes(5 * MIB));
+        assert_eq!(rows[0].summary.key().as_str(), "core.apps.summary.unknown");
+    }
 
     #[test]
     fn an_app_is_offered_with_its_size_and_parts() {

@@ -12,6 +12,10 @@ use crate::app_bundle::AppBundle;
 use crate::facts_lens::{Stated, StatedFlag, StatedKind, StatedOwner};
 use crate::fixture_tree::{FixtureError, write_marker};
 
+/// What a file's `text` writes as the folder the tree is built in: a launch agent names a program of the tree by its
+/// absolute path this way.
+const ROOT_TOKEN: &str = "{root}";
+
 /// The "now" of a fixture home, in seconds since the Unix epoch: an `age` is counted back from it, so a built tree
 /// never depends on the wall clock.
 pub const FIXTURE_NOW: u64 = 1_767_225_600;
@@ -91,8 +95,9 @@ struct FileSpec {
     flags: BTreeSet<StatedFlag>,
     /// A socket or a pipe, stated: written as a plain file. Never with `fill`.
     kind: Option<StatedKind>,
-    /// The file's bytes as UTF-8, at most [`SMALL_FILE_LIMIT`] of them; its size is theirs. Never with `size`, `fill`
-    /// or `kind`.
+    /// The file's bytes as UTF-8, at most [`SMALL_FILE_LIMIT`] of them, each [`ROOT_TOKEN`] written as the folder the
+    /// tree is built in; its size is theirs, or with a `size` (at most [`SMALL_FILE_LIMIT`]) the text followed by
+    /// spaces up to it, so the file's size does not depend on where the tree is built. Never with `fill` or `kind`.
     text: Option<String>,
 }
 
@@ -254,7 +259,7 @@ impl TreeDescription {
             .map(|file| {
                 let data = if file.fill == Some(Fill::Data) { file.size } else { 0 };
                 data.saturating_add(file.written.unwrap_or(0))
-                    .saturating_add(file.text.as_ref().map_or(0, |text| text.len() as u64))
+                    .saturating_add(file.text.as_ref().map_or(0, |text| file.size.max(text.len() as u64)))
             })
             .fold(0, u64::saturating_add)
     }
@@ -376,7 +381,7 @@ impl TreeDescription {
             check_stated_times(&file.path, &[file.changed.as_deref(), file.accessed.as_deref()])?;
             if let Some(text) = &file.text {
                 check_text(file, text)?;
-                filled = filled.saturating_add(text.len() as u64);
+                filled = filled.saturating_add(file.size.max(text.len() as u64));
             }
             if file.kind.is_some() && file.fill.is_some() {
                 return Err(FixtureError::KindWithFill { path: file.path.clone() });
@@ -416,21 +421,31 @@ fn check_written(file: &FileSpec, written: u64) -> Result<(), FixtureError> {
     Ok(())
 }
 
-/// A file's `text` comes alone and fits the small-file reader.
+/// A file's `text` comes without a fill, a kind or a head, and fits the small-file reader and its `size`, when given.
 fn check_text(file: &FileSpec, text: &str) -> Result<(), FixtureError> {
-    let with = [
-        ("size", file.size != 0),
-        ("fill", file.fill.is_some()),
-        ("kind", file.kind.is_some()),
-        ("written", file.written.is_some()),
-    ];
+    let with = [("fill", file.fill.is_some()), ("kind", file.kind.is_some()), ("written", file.written.is_some())];
     if let Some((field, _)) = with.into_iter().find(|(_, given)| *given) {
         return Err(FixtureError::TextWith { path: file.path.clone(), field });
     }
-    if text.len() > SMALL_FILE_LIMIT {
+    if text.len() > SMALL_FILE_LIMIT || file.size > SMALL_FILE_LIMIT as u64 {
         return Err(FixtureError::TextTooLong { path: file.path.clone() });
     }
+    if file.size != 0 && text.len() as u64 > file.size {
+        return Err(FixtureError::TextOverSize { path: file.path.clone() });
+    }
     Ok(())
+}
+
+/// The bytes of a file's `text` built in `folder`: [`ROOT_TOKEN`] written as the folder, then spaces up to `size`
+/// when it is given; refused when the text no longer fits it or the small-file reader.
+fn text_bytes(spec: &FileSpec, text: &str, folder: &Path) -> Result<Vec<u8>, FixtureError> {
+    let mut bytes = text.replace(ROOT_TOKEN, &folder.to_string_lossy()).into_bytes();
+    let size = usize::try_from(spec.size).unwrap_or(usize::MAX);
+    if bytes.len() > SMALL_FILE_LIMIT || (size != 0 && bytes.len() > size) {
+        return Err(FixtureError::TextOverSize { path: spec.path.clone() });
+    }
+    bytes.resize(bytes.len().max(size), b' ');
+    Ok(bytes)
 }
 
 /// An age before "now", `"30d"`, `"12h"` or `"90s"`, or after it with a leading `-` (`"-2d"`).
@@ -507,7 +522,8 @@ fn create_file(folder: &Path, spec: &FileSpec, now: SystemTime) -> Result<(), Fi
     let create_error = |source| FixtureError::Create { path: path.clone(), source };
     let mut file = File::create(&path).map_err(create_error)?;
     if let Some(text) = &spec.text {
-        file.write_all(text.as_bytes()).and_then(|()| file.sync_all()).map_err(create_error)?;
+        let bytes = text_bytes(spec, text, folder)?;
+        file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(create_error)?;
     } else {
         match spec.fill.unwrap_or_default() {
             Fill::Sparse => match spec.written {
@@ -696,8 +712,8 @@ mod tests {
         }
 
         #[test]
-        fn text_with_a_size_a_fill_or_a_kind_is_refused() {
-            for (field, line) in [("size", "size = 3"), ("fill", "fill = \"data\""), ("kind", "kind = \"pipe\"")] {
+        fn text_with_a_fill_or_a_kind_is_refused() {
+            for (field, line) in [("fill", "fill = \"data\""), ("kind", "kind = \"pipe\"")] {
                 let error = parse(&format!("[[file]]\npath = \"a\"\ntext = \"x\"\n{line}\n")).unwrap_err();
 
                 assert!(matches!(error, FixtureError::TextWith { field: found, .. } if found == field), "{field}");
@@ -711,6 +727,25 @@ mod tests {
             let error = parse(&format!("[[file]]\npath = \"a\"\ntext = \"{long}\"\n")).unwrap_err();
 
             assert!(matches!(error, FixtureError::TextTooLong { .. }), "{error}");
+        }
+
+        #[test]
+        fn text_longer_than_its_size_or_a_size_over_four_kilobytes_is_refused() {
+            let over = parse("[[file]]\npath = \"a\"\ntext = \"four\"\nsize = 3\n").unwrap_err();
+            let large = parse("[[file]]\npath = \"a\"\ntext = \"x\"\nsize = 4097\n").unwrap_err();
+
+            assert!(matches!(over, FixtureError::TextOverSize { .. }), "{over}");
+            assert!(matches!(large, FixtureError::TextTooLong { .. }), "{large}");
+        }
+
+        #[test]
+        fn text_that_outgrows_its_size_once_the_root_is_written_is_refused_at_build() {
+            let folder = tempfile::tempdir().unwrap();
+            let description = parse("[[file]]\npath = \"a\"\ntext = \"{root}\"\nsize = 7\n").unwrap();
+
+            let error = description.build_at(folder.path(), SystemTime::UNIX_EPOCH).unwrap_err();
+
+            assert!(matches!(error, FixtureError::TextOverSize { .. }), "{error}");
         }
 
         #[test]
@@ -968,6 +1003,20 @@ mod tests {
             let path = folder.path().join("a/rust-toolchain.toml");
             assert_eq!(std::fs::read(&path).unwrap(), text.as_bytes());
             assert_eq!(std::fs::metadata(&path).unwrap().len(), text.len() as u64);
+        }
+
+        #[test]
+        fn text_names_the_root_and_is_padded_with_spaces_to_its_size() {
+            let folder = tempfile::tempdir().unwrap();
+            let toml = "[[file]]\npath = \"a/agent.plist\"\ntext = \"<string>{root}/App.app</string>\"\nsize = 4096\n";
+
+            TreeDescription::from_toml_str(toml).unwrap().build_at(folder.path(), now()).unwrap();
+
+            let bytes = std::fs::read(folder.path().join("a/agent.plist")).unwrap();
+            let head = format!("<string>{}/App.app</string>", folder.path().display());
+            assert_eq!(bytes.len(), 4096);
+            assert_eq!(&bytes[..head.len()], head.as_bytes());
+            assert!(bytes[head.len()..].iter().all(|&byte| byte == b' '));
         }
 
         #[test]

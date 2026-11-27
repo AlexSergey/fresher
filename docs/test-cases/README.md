@@ -18,6 +18,7 @@ are in the table below, one column per release.
 | [`sandbox-cleanup.md`](./sandbox-cleanup.md) | scan, move to the Trash, put back, permanent delete, an item in use, quitting, in a sandbox with the system's Trash |
 | [`high-and-largest.md`](./high-and-largest.md) | the "Only if you are sure" group, the High tick in the confirmation, Largest's ticks, an uninstall of everything, in a sandbox |
 | [`largest-folders.md`](./largest-folders.md) | Largest's Folders and Browse: the folders left alone, Show in Finder, the smallest-folder setting, a real home |
+| [`uninstall-everything.md`](./uninstall-everything.md) | Uninstall… on an Apps row, everything in the confirmation, two copies of one app counted once, in a sandbox and on the real Mac |
 | [`left-out-lines.md`](./left-out-lines.md) | the left-out lines of a category's details, folded at the bottom, and a category with everything left out, on a real scan |
 
 ## Results
@@ -49,3 +50,9 @@ are in the table below, one column per release.
 | LF-03 | The smallest-folder setting | — | |
 | LF-04 | Browse is read-only | — | |
 | LF-05 | A real home's folders | — | |
+| EV-01 | Uninstall from the row | — | |
+| EV-02 | Everything in the confirmation | — | |
+| EV-03 | Two copies counted once | — | |
+| EV-04 | The copy macOS opens takes everything | — | |
+| EV-05 | A user's app in `/Applications` | — | |
+| EV-06 | The two real copies | — | |

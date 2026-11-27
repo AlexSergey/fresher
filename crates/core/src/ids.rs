@@ -9,6 +9,9 @@ use ts_rs::TS;
 /// The namespace of the core's own text and setting keys; no module may take it.
 pub(crate) const CORE_NAMESPACE: &str = "core";
 
+/// The owner of the interests the engine adds to the walk for the apps view; no module may take it.
+const APPS_OWNER: &str = "core-apps";
+
 /// Why an identity was refused.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum IdError {
@@ -43,7 +46,7 @@ impl ModuleId {
         if !is_kebab_case(id) {
             return Err(IdError::NotKebabCase { id: id.into() });
         }
-        if id == CORE_NAMESPACE {
+        if id == CORE_NAMESPACE || id == APPS_OWNER {
             return Err(IdError::Reserved { id: id.into() });
         }
         Ok(())
@@ -57,6 +60,12 @@ impl ModuleId {
     /// namespace, which no module can take.
     pub const fn system() -> Self {
         Self(CORE_NAMESPACE)
+    }
+
+    /// The owner of the interests the engine adds to the walk for the apps view's file places (their small files
+    /// kept as nodes): reserved for the core, so no module can take it.
+    pub const fn apps() -> Self {
+        Self(APPS_OWNER)
     }
 }
 
@@ -226,6 +235,11 @@ mod tests {
         #[test]
         fn rejects_the_core_namespace_as_a_module_id() {
             assert_eq!(ModuleId::new("core"), Err(IdError::Reserved { id: "core".into() }));
+        }
+
+        #[test]
+        fn rejects_the_apps_views_owner_as_a_module_id() {
+            assert_eq!(ModuleId::new(ModuleId::apps().as_str()), Err(IdError::Reserved { id: "core-apps".into() }));
         }
 
         #[test]

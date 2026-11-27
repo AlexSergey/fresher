@@ -121,6 +121,15 @@ pub enum CommandRunError {
     Cancelled { program: String },
 }
 
+/// The groups the user the app runs as is in: what a folder's group write bit is read against.
+pub trait UserGroups: Send + Sync {
+    /// The user's group ids; empty when they are not known: no group counts (fail closed). Read at first use, never
+    /// at the app's start.
+    fn groups(&self, cancel: &CancelToken) -> Vec<u32>;
+    /// Starts a new run: a failed read is tried again. Does nothing by default.
+    fn start_run(&self) {}
+}
+
 /// What the system lets the app see. Only reads: a probe never opens anything on the system's interface.
 pub trait AccessProbe: Send + Sync {
     /// The state of every permission this system has. Never causes a system prompt.

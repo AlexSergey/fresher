@@ -16,14 +16,15 @@ use std::collections::HashSet;
 
 use fresher_core::{
     AppDetail, AppId, AppsQuery, AppsView, Capability, CategoryId, CommandError, EngineStatus, InstalledApp,
-    Protection, RunningApp, SystemError, Timestamp,
+    KnownFolder, Protection, RunningApp, SystemError, Timestamp,
 };
 
 pub(crate) use cache::AppsCache;
-use footprint::FootprintCx;
+use footprint::{FootprintCx, Twin};
 pub use list::OWN as OWN_BUNDLE_ID;
 use list::{Listed, Listing};
 pub(crate) use management::Management;
+pub(crate) use places::file_interests;
 
 use crate::engine::Shared;
 use crate::error::{EngineError, lock};
@@ -37,7 +38,8 @@ pub(crate) fn apps(shared: &Shared, query: AppsQuery) -> Result<AppsView, Comman
     let listed = listed(shared, &committed, installed, &protection);
     let facts = cache::facts(shared, committed.state.id(), installed, &listed, scanning)?;
     let running = running(shared);
-    let listing = listing(shared, &committed, installed, &protection, &facts, running.as_deref());
+    let twins = twins(shared, installed, &listed, &facts, running.as_deref());
+    let listing = listing(shared, &committed, installed, &protection, &facts, running.as_deref(), &twins);
     let now = now(shared);
     let summaries = list::rows(&listing)
         .iter()
@@ -54,7 +56,8 @@ pub(crate) fn app(shared: &Shared, id: AppId) -> Result<AppDetail, CommandError>
     let listed = listed(shared, &committed, installed, &protection);
     let facts = cache::facts(shared, committed.state.id(), installed, &listed, scanning)?;
     let running = running(shared);
-    let listing = listing(shared, &committed, installed, &protection, &facts, running.as_deref());
+    let twins = twins(shared, installed, &listed, &facts, running.as_deref());
+    let listing = listing(shared, &committed, installed, &protection, &facts, running.as_deref(), &twins);
     let app = installed.get(index).ok_or(CommandError::UnknownApp { id })?;
     let row: Listed = list::row(&listing, index, app);
     let summary = list::summary(&row, app, committed.state.id(), now(shared), shared.high);
@@ -105,6 +108,19 @@ fn listed(shared: &Shared, committed: &Committed, installed: &[InstalledApp], pr
         .collect()
 }
 
+/// The twins among the apps at `listed` in `installed`, each with the copy macOS opens and whether every other copy
+/// is offered now, judged with `facts` and the apps `running`.
+fn twins(
+    shared: &Shared,
+    installed: &[InstalledApp],
+    listed: &[usize],
+    facts: &cache::Facts,
+    running: Option<&[RunningApp]>,
+) -> Vec<Twin> {
+    let applications = shared.ports.system.known_folders.locate(KnownFolder::Applications).unwrap_or_default();
+    footprint::twins(installed, listed, &applications, |at| list::is_offered(installed, facts, running, at))
+}
+
 fn listing<'a>(
     shared: &'a Shared,
     committed: &'a Committed,
@@ -112,6 +128,7 @@ fn listing<'a>(
     protection: &'a Protection,
     facts: &'a cache::Facts,
     running: Option<&'a [RunningApp]>,
+    twins: &'a [Twin],
 ) -> Listing<'a> {
     Listing {
         state: &*committed.state,
@@ -125,6 +142,8 @@ fn listing<'a>(
             other_apps_data: shared.access.status().access(&Capability::OtherAppsData),
             ignored: committed.ignored_paths(),
             complete: committed.places.installed_complete(),
+            twins,
+            launch_agents: committed.places.launch_agents(),
         },
     }
 }

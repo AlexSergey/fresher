@@ -12,10 +12,10 @@ use fresher_core::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION, AGREEMENT_VERSION_KEY, AutoEmpty, ByteSize, CancelToken,
     CategoryDescriptor, CategoryId, Claim, ClaimedPath, Cleaner, CleanupContext, ConfirmedPlan, DangerLevel, Depth,
     DiskSpace, DiskState, DiskWalk, Ended, EntryFacts, EntryKind, Event, Finding, FindingSink, FullScanReason,
-    Interest, ItemDone, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext, ModuleDescriptor,
-    ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, Pattern, PlaceSeen, PlanItem, Protection,
-    PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, SettingDescriptor, SettingsStore, Sizes, StateId,
-    StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text, TextKey, Timestamp, ToolCommand, ToolId,
+    Interest, ItemDone, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
+    ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, Pattern, PlaceSeen, PlanItem,
+    Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, SettingDescriptor, SettingsStore, Sizes,
+    StateId, StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text, TextKey, Timestamp, ToolCommand, ToolId,
     TrashState, TrashedItem, Unreadable, VolumeFacts, Volumes, WalkError, WalkMode, WalkProgress, WalkRequest,
     WalkSummary,
 };
@@ -319,6 +319,8 @@ pub(crate) struct ScriptedWalk {
     states: Vec<Arc<dyn DiskState>>,
     subtrees: Vec<(PathBuf, Subtree)>,
     subtree_queries: Arc<Mutex<Vec<Vec<SubtreeQuery>>>>,
+    /// The path of every match delivered, in order.
+    delivered: Arc<Mutex<Vec<PathBuf>>>,
 }
 
 /// Lets a held [`ScriptedWalk`] finish.
@@ -383,6 +385,12 @@ impl ScriptedWalk {
     /// The walk finds a folder `name` at `path` with `facts`.
     pub(crate) fn folder_with(mut self, name: &str, path: &str, sizes: Sizes, facts: EntryFacts) -> Self {
         self.folders.push((Pattern::FolderName(name.into()), path.into(), sizes, facts));
+        self
+    }
+
+    /// The walk finds an entry at `path` that `Pattern::Under(folder, under)` names, the user's own and removable.
+    pub(crate) fn under(mut self, folder: KnownFolder, under: &str, path: &str, sizes: Sizes) -> Self {
+        self.folders.push((Pattern::Under(folder, under.into()), path.into(), sizes, EntryFacts::REMOVABLE));
         self
     }
 
@@ -487,6 +495,11 @@ impl ScriptedWalk {
     pub(crate) fn subtree_queries(&self) -> Arc<Mutex<Vec<Vec<SubtreeQuery>>>> {
         Arc::clone(&self.subtree_queries)
     }
+
+    /// The path of every match the walks delivered, in order: one per interest of the scan that names the entry.
+    pub(crate) fn delivered(&self) -> Arc<Mutex<Vec<PathBuf>>> {
+        Arc::clone(&self.delivered)
+    }
 }
 
 impl std::fmt::Debug for ScriptedWalk {
@@ -512,6 +525,7 @@ impl DiskWalk for ScriptedWalk {
             }
             for (interest, wanted) in request.interests.iter() {
                 if wanted.pattern() == pattern {
+                    self.delivered.lock().unwrap().push(path.clone());
                     let (path, sizes) = (path.clone(), *sizes);
                     on_match(Match {
                         interest,

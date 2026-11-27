@@ -245,6 +245,7 @@ fn engine(fixture: &Path, data: &Path, apps: Apps) -> Engine {
         running,
         commands,
         clock,
+        groups: Arc::new(fresher_testing::FixedGroups(vec![])),
     };
     let user = fs::metadata(fixture).unwrap().uid();
     let protection = Protection::new(vec![], vec![], vec![]).unwrap();

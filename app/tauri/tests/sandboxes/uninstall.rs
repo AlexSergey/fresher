@@ -1,16 +1,18 @@
 //! The Apps screen and the uninstall of a case file's run: after the scan, the apps listed; each `[case.uninstall]`
 //! checked — an app not listed, an app shown and not offered for its reason, or an app uninstalled with its choice
-//! (one item, nothing left out, confirmed, its paths in the sandbox's Trash, every other path of the file in place, the
-//! app no longer listed) and put back (every path back, byte for byte). Only the sandbox's own apps folders and Trash
-//! are ever touched. The report holds the apps and the plans; a failure names its case.
+//! (one item, nothing left out, exactly the paths its page lists for the choice, confirmed, its paths in the sandbox's
+//! Trash, every other path of the file in place, the app no longer listed) and put back (every path back, byte for
+//! byte); a listed app's row with its stated size and line, and a choice the case states refused neither offered on
+//! its page nor prepared. Only the sandbox's own apps folders and Trash are ever touched. The report holds the apps and
+//! the plans; a failure names its case.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
-    AppDetail, AppOffer, AppSummary, AppsQuery, CleanupPlanView, Confirmation, DangerLevel, Event, FootprintKind,
-    NotOffered, PutBackOutcome, UninstallChoice,
+    AppDetail, AppOffer, AppSummary, AppsQuery, CleanupPlanView, CommandError, Confirmation, DangerLevel, Event,
+    FootprintItem, FootprintKind, NotOffered, PutBackOutcome, UninstallChoice,
 };
 use fresher_engine::Engine;
 use fresher_sandbox::{Case, CaseFile, Uninstall, UninstallExpectation};
@@ -18,10 +20,12 @@ use serde_json::{Value, json};
 
 use crate::harness::{Failure, check_agreement_guard, failure, relative, until};
 
-/// One app of the list, with the bundle its page names.
+/// One app of the list, with the bundle, the items and the choices its page names.
 struct Listed {
     summary: AppSummary,
     bundle: PathBuf,
+    items: Vec<FootprintItem>,
+    choices: Vec<UninstallChoice>,
 }
 
 /// The sandbox's Trash, relative to the sandbox.
@@ -57,6 +61,9 @@ pub(crate) fn check_uninstalls(
             Uninstall::NotOffered(reason) => check_not_offered(case, found, *reason)?,
             Uninstall::Chosen { .. } => {}
         }
+        if let Some(app) = found {
+            check_row(case, app, uninstall)?;
+        }
     }
     // A file whose only positives are uninstalls meets the agreement at its first uninstall's prepare.
     let mut guarded = file.cases().iter().any(|case| case.expect().is_some());
@@ -91,9 +98,40 @@ fn list(name: &str, engine: &Engine) -> Result<Vec<Listed>, Failure> {
                 .find(|item| item.kind == FootprintKind::Bundle)
                 .map(|item| item.path.clone())
                 .ok_or_else(|| failure(name, format!("the page of {} names no bundle", summary.name)))?;
-            Ok(Listed { summary, bundle })
+            let choices = detail.choices.iter().map(|choice| choice.choice).collect();
+            Ok(Listed { summary, bundle, items: detail.items, choices })
         })
         .collect()
+}
+
+/// The app's row has the allocated size and the line of a copy macOS does not open that the case states.
+fn check_row(case: &Case, app: &Listed, uninstall: &UninstallExpectation) -> Result<(), Failure> {
+    let summary = &app.summary;
+    if let Some(size) = uninstall.size()
+        && summary.sizes.allocated.bytes() != size
+    {
+        let problem = format!("the row takes {} bytes, not {size}", summary.sizes.allocated.bytes());
+        return Err(failure(case.name(), problem));
+    }
+    if let Some(copy) = uninstall.summary() {
+        let expected = copy.summary(&summary.name, "");
+        if summary.summary.key() != expected.key() {
+            let problem = format!("the row says `{}`, not `{}`", summary.summary.key(), expected.key());
+            return Err(failure(case.name(), problem));
+        }
+    }
+    Ok(())
+}
+
+/// The page does not offer `refused`, and its plan is refused.
+fn check_refused(name: &str, engine: &Engine, app: &Listed, refused: UninstallChoice) -> Result<(), Failure> {
+    if app.choices.contains(&refused) {
+        return Err(failure(name, format!("the page offers `{refused:?}`")));
+    }
+    match engine.prepare_uninstall(app.summary.app, refused) {
+        Err(CommandError::UninstallRefused { .. }) => Ok(()),
+        other => Err(failure(name, format!("`{refused:?}` is not refused: {other:?}"))),
+    }
 }
 
 /// The case's app is listed and not offered, for `reason`.
@@ -125,6 +163,9 @@ fn uninstall_and_put_back(
     if let AppOffer::NotOffered { reason, .. } = &found.summary.offer {
         return Err(failure(name, format!("not offered: `{}`", reason.code())));
     }
+    if let Some(refused) = uninstall.refused() {
+        check_refused(name, engine, found, refused)?;
+    }
     let before = snapshot(name, sandbox, trashed)?;
     let view = engine
         .prepare_uninstall(found.summary.app, choice)
@@ -141,7 +182,14 @@ fn uninstall_and_put_back(
         let problem = format!("the plan moves {:?}, the case expects {:?}", shown(&paths), trashed);
         return Err(failure(name, problem));
     }
-    let report = plan_report(&view, &paths, sandbox);
+    let listed_paths: Vec<PathBuf> =
+        found.items.iter().filter(|item| goes_with(item, choice)).map(|item| item.path.clone()).collect();
+    if paths != listed_paths {
+        let shown = |paths: &[PathBuf]| paths.iter().map(|path| relative(path, sandbox)).collect::<Vec<_>>();
+        let problem = format!("the plan moves {:?}, the page lists {:?}", shown(&paths), shown(&listed_paths));
+        return Err(failure(name, problem));
+    }
+    let report = plan_report(&view, &paths, &found.items, sandbox);
     let in_trash = trash_entries(name, sandbox)?;
     let cleanup = confirm(name, engine, &view)?;
 
@@ -169,6 +217,14 @@ fn uninstall_and_put_back(
         return Err(failure(name, "what is put back differs from what was uninstalled"));
     }
     Ok(report)
+}
+
+/// Whether the page's `item` goes with `choice`.
+const fn goes_with(item: &FootprintItem, choice: UninstallChoice) -> bool {
+    match choice {
+        UninstallChoice::KeepData => item.keep_data,
+        UninstallChoice::Everything => item.everything,
+    }
 }
 
 /// Every path the plan's one item moves: its subject, then the parts that leave with it.
@@ -326,13 +382,16 @@ fn apps_report(listed: &[Listed], sandbox: &Path) -> Value {
     Value::Array(apps.into_iter().map(|(_, report)| report).collect())
 }
 
-/// The uninstall's plan: its category, danger, items and every path it moves.
-fn plan_report(view: &CleanupPlanView, paths: &[PathBuf], sandbox: &Path) -> Value {
+/// The uninstall's plan: its category, danger, items, every path it moves and the kind the page gives each.
+fn plan_report(view: &CleanupPlanView, paths: &[PathBuf], items: &[FootprintItem], sandbox: &Path) -> Value {
     let group = view.groups.first();
+    let kinds: Vec<Option<FootprintKind>> =
+        paths.iter().map(|path| items.iter().find(|item| item.path == *path).map(|item| item.kind)).collect();
     json!({
         "category": group.map(|group| group.category),
         "danger": view.summary.highest,
         "items": view.summary.count,
         "paths": paths.iter().map(|path| relative(path, sandbox)).collect::<Vec<_>>(),
+        "kinds": kinds,
     })
 }

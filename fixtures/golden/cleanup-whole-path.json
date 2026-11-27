@@ -643,6 +643,7 @@
     "leftOut": [
       {
         "finding": 1,
+        "part": null,
         "reason": {
           "kind": "not-in-sandbox"
         },
@@ -658,6 +659,7 @@
       },
       {
         "finding": 2,
+        "part": null,
         "reason": {
           "kind": "not-in-sandbox"
         },
@@ -673,6 +675,7 @@
       },
       {
         "finding": 6,
+        "part": null,
         "reason": {
           "kind": "covered"
         },
@@ -688,6 +691,7 @@
       },
       {
         "finding": 7,
+        "part": null,
         "reason": {
           "kind": "not-in-sandbox"
         },

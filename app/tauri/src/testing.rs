@@ -214,6 +214,7 @@ impl Shell {
             running: Arc::new(fresher_testing::FakeRunningApps::default()),
             commands: Arc::clone(&commands),
             clock: Arc::clone(&clock),
+            groups: Arc::new(fresher_testing::FixedGroups(vec![])),
         };
         // The engine reads the volumes of the scan roots from the cleanup's volumes: the home sits on a 1 000-byte disk.
         let disk = FakeVolumes::disk("Test disk", ByteSize::new(1_000), ByteSize::new(400), ByteSize::new(600));

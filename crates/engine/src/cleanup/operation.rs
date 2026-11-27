@@ -38,7 +38,8 @@ const SYNC_INTERVAL: Duration = Duration::from_secs(1);
 /// out (`NothingToClean`), for a plan holding a row the user picked that is no longer offered (`PlanGone`), and when
 /// cleaning is blocked or the journal cannot begin (`CleaningBlocked`): nothing is acted on or journalled then. An
 /// uninstall's plan is refused permanent (`PlanMismatch`: an uninstall always goes to the Trash), judged again
-/// (`UninstallRefused` when its app is no longer offered, opened since, say) and cleaned with the uninstall's context;
+/// (`UninstallRefused` when its app is no longer offered, opened since, say; `PlanGone` when an other copy of the app
+/// it takes is no longer offered or on disk as listed) and cleaned with the uninstall's context;
 /// every other plan with the ordinary one, which refuses the apps folders. The plan is consumed whatever the answer.
 pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<CleanupId, CommandError> {
     let mut machine = lock(&shared.machine)?;
@@ -65,13 +66,18 @@ pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<Clean
         return Err(CommandError::NothingToClean);
     }
     check_picks(shared, confirmed.items())?;
-    if let Purpose::Uninstall { id, bundle, .. } = &purpose {
-        uninstall::judge_again(shared, *id, bundle)?;
+    if let Purpose::Uninstall { id, bundle, copies, .. } = &purpose {
+        uninstall::judge_again(shared, *id, bundle, copies)?;
     }
     let cx = Context::now(shared, purpose.scope())?;
     let paths: Vec<Vec<PathBuf>> = confirmed.items().iter().map(|item| item.action().parts().to_vec()).collect();
     let uninstalled = match &purpose {
-        Purpose::Uninstall { bundle, .. } => management::guards(shared, bundle).then(Vec::new),
+        Purpose::Uninstall { bundle, copies, .. } => {
+            let is_bundle = |path: &&PathBuf| *path == bundle || copies.contains(path);
+            let first = paths.first().map_or(&[][..], Vec::as_slice);
+            let guarded = first.iter().take_while(|path| is_bundle(path) && management::guards(shared, path)).count();
+            (guarded > 0).then(|| Uninstalled { guarded: u32::try_from(guarded).unwrap_or(u32::MAX), ends: Vec::new() })
+        }
         Purpose::Selection => None,
     };
     let before = Space::measure(&*ports.volumes, confirmed.plan().roots());
@@ -106,6 +112,13 @@ pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<Clean
     Ok(cleanup)
 }
 
+/// What an uninstall teaches App Management: how many of its item's first parts are bundles App Management guards
+/// (they go first), and how its items ended and how many of their parts went, in order.
+struct Uninstalled {
+    guarded: u32,
+    ends: Vec<(ItemOutcome, Option<u32>)>,
+}
+
 /// A cleanup on its thread: what the events, the journal and the report need as the items end. If it is dropped
 /// before it ended (a panic), its `Drop` ends the cleanup `Stopped`, so the engine never stays `Cleaning`.
 struct Run<'a> {
@@ -126,9 +139,9 @@ struct Run<'a> {
     /// The paths whose every byte went, with how: those of `went`, and every folder emptied with no entry left. The
     /// storage map takes them out of the last state's sizes.
     cleaned: Vec<Cleaned>,
-    /// How the items of an uninstall ended and how many of their parts went, in order, to teach App Management at the
-    /// end; `None` for any other plan and for an uninstall App Management is not involved in.
-    uninstalled: Option<Vec<(ItemOutcome, Option<u32>)>>,
+    /// What an uninstall teaches App Management at the end; `None` for any other plan and for an uninstall App
+    /// Management is not involved in.
+    uninstalled: Option<Uninstalled>,
     unsynced: u32,
     synced_at: SystemTime,
     /// A record could not be written: the cleanup stops after the item in flight.
@@ -145,7 +158,7 @@ impl<'a> Run<'a> {
         method: Method,
         before: Space,
         paths: Vec<Vec<PathBuf>>,
-        uninstalled: Option<Vec<(ItemOutcome, Option<u32>)>>,
+        uninstalled: Option<Uninstalled>,
     ) -> Self {
         Self {
             shared,
@@ -205,7 +218,7 @@ impl<'a> Run<'a> {
         let cleaned = if clears(&item.outcome) { paths } else { went };
         self.cleaned.extend(cleaned.iter().map(|path| Cleaned { path: path.clone(), method }));
         if let Some(uninstalled) = &mut self.uninstalled {
-            uninstalled.push((item.outcome.clone(), item.went));
+            uninstalled.ends.push((item.outcome.clone(), item.went));
         }
         self.done = self.done.saturating_add(1);
         if let Some(batch) = self.batcher.push(item.report(), now) {
@@ -259,8 +272,10 @@ impl<'a> Run<'a> {
     fn learn(&mut self) {
         let management = self.shared.access.management();
         let mut changed = false;
-        for (outcome, went) in self.uninstalled.take().into_iter().flatten() {
-            changed |= management.learn(&outcome, went);
+        if let Some(Uninstalled { guarded, ends }) = self.uninstalled.take() {
+            for (outcome, went) in ends {
+                changed |= management.learn(&outcome, went, guarded);
+            }
         }
         if changed {
             self.shared.bus.publish(&Event::AccessChanged { status: self.shared.access.status() });

@@ -111,11 +111,16 @@ describe('UsageBar', () => {
       expect(caption.compareDocumentPosition(screen.getByRole('list'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('lays the legend in three columns when asked', () => {
-      render(<UsageBar label="Space found" legend legendColumns={3} segments={SEGMENTS} total={100} />);
+    it.each([2, 3] as const)('lays the legend in %i columns when asked', (columns) => {
+      render(<UsageBar label="Space found" legend legendColumns={columns} segments={SEGMENTS} total={100} />);
 
-      expect(screen.getByRole('list')).toHaveAttribute('data-columns', '3');
-      expect(css).toMatch(/\.legend\[data-columns='3'\][^}]*repeat\(3, minmax\(0, 1fr\)\)/u);
+      expect(screen.getByRole('list')).toHaveAttribute('data-columns', String(columns));
+      expect(css).toMatch(
+        new RegExp(
+          String.raw`\.legend\[data-columns='${String(columns)}'\][^}]*repeat\(${String(columns)}, minmax\(0, 1fr\)\)`,
+          'u',
+        ),
+      );
     });
 
     it("the usage bar's legend matches its segments", () => {

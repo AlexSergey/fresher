@@ -25,7 +25,7 @@ use std::sync::Arc;
 
 use fresher_core::{
     CancelToken, Cleaner, CleanupContext, Clock, CommandRunner, ConfirmedPlan, Depth, Ended, ItemDone, OpenFiles,
-    PlanItem, Protection, PutBackOutcome, Rehearsal, RunningApps, Trash, TrashState, TrashedItem,
+    PlanItem, Protection, PutBackOutcome, Rehearsal, RunningApps, Trash, TrashState, TrashedItem, UserGroups,
 };
 
 use crate::pipeline::Cleaning;
@@ -44,6 +44,9 @@ pub struct CleanerPorts {
     pub running: Arc<dyn RunningApps>,
     pub commands: Arc<dyn CommandRunner>,
     pub clock: Arc<dyn Clock>,
+    /// The user's groups, read once per rehearsal and once per execution: a folder the user may write through its
+    /// group lets its entries out.
+    pub groups: Arc<dyn UserGroups>,
 }
 
 impl fmt::Debug for CleanerPorts {

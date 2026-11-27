@@ -81,11 +81,15 @@ mod negative {
     #[test]
     fn a_listing_that_fails_names_no_app_and_keeps_the_trash() {
         let state = state(&[&LIBRARY[..], &["/home/Library/Caches/com.example.App", "/home/.Trash"]].concat());
-        let apps = Arc::new(FakeInstalledApps::failing("refused"));
+        let apps = Arc::new(
+            FakeInstalledApps::failing("refused")
+                .with_launch_agent("/home/Library/LaunchAgents/agent.plist", "/Applications/App.app/agent"),
+        );
 
         let places = AppPlaces::of(&state, &facts(&apps));
 
         assert_eq!(places.data().count(), 0);
+        assert_eq!(places.launch_agents(), []);
         assert_eq!(places.app(&id("com.example.App"), None), None);
         assert_eq!(places.trash(), Some(node(&state, "/home/.Trash")));
     }
@@ -138,6 +142,26 @@ mod positive {
     }
 
     #[test]
+    fn a_twin_id_goes_to_the_carrier() {
+        let state = state(&[&LIBRARY[..], &["/home/Library/Caches/com.example.App"]].concat());
+        let copy = |name: &str, version: &str, path: &str| InstalledApp {
+            name: name.into(),
+            version: Some(version.into()),
+            path: path.into(),
+            ..app("com.example.App", "App")
+        };
+        let older = copy("Older", "1.0", "/home/Applications/App.app");
+        let newer = copy("Newer", "1.1", "/home/Applications/Tools/App.app");
+        let apps = Arc::new(FakeInstalledApps::new(vec![older, newer]));
+
+        let places = AppPlaces::of(&state, &facts(&apps));
+
+        let owners: Vec<&str> = places.data().map(|(_, app)| app.name.as_str()).collect();
+        assert_eq!(owners, ["Newer"], "the shared data goes to the copy macOS opens");
+        assert_eq!(places.app(&id("com.example.App"), None).map(|app| app.name), Some("Newer".into()));
+    }
+
+    #[test]
     fn a_helpers_folder_goes_to_the_app_whose_helper_it_is() {
         let state = state(&[&LIBRARY[..], &["/home/Library/Caches/com.example.App.Sync"]].concat());
         let sync = InstalledApp { helpers: vec![id("com.example.App.Sync")], ..app("com.example.Sync", "Sync") };
@@ -181,6 +205,20 @@ mod positive {
 
         let gone = AppRef { id: id("com.example.Gone"), name: "Gone App".into(), installed: false };
         assert_eq!(places.app(&id("com.example.Gone"), Some("Gone App")), Some(gone));
+    }
+
+    #[test]
+    fn the_launch_agents_are_kept_beside_the_installed_apps() {
+        let program = "/Applications/App.app/Contents/MacOS/agent";
+        let apps = FakeInstalledApps::new(vec![app("com.example.App", "App")])
+            .with_launch_agent("/home/Library/LaunchAgents/agent.plist", program);
+
+        let places = AppPlaces::of(&state(&["/home"]), &facts(&Arc::new(apps)));
+
+        let agents = places.launch_agents();
+        assert_eq!(agents.len(), 1);
+        assert_eq!(agents[0].plist, std::path::Path::new("/home/Library/LaunchAgents/agent.plist"));
+        assert_eq!(agents[0].program, std::path::Path::new(program));
     }
 
     #[test]

@@ -61,6 +61,23 @@ fn in_own_apps(cleaner: FakeCleaner) -> Engine {
     engine
 }
 
+/// The editor at 1.1 in the user's own apps folder and its 1.0 copy in `/Applications`, 100 bytes each, `cleaner`
+/// cleaning; after one scan.
+fn copies_in_both_folders(cleaner: FakeCleaner) -> Engine {
+    let carrier = InstalledApp { version: Some("1.1".into()), ..at(editor(), "/home/Applications/Editor.app") };
+    let apps = FakeInstalledApps::new(vec![carrier.clone(), editor()])
+        .with_bundle(carrier.path, Ok(facts(100, None)))
+        .with_bundle(editor().path, Ok(facts(100, None)));
+    let home = state(1, &[(CACHES, NodeKind::Folder, 10)]);
+    let engine = Fixture::new(ScriptedWalk::new().committing(vec![Arc::new(home)]))
+        .system(system(Arc::new(apps), idle()))
+        .access(FakeAccess::with(&[(Capability::OtherAppsData, Access::Granted)]))
+        .cleaner(Arc::new(cleaner))
+        .engine();
+    scan(&engine);
+    engine
+}
+
 fn management(engine: &Engine) -> Access {
     engine.access_status().access(&Capability::AppManagement)
 }
@@ -114,10 +131,10 @@ mod negative {
         ];
         let known = Management::default();
         for outcome in &outcomes {
-            assert!(!known.learn(outcome, None), "{outcome:?}");
+            assert!(!known.learn(outcome, None, 1), "{outcome:?}");
         }
         let partly = ItemOutcome::Failed { reason: Failure::Partly { done: 0, of: 3, way: PartlyWay::Trash }.text() };
-        assert!(!known.learn(&partly, Some(0)), "the bundle did not move");
+        assert!(!known.learn(&partly, Some(0), 1), "the bundle did not move");
         assert_eq!(known.access(), Access::NotAsked);
 
         let (skipped, _) = scanned(FakeCleaner::default().skipping(UNINSTALL, SkipReason::Vanished));
@@ -145,6 +162,18 @@ mod negative {
     }
 
     #[test]
+    fn an_item_whose_first_path_is_no_guarded_bundle_teaches_nothing() {
+        let partly = ItemOutcome::Failed { reason: Failure::Partly { done: 1, of: 3, way: PartlyWay::Trash }.text() };
+        let refused = ItemOutcome::Failed { reason: Failure::TrashRefused.text() };
+        let known = Management::default();
+
+        assert!(!known.learn(&partly, Some(1), 0), "only a bundle App Management does not guard went");
+        assert!(!known.learn(&ItemOutcome::Moved, None, 0));
+        assert!(!known.learn(&refused, None, 0));
+        assert_eq!(known.access(), Access::NotAsked);
+    }
+
+    #[test]
     fn an_ordinary_cleanup_teaches_nothing() {
         let refused = ItemOutcome::Failed { reason: Failure::TrashRefused.text() };
         let (refusing, _) = scanned(FakeCleaner::default().ending(FindingId::new(1), refused));
@@ -160,11 +189,26 @@ mod negative {
 }
 
 mod positive {
-    use fresher_core::{Access, Event, Failure, ItemOutcome, PartlyWay, UninstallChoice};
+    use fresher_core::{Access, Event, Failure, FindingId, ItemOutcome, PartlyWay, UninstallChoice};
     use fresher_testing::FakeCleaner;
 
     use super::super::Management;
-    use super::{EDITOR, UNINSTALL, VIEWER, confirm, learned, management, scanned};
+    use super::{EDITOR, UNINSTALL, VIEWER, confirm, copies_in_both_folders, learned, management, scanned};
+
+    #[test]
+    fn app_management_is_asked_for_every_bundle() {
+        // The copy macOS opens is in the user's own apps folder, which App Management does not guard; the other copy,
+        // which goes in the same item, is in `/Applications`, which it does.
+        let refused = ItemOutcome::Failed { reason: Failure::TrashRefused.text() };
+        let engine = copies_in_both_folders(FakeCleaner::default().ending(FindingId::new(1), refused));
+        let view = engine.prepare_uninstall(EDITOR, UninstallChoice::Everything).unwrap();
+        assert_eq!(view.groups[0].items[0].finding, FindingId::new(1));
+
+        let events = confirm(&engine, &view);
+
+        assert_eq!(learned(&events), [Access::Denied]);
+        assert_eq!(management(&engine), Access::Denied);
+    }
 
     #[test]
     fn a_refused_move_of_the_bundle_is_denied() {
@@ -178,7 +222,7 @@ mod positive {
         assert_eq!(learned(&events), [Access::Denied]);
         assert_eq!(management(&engine), Access::Denied);
         assert_eq!(cleaner.executed().len(), 1, "the refused move is never tried again");
-        assert!(Management::default().learn(&refused, None));
+        assert!(Management::default().learn(&refused, None, 1));
     }
 
     #[test]
@@ -201,7 +245,7 @@ mod positive {
         assert_eq!(learned(&events), [Access::Granted]);
         assert_eq!(management(&engine), Access::Granted);
         let partly = ItemOutcome::Failed { reason: Failure::Partly { done: 1, of: 3, way: PartlyWay::Trash }.text() };
-        assert!(Management::default().learn(&partly, Some(1)));
+        assert!(Management::default().learn(&partly, Some(1), 1));
     }
 
     #[test]

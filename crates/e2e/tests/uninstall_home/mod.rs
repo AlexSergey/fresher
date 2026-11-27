@@ -34,9 +34,9 @@ use std::sync::{Arc, Mutex};
 use fresher_core::{
     Access, AppId, AppsQuery, BundleFacts, BundleId, CancelToken, Capability, CategoryDescriptor, CategoryId, Claim,
     CleanupPlanView, CommandError, DangerLevel, FindingSink, InstalledApp, InstalledApps, InstalledList, Interest,
-    KnownFolder, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError, ModuleId, NewFinding, Pattern,
-    Protection, Removal, RunningApp, RunningApps, SettingUpdate, SettingValue, SettingsStore as _, StoredSettings,
-    Subject, SystemError, Text, TextKey, UninstallChoice,
+    KnownFolder, LaunchAgent, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError, ModuleId,
+    NewFinding, Pattern, Protection, Removal, RunningApp, RunningApps, SettingUpdate, SettingValue, SettingsStore as _,
+    StoredSettings, Subject, SystemError, Text, TextKey, UninstallChoice,
 };
 use fresher_module_app_caches::AppCachesModule;
 use fresher_sandbox::Sandbox;
@@ -210,7 +210,8 @@ impl RunningApps for Running {
     }
 }
 
-/// The installed apps of `inner`, Editor's copies signed by its team: what a code signature would say.
+/// The installed apps of `inner`, Editor's copies signed by its team: what a code signature would say. The launch
+/// agents are `inner`'s, read from the sandbox's own `Library/LaunchAgents`.
 struct Signed {
     inner: Arc<dyn InstalledApps>,
 }
@@ -240,6 +241,10 @@ impl InstalledApps for Signed {
 
     fn is_as_listed(&self, path: &std::path::Path) -> bool {
         self.inner.is_as_listed(path)
+    }
+
+    fn launch_agents(&self, folder: &std::path::Path) -> Vec<LaunchAgent> {
+        self.inner.launch_agents(folder)
     }
 }
 
