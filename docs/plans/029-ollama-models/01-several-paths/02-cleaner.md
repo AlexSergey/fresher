@@ -1,6 +1,6 @@
 # 029/01/02 — The cleaner
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** cleaner, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** cleaner, testing, docs
 
 The cleaner acts on a together item: every part through the whole guard before the first one moves, then the parts in
 order, the subject first. The design: [`../00-design.md`](../00-design.md), section 2;

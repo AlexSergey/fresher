@@ -1,6 +1,6 @@
 # 029 — Ollama's models
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** core, engine, cleaner, store, testing, modules, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-21 from the deferred item "Ollama's models" (its file removed by this plan) and from a read of the
@@ -38,10 +38,10 @@ journal), [009](../009-system-knowledge/readme.md) (open and mapped files), [011
 
 | #   | Plan                                                   | Status      | Depends on | What                                                                                      |
 | --- | ------------------------------------------------------ | ----------- | ---------- | ----------------------------------------------------------------------------------------- |
-| 01  | [Several paths as one item](./01-several-paths/readme.md) | 🔨 in progress | —       | the core's types and engine, the cleaner, the journal and put back, the confirmation      |
-| 02  | [Ollama in the module](./02-module/readme.md)          | 🔨 in progress | 01/01      | the store row, the manifests, the layers and the decision, the texts, fixtures            |
-| 03  | [End to end](./03-end-to-end/readme.md)                | 🔨 in progress | 01, 02     | the three case files, the core e2e flows, the UI                                          |
-| 04  | [Finish](./04-finish/readme.md)                        | 🔨 in progress | all        | the docs, the runs by hand, the conclusions                                               |
+| 01  | [Several paths as one item](./01-several-paths/readme.md) | ✔️ done       | —       | the core's types and engine, the cleaner, the journal and put back, the confirmation      |
+| 02  | [Ollama in the module](./02-module/readme.md)          | ✔️ done       | 01/01      | the store row, the manifests, the layers and the decision, the texts, fixtures            |
+| 03  | [End to end](./03-end-to-end/readme.md)                | ✔️ done       | 01, 02     | the three case files, the core e2e flows, the UI                                          |
+| 04  | [Finish](./04-finish/readme.md)                        | ✔️ done       | all        | the docs, the runs by hand, the conclusions                                               |
 
 ### Order and parallel work
 
@@ -234,3 +234,13 @@ sharing models were removed needs `ollama pull`); what a model loaded while its 
 non-UTF-8 tag files, which are ignored; a manifests folder the user owns but cannot list; Ollama pruning the layers a
 partly moved item left behind; and manifests over 4 KiB. The texts, the table and the category doc are corrected where
 the real Mac differs. This plan becomes ✔️ done when it passes.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.12 and 2.11 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+What the module offered on the developer's Mac was not recorded. The agent's calls above were not answered one by one;
+they stand as built until the user overrules one.

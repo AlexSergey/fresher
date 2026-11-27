@@ -1,6 +1,6 @@
 # 039/04 — The wording
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** scripts, docs, core, modules, app/ui
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** scripts, docs, core, modules, app/ui
 
 Part B, built last before the security audit, after every other plan of the session is on `main`. A writing guide and
 a check that keeps the texts to it, then a pass over every dictionary as it stands, then the hints every control lacks.
@@ -22,9 +22,9 @@ scenario and the trace tests in the same commit.
 
 | #   | Step                                                              | Status      | Shared files                                                                    |
 | --- | ----------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------- |
-| 01  | [The guide and the check](./01-guide-and-check.md)                | 🔨 awaiting the user's walk | `docs/writing.md`, `scripts/`, `package.json`, `docs/quality.md`, `docs/README.md`, `docs/rules.md` |
-| 02  | [The core's and the modules' texts](./02-core-and-module-texts.md) | 🔨 awaiting the user's walk | `crates/core/locales/en.json`, `modules/*/locales/en.json`, `docs/categories/`, `fixtures/demos/scenarios/`, the baselines |
-| 03  | [The interface's texts and the hints](./03-interface-texts-and-hints.md) | 🔨 awaiting the user's walk | `app/ui/src/locales/en.json`, the components that gain a hint, `fixtures/demos/scenarios/`, `package.json`, `docs/quality.md`, the baselines |
+| 01  | [The guide and the check](./01-guide-and-check.md)                | ✔️ done                    | `docs/writing.md`, `scripts/`, `package.json`, `docs/quality.md`, `docs/README.md`, `docs/rules.md` |
+| 02  | [The core's and the modules' texts](./02-core-and-module-texts.md) | ✔️ done                    | `crates/core/locales/en.json`, `modules/*/locales/en.json`, `docs/categories/`, `fixtures/demos/scenarios/`, the baselines |
+| 03  | [The interface's texts and the hints](./03-interface-texts-and-hints.md) | ✔️ done                    | `app/ui/src/locales/en.json`, the components that gain a hint, `fixtures/demos/scenarios/`, `package.json`, `docs/quality.md`, the baselines |
 
 01, then 02, then 03.
 

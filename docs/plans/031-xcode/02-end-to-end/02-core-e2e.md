@@ -1,6 +1,6 @@
 # 031/02/02 — The core e2e flows
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, fixtures, docs
 
 The module through the whole engine on a fixture home, beside `dev-caches` (the other module of
 `~/Library/Developer`): scan, left-outs, cleanup to the Trash and emptied folders, put back, a rescan after Xcode quits,

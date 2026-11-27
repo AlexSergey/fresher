@@ -1,6 +1,6 @@
 # 029/03/02 — The core e2e
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** e2e, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** e2e, fixtures, docs
 
 The engine with the real scanner, the module, plan 024's real reader and the real `DiskCleaner` on a sandbox home, as
 the flows of `crates/e2e/tests/local_ai_models.rs`. The together removal is proven here on the disk, with the real

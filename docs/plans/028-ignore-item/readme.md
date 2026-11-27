@@ -1,6 +1,6 @@
 # 028 — Ignore one item
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e, docs
 
 Written on 2026-11-21 from the deferred note `ignore-an-item-button` (removed by this plan) and
 from a read of the code on `feat/028-ignore-item` (stacked on plan 027's head, 951a8e79). Approved by the user's
@@ -23,8 +23,8 @@ pending). It is squash-merged after plan 027.
 
 | #   | Plan                                                | Status      | Depends on | What                                                                                  |
 | --- | --------------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------- |
-| 01  | [The row's action](./01-row-action/readme.md)       | 🔨 in progress | —          | the list follows an ignore at once; the row's menu; the details wire it, mock and e2e |
-| 02  | [Docs and finish](./02-docs-and-finish/readme.md)   | 🔨 in progress | 01         | the deferred item goes; architecture, testing, manual-testing; checks; the user's walk |
+| 01  | [The row's action](./01-row-action/readme.md)       | ✔️ done       | —          | the list follows an ignore at once; the row's menu; the details wire it, mock and e2e |
+| 02  | [Docs and finish](./02-docs-and-finish/readme.md)   | ✔️ done       | 01         | the deferred item goes; architecture, testing, manual-testing; checks; the user's walk |
 
 01, then 02; the steps run one after the other (they share `finding-row.tsx`, `locales/en.json` and the baselines).
 
@@ -129,3 +129,13 @@ bullet.
 **The user's walk.** Pending. The six items of the walk list are unchecked; the walk in a sandbox
 (`npm run dev:sandbox -- trial`) is the user's and this plan becomes ✔️ done when it passes. The user checks plans 027,
 028, 023 and 024 together (the delegation of 2026-11-20).
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.1 (step 6) and 1.14 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was
+written item by item.
+
+Since plan [042](../042-plain-interface/readme.md) the row's menu is the same on Review and on the details. The agent's
+calls above were not answered one by one; they stand as built until the user overrules one.

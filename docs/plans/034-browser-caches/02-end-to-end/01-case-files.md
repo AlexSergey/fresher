@@ -1,6 +1,6 @@
 # 034/02/01 — The case files
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, app, docs
 
 Rule 8 of [`../../../rules.md`](../../../rules.md): the categories ship their case files, negatives first, with their
 golden reports and left-out expectations. Two files, since an open app is shared by every case of a file (as

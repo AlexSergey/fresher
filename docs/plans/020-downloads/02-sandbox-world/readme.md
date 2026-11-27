@@ -22,4 +22,5 @@ file: the downloads case files are 04/01's.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

@@ -1,6 +1,6 @@
 # 026 — The development run record
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
 **Modules:** app, app/tauri, app/ui, core, cleaner, store, scripts, docs
 
 Drafted on 2026-11-19 as one file and approved by the user the same day with its six agent's calls, which became
@@ -36,9 +36,9 @@ Branch: `feat/026-dev-run-record` (from `main` b78d2cd), squash-merged into `mai
 
 | #   | Plan                                                    | Status      | Depends on | What                                                                                                                           |
 | --- | ------------------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 01  | [The dry run](./01-dry-run/readme.md)                   | ✅ approved | —          | `SkipReason::DryRun`; `Reach::DryRun` in the cleaner; the development composition and its refusing Trash; the docs of removal |
-| 02  | [The recorder](./02-recorder/readme.md)                 | ✅ approved | 01         | the record's files and shape; the recorder in the shell; the launcher                                                          |
-| 03  | [Checker and finish](./03-checker-and-finish/readme.md) | ✅ approved | 01, 02     | the checker script; `docs/manual-testing.md` section 2 rewritten around the record; the run by hand                            |
+| 01  | [The dry run](./01-dry-run/readme.md)                   | ✔️ done    | —          | `SkipReason::DryRun`; `Reach::DryRun` in the cleaner; the development composition and its refusing Trash; the docs of removal |
+| 02  | [The recorder](./02-recorder/readme.md)                 | ✔️ done    | 01         | the record's files and shape; the recorder in the shell; the launcher                                                          |
+| 03  | [Checker and finish](./03-checker-and-finish/readme.md) | ✔️ done    | 01, 02     | the checker script; `docs/manual-testing.md` section 2 rewritten around the record; the run by hand                            |
 
 ### Order and parallel work
 
@@ -117,4 +117,18 @@ to 3.6 in [`00-design.md`](./00-design.md). No version bump: 0.1.0.
 
 ## Conclusions
 
-Not written yet.
+Built on `feat/026-dev-run-record` and squash-merged into `main` as 3d9d4e58.
+
+**What was built.** A development build on the real Mac checks every confirmed item against the real disk and acts on
+none: the cleaner's reach `DryRun` stops every act (Trash, permanent delete, emptying, a tool, put back) after its
+checks, with a refusing Trash behind it; a build without debug assertions carrying the development identifier refuses to
+start. `npm run dev` and `npm run dev:sandbox` record each run to `NO_COMMIT/dev-runs/` (a `.json` snapshot and an
+append-only `.events.jsonl`, never overwritten); `npm run dev-runs:check -- <file>` checks a record against the disk,
+read-only. A release build has neither.
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work is in the 0.1.0 code (development
+builds only) and its walk (item 2.0 of the [manual testing](../../manual-testing.md)) is covered by that release run; no
+result was written item by item. The records of the real Mac exist and showed that every scan of the real home ends as a
+full scan ([known issue](../../known-issues/scanner-rescan-check-fails-on-real-home.md)). What changed from the design
+is not recorded in the plan's files.

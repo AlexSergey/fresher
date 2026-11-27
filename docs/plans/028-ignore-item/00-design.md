@@ -1,6 +1,6 @@
 # 028 — Ignore one item: design
 
-**Status:** 🔨 in progress (the user's delegation of 2026-11-20) · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done (the user's delegation of 2026-11-20) · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** app/ui, e2e, docs
 
 Written on 2026-11-21 from the deferred item and a read of the code on `feat/028-ignore-item` (plan 027's head,

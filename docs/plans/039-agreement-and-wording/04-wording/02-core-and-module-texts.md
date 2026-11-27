@@ -1,6 +1,6 @@
 # 039/04/02 — The core's and the modules' texts
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, modules, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, modules, docs
 
 A pass over the core's dictionary and every module's, as they stand when this step runs, against
 `docs/writing.md` (written by 04/01). A procedure, not a list: it reads whatever modules exist then. The design:

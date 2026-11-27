@@ -1,6 +1,6 @@
 # 033 — Logs and crash reports
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** modules, testing, sandbox, e2e, app, app/ui, docs
 
 Drafted on 2026-11-22; designed on 2026-11-22 from a read of the code on `main` (97d9b314). Approved by the user's
@@ -44,9 +44,9 @@ Branch: `feat/033-logs`, from `main` (97d9b314), squash-merged into `main` once 
 
 | #   | Plan                                    | Status      | Depends on | What                                                                          |
 | --- | --------------------------------------- | ----------- | ---------- | ----------------------------------------------------------------------------- |
-| 01  | [The module](./01-module/readme.md)     | 🔨 in progress | —          | the crate, texts and category files; the decision; fixtures, golden, contract |
-| 02  | [End to end](./02-end-to-end/readme.md) | 🔨 in progress | 01         | the case file and the registration, the core e2e, the UI                      |
-| 03  | [Finish](./03-finish/readme.md)         | 🔨 in progress | all        | the docs, the conclusions, the user's review list                             |
+| 01  | [The module](./01-module/readme.md)     | ✔️ done       | —          | the crate, texts and category files; the decision; fixtures, golden, contract |
+| 02  | [End to end](./02-end-to-end/readme.md) | ✔️ done       | 01         | the case file and the registration, the core e2e, the UI                      |
+| 03  | [Finish](./03-finish/readme.md)         | ✔️ done       | all        | the docs, the conclusions, the user's review list                             |
 
 ### Order and parallel work
 
@@ -169,3 +169,20 @@ no new UI component.
 
 **Left to do.** The user's walk and dry run ([`user-review-2026-11-22.md`](../../deferred/user-review-2026-11-22.md));
 the deferred [More places of logs](../../deferred/logs-more-places.md).
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.15 and 2.13 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Facts not verified: whether Console still lists a report after it is put back from the Trash; whether any app writes
+  logs deeper than six names (the reports' layout was read on macOS 27.2.1).
+- Calls: `logs` claims every file under `~/Library/Logs` at Safe, the second exception of "Unknown is not junk" (1);
+  top-level dotted files offered while a bundle-id-shaped folder stays `app-leftovers`' (3); no app attribution and no
+  running-app check (5); installed apps' id-named log folders deferred and state and lock suffixes not claimed (2, 7).
+- Known gaps: the deferred [more places of logs](../../deferred/logs-more-places.md), due now (it waited for this run);
+  [the in-use check sees only the user's own processes](../../known-issues/cleaner-other-users-processes.md).

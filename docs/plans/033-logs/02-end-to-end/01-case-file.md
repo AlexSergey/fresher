@@ -1,6 +1,6 @@
 # 033/02/01 — The case file and the registration
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, app, docs
 
 Rule 8 of [`../../../rules.md`](../../../rules.md): the module ships its case file, negatives first, with its golden
 report and left-out expectations. The module is registered in the app here: `every_registered_module_has_a_case_file`

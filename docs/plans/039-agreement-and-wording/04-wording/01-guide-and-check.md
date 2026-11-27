@@ -1,6 +1,6 @@
 # 039/04/01 — The guide and the check
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** scripts, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** scripts, docs
 
 `docs/writing.md`, the one voice of every text, and `scripts/check-texts.ts`, the check that holds the rules a script
 can hold. The check is written and tested here and run by hand; it joins pre-push in 04/03, once the pass has made it

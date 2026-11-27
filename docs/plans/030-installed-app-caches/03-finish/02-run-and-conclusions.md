@@ -1,6 +1,6 @@
 # 030/03/02 — The runs by hand and the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
 
 A checklist for the user, then the conclusions.
 
@@ -67,3 +67,8 @@ mdls -name kMDItemCFBundleIdentifier -raw /Applications/*.app 2>/dev/null | tr '
 ## Conclusions
 
 Written without the user's walk: the automated checks and the conclusions are done, the boxes above are **unchecked on purpose** (the sandbox walks and the dry run on the real Mac are the user's). The numbers, the changes from the design and the facts "to verify" are in [the global readme](../readme.md#conclusions); each fact above is checked against the code and the texts when the user reports what the real Mac shows. The status stays 🔨 in progress until then.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

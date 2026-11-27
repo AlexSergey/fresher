@@ -1,6 +1,6 @@
 # 038/03 — The recorder
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** scripts, repo, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** scripts, repo, docs
 
 `npm run demo:check` and `npm run demo:record`: one script that generates the world, starts the development build in
 demo mode, and either only reads the outcome or also captures the screen and encodes the video and the GIF within the
@@ -11,7 +11,7 @@ calls 4, 6, 7 and 15.
 
 | #   | Step                                         | Status      | Shared files                                                                                               |
 | --- | -------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| 01  | [The recorder script](./01-recorder.md)      | 🔨 in progress | `package.json`, `scripts/check-staged.ts`, `.gitattributes`, `.gitignore`, `docs/hacks/README.md`, `docs/dependencies.md` |
+| 01  | [The recorder script](./01-recorder.md)      | ✔️ done       | `package.json`, `scripts/check-staged.ts`, `.gitattributes`, `.gitignore`, `docs/hacks/README.md`, `docs/dependencies.md` |
 
 ## Conclusions
 

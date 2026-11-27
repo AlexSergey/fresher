@@ -1,6 +1,6 @@
 # 024/04/01 — The docs
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs
 
 Every doc the plan's change affects, as built (the docs a step already updated are checked, not rewritten).
 

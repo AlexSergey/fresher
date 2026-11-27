@@ -1,6 +1,6 @@
 # 039/01/03 — The sheet and About
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, sandbox (demo scenario)
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, sandbox (demo scenario)
 
 The interface of the agreement: it is asked before the first cleanup is prepared, read again under Settings → About,
 and the full licence is one click away. The engine is the guard (01/01); the sheet is how a person meets it. The

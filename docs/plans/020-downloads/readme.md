@@ -1,6 +1,6 @@
 # 020 — Downloads and installers
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
 **Modules:** core, scanner, system, engine, testing, modules, sandbox, e2e, app, app/ui, docs
 
 Drafted on 2026-11-19 as one file and approved by the user the same day with its ten agent's calls, which became
@@ -40,7 +40,7 @@ Branch: `feat/020-downloads` (from `main` 5c61c57), squash-merged into `main` on
 | 02  | [The sandbox's world](./02-sandbox-world/readme.md)     | ✔️ done     | 01         | access in the world and the banner; installs and an app's change time in the world                         |
 | 03  | [The module](./03-module/readme.md)                     | ✔️ done     | 01         | the crate, its tables and texts, the decision, fixtures, registration                                      |
 | 04  | [End to end](./04-end-to-end/readme.md)                 | ✔️ done     | 01, 02, 03 | the three case files, the core e2e flows, the UI                                                           |
-| 05  | [Finish](./05-finish/readme.md)                         | ✅ approved | all        | the docs, the runs by hand, the conclusions                                                                |
+| 05  | [Finish](./05-finish/readme.md)                         | ✔️ done    | all        | the docs, the runs by hand, the conclusions                                                                |
 
 ### Order and parallel work
 
@@ -140,4 +140,25 @@ and run the checks.
 
 ## Conclusions
 
-Not written yet.
+Built on `feat/020-downloads` and squash-merged into `main` as b0d2eec5; plans 01 to 04 were marked done there, the
+finish (05) was not.
+
+**What was built.** The module `downloads` (group Your files): unfinished downloads, Safari's resumable downloads,
+installers of installed apps (proven by name, version and the app's change time, or by the installer receipts; nothing
+mounted or run), old macOS installers, and big files not opened for the set days (High, the user's call). Nothing in
+Downloads is read before Full Disk Access or the Downloads switch. The core gained one day setting for every module,
+interests whose last star matches only suffixed names, the installer receipts and the macOS version as a port, an app's
+change time, availability decided after the guarded places are tried, one rule for every switched guarded place and the
+group Your files; the sandbox states access, installs and the macOS version, and its banner lists what is simulated.
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.7 and 2.6 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item. What changed from the design is not recorded in the plan's files. High is withheld in 0.1.0 (plan
+[042](../042-plain-interface/readme.md)), so the big files not opened (High) could not be walked in it: that walk is the
+0.2.0 run's ([`high-and-largest.md`](../../test-cases/high-and-largest.md), plan [043](../043-build-flags/readme.md)).
+The scan bench on a quiet Mac (section 4 of the [manual testing](../../manual-testing.md)) has no recorded numbers; the
+home run is [deferred](../../deferred/fast-scan-home-run.md).
+
+Still open: [a disk image named after an installed app is offered by its name
+alone](../../known-issues/rules-downloads-installer-proven-by-name.md).

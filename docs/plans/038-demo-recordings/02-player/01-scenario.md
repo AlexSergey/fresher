@@ -1,6 +1,6 @@
 # 038/02/01 — The scenario and the `demo` command
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures
 
 A scenario is `fixtures/demos/scenarios/<name>.toml`: its world, its window, and steps from a closed list. It is
 parsed and checked in `crates/sandbox` into typed values that `ts-rs` exports to the UI (02/02). The generator's new

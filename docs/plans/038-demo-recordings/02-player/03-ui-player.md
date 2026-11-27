@@ -1,6 +1,6 @@
 # 038/02/03 — The UI's player
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 In a development build, the UI asks the shell for a scenario; with one, it plays the steps on the real interface with
 a drawn pointer, checks the page for private texts after each step, and reports the outcome. All of it is a lazy chunk

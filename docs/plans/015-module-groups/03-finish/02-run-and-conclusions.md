@@ -1,6 +1,6 @@
 # 015/03/02 — The run by hand and the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
 
 ## The run by hand
 
@@ -24,4 +24,7 @@
 
 ## Conclusions
 
-Not written yet: the run by hand waits for the user. Its results are written here, on `main`.
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

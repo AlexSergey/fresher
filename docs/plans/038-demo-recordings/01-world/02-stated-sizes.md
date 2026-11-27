@@ -1,6 +1,6 @@
 # 038/01/02 — Stated sizes and the stated volume
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** testing, sandbox, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** testing, sandbox, app
 
 The app shows the space a file takes on disk (`Sizes::allocated`), so a sparse file shows 0 bytes. A demo world with
 `sizes = "as-declared"` states, for every sparse file, an allocated size equal to its declared size; sandbox mode

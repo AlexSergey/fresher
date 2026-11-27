@@ -1,6 +1,6 @@
 # 028/02/01 — The docs
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs
 
 Every doc that says the Ignore of one item is missing, or describes the finding list's keyboard model, says what the
 UI is now. The design: [`../00-design.md`](../00-design.md), "Docs to update".

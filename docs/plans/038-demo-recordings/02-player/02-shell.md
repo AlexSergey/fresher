@@ -1,6 +1,6 @@
 # 038/02/02 — The shell's demo mode
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/tauri, app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/tauri, app/ui
 
 In a development build started with `FRESHER_SANDBOX` and `FRESHER_DEMO=<absolute path of a scenario>`, the shell
 reads the scenario, sizes and places the window, and offers the UI two debug-only commands: `demo_play` (the scenario

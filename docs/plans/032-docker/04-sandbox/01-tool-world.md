@@ -1,6 +1,6 @@
 # 032/04/01 — Tool answers
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, core, app, app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, core, app, app/ui
 
 Read first: `CLAUDE.md`, [`../00-design.md`](../00-design.md) section 8, `docs/deferred/sandbox-world.md`,
 `docs/testing.md` ("Sandboxes", "The case file", "Sandbox mode"), `crates/sandbox/src/{case.rs,world.rs,error.rs}`
@@ -77,4 +77,5 @@ unstated calls, for 04/02 and 04/03.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

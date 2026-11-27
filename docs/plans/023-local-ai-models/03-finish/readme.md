@@ -1,6 +1,6 @@
 # 023/03 — Finish
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
 
 The docs as built, the runs by hand and the conclusions. The design: [`../00-design.md`](../00-design.md).
 
@@ -8,8 +8,8 @@ The docs as built, the runs by hand and the conclusions. The design: [`../00-des
 
 | #   | Step                                                             | Status      | Shared files |
 | --- | ---------------------------------------------------------------- | ----------- | ------------ |
-| 01  | [The docs](./01-docs.md)                                         | 🔨 in progress | `docs/`      |
-| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | 🔨 in progress | `docs/`, `modules/local-ai-models/` |
+| 01  | [The docs](./01-docs.md)                                         | ✔️ done       | `docs/`      |
+| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | ✔️ done       | `docs/`, `modules/local-ai-models/` |
 
 01, then 02.
 

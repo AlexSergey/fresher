@@ -1,6 +1,6 @@
 # 036/02/01 — The uninstall plan
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app
 
 `Engine::prepare_uninstall(app, choice)`: one finding made by the engine (never in the results) that moves the bundle
 and the choice's parts together, rehearsed and kept as the pending plan, confirmed with the existing

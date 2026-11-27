@@ -1,6 +1,6 @@
 # 039 — The agreement, the danger zone and the wording: design
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
 **Modules:** core, engine, testing, sandbox, e2e, app, app/tauri, app/ui, scripts, repo, docs
 
 The design the plans argue from. Written from the draft of 2026-11-22 and a read of the code on `main` (33d51a6c);
@@ -264,4 +264,5 @@ quotes a text changes with it; every changed screen is looked at in the gallery 
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](readme.md#conclusions).

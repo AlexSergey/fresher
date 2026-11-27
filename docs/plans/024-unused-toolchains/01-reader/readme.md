@@ -1,6 +1,6 @@
 # 024/01 — What the core lacks
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, testing, sandbox, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, testing, sandbox, app, docs
 
 The two things the module needs and the core does not have: a module reading a small text file it matched, and test
 worlds that can state a file's text and a module's setting. The design: [`../00-design.md`](../00-design.md), "What is
@@ -10,8 +10,8 @@ missing" and sections 1 and 2.
 
 | #   | Step                                                                  | Status      | Shared files                                                                                                   |
 | --- | --------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
-| 01  | [The small-file reader](./01-small-files.md)                          | 🔨 in progress | every `SystemPorts { .. }` site, `app/tauri/src/compose.rs`, `crates/testing/src/{system_fakes,run_module}.rs`, `docs/architecture/modules.md` |
-| 02  | [File text and settings in the test worlds](./02-test-worlds.md)      | 🔨 in progress | `crates/testing/src/tree_description.rs`, `crates/sandbox/src/`, `app/tauri/tests/sandboxes.rs`, `docs/testing.md` |
+| 01  | [The small-file reader](./01-small-files.md)                          | ✔️ done       | every `SystemPorts { .. }` site, `app/tauri/src/compose.rs`, `crates/testing/src/{system_fakes,run_module}.rs`, `docs/architecture/modules.md` |
+| 02  | [File text and settings in the test worlds](./02-test-worlds.md)      | ✔️ done       | `crates/testing/src/tree_description.rs`, `crates/sandbox/src/`, `app/tauri/tests/sandboxes.rs`, `docs/testing.md` |
 
 01 and 02 in parallel; the second to finish rebases on the first (`crates/testing`).
 

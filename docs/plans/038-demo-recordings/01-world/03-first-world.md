@@ -1,6 +1,6 @@
 # 038/01/03 — The first world and its scan test
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** fixtures, sandbox, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** fixtures, sandbox, app
 
 The first demo world, `fixtures/demos/developer-mac.toml`: a believable developer's Mac on which every headline module
 has something to show at several danger levels, and a test that scans every demo world in sandbox mode with every

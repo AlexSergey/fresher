@@ -1,6 +1,6 @@
 # 015 — Module groups and ignoring a module
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
 engine, modules, testing, app, app/ui
 
 Written on 2026-11-17 at the user's request and approved the same day by delegation: the user asked the agent to take
@@ -31,7 +31,7 @@ section of the module page.
 | --- | ----------------------------------------------------- | --------------------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
 | 01  | [Groups](./01-groups/readme.md)                       | ✔️ done        | —          | `ModuleGroup` in the descriptor and `ModuleInfo`; the sidebar, chips and settings by group   |
 | 02  | [Ignoring a module and a group](./02-ignore/readme.md) | ✔️ done        | 01/01      | the two lists in the core and the engine; the three tabs; the ignored module's look; e2e     |
-| 03  | [Finish](./03-finish/readme.md)                       | 🔨 in progress | all        | the docs, a run by hand, the conclusions                                                     |
+| 03  | [Finish](./03-finish/readme.md)                       | ✔️ done       | all        | the docs, a run by hand, the conclusions                                                     |
 
 ### Order and parallel work
 
@@ -132,3 +132,15 @@ The agent's calls of the design (section "Agent's calls") stay to check as writt
 
 The Debug heading sits tight under the description in the Ignored modules tab; parked minors (a fallback name for an
 unregistered group, the tab panel's tab stop, a few tests) went to the build's final wave.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (item
+1.1, plan 015 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+Since then plan [042](../042-plain-interface/readme.md) moved the ignoring into Settings' own sidebar (the tabs
+"Sections", "Not looked for" and "Items"), and a module is turned off only there (the user's decision of 2026-11-25).
+The coverage of the last commit was not written here. The agent's calls above were not answered one by one; they stand
+as built until the user overrules one.

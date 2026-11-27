@@ -1,6 +1,6 @@
 # 038/03/01 — The recorder script
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** scripts, repo, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** scripts, repo, docs
 
 `scripts/demo-record.ts`, run as `npm run demo:record -- <scenario|all>` and `npm run demo:check -- <scenario|all>`.
 Pure functions build the command plan and read the files; a thin `main` spawns them. Tested with a fake spawner and a

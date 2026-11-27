@@ -1,6 +1,6 @@
 # 021/04/02 — The runs by hand and the conclusions
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs, modules
 
 A checklist for the user, then the conclusions.
 
@@ -74,4 +74,7 @@ ls target/debug target/llvm-cov-target 2>/dev/null; du -sh target/*/incremental 
 
 ## Conclusions
 
-Not written yet.
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

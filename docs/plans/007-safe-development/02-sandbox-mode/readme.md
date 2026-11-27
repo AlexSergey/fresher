@@ -13,10 +13,10 @@ in parallel with plan 03.
 
 | #   | Step                                                     | Status   | Shared files                                                                                                  |
 | --- | -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| 01  | [The reach of a sandbox folder](./01-sandbox-reach.md)   | ✅ approved | `crates/core/src/cleanup/protection.rs`, `crates/cleaner/src/{reach,lib}.rs`, `crates/cleaner/tests/never.rs` |
-| 02  | [The sandbox composition](./02-composition.md)           | ✅ approved | `app/tauri/src/{compose,lib}.rs`, `app/tauri/Cargo.toml`, `Cargo.lock`, `docs/hacks/README.md`                |
-| 03  | [The banner](./03-banner.md)                             | ✅ approved | `app/tauri/src/commands.rs`, `app/ui/src/ipc/`, `app/ui/src/screens/app-frame*`, `app/ui/e2e/`                |
-| 04  | [The command](./04-command.md)                           | ✅ approved | `package.json`                                                                                                |
+| 01  | [The reach of a sandbox folder](./01-sandbox-reach.md)   | ✔️ done    | `crates/core/src/cleanup/protection.rs`, `crates/cleaner/src/{reach,lib}.rs`, `crates/cleaner/tests/never.rs` |
+| 02  | [The sandbox composition](./02-composition.md)           | ✔️ done    | `app/tauri/src/{compose,lib}.rs`, `app/tauri/Cargo.toml`, `Cargo.lock`, `docs/hacks/README.md`                |
+| 03  | [The banner](./03-banner.md)                             | ✔️ done    | `app/tauri/src/commands.rs`, `app/ui/src/ipc/`, `app/ui/src/screens/app-frame*`, `app/ui/e2e/`                |
+| 04  | [The command](./04-command.md)                           | ✔️ done    | `package.json`                                                                                                |
 
 ## Conclusions
 

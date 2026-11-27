@@ -1,6 +1,6 @@
 # 029/02 — Ollama in the module
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, docs
 
 Ollama's store as a row of `local-ai-models` with a shape of its own: the manifests read in `finish`, the layers each
 model uses, the store's and the model's rows, one finding per model removed together. The design:
@@ -10,9 +10,9 @@ model uses, the store's and the model's rows, one finding per model removed toge
 
 | #   | Step                                                       | Status      | Shared files                                                                                   |
 | --- | ---------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| 01  | [The store and the manifests](./01-store-and-manifests.md) | 🔨 in progress | `modules/local-ai-models/{stores.toml,Cargo.toml}`, `src/{stores,name,gathered,lib}.rs`, `docs/dependencies.md` |
-| 02  | [The layers and the decision](./02-layers-and-decision.md) | 🔨 in progress | `modules/local-ai-models/{locales/en.json}`, `src/{categories,report,lib}.rs`, `docs/categories/` |
-| 03  | [Fixtures and the contract](./03-fixtures.md)              | 🔨 in progress | `fixtures/homes/`, `fixtures/golden/`, `modules/local-ai-models/tests/`                        |
+| 01  | [The store and the manifests](./01-store-and-manifests.md) | ✔️ done       | `modules/local-ai-models/{stores.toml,Cargo.toml}`, `src/{stores,name,gathered,lib}.rs`, `docs/dependencies.md` |
+| 02  | [The layers and the decision](./02-layers-and-decision.md) | ✔️ done       | `modules/local-ai-models/{locales/en.json}`, `src/{categories,report,lib}.rs`, `docs/categories/` |
+| 03  | [Fixtures and the contract](./03-fixtures.md)              | ✔️ done       | `fixtures/homes/`, `fixtures/golden/`, `modules/local-ai-models/tests/`                        |
 
 01 (needs only 024's `small_file`), then 02 (needs 01/01's `Removal::MoveTogether`), then 03.
 

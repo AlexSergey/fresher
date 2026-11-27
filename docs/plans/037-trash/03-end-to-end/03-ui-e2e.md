@@ -1,6 +1,6 @@
 # 037/03/03 — The UI e2e
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui, e2e
 
 The Trash line and the result's invitation in Playwright, over the core mock: the flows, the visual baselines and the
 accessibility checks, in chromium and WebKit. The mock answers only what the core can answer together (a share never

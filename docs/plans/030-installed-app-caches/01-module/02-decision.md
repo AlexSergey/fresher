@@ -1,6 +1,6 @@
 # 030/01/02 — The owner and the decision
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
 
 What the module does with each match: find the installed app that owns the folder, decide by the rows of the
 design's section 4 — offered, left out with its reason, or not claimed — and report. Pure decisions on plain values,

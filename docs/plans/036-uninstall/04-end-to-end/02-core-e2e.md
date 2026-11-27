@@ -1,6 +1,6 @@
 # 036/04/02 — The core's end-to-end flows
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e
 
 The uninstall through the real scanner, the real settings, scan cache and journal, and the real `DiskCleaner` acting
 only inside a fixture sandbox, with a fake Trash: both choices move exactly their paths, put back brings the whole app

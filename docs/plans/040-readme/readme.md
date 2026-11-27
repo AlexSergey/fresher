@@ -136,6 +136,18 @@ and the command; never runs it"), "Trash first" and "No warranty" follow plan 03
 **Done 2026-11-26.** The user looked at the README after 0.1.0 was published ("the README is excellent"); its download
 button and release badge point at the published release.
 
+**Open points**, moved on 2026-11-27 from the user's review of 2026-11-22 (its walk is covered by the user's look and
+the 0.1.0 release run, the user's word of 2026-11-27):
+
+- On GitHub, not known to be done: the description and topics (the `gh repo edit` line of 03/02's conclusions), the
+  social preview upload (`assets/social-preview.png`), private vulnerability reporting, the labels the issue forms use
+  (`wrong finding`, `new-folder`, `bug`).
+- Facts not verified: GitHub's rendering of the folded table on a phone, the issue forms' validation by GitHub,
+  GitHub's exact anchor rule (the check matches anchors case-insensitively).
+- Calls never answered one by one: the head's wording; the `**Example:**` line and its 80 characters; the three
+  `core-*` categories counted in the table though a scan does not find them; the "watch mode" ban list; images only
+  from `assets/` and shields.io; the community files in `.github/`; `blank_issues_enabled: false`.
+
 ## Follow-up of 2026-11-25
 
 The user's task (translated): "Polish the current README thoroughly; look at our competitors' READMEs and make ours

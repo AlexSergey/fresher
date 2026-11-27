@@ -1,6 +1,6 @@
 # 039 — The agreement, the danger zone and the wording
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
 **Modules:** core, engine, testing, sandbox, e2e, app, app/tauri, app/ui, scripts, repo, docs
 
 > Plan [042](../042-plain-interface/readme.md) replaced Review's two parts, the danger zone and Scan's question before
@@ -58,11 +58,11 @@ so part B follows part A at once (a rebase only if `main` moved):
 
 | #   | Plan                                          | Part | Status      | Depends on | What                                                                                |
 | --- | --------------------------------------------- | ---- | ----------- | ---------- | ----------------------------------------------------------------------------------- |
-| 01  | [The agreement](./01-agreement/readme.md)     | A    | 🔨 awaiting the user's walk | 036        | the text and its version, the engine's refusal, the commands, the sheet, About      |
-| 02  | [The danger zone](./02-danger-zone/readme.md) | A    | 🔨 awaiting the user's walk | 01         | the core's High consent, Review's two parts, the confirmation's High tick, Scan     |
-| 03  | [Help](./03-help/readme.md)                   | A    | 🔨 awaiting the user's walk | 02         | "Removed something you need?", the issue template                                   |
-| 04  | [The wording](./04-wording/readme.md)         | B    | 🔨 awaiting the user's walk | 03, all    | `docs/writing.md`, the text check, the pass over every dictionary, the hints        |
-| 05  | [Finish](./05-finish/readme.md)               | B    | 🔨 awaiting the user's walk | all        | the docs, the walk, the conclusions, the user's review list                         |
+| 01  | [The agreement](./01-agreement/readme.md)     | A    | ✔️ done                    | 036        | the text and its version, the engine's refusal, the commands, the sheet, About      |
+| 02  | [The danger zone](./02-danger-zone/readme.md) | A    | ✔️ done                    | 01         | the core's High consent, Review's two parts, the confirmation's High tick, Scan     |
+| 03  | [Help](./03-help/readme.md)                   | A    | ✔️ done                    | 02         | "Removed something you need?", the issue template                                   |
+| 04  | [The wording](./04-wording/readme.md)         | B    | ✔️ done                    | 03, all    | `docs/writing.md`, the text check, the pass over every dictionary, the hints        |
+| 05  | [Finish](./05-finish/readme.md)               | B    | ✔️ done                    | all        | the docs, the walk, the conclusions, the user's review list                         |
 
 ### Order
 
@@ -196,4 +196,26 @@ filters and the Apps filter.
 rewritten (constraint of part B); the docker case file offers nothing to remove, so the walk does not use it.
 Every one of these is on the user's list.
 
-**Status:** built, awaiting the user's walk (05/01). It is not done until the user has looked.
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.23 and 2.21 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+The agreement's five lines, the danger zone and the wording shipped in 0.1.0 as written. High is withheld in 0.1.0 (plan
+[042](../042-plain-interface/readme.md)), so the High tick of a plan could not be walked in it: that walk is the 0.2.0
+run's ([`high-and-largest.md`](../../test-cases/high-and-largest.md), plan [043](../043-build-flags/readme.md)).
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- The lawyer's question: whether a lawyer looks at the agreement and the licences, and which country's law applies.
+- A refused acceptance (`CleaningBlocked`, `Settings`) shows "Fresher cannot remove anything right now…" with no next
+  step, and `core.cleanup.blocked.settings` says "Restart the app", which does not help a broken file.
+- Texts whose meaning looked wrong, listed on 2026-11-22 and not checked after plan 042's wording pass:
+  `jetbrains.caches.comes-back`, `temp.old-files.comes-back`, `docker.part.volumes.effect`, `ui.confirm.how.tool`,
+  `ui.screen.cleanups.failed-action`; the "Deletes ..." quotes in `docs/rules.md` and `docs/ideas`; numbers typed into
+  sentences.
+- Settings, About shows "Not accepted yet" also when only an older version was accepted.
+- Rulings 3, 4, 7, 8, 9, 10, 12, 13, 15, 16, 17 and 19 of the design; "a changed text asks again" has no browser-level
+  test until a second version exists.

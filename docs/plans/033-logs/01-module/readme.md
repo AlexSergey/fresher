@@ -1,6 +1,6 @@
 # 033/01 — The module
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, docs
 
 `modules/logs` (`fresher-module-logs`): its descriptor, two categories and their texts and catalogue files, its
 setting, six interests, the decision per file, the second exception of "Unknown is not junk", its fixtures, golden and
@@ -11,9 +11,9 @@ contract. Its registration in the app is made in 02/01, with the case file the a
 
 | #   | Step                                                        | Status      | Shared files                                                                         |
 | --- | ----------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| 01  | [The crate, the texts and the categories](./01-crate.md)    | 🔨 in progress | `Cargo.lock`, `docs/categories/README.md`, `docs/dependencies.md`                     |
-| 02  | [The decision](./02-decision.md)                            | 🔨 in progress | `docs/restrictions/deletion-safety.md`                                               |
-| 03  | [Fixtures, golden and the contract](./03-fixtures.md)       | 🔨 in progress | `Cargo.lock`, `docs/dependencies.md`                                                 |
+| 01  | [The crate, the texts and the categories](./01-crate.md)    | ✔️ done       | `Cargo.lock`, `docs/categories/README.md`, `docs/dependencies.md`                     |
+| 02  | [The decision](./02-decision.md)                            | ✔️ done       | `docs/restrictions/deletion-safety.md`                                               |
+| 03  | [Fixtures, golden and the contract](./03-fixtures.md)       | ✔️ done       | `Cargo.lock`, `docs/dependencies.md`                                                 |
 
 In order: 01, then 02, then 03.
 

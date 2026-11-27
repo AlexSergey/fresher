@@ -1,6 +1,6 @@
 # 034/03/01 — Docs, review list and conclusions
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Every doc the plan's change affects, as built (a doc a step already updated is checked, not rewritten); the deferred
 item narrowed; the section of this plan in the user's review list; the conclusions. The runs by hand are the user's:
@@ -85,3 +85,8 @@ cache" among the Low examples), `testing.md` (checked: the case files, `app_cach
 row, and the review list `docs/deferred/user-review-2026-11-22.md` with this plan's section. The runs by hand are the
 user's and are listed, not ticked. `git diff` of `crates/core`, `crates/scanner`, `crates/cleaner` and `crates/engine`
 against the merge base is empty. `npm run pre-push` on the branch passed: 3887 Rust tests passed, workspace line coverage 97.54 %, UI line coverage 98.60 %.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

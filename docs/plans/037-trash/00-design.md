@@ -1,6 +1,6 @@
 # 037 — The Trash holds the freed space: design
 
-**Status:** 🔨 in progress, awaiting the user's walk (the user's delegation of 2026-11-22) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done (the user's delegation of 2026-11-22) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, macos, system, engine, testing, sandbox, e2e, app, app/tauri, app/ui, docs
 
 Written on 2026-11-22 from the one-file draft (main 97d9b314) and from a fresh, read-only read of the code on that

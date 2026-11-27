@@ -12,8 +12,8 @@ After plan 01 and 02/02; in parallel with 02/03 and 02/04.
 
 | #   | Step                                          | Status   | Shared files                                                                   |
 | --- | --------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| 01  | [The harness](./01-harness.md)                | ✅ approved | `app/tauri/Cargo.toml` (dev-dependencies), `Cargo.lock`, `package.json`        |
-| 02  | [The first case files](./02-first-case-files.md) | ✅ approved | `fixtures/homes/trial*.toml` (kept), `docs/testing.md`                      |
+| 01  | [The harness](./01-harness.md)                | ✔️ done    | `app/tauri/Cargo.toml` (dev-dependencies), `Cargo.lock`, `package.json`        |
+| 02  | [The first case files](./02-first-case-files.md) | ✔️ done    | `fixtures/homes/trial*.toml` (kept), `docs/testing.md`                      |
 
 In order.
 

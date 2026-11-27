@@ -1,6 +1,6 @@
 # 028/01/03 — The details wire it
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e
 
 A category's details give every finding with a path the item "Ignore this item"; the row leaves, the focus goes to
 its neighbour or to "Back to Scan", and Settings restores it. The e2e mock learns paths. The design:

@@ -1,6 +1,6 @@
 # 027/03/01 — The category's details
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 Details on a card open the category's own screen: its name, what it is, its level and why, what was left out, the
 module's choices that touch it, every finding with its checkbox, and the selection bar; Back returns to the overview.
@@ -79,4 +79,5 @@ design: [`../00-design.md`](../00-design.md), sections 1, 5 and 6 (agent's calls
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

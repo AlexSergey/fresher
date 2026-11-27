@@ -12,8 +12,8 @@ Independent of plans 01–03; runs in wave 1.
 
 | #   | Step                                                  | Status   | Shared files                                                                         |
 | --- | ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| 01  | [The development identity](./01-dev-identity.md)      | ✅ approved | `app/tauri/src/lib.rs`, `package.json` (`dev`)                                       |
-| 02  | [Lints and the module guard](./02-lints.md)           | ✅ approved | `clippy.toml`, `app/tauri/src/lib.rs`, `scripts/check-crate-deps.ts` and its tests   |
+| 01  | [The development identity](./01-dev-identity.md)      | ✔️ done    | `app/tauri/src/lib.rs`, `package.json` (`dev`)                                       |
+| 02  | [Lints and the module guard](./02-lints.md)           | ✔️ done    | `clippy.toml`, `app/tauri/src/lib.rs`, `scripts/check-crate-deps.ts` and its tests   |
 
 In order (both touch `lib.rs`).
 

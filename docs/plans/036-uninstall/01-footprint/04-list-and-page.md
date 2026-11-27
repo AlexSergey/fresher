@@ -1,6 +1,6 @@
 # 036/01/04 — The list, the page and the commands
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app
 
 The engine's view of the installed apps over the last committed scan: each app's footprint (its bundle and the data
 places named after its ids), the rows that decide whether it is listed and offered, the last-used date, the Apps list

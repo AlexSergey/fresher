@@ -1,6 +1,6 @@
 # 039/03/01 — "Removed something you need?"
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, repo
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, repo
 
 A help entry on the result of a cleanup and on Cleanups, and the issue form for a wrong finding. The design:
 [`../00-design.md`](../00-design.md), section 3; agent's call 11.

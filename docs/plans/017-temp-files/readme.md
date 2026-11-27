@@ -1,6 +1,6 @@
 # 017 — Temporary files
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 ·
 **Modules:** core, macos, system, scanner, engine, cleaner, testing, sandbox, modules, app, app/ui, docs
 
 Written on 2026-11-17 from the agent's research and the user's four decisions of the same day; every other open
@@ -36,7 +36,7 @@ Branch: `feat/017-temp-files`, squash-merged into `main` once when done ([`../..
 | 01  | [Core prerequisites](./01-core-prerequisites/readme.md)     | ✔️ done                                | —          | the two places and their protection, a fourth entry kind, the times of a subtree, places outside the roots, the sandbox's stated facts |
 | 02  | [The module](./02-module/readme.md)                         | ✔️ done                                | 01         | the crate, the group System, the decision and its left-outs, the setting, fixture tests, registration   |
 | 03  | [End to end](./03-end-to-end/readme.md)                     | ✔️ done                                | 01, 02     | the case file, the core e2e flows, the UI e2e scenarios                                                  |
-| 04  | [Finish](./04-finish/readme.md)                             | 🔨 in progress                          | all        | the docs, the runs by hand, the conclusions                                                              |
+| 04  | [Finish](./04-finish/readme.md)                             | ✔️ done                                | all        | the docs, the runs by hand, the conclusions                                                              |
 
 ### Order and parallel work
 
@@ -132,3 +132,15 @@ issue](../../known-issues/fixed/scanner-rescan-property-access-time.md)), its ch
 sandbox autotests' allocated sizes under load (`storage_map`, `trial`; [known
 issue](../../known-issues/fixed/app-sandbox-storage-map-allocated-size.md)), a data-filled fixture file sized before it is
 written.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.4 and 2.3 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item.
+
+The numbers of the real Mac (what was offered, the scan's time) were not recorded. Still open: the deferred [special
+entry in the browse view](../../deferred/special-entry-in-browse-view.md), the known issue [the accessibility gallery's
+part 3 in WebKit](../../known-issues/ui-axe-gallery-part-3-webkit-timeout.md) and the parked small points of the
+design's conclusions.

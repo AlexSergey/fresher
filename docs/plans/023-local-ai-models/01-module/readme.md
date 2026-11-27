@@ -1,6 +1,6 @@
 # 023/01 — The module
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, app, docs
 
 `modules/local-ai-models` (`fresher-module-local-ai-models`): its descriptor, its table of stores, three categories
 and their texts, the names and the decision, its fixtures and golden, and its registration in every build. The design:
@@ -10,9 +10,9 @@ and their texts, the names and the decision, its fixtures and golden, and its re
 
 | #   | Step                                                                   | Status      | Shared files                                                                                   |
 | --- | ---------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| 01  | [The crate, the table and the texts](./01-crate.md)                    | 🔨 in progress | `Cargo.lock`, `docs/categories/README.md`, `docs/dependencies.md`                              |
-| 02  | [The names and the decision](./02-decision.md)                         | 🔨 in progress | `modules/local-ai-models/` only                                                                |
-| 03  | [Fixtures, golden and registration](./03-fixtures-and-registration.md) | 🔨 in progress | `app/tauri/Cargo.toml`, `app/tauri/src/{compose,commands}.rs` (the module lists), `Cargo.lock` |
+| 01  | [The crate, the table and the texts](./01-crate.md)                    | ✔️ done       | `Cargo.lock`, `docs/categories/README.md`, `docs/dependencies.md`                              |
+| 02  | [The names and the decision](./02-decision.md)                         | ✔️ done       | `modules/local-ai-models/` only                                                                |
+| 03  | [Fixtures, golden and registration](./03-fixtures-and-registration.md) | ✔️ done       | `app/tauri/Cargo.toml`, `app/tauri/src/{compose,commands}.rs` (the module lists), `Cargo.lock` |
 
 In order: 01, then 02, then 03.
 

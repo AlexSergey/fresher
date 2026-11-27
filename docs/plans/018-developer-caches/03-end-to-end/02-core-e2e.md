@@ -1,6 +1,6 @@
 # 018/03/02 — The shared helpers and the core e2e flows
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** e2e, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** e2e, fixtures, docs
 
 First the deferred shared helpers of the core e2e homes (due at this
 harness, decision 14), then the module's flows on the real scanner and cleaner. Two commits: the move, then the flows.

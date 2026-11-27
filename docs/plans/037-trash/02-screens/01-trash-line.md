@@ -1,6 +1,6 @@
 # 037/02/01 — The Trash line and the result's invitation
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 The scan screen shows, under the coverage notices, what waits in each Trash and how much of it Fresher's cleanups put
 there, with **Open Trash**. The result of a cleanup to the Trash gets the same invitation under **Show in the Trash**.

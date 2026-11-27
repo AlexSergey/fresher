@@ -1,6 +1,6 @@
 # 032/04/02 — Other apps' data, written bytes, insight expectations
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app
 
 Read first: [`../00-design.md`](../00-design.md) section 8, `crates/sandbox/src/case.rs` (`RawAccess`,
 `guarded_folder`, the test that refuses `other-apps-data` today), `crates/sandbox/src/world.rs` (`access`,
@@ -74,4 +74,5 @@ left-out checks), `app/tauri/tests/sandboxes/left_out.rs` (the shape of an expec
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

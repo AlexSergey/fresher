@@ -1,6 +1,6 @@
 # 036/05/01 — The docs, the checks and the conclusions
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Every doc the plan's change affects, written as built (a doc an earlier step already updated is checked, not
 rewritten); the branch's checks; the plan's conclusions with the status 🔨 "awaiting the user's walk"; and the plan's
@@ -97,3 +97,8 @@ model). Run `git log --oneline <base>..HEAD` to see what was built.
 - Not run: `npm run test:e2e` and `npm run sandbox:test` in full (each step ran its own specs and the sandboxes); no
   performance run, for the reason in the plan's conclusions.
 - Awaiting the user's walk: items 1.22 and 2.20.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

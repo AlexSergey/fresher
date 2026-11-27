@@ -1,6 +1,6 @@
 # 037/01/02 — The engine's Trash view
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, testing, e2e, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, testing, e2e, app
 
 `Engine::trash()` answers what waits in each Trash and how much of it the app's cleanups put there;
 `Engine::open_trash(index)` opens one in Finder. `CleanupPorts` gains Finder's settings, wired at every site. The

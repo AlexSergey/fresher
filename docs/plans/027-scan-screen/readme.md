@@ -1,6 +1,6 @@
 # 027 — The scan screen
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, app/tauri, core, sandbox,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, app/tauri, core, sandbox,
 e2e, docs
 
 > Plan [042](../042-plain-interface/readme.md) rebuilt this screen: the hero, the danger zones and the cards became
@@ -56,10 +56,10 @@ Docs in the same change: plan 012's view by place and storage map, plan 015's mo
 
 | #   | Plan                                                             | Status      | Depends on | What                                                                                                   |
 | --- | ---------------------------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| 01  | [Foundations](./01-foundations/readme.md)                        | 🔨 in progress | —          | the sandbox's Trash in the build, the banner and the result; the menu primitive; the ring draws a disk |
-| 02  | [The Scan screen](./02-scan-screen/readme.md)                    | 🔨 in progress | 01         | the hero's ring and legend; danger zones and cards; the overview in zones with the selection bar      |
-| 03  | [Details and navigation](./03-details-and-navigation/readme.md)  | 🔨 in progress | 02         | the category's details; the module pages go; Overview renamed Scan; the sidebar scrolls; Review in zones |
-| 04  | [Docs and finish](./04-docs-and-finish/readme.md)                | 🔨 in progress | 03         | plans 012 and 015, the architecture, testing and manual-testing docs, the deferred row; checks; the walk |
+| 01  | [Foundations](./01-foundations/readme.md)                        | ✔️ done       | —          | the sandbox's Trash in the build, the banner and the result; the menu primitive; the ring draws a disk |
+| 02  | [The Scan screen](./02-scan-screen/readme.md)                    | ✔️ done       | 01         | the hero's ring and legend; danger zones and cards; the overview in zones with the selection bar      |
+| 03  | [Details and navigation](./03-details-and-navigation/readme.md)  | ✔️ done       | 02         | the category's details; the module pages go; Overview renamed Scan; the sidebar scrolls; Review in zones |
+| 04  | [Docs and finish](./04-docs-and-finish/readme.md)                | ✔️ done       | 03         | plans 012 and 015, the architecture, testing and manual-testing docs, the deferred row; checks; the walk |
 
 ### Order and parallel work
 
@@ -208,3 +208,16 @@ the ring arcs are not focusable (the legend rows carry the keyboard); the sandbo
 **The user's walk.** Pending. Items 1 to 18 of the feedback are covered by tests; the walk in a sandbox
 (`npm run dev:sandbox -- trial`, and `app-leftovers` for the choices) is the user's, and this plan becomes ✔️ done
 when it passes.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (item
+1.14 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item by
+item.
+
+The user walked these screens in the sessions of 2026-11-20 and 2026-11-24
+([feedback](../../manual-testing/2026-11-24-feedback.md)); that feedback became plan
+[042](../042-plain-interface/readme.md), which rebuilt Scan, Review and the details: the screens of 0.1.0 are 042's. The
+core's queries kept without a screen stay as they are. The agent's calls above were not answered one by one; they stand
+as built until the user overrules one.

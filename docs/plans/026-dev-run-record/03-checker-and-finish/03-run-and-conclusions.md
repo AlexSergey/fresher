@@ -1,6 +1,6 @@
 # 026/03/03 — The run by hand and the conclusions
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs
 
 The user runs section 2.0 of [`docs/manual-testing.md`](../../../manual-testing.md) once on this Mac and hands over the
 record; the agent checks it and writes the conclusions.
@@ -41,4 +41,7 @@ record; the agent checks it and writes the conclusions.
 
 ## Conclusions
 
-Not written yet.
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

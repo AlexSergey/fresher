@@ -1,6 +1,6 @@
 # 019/02/03 — Fixture tests and registration
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules, fixtures, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules, fixtures, app
 
 The module on fixture homes through `run_module`, its golden, the full contract, and its registration. Creates
 `tests/fixtures.rs` and extends `tests/contract.rs` of 02/01.

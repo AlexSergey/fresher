@@ -1,6 +1,6 @@
 # 030/01/01 — The crate, the tables and the texts
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
 
 The module's frame: its descriptor, its two tables and its interest, every text and the catalogue's file. Nothing is
 decided yet: `on_match` and `finish` return `Ok(())` until 01/02. The design: [`../00-design.md`](../00-design.md),

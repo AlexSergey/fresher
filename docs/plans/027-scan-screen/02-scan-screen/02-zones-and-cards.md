@@ -1,6 +1,6 @@
 # 027/02/02 — Danger zones and cards
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The danger zone component Scan and Review share, and the card as the feedback asks: still on hover, a Details button,
 a settings menu with Ignore, the whole category's size (feedback items 7 to 10 and 16). The overview still shows the
@@ -74,4 +74,5 @@ and 03/03.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

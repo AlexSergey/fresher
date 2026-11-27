@@ -1,6 +1,6 @@
 # 027/04 — Docs and finish
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs, sandbox, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs, sandbox, e2e
 
 The docs say what the UI now is, the core's place queries left without a UI get their deferred row, and the plan is
 checked end to end and walked by hand in a sandbox. The design: [`../00-design.md`](../00-design.md), sections 9 and
@@ -10,8 +10,8 @@ checked end to end and walked by hand in a sandbox. The design: [`../00-design.m
 
 | #   | Step                                                | Status      | Depends on | Shared files                                                                                  |
 | --- | --------------------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------------------------- |
-| 01  | [The docs](./01-docs.md)                            | 🔨 in progress | 03/03      | `docs/architecture/README.md`, `docs/manual-testing.md`, `docs/testing.md`, `docs/deferred/README.md` |
-| 02  | [Checks and the walk by hand](./02-checks-and-walk.md) | 🔨 in progress | 04/01   | `docs/plans/027-scan-screen/`, `docs/plans/README.md`                                          |
+| 01  | [The docs](./01-docs.md)                            | ✔️ done       | 03/03      | `docs/architecture/README.md`, `docs/manual-testing.md`, `docs/testing.md`, `docs/deferred/README.md` |
+| 02  | [Checks and the walk by hand](./02-checks-and-walk.md) | ✔️ done       | 04/01   | `docs/plans/027-scan-screen/`, `docs/plans/README.md`                                          |
 
 01, then 02.
 

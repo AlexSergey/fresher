@@ -1,6 +1,6 @@
 # 033/01/02 — The decision
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
 
 What the module does with each match: find its place, decide by the rows of the design's section 4 — offered, left
 out with its reason, or not claimed — and report. Pure decisions on plain values, so every row is a unit test; the

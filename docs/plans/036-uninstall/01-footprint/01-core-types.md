@@ -1,6 +1,6 @@
 # 036/01/01 — The core's types, texts and categories
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core
 
 The vocabulary every later step uses, in `fresher-core`: the bundle's facts and the trait method that answers them,
 the IPC types of the Apps list and an app's page, the two uninstall categories, the new refusals and every text. Pure

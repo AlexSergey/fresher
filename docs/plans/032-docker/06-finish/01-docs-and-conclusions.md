@@ -1,6 +1,6 @@
 # 032/06/01 — Docs, runs and conclusions
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Read first: `CLAUDE.md` ("Documentation"), `docs/plans/README.md`, [`../00-design.md`](../00-design.md) (every
 section, the facts to check and the agent's calls), every step's conclusions in this plan, and as the model of
@@ -80,3 +80,8 @@ conclusions `docs/plans/030-installed-app-caches/readme.md` ("Conclusions").
 ## Conclusions
 
 Written: the architecture, testing, manual-testing (1.19, 2.17), categories, deferred (sandbox-world, the new docker-other-runtimes, the user's review) and ideas docs, the statuses, and the plan's conclusions ([`../readme.md`](../readme.md)). Runs: `npm run pre-push`, `npm run sandbox:test`, the core e2e green; Playwright from step 05/02 (no UI change since). The sandboxes by hand and the dry run on the Mac are the user's, listed in the review file; the agent ran no `docker` command and opened no display.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

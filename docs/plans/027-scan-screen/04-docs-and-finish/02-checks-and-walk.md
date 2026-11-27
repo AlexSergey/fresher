@@ -1,6 +1,6 @@
 # 027/04/02 — Checks and the walk by hand
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs, sandbox, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs, sandbox, e2e
 
 The whole branch checked, the conclusions written, and the user walks the new screens in a sandbox against the
 feedback they gave. The design: [`../00-design.md`](../00-design.md), section 10.
@@ -58,3 +58,8 @@ feedback they gave. The design: [`../00-design.md`](../00-design.md), section 10
 Checks done on 296f39fb: `npm run pre-push` green (Rust 97.48 %, UI 98.58 % of lines), Playwright 433 passed, e2e core
 110 passed, `git status` clean, perf on `main` and on the branch within the 5 % budget (numbers in
 [`../readme.md`](../readme.md)). The walk above is **pending**: its checkboxes stay open until the user has done it.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

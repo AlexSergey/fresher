@@ -1,6 +1,6 @@
 # 021/04 — Finish
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** docs
 
 The docs as built, the runs by hand, the conclusions. No version bump: the version stays 0.1.0
 ([`../../README.md`](../../README.md), "Versions").
@@ -10,10 +10,11 @@ The docs as built, the runs by hand, the conclusions. No version bump: the versi
 | #   | Step                                                                | Status      | Shared files                                                          |
 | --- | ------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------- |
 | 01  | [The docs](./01-docs.md)                                            | ✔️ done | `docs/`                                                               |
-| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | ✅ approved | `docs/plans/`, `modules/stale-projects/artifacts.toml`, `docs/categories/` |
+| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | ✔️ done    | `docs/plans/`, `modules/stale-projects/artifacts.toml`, `docs/categories/` |
 
 In order, after every other plan.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

@@ -1,6 +1,6 @@
 # 031/03/01 — The docs
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Every doc the plan's change affects, as built (the docs a step already updated are checked, not rewritten). The design:
 [`../00-design.md`](../00-design.md); the facts it found are in its section "Facts found on the developer's Mac".

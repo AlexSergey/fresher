@@ -1,6 +1,6 @@
 # 018/02/01 — The crate, the table and the texts
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules, docs
 
 The module's frame: its descriptor, its table and its interests, every text and the catalogue's nine files. Nothing is
 decided yet: `on_match` and `finish` return `Ok(())` until 02/02.

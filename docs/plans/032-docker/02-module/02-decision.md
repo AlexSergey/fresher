@@ -1,6 +1,6 @@
 # 032/02/02 — The answer, the decision and the insight
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules
 
 Read first: [`../00-design.md`](../00-design.md) sections 2 to 5 (the tables there are the specification),
 `docs/architecture/modules.md` ("The system's facts", "What a module sees of the walk"), 02/01's crate, and as shapes
@@ -102,4 +102,5 @@ The module's answers, for 02/03 (fixtures, golden), 04 and 05.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

@@ -1,6 +1,6 @@
 # 038/01/01 — The demo header and the scenery kind
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox
 
 A case file may now be a **demo world**: a `[demo]` header with the world's own clock, and cases of a third kind,
 `scenery`, whose content is shown, never checked. The generator writes a demo world with its own `now` and takes a

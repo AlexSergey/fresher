@@ -1,6 +1,6 @@
 # 039/01/01 — The core and the engine
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, engine, e2e, app/tauri, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, engine, e2e, app/tauri, docs
 
 The agreement's text and version in the core, its acceptance as two core settings, and the engine's refusal of a
 cleanup without it. After this step no cleanup can start in an engine whose settings do not hold the current

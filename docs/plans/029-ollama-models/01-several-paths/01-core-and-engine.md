@@ -1,6 +1,6 @@
 # 029/01/01 — The core's types and the engine
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, engine, testing, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, engine, testing, app
 
 `Removal::MoveTogether(Parts)` from a module's finding to a plan item: its validation, its removability, the plan
 builder's rules, the claims, the confirmation's view, and the fakes. The cleaner, the journal's file and the UI come in

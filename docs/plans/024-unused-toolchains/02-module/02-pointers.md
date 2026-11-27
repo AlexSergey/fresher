@@ -1,6 +1,6 @@
 # 024/02/02 — What points at a version
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
 
 The parsers: a version folder's name, a reference, and each file that holds references, resolved to the folders they
 keep, `Nothing` or `Unknown`. Pure functions on text and names, so every shape is a unit test; nothing here reads a

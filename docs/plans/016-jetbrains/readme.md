@@ -1,6 +1,6 @@
 # 016 — JetBrains IDE leftovers
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:**
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:**
 modules, core, sandbox, testing, app, app/ui, docs
 
 Written on 2026-11-17 at the user's request and approved the same day by delegation: the user asked the agent to take
@@ -32,7 +32,7 @@ Branch: `feat/016-jetbrains`, squash-merged into `main` once when done ([`../../
 | 01  | [The sandbox world: apps](./01-sandbox-world/readme.md) | ✔️ done | —             | installed apps as bundles, running apps, `world.toml`, the left-out expectation            |
 | 02  | [The module](./02-module/readme.md)                     | ✔️ done | —             | the crate, products and names, the decision, the data of a removed IDE (04, approved by the user), fixture tests, categories, registration |
 | 03  | [End to end](./03-end-to-end/readme.md)                 | ✔️ done | 01, 02        | the case file, the core e2e flows, the UI e2e scenarios                                    |
-| 04  | [Finish](./04-finish/readme.md)                         | 🔨 in progress | all           | the docs, the runs by hand, the conclusions                                                |
+| 04  | [Finish](./04-finish/readme.md)                         | ✔️ done       | all           | the docs, the runs by hand, the conclusions                                                |
 
 ### Order and parallel work
 
@@ -124,3 +124,19 @@ are for the run by hand.
 Open: everything in [04/02](./04-finish/02-run-and-conclusions.md), the sandbox walk of `EXPECTED.md`, the `mdls` check of
 every bundle id and the Toolbox paths on the real Mac, the scan's time against `main`, the "change an expectation on
 purpose, it fails" check once per kind, and the parked small items in the design's conclusions.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.3 and 2.2 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item.
+
+Not recorded: the `mdls` check of every bundle id and the Toolbox paths on the real Mac, the scan's time against `main`,
+and the "change an expectation on purpose, it fails" check per kind.
+
+Still open: the deferred [folder's age from its direct children](../../deferred/folder-age-from-children.md), which was
+due at this run and is due now; the known issues [a volume Spotlight does not
+index](../../known-issues/app-unindexed-volume-turns-off-removed-app-detection.md) and [a sandbox scan dated at the
+generation](../../known-issues/app-sandbox-scan-dated-at-generation.md); the parked small items of the design's
+conclusions.

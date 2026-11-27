@@ -1,6 +1,6 @@
 # 032/05/02 — The UI e2e
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui, e2e
 
 Read first: [`../00-design.md`](../00-design.md) section 7, `docs/testing.md` (the UI e2e, visual baselines, axe),
 `app/ui/e2e/core-mock.ts` (how a scenario's events are stated; a mock states only what the core can produce together),
@@ -50,4 +50,5 @@ Read first: [`../00-design.md`](../00-design.md) section 7, `docs/testing.md` (t
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

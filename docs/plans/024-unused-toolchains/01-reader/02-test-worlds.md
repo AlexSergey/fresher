@@ -1,6 +1,6 @@
 # 024/01/02 — File text and settings in the test worlds
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** testing, sandbox, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** testing, sandbox, app, docs
 
 A fixture tree or a case file states a small file's text (a pin, a manager's settings file), and a case file sets a
 module's setting for every case of the file (the Node switch, off by default). The design:

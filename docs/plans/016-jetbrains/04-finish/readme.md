@@ -1,6 +1,6 @@
 # 016/04 — Finish
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
 
 The docs as built, the runs by hand in the sandbox and on the real Mac, the conclusions. No version bump: the version
 stays 0.1.0 ([`../../README.md`](../../README.md), "Versions").
@@ -10,7 +10,7 @@ stays 0.1.0 ([`../../README.md`](../../README.md), "Versions").
 | #   | Step                                                               | Status                                  | Shared files  |
 | --- | ------------------------------------------------------------------ | --------------------------------------- | ------------- |
 | 01  | [The docs](./01-docs.md)                                           | ✔️ done | `docs/`       |
-| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | 🔨 in progress | `docs/plans/`, `modules/jetbrains/products.toml` |
+| 02  | [The runs by hand and the conclusions](./02-run-and-conclusions.md) | ✔️ done       | `docs/plans/`, `modules/jetbrains/products.toml` |
 
 In order, after every other plan.
 

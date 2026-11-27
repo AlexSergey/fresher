@@ -1,6 +1,6 @@
 # 019/01/03 — Spotlight's reach
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
 **Modules:** core, macos, system, testing, modules, app, docs
 
 Before a module takes "Spotlight found no app with this id" as "not installed", the system asks whether Spotlight can

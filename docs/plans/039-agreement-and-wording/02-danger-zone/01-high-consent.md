@@ -1,6 +1,6 @@
 # 039/02/01 — The core's High consent
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
 **Modules:** core, engine, testing, cleaner (two test files), e2e, app/tauri, app/ui, docs
 
 A plan whose highest level is High is confirmed only with the user's explicit "I understand these may be the only

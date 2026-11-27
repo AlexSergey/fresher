@@ -1,6 +1,6 @@
 # 024/01/01 — The small-file reader
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, testing, app, e2e, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, testing, app, e2e, docs
 
 `cx.system().small_file(folder, name)`: a module reads a small text file its own matches showed, in `finish`, through
 the reader the walk already uses for `CACHEDIR.TAG`. No walk, scanner or scan cache change. The design:

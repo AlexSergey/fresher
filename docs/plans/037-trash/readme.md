@@ -1,6 +1,6 @@
 # 037 — The Trash holds the freed space
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, macos, system, engine, testing, sandbox, e2e, app, app/tauri, app/ui, docs
 
 Written on 2026-11-22 from its one-file draft and from a read of the code on main 97d9b314. Approved by the user's
@@ -40,10 +40,10 @@ Branch: `feat/037-trash`, from main 97d9b314, rebased over plans 033 and 034 bef
 
 | #   | Plan                                    | Status      | Depends on | What                                                                        |
 | --- | --------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------- |
-| 01  | [Numbers](./01-numbers/readme.md)       | 🔨 in progress | —          | the types and ports, the engine's view and Open Trash, the commands         |
-| 02  | [Screens](./02-screens/readme.md)       | 🔨 in progress | 01         | the Trash line on the scan screen, the result's invitation                  |
-| 03  | [End to end](./03-end-to-end/readme.md) | 🔨 in progress | 01, 02     | the sandbox's Trash invariants and two case files, the core e2e, the UI e2e |
-| 04  | [Finish](./04-finish/readme.md)         | 🔨 in progress | all        | the docs, the walks, the conclusions, the review list                       |
+| 01  | [Numbers](./01-numbers/readme.md)       | ✔️ done       | —          | the types and ports, the engine's view and Open Trash, the commands         |
+| 02  | [Screens](./02-screens/readme.md)       | ✔️ done       | 01         | the Trash line on the scan screen, the result's invitation                  |
+| 03  | [End to end](./03-end-to-end/readme.md) | ✔️ done       | 01, 02     | the sandbox's Trash invariants and two case files, the core e2e, the UI e2e |
+| 04  | [Finish](./04-finish/readme.md)         | ✔️ done       | all        | the docs, the walks, the conclusions, the review list                       |
 
 ### Order and parallel work
 
@@ -139,3 +139,28 @@ its own commit and the user's call. The core-change rule holds against main (emp
 Known issues written: [the stale first number](../../known-issues/app-trash-waiting-stale-after-emptying.md) and
 [the sandbox clock](../../known-issues/app-sandbox-clock-restarts-each-launch.md). Awaiting the user's walk: items 1.17
 and 2.15 of the manual testing doc and the plan's section of the review list.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.17 and 2.15 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+The test cases of 0.1.0 moved items to the system's Trash and put them back (SC-03, SC-04, SC-09;
+[results](../../test-cases/README.md#results)). On the release build, Finder's Empty Trash refused one folder Fresher
+moved ([known issue](../../known-issues/app-empty-trash-refuses-a-moved-folder.md)). The user's decision stands: the app
+never empties the Trash and never offers to.
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Facts not verified: Finder's 30-day key (`FXRemoveOldTrashItems`); `open ~/.Trash` with and without Full Disk Access;
+  a USB disk's `.Trashes/<uid>` line named after the disk; the time `get_trash` takes with a long history.
+- Calls: 3 (Show in the Trash on the result, Open Trash on the line), 4 (the first number), 5 (the date for the app's
+  share only), 7 (a `trash` section in every golden), 10 (refresh on focus), 11 (the history's per-page sum); only the
+  known Trash folders count; the scanner shares the composition's clock; `--real-trash` shows the real home Trash as a
+  second one; Finder's setting read through `defaults`, never written.
+- Known gaps: [the stale first number](../../known-issues/app-trash-waiting-stale-after-emptying.md); [the sandbox clock
+  restarts](../../known-issues/app-sandbox-clock-restarts-each-launch.md); [sandbox
+  dates](../../known-issues/app-sandbox-scan-dated-at-generation.md); a second volume's Trash measured only when a scan
+  root holds it; the flaky chromium baseline `category-details-app-leftovers-chosen`.

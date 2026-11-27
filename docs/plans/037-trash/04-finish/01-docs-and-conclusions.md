@@ -1,6 +1,6 @@
 # 037/04/01 — The docs, the walks and the conclusions
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Every doc the plan's change affects, as built; the walks by hand written for the user (not walked by the agent); the
 conclusions with the numbers; and the plan's section of `docs/deferred/user-review-2026-11-22.md`. Read the plan's
@@ -97,3 +97,8 @@ screen has no Trash line, so it is not a change of 037. It could not be run on m
 flaky baseline of the contract and of 1.14.
 
 Checks: see the plan's readme, "Conclusions". Awaiting the user's walk.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

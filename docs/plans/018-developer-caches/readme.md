@@ -1,6 +1,6 @@
 # 018 — Developer caches
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
 **Modules:** core, scanner, testing, modules, sandbox, e2e, app, app/ui, docs
 
 Drafted on 2026-11-18 as one file and approved by the user the same day as written, with its fourteen agent's calls,
@@ -34,10 +34,10 @@ in `main`.
 
 | #   | Plan                                                    | Status      | Depends on | What                                                                                          |
 | --- | ------------------------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------------------------- |
-| 01  | [Core prerequisites](./01-core-prerequisites/readme.md) | ✅ approved | —          | what a matched folder holds: `Interest::holding`, `Match.holds`, a held tag's validity        |
-| 02  | [The module](./02-module/readme.md)                     | ✅ approved | 01         | the crate, `tools.toml`, the categories and texts, the decision and its left-outs, fixtures, registration |
-| 03  | [End to end](./03-end-to-end/readme.md)                 | ✅ approved | 01, 02     | the three case files, the shared e2e helpers and the core flows, the UI scenarios             |
-| 04  | [Finish](./04-finish/readme.md)                         | ✅ approved | all        | the docs, the runs by hand, the conclusions                                                   |
+| 01  | [Core prerequisites](./01-core-prerequisites/readme.md) | ✔️ done    | —          | what a matched folder holds: `Interest::holding`, `Match.holds`, a held tag's validity        |
+| 02  | [The module](./02-module/readme.md)                     | ✔️ done    | 01         | the crate, `tools.toml`, the categories and texts, the decision and its left-outs, fixtures, registration |
+| 03  | [End to end](./03-end-to-end/readme.md)                 | ✔️ done    | 01, 02     | the three case files, the shared e2e helpers and the core flows, the UI scenarios             |
+| 04  | [Finish](./04-finish/readme.md)                         | ✔️ done    | all        | the docs, the runs by hand, the conclusions                                                   |
 
 ### Order and parallel work
 
@@ -107,4 +107,25 @@ and run the checks.
 
 ## Conclusions
 
-Not written yet.
+Built on `feat/018-developer-caches` and squash-merged into `main` as 4ad22820. The plan's statuses were never moved
+past ✅ approved; its work is in the code and in 0.1.0.
+
+**What was built.** The module `dev-caches` (group Development, nine categories) offers to the Trash the caches of npm,
+Yarn, Homebrew, Cargo (registry cache and sources), CocoaPods, Gradle and pip (Low: downloaded again) and Go's build
+cache and Xcode's derived data per project (Safe: rebuilt), each only at its tool's default place and only with the
+tool's own sign (a valid `CACHEDIR.TAG` checked by content, npm's `index-v5` and `content-v2`, Go's `README` and
+`trim.txt`). A cache read in part, holding an entry not the user's, locked or flagged, or derived data while Xcode is
+open is left out with its reason. No tool runs; no environment or config is read. The core gained what a matched folder
+holds (`Interest::holding`, `Match.holds`, a held tag's validity; `TREE_FORMAT` 6); fixtures, three case files, core and
+UI e2e tests; the core e2e homes share one copy of their helpers.
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.5 and 2.4 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item. What changed from the design is not recorded in the plan's files. The scan bench on a quiet Mac (section 4 of
+the [manual testing](../../manual-testing.md)) has no recorded numbers; the home run is
+[deferred](../../deferred/fast-scan-home-run.md).
+
+Still open: [an unreadable folder inside a claimed
+match](../../known-issues/scanner-unreadable-folder-in-a-claimed-match.md); [a link at a module's place reads as no
+folder](../../known-issues/scanner-link-at-a-place-reads-absent.md).

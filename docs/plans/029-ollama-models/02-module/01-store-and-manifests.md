@@ -1,6 +1,6 @@
 # 029/02/01 — The store and the manifests
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
 
 The Ollama row of the stores table, its six interests, the gathering of its matches, and the pure reading of a
 manifest and of a model's name. Nothing is offered yet. The design: [`../00-design.md`](../00-design.md), sections 5

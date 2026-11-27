@@ -1,6 +1,6 @@
 # 036 — Uninstall an app: design
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, macos, system, engine, testing, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-22 from the draft [`readme.md`](./readme.md) and a read of the code on `main` at 33d51a6c (plans 033

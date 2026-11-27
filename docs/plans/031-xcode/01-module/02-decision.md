@@ -1,6 +1,6 @@
 # 031/01/02 — The names and the decision
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules
 
 What the module does with each match: read the folder's name by its row's shape, decide by the rows of the design's
 section 4 — offered, left out with its reason, or not claimed —, mark the newest device support versions, and report.

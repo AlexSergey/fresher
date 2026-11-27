@@ -1,6 +1,6 @@
 # 037/01/01 — The types and the ports
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos, system, testing
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos, system, testing
 
 The types the Trash line is made of, the refusal for an unknown Trash, and the two ports the engine will use: opening
 a folder in Finder, and reading Finder's 30-day setting. Each port gets its macOS reader and its fake in the same

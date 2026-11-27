@@ -1,6 +1,6 @@
 # 032/01/01 — The type, the sink, the event and the engine
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, engine, app, app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, engine, app, app/ui
 
 Read first: `CLAUDE.md`, `docs/rules.md`, [`../00-design.md`](../00-design.md) section 1, `crates/core/src/module.rs`
 (`FindingSink`), `crates/core/src/event.rs` (`ModuleFinished`), `crates/core/src/removal.rs` (`ToolCommand::forces`),
@@ -80,4 +80,5 @@ engine's collection and the UI's state. No module uses it yet; no screen shows i
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

@@ -1,6 +1,6 @@
 # 037/03/02 — The core e2e
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, testing
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, testing
 
 The Trash view end to end on files: the real scanner, the real `DiskCleaner` reaching only inside a sandbox folder,
 a fake Trash at the flow home's `home/.Trash` (the home's known Trash folder), the real journal, a fake clock. What the

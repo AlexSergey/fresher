@@ -1,6 +1,6 @@
 # 032 — Docker
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, engine, testing, sandbox, modules, e2e, app, app/ui, docs
 
 Written on 2026-11-22 from its one-file draft and from a read of the code on main 97d9b314. Approved by the user's
@@ -42,12 +42,12 @@ Branch: `feat/032-docker`, from main 97d9b314, rebased over plans 031, 033, 034 
 
 | #   | Plan                                    | Status      | Depends on  | What                                                                         |
 | --- | --------------------------------------- | ----------- | ----------- | ---------------------------------------------------------------------------- |
-| 01  | [Insights](./01-insights/readme.md)     | 🔨 awaiting the user's walk | —           | the core type, the sink, the event, the engine, the UI state; the test kit   |
-| 02  | [The module](./02-module/readme.md)     | 🔨 awaiting the user's walk | 01          | the crate and its table, the answer, the decision, the insight, fixtures     |
-| 03  | [The screen](./03-screen/readme.md)     | 🔨 awaiting the user's walk | 01/01       | the section on the scan screen, the card, the insight screen, Copy           |
-| 04  | [The sandbox](./04-sandbox/readme.md)   | 🔨 awaiting the user's walk | 01, 02      | tool answers, other apps' data, `written`, insight expectations, case files, registration |
-| 05  | [End to end](./05-end-to-end/readme.md) | 🔨 awaiting the user's walk | 02, 03, 04  | the core e2e, the UI e2e                                                     |
-| 06  | [Finish](./06-finish/readme.md)         | 🔨 awaiting the user's walk | all         | the docs, the walks, the conclusions, the review list                        |
+| 01  | [Insights](./01-insights/readme.md)     | ✔️ done                    | —           | the core type, the sink, the event, the engine, the UI state; the test kit   |
+| 02  | [The module](./02-module/readme.md)     | ✔️ done                    | 01          | the crate and its table, the answer, the decision, the insight, fixtures     |
+| 03  | [The screen](./03-screen/readme.md)     | ✔️ done                    | 01/01       | the section on the scan screen, the card, the insight screen, Copy           |
+| 04  | [The sandbox](./04-sandbox/readme.md)   | ✔️ done                    | 01, 02      | tool answers, other apps' data, `written`, insight expectations, case files, registration |
+| 05  | [End to end](./05-end-to-end/readme.md) | ✔️ done                    | 02, 03, 04  | the core e2e, the UI e2e                                                     |
+| 06  | [Finish](./06-finish/readme.md)         | ✔️ done                    | all         | the docs, the walks, the conclusions, the review list                        |
 
 ### Order and parallel work
 
@@ -213,3 +213,24 @@ unverified) and the facts to verify on a Mac with a runtime running (the answer'
 and mocked; the CLI's place and context for Docker Desktop; the disk files' places; whether a CLI starts a stopped
 runtime; how each runtime gives space back; `volume prune` unnamed-only; `Reclaimable` against what `--all` frees). A
 difference is a correction in `runtimes.toml`, the texts and the category doc. This plan becomes ✔️ done when it passes.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.19 and 2.17 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Facts not verified (the answer's format was taken from the documentation and is mocked): the shape of `docker
+  --context orbstack system df --format json`; Docker Desktop's CLI at `Contents/Resources/bin/docker` with the context
+  `desktop-linux`, and `Docker.raw`'s place; OrbStack's disk file and whether its length is a limit; whether a runtime's
+  CLI starts a stopped runtime; how each runtime gives freed space back; `docker volume prune` removing only unnamed
+  volumes; `Reclaimable` against what `--all` frees; Copy in a built app's clipboard.
+- Calls: the generic `Insight` in the core (8); only runtimes with an app (2); the four commands and `--context` (3); no
+  storage-map change (5); nothing asked in a restored scan (6); sandbox mode running no program but `/usr/bin/open` (9);
+  the parts' levels (12); the `left` card only on a complete listing; the output cap.
+- Known gaps: no insight after a restore until the next scan; `npm run sandbox -- all` leaves three of Docker's four
+  case files out; the unreadable reason is not logged; the [other runtimes](../../deferred/docker-other-runtimes.md);
+  the known issue [a look-alike Docker bundle](../../known-issues/app-docker-cli-checked-then-run.md).

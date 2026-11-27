@@ -1,6 +1,6 @@
 # 026/02 — The recorder
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** app, app/tauri, scripts, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** app, app/tauri, scripts, docs
 
 A development build started by the launcher writes each run to a record pair under `NO_COMMIT/dev-runs/`, never
 overwritten: the session, the settings, the access, every action the UI sent, every scan, every cleanup by module
@@ -20,4 +20,5 @@ reviewed after 02.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

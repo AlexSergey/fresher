@@ -1,6 +1,6 @@
 # 019/01/02 — What the walk saw of each place
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, engine, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, engine, testing, docs
 
 A module that decides from every leftover of an app must know whether the walk could see each of its places in full;
 the global `cx.is_walk_complete()` is false on any Mac without Full Disk Access. The walk now says, per anchored

@@ -1,6 +1,6 @@
 # 038 — Demo recordings
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** sandbox, testing, app, app/tauri, app/ui, scripts, fixtures, docs
 
 Written on 2026-11-22 from the one-file draft and a fresh read of the code on `main` 33d51a6c. Approved by the user's
@@ -40,10 +40,10 @@ screen). The rebase is mechanical: the only shared lists are the shell's command
 
 | #   | Plan                                          | Status      | Depends on | What                                                                                    |
 | --- | --------------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------------------- |
-| 01  | [The demo world](./01-world/readme.md)        | 🔨 in progress | —          | the demo header and scenery kind, stated sizes and volume, the first world and its test |
-| 02  | [The player](./02-player/readme.md)           | 🔨 in progress | 01         | the scenario format and `demo` command, the shell's demo mode, the UI's player          |
-| 03  | [The recorder](./03-recorder/readme.md)       | 🔨 in progress | 02         | `demo:check`, `demo:record`, capture, encoding, the budget, the GIF's size rule         |
-| 04  | [Scenarios and finish](./04-finish/readme.md) | 🔨 in progress | all        | `overview` and `cleanup`, the docs, the conclusions                                     |
+| 01  | [The demo world](./01-world/readme.md)        | ✔️ done       | —          | the demo header and scenery kind, stated sizes and volume, the first world and its test |
+| 02  | [The player](./02-player/readme.md)           | ✔️ done       | 01         | the scenario format and `demo` command, the shell's demo mode, the UI's player          |
+| 03  | [The recorder](./03-recorder/readme.md)       | ✔️ done       | 02         | `demo:check`, `demo:record`, capture, encoding, the budget, the GIF's size rule         |
+| 04  | [Scenarios and finish](./04-finish/readme.md) | ✔️ done       | all        | `overview` and `cleanup`, the docs, the conclusions                                     |
 
 ### Order
 
@@ -115,7 +115,7 @@ The full list with costs is in [`00-design.md`](./00-design.md), "Agent's calls 
 
 ## Conclusions
 
-**Status: 🔨 in progress, awaiting the user's walk.** Built on the branch `feat/038-demo-recordings` in four plans and
+Built on the branch `feat/038-demo-recordings` in four plans and
 nine tasks; every automated check passes; nothing was played or captured (it needs a window and the screen).
 
 - **Built**: the demo world (`[demo]` header, `scenery` kind, a stated allocated size, a stated volume, `developer-mac`:
@@ -134,3 +134,24 @@ nine tasks; every automated check passes; nothing was played or captured (it nee
   accessibility gap for the user's review); the cleanup scenario ends the put-back with a pause, not a wait.
 - **Left to the user**: the walks 1.21 and 2.19 of [`../../manual-testing.md`](../../manual-testing.md), the facts not
   verified and the calls in [`../../deferred/user-review-2026-11-22.md`](../../deferred/user-review-2026-11-22.md).
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.21 and 2.19 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+The recorder works on the developer's Mac: `assets/demo/cleanup.gif` was recorded with it and is the README's picture;
+the `overview` scenario was dropped (b48aa629).
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Calls: the GIF committed with a 5 MiB exception (or a release asset); the stated allocated size and volume apply only
+  in a sandbox; the player only in development builds; demo folders under `/private/tmp` never removed; the player
+  refuses any control named like a permanent delete, `Delete` or `Remove`, by prefix; the demo world leaves out xcode,
+  docker, trash, jetbrains and Ollama.
+- Accessibility: every category tile's "Details" button still has the one accessible name "Details" (plan 042's tile
+  adds the category's name as its description); a name such as "Details of {name}" is still to do.
+- Known gaps: [demo scenarios for the newer screens](../../deferred/demo-scenarios-for-new-screens.md); no CI run of
+  `demo:check`; no automatic screenshots.

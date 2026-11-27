@@ -1,6 +1,6 @@
 # 019/01/04 — A removed app's name, the group Apps, the choices
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
 **Modules:** core, engine, testing, modules, app/ui, docs
 
 Three small core additions the module needs, with no walk in them: a finding may name its app for when the app is no

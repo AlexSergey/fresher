@@ -1,6 +1,6 @@
 # 029/02/02 — The layers and the decision
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
 
 Which layers each model uses and frees, the store's and the model's rows, and the report: one finding per model with
 `Removal::MoveTogether`, or the store's or the model's left-out. The design: [`../00-design.md`](../00-design.md),

@@ -1,6 +1,6 @@
 # 032 — Docker: design
 
-**Status:** 🔨 awaiting the user's walk (approved by the user's delegation of 2026-11-22) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done (approved by the user's delegation of 2026-11-22) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, engine, testing, sandbox, modules, e2e, app, app/ui, docs
 
 Written on 2026-11-22 from the one-file draft and from a read of the code on main 97d9b314, read-only. Approved by the

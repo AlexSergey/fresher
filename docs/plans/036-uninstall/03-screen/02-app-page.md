@@ -1,6 +1,6 @@
 # 036/03/02 — The app's page and the uninstall
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 An app's page: its sentence and size, every file it would lose item by item with the kind's danger and size, the kept
 ones with their reasons, links to its cleanable categories ("Clean only its caches" is one click away), the App

@@ -1,6 +1,6 @@
 # 007 — Safe development: sandboxes, cases and guards
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** testing, sandbox, cleaner, core, app,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** testing, sandbox, cleaner, core, app,
 app/ui, repo
 
 Expanded on 2026-11-16 from the one-file draft of 2026-11-15, after the user's direction of the same day, and
@@ -28,11 +28,11 @@ folders, the system fakes), both merged into `main` on 2026-11-16.
 
 | #   | Plan                                          | Status    | Depends on | What                                                                                       |
 | --- | --------------------------------------------- | --------- | ---------- | ------------------------------------------------------------------------------------------ |
-| 01  | [Case files](./01-case-files/readme.md)       | ✅ approved | —          | the tree vocabulary made reusable, the case format and its checks, the generator           |
-| 02  | [Sandbox mode](./02-sandbox-mode/readme.md)   | ✅ approved | 01/03, 04/01 | `Reach::SandboxFolder`, the sandbox composition, the banner, `npm run dev:sandbox`         |
-| 03  | [Autotests](./03-autotests/readme.md)         | ✅ approved | 01, 02/02  | one test per case file through the app's sandbox composition; the first case files         |
-| 04  | [Guards](./04-guards/readme.md)               | ✅ approved | —          | the development identity, the home lookup in one place, modules without processes          |
-| 05  | [Finish](./05-finish/readme.md)               | ✅ approved | all        | the docs and the rule for later plans, a run by hand, the conclusions             |
+| 01  | [Case files](./01-case-files/readme.md)       | ✔️ done    | —          | the tree vocabulary made reusable, the case format and its checks, the generator           |
+| 02  | [Sandbox mode](./02-sandbox-mode/readme.md)   | ✔️ done    | 01/03, 04/01 | `Reach::SandboxFolder`, the sandbox composition, the banner, `npm run dev:sandbox`         |
+| 03  | [Autotests](./03-autotests/readme.md)         | ✔️ done    | 01, 02/02  | one test per case file through the app's sandbox composition; the first case files         |
+| 04  | [Guards](./04-guards/readme.md)               | ✔️ done    | —          | the development identity, the home lookup in one place, modules without processes          |
+| 05  | [Finish](./05-finish/readme.md)               | ✔️ done    | all        | the docs and the rule for later plans, a run by hand, the conclusions             |
 
 ### Order and parallel work
 
@@ -125,3 +125,20 @@ reviewed; a whole-branch review then led to one fix wave and a re-review.
 - The sandbox avoids its own home's places that prompt (faithful to the real app before plan 006 grants), so the Documents case became a negative and the one-by-one positive moved to `Library/Caches`. Costs, if wrong: Documents positives wait for plan 006.
 - The scan offering an item inside `~/.Trash` (then left out as protected) is recorded as a known issue, not fixed here. Costs, if wrong: one confusing finding stays until the product question is decided.
 - The home lookup in the deletion-point guard is allowed in exactly two files, and only as `let home = <path>home_dir()` (tightened after the re-review). Costs, if wrong: a third legitimate lookup needs the guard edited, on purpose.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.1 and 5.2 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item.
+
+The release-build part ran on 2026-11-26 as the test cases [`sandbox-cleanup.md`](../../test-cases/sandbox-cleanup.md)
+(SC-01 to SC-12, `trial` with the system's Trash; [results](../../test-cases/README.md#results)). Found: Review kept the
+last cleanup's result after a new pick (fixed, 6dbf5674); Finder's own Put Back is unreliable for what Fresher moved
+([known issue](../../known-issues/cleaner-finder-put-back-unreliable.md)); the disk chart after a cleanup and the
+confirmation's hidden method (both fixed since).
+
+Still open: [the scan offers an item in the Trash](../../known-issues/app-scan-offers-an-item-in-the-trash.md); the
+deferred [debug panel](../../deferred/dev-debug-panel.md) and [sandbox world](../../deferred/sandbox-world.md). The
+agent's calls above were not answered one by one; they stand as built until the user overrules one.

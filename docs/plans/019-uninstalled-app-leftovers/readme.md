@@ -1,6 +1,6 @@
 # 019 — Uninstalled app leftovers
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 ·
 **Modules:** core, scanner, macos, system, engine, testing, modules, sandbox, e2e, app, app/ui, docs
 
 Drafted on 2026-11-18 as one file and approved by the user the same day with its sixteen agent's calls, which became
@@ -41,10 +41,10 @@ Branch: `feat/019-uninstalled-app-leftovers` (from `main` 2aa9f67), squash-merge
 
 | #   | Plan                                                    | Status      | Depends on | What                                                                                                   |
 | --- | ------------------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| 01  | [Core prerequisites](./01-core-prerequisites/readme.md) | ✅ approved | —          | bundle-id names, the places seen, Spotlight's reach, a removed app's name, the group Apps, the choices |
-| 02  | [The module](./02-module/readme.md)                     | ✅ approved | 01         | the crate, `places.toml`, `exclude.toml`, the categories, texts and choices, the decision, fixtures, registration |
-| 03  | [End to end](./03-end-to-end/readme.md)                 | ✅ approved | 01, 02     | the sandbox's Spotlight answers and case files, the shared e2e home and the flows, the UI               |
-| 04  | [Finish](./04-finish/readme.md)                         | ✅ approved | all        | the docs, the runs by hand, the conclusions                                                            |
+| 01  | [Core prerequisites](./01-core-prerequisites/readme.md) | ✔️ done    | —          | bundle-id names, the places seen, Spotlight's reach, a removed app's name, the group Apps, the choices |
+| 02  | [The module](./02-module/readme.md)                     | ✔️ done    | 01         | the crate, `places.toml`, `exclude.toml`, the categories, texts and choices, the decision, fixtures, registration |
+| 03  | [End to end](./03-end-to-end/readme.md)                 | ✔️ done    | 01, 02     | the sandbox's Spotlight answers and case files, the shared e2e home and the flows, the UI               |
+| 04  | [Finish](./04-finish/readme.md)                         | ✔️ done    | all        | the docs, the runs by hand, the conclusions                                                            |
 
 ### Order and parallel work
 
@@ -133,4 +133,29 @@ and run the checks.
 
 ## Conclusions
 
-Not written yet.
+Built on `feat/019-uninstalled-app-leftovers` and squash-merged into `main` as 70447c50. The plan's statuses were never
+moved past ✅ approved; its work is in the code and in 0.1.0.
+
+**What was built.** The module `app-leftovers` (group Apps, three categories) offers to the Trash what removed apps left
+in the user's `~/Library` places, matched by bundle id only and only for an id proven an app (a present saved state or
+container) that is provably not installed: not in the complete app list, no related or helper id installed or running,
+not found by Spotlight on any volume, every local volume indexed. Caches, logs and saved state are Safe, preferences and
+web data Medium, support folders and containers High; nothing changed within 30 days (a setting) is offered; `com.apple`
+ids, the exclusion table, Group Containers and launch agents never are. The core gained bundle-id-shaped interests, what
+the walk saw at a module's places, Spotlight's reach before a search (also for `jetbrains`), a finding's app name, the
+group Apps and module choices; fixtures, sandbox cases with Spotlight's answers, core and UI e2e tests.
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.6 and 2.5 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item. What changed from the design is not recorded in the plan's files. High is withheld in 0.1.0 (plan
+[042](../042-plain-interface/readme.md)), so the support folders and containers (High) and "Remove everything" could not
+be walked in it: that walk is the 0.2.0 run's ([`high-and-largest.md`](../../test-cases/high-and-largest.md), plan
+[043](../043-build-flags/readme.md)). The scan bench on a quiet Mac (section 4 of the [manual
+testing](../../manual-testing.md)) has no recorded numbers; the home run is
+[deferred](../../deferred/fast-scan-home-run.md).
+
+Still open: [a mounted volume Spotlight does not
+index](../../known-issues/app-unindexed-volume-turns-off-removed-app-detection.md); [Spotlight misses a nested app and a
+privacy-list folder](../../known-issues/app-spotlight-children-and-privacy-list.md); the deferred [containers of an
+app's extensions](../../deferred/app-leftovers-containers.md).

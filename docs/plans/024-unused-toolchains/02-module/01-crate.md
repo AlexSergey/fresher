@@ -1,6 +1,6 @@
 # 024/02/01 — The crate, the table and the texts
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, docs
 
 The module's frame: its descriptor (two categories with their needs, the Node switch), its table and its interests,
 every text and the catalogue's two files. Nothing is decided yet: `on_match` and `finish` return `Ok(())` until 02/03.

@@ -1,6 +1,6 @@
 # 038/04/01 — The first scenarios
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** fixtures
 
 Two scenarios on the world `developer-mac`: `overview` (the README's hero: scan, the danger zones, a category's
 details) and `cleanup` (select, review, confirm to the Trash, the result, Cleanups, put back). Each stays within the

@@ -1,6 +1,6 @@
 # 036/01/03 — The bundle's facts
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** system, testing, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** system, testing, app
 
 `InstalledApps::bundle` answered for real (`MacInstalledApps`), for tests (`FakeInstalledApps`) and for the sandbox
 (`StatedInstalledApps`): the bundle's sizes, its entry facts, Spotlight's last-used date and whether Homebrew installed

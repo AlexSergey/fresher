@@ -165,8 +165,8 @@ of the release preparation.
   five parts, the line and a word list; the text check gained the line's 50 characters, its full stop and the name's
   four words.
 - **The finish** (09): the Apps row's High parts left out, the docs as built, the walk (manual testing 1.24), every
-  baseline taken again, the user's review list
-  ([`user-review-2026-11-24.md`](../../deferred/user-review-2026-11-24.md)).
+  baseline taken again, the user's review list (`docs/deferred/user-review-2026-11-24.md`, closed on 2026-11-27; its
+  open points are at the end of these conclusions).
 
 **The numbers.** The last `npm run pre-push`: 5020 Rust tests (6 skipped), 97.58 % of lines; 1573 UI tests,
 98.02 % of lines; 207 tests of the scripts; `check:texts` 0 violations. Playwright: 890 passed, 1 skipped (gallery,
@@ -193,4 +193,15 @@ picked"; the ignored tabs "Sections", "Not looked for", "Items"; "Yes, move to t
 little brighter than the mockup; the sidebar mark's small-size drawing; the app icon without a rounded tile; the trial
 tool's command kept; the demo's names kept.
 
-**Status:** built, awaiting the user's walk (09/01). It is not done until the user has looked.
+**Done 2026-11-25; open points moved on 2026-11-27** from the user's review of 2026-11-24. Its walks are covered by the
+user's look and by the 0.1.0 release run (the user's decision of 2026-11-27, translated: "We ran everything by hand
+before the release — check manual testing and close those plans."); its rulings and texts shipped in 0.1.0 as built,
+with the two menu changes of 2026-11-25. Still open:
+
+- Withheld does not refuse a lower-level finding whose path is, or holds, a withheld finding's path; no module makes
+  such a pair today ([`deletion-safety.md`](../../restrictions/deletion-safety.md)).
+- The core still answers the Largest queries while High is withheld; only the pick is refused and the screen hidden.
+- The e2e `withheld` helper does not change a script's cleanup or Largest answers; the mocks keep answers for the
+  storage meaning query, which no screen asks now.
+- The progress estimate on a first scan of a full disk can be far off.
+- The social preview is uploaded on GitHub by hand (plan [040](../040-readme/readme.md)).

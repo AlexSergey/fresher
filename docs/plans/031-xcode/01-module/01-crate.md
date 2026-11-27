@@ -1,6 +1,6 @@
 # 031/01/01 — The crate, the table and the texts
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
 
 The module's frame: its descriptor, its table of places and its interests, every text and the catalogue's four files.
 Nothing is decided yet: `on_match` and `finish` return `Ok(())` until 01/02. The design:

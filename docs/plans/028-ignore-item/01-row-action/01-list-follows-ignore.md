@@ -1,6 +1,6 @@
 # 028/01/01 — The list follows an ignore
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui
 
 A change of an ignore list drops every cached finding page and asks for the rows on screen at once, as a cleanup's
 removal does, so an ignored row leaves without the throttled refresh and no page keeps shifted rows. The design:

@@ -1,6 +1,6 @@
 # 007/05 — Finish
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** docs, repo
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** docs, repo
 
 The docs as built, the rule every later plan follows, a run by hand in a sandbox, the conclusions.
 
@@ -10,8 +10,8 @@ After every other plan.
 
 | #   | Step                                                          | Status   | Shared files                                                     |
 | --- | ------------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
-| 01  | [The docs and the rule](./01-docs-and-rule.md)                | ✅ approved | `docs/` (see the step)                                           |
-| 02  | [A run by hand, the conclusions](./02-run-and-conclusions.md) | ✅ approved | `docs/plans/README.md`, `docs/deferred/` |
+| 01  | [The docs and the rule](./01-docs-and-rule.md)                | ✔️ done    | `docs/` (see the step)                                           |
+| 02  | [A run by hand, the conclusions](./02-run-and-conclusions.md) | ✔️ done    | `docs/plans/README.md`, `docs/deferred/` |
 
 In order.
 

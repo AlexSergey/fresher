@@ -1,6 +1,6 @@
 # 039/01/02 — The commands and the guards
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/tauri, sandbox, e2e, app/ui, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/tauri, sandbox, e2e, app/ui, docs
 
 The two IPC commands and their bindings, and the proofs outside the engine: the sandbox autotest asserts the guard for
 every case file, the core e2e proves it on a real file store, and every `EXPECTED.md` says the first cleanup asks. The

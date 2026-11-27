@@ -1,6 +1,6 @@
 # 027/01/03 — The ring draws a disk
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The storage ring learns what the Scan screen's ring needs: a colour of its own for every part of a disk, the Free
 slot left undrawn as the gap where the ring does not close with its label, and hover linking. The hero keeps calling
@@ -63,4 +63,5 @@ it as today until 02/01. The design: [`../00-design.md`](../00-design.md), secti
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

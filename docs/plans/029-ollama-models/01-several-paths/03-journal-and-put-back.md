@@ -1,6 +1,6 @@
 # 029/01/03 — The journal and put back
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, store, engine
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** core, store, engine
 
 Every path of a together item on record before the first moves, and put back that never brings a subject back without
 its other parts. The design: [`../00-design.md`](../00-design.md), section 3.

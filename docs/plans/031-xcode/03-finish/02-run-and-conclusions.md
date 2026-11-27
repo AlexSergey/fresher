@@ -1,6 +1,6 @@
 # 031/03/02 — The runs, the conclusions and the review list
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs, modules
 
 A checklist for the user, the numbers of the last code commit, the plan's conclusions, and its section of the user's
 review list. The agent runs every automated check and writes the conclusions; the boxes by hand are the user's.
@@ -77,3 +77,8 @@ ls ~/Library/Developer/Xcode/UserData/Previews 2>/dev/null
 
 The numbers, the empty diff and the changes are written in the plan's [`readme.md`](../readme.md), "Conclusions". The
 boxes above are the user's and are not ticked.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

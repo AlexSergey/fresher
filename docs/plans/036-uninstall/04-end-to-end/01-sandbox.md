@@ -1,6 +1,6 @@
 # 036/04/01 — The sandbox's uninstall cases
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app
 
 The sandbox learns to state what an uninstall needs (a bundle's last use and its package manager) and to expect what
 an uninstall does (`[case.uninstall]`); the autotest checks it through the app's own sandbox composition; two case

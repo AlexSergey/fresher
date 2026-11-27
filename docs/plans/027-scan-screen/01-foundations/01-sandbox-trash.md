@@ -1,6 +1,6 @@
 # 027/01/01 — The sandbox's Trash
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** core, app/tauri, app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** core, app/tauri, app/ui, e2e
 
 In sandbox mode the banner says where the sandbox's cleanups go, and a finished cleanup to the Trash says it again
 (feedback item 18). The design: [`../00-design.md`](../00-design.md), sections 7 and 8 (agent's calls 1 and 2).
@@ -71,4 +71,5 @@ In sandbox mode the banner says where the sandbox's cleanups go, and a finished 
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

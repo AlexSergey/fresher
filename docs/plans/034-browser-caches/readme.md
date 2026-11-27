@@ -1,6 +1,6 @@
 # 034 — Browser and web-engine caches
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** modules, testing, sandbox, e2e, app, app/ui, docs
 
 Approved by the user's delegation of 2026-11-22 (build autonomously, the recommended decisions and agent's calls
@@ -41,9 +41,9 @@ into `main` once when done ([`../../workflow.md`](../../workflow.md)). Depends o
 
 | #   | Plan                                    | Status      | Depends on | What                                                                           |
 | --- | --------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------ |
-| 01  | [The table](./01-table/readme.md)       | 🔨 in progress | —          | the table, the two categories, the owner and the decision, fixtures, the texts |
-| 02  | [End to end](./02-end-to-end/readme.md) | 🔨 in progress | 01         | case files, golden reports, the core e2e flow, the UI                          |
-| 03  | [Finish](./03-finish/readme.md)         | 🔨 in progress | all        | docs, the deferred item narrowed, the review list, the conclusions             |
+| 01  | [The table](./01-table/readme.md)       | ✔️ done       | —          | the table, the two categories, the owner and the decision, fixtures, the texts |
+| 02  | [End to end](./02-end-to-end/readme.md) | ✔️ done       | 01         | case files, golden reports, the core e2e flow, the UI                          |
+| 03  | [Finish](./03-finish/readme.md)         | ✔️ done       | all        | docs, the deferred item narrowed, the review list, the conclusions             |
 
 ### Order
 
@@ -158,3 +158,20 @@ Full Disk Access to verify).
 
 **Known gaps.** A webkit hover flake in `scan.spec` (passed on rerun) and the known flaky chromium baseline
 `category-details-app-leftovers-chosen`. The status stays 🔨 until the user has walked the plan.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.16 and 2.14 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Facts not verified: Redis Insight's caches with the app open and closed; whether a browser accepts its emptied `Cache`
+  folder on the next start without a warning; Firefox's `startupCache` emptied while the profile is closed.
+- Candidate rows not checked on a real install (Edge, Brave, Vivaldi, Arc, Visual Studio Code, Slack, Discord, Cursor):
+  the deferred [more places of installed apps' caches](../../deferred/installed-app-caches-more-places.md).
+- Calls: one finding per cache folder (5); only the four checked rows ship (4); no browser support-folder caches (6);
+  Firefox's `startupCache` in, `safebrowsing` and `thumbnails` out (7); the title shows the raw folder name (8).
+- Known gaps: one webkit hover flake; the chromium baseline `category-details-app-leftovers-chosen` known flaky.

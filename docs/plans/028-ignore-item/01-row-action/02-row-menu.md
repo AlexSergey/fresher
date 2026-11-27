@@ -1,6 +1,6 @@
 # 028/01/02 — The row's menu
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui, e2e
 
 A finding row can end with a settings menu whose button is a tab stop only in the list's focused row, and the virtual
 list leaves the keys of a control inside a row to that control. Nothing in the app passes a menu yet. The design:

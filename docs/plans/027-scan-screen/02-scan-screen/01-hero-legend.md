@@ -1,6 +1,6 @@
 # 027/02/01 — The hero's ring and legend
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The hero draws the home volume as one ring, the cleanable part split by danger level, Free as the gap, with a legend
 beside it whose "i" explains each part, and ring and legend highlight each other (feedback items 3 to 6 and 13). The
@@ -76,4 +76,5 @@ stat tiles, the hero's usage bar and the home volume's map block go. The design:
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

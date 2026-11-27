@@ -1,6 +1,6 @@
 # 038 — Demo recordings: the design
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** sandbox, testing, app, app/tauri, app/ui, scripts, fixtures, docs
 
 Written on 2026-11-22 from the one-file draft and a fresh read of the code on `main` 33d51a6c (plan 034). Approved by

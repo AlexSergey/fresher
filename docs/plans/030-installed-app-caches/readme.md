@@ -1,6 +1,6 @@
 # 030 — Installed app caches
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** modules, testing, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-21 from the idea [Caches of installed apps](../../ideas/installed-app-caches.md) and from a read of
@@ -41,9 +41,9 @@ and [019](../019-uninstalled-app-leftovers/readme.md) (`Interest::only_bundle_id
 
 | #   | Plan                                     | Status      | Depends on | What                                                                                  |
 | --- | ---------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------- |
-| 01  | [The module](./01-module/readme.md)      | 🔨 in progress | —          | the crate, the tables, the category and texts, the owner and the decision, fixtures, registration |
-| 02  | [End to end](./02-end-to-end/readme.md)  | 🔨 in progress | 01         | the two case files and the checklist's sentence, the core e2e flows, the UI           |
-| 03  | [Finish](./03-finish/readme.md)          | 🔨 in progress | all        | the docs, the runs by hand, the conclusions                                           |
+| 01  | [The module](./01-module/readme.md)      | ✔️ done       | —          | the crate, the tables, the category and texts, the owner and the decision, fixtures, registration |
+| 02  | [End to end](./02-end-to-end/readme.md)  | ✔️ done       | 01         | the two case files and the checklist's sentence, the core e2e flows, the UI           |
+| 03  | [Finish](./03-finish/readme.md)          | ✔️ done       | all        | the docs, the runs by hand, the conclusions                                           |
 
 ### Order and parallel work
 
@@ -216,3 +216,14 @@ floor is needed after all (agent's call 7); an app with an always-running helper
 and whether the text tells the user what to do; an updater's cache holding a downloaded update, offered at Low and the
 update downloading again. The tables, texts and category doc are corrected where the real Mac differs. This plan
 becomes ✔️ done when it passes.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.13 and 2.12 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+What the module offered on the developer's Mac was not recorded. Due now: the deferred [more places of installed apps'
+caches](../../deferred/installed-app-caches-more-places.md), which waited for this run. The agent's calls above were not
+answered one by one; they stand as built until the user overrules one.

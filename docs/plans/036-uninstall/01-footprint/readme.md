@@ -1,6 +1,6 @@
 # 036/01 — Footprint
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, macos, system, engine, testing, app
 
 What an installed app takes and what of it may go: the core's types, texts and categories; the apps folder's
@@ -12,10 +12,10 @@ sections 1 to 6, 11 and 12.
 
 | #   | Step                                                            | Status      | Shared files                                                                                    |
 | --- | --------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
-| 01  | [The core's types, texts and categories](./01-core-types.md)    | 🔨 awaiting the walk | `crates/core/src/{lib,error}.rs`, `crates/core/src/system/apps.rs`, `crates/core/locales/en.json` |
-| 02  | [The apps folder in the protection](./02-protection.md)         | 🔨 awaiting the walk | `crates/core/src/cleanup/protection.rs`, `crates/macos/src/protection.rs`                       |
-| 03  | [The bundle's facts](./03-bundle-facts.md)                      | 🔨 awaiting the walk | `crates/system/src/{apps,lib}.rs`, `crates/testing/src/{system_fakes,stated_apps}.rs`, `app/tauri/src/{compose,sandbox}.rs` |
-| 04  | [The list, the page and the commands](./04-list-and-page.md)    | 🔨 awaiting the walk | `crates/engine/src/{engine,lib,results}.rs`, `crates/engine/src/storage/attribution.rs`, `app/tauri/src/lib.rs`, `bindings.generated.ts` |
+| 01  | [The core's types, texts and categories](./01-core-types.md)    | ✔️ done             | `crates/core/src/{lib,error}.rs`, `crates/core/src/system/apps.rs`, `crates/core/locales/en.json` |
+| 02  | [The apps folder in the protection](./02-protection.md)         | ✔️ done             | `crates/core/src/cleanup/protection.rs`, `crates/macos/src/protection.rs`                       |
+| 03  | [The bundle's facts](./03-bundle-facts.md)                      | ✔️ done             | `crates/system/src/{apps,lib}.rs`, `crates/testing/src/{system_fakes,stated_apps}.rs`, `app/tauri/src/{compose,sandbox}.rs` |
+| 04  | [The list, the page and the commands](./04-list-and-page.md)    | ✔️ done             | `crates/engine/src/{engine,lib,results}.rs`, `crates/engine/src/storage/attribution.rs`, `app/tauri/src/lib.rs`, `bindings.generated.ts` |
 
 01 first; then 02 and 03 in parallel (no shared file); then 04.
 

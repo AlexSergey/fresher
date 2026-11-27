@@ -1,6 +1,6 @@
 # 033/02/02 — The core e2e
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, fixtures, docs
 
 The engine with the real scanner, the module and the real `DiskCleaner` on a sandbox home, beside the other modules of
 `Library/Logs` (`jetbrains`, `app-leftovers`). Model: `crates/e2e/tests/app_caches.rs` with

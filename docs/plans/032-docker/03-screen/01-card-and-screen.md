@@ -1,6 +1,6 @@
 # 032/03/01 — The card, the section and the insight screen
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 Read first: `CLAUDE.md` (TypeScript / React rules), `docs/rules.md` rule 7, [`../00-design.md`](../00-design.md)
 section 7, plan 027's design (`docs/plans/027-scan-screen/00-design.md`, the scan screen), and as the shapes to follow
@@ -77,4 +77,5 @@ The section, the card, the screen and Copy, for 05/02.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

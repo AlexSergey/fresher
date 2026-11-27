@@ -1,6 +1,6 @@
 # 018/03/03 — The UI e2e scenarios
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** app/ui
 
 The module uses the generic module page; nothing of the interface is its own. The group Development exists (plan 015).
 

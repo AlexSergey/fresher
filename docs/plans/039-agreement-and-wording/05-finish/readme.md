@@ -1,6 +1,6 @@
 # 039/05 — Finish
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** docs
 
 Part B. The docs as built, the walk by hand, the conclusions and the user's review list. The design:
 [`../00-design.md`](../00-design.md).
@@ -9,7 +9,7 @@ Part B. The docs as built, the walk by hand, the conclusions and the user's revi
 
 | #   | Step                                                         | Status      | Shared files |
 | --- | ------------------------------------------------------------ | ----------- | ------------ |
-| 01  | [The docs, the walk and the conclusions](./01-docs-and-conclusions.md) | 🔨 awaiting the user's walk | `docs/`      |
+| 01  | [The docs, the walk and the conclusions](./01-docs-and-conclusions.md) | ✔️ done                    | `docs/`      |
 
 ## Conclusions
 

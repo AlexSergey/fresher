@@ -1,6 +1,6 @@
 # 039/02/02 — Review, the confirmation and Scan
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, app/ui
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** core, app/ui
 
 Review in two parts, "Safe to remove" and "Danger zone"; the summary names how far the selection reaches; the
 confirmation of a High plan asks for its own tick; Scan's "Select all" of a Medium or High zone asks first. Structure

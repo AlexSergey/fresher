@@ -1,6 +1,6 @@
 # 027/01/02 — The menu primitive
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The design layer's first menu: a button that opens a short list of actions, for the card's settings button (feedback
 item 10). Nothing in the app uses it yet. The design: [`../00-design.md`](../00-design.md), section 4 (agent's
@@ -56,4 +56,5 @@ call 5).
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

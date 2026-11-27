@@ -1,6 +1,6 @@
 # 036/02/02 — App Management
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos, system, engine
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos, system, engine
 
 macOS guards other developers' app bundles with the App Management permission, and no call tells its state without
 trying. Fresher never probes it: the capability is `NotAsked` until the first uninstall, then learned from what the

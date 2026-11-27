@@ -22,8 +22,8 @@ are written. When the user has looked at a section, it is removed, and the file 
    `FRESHER_FLAGS=largest=nope npm run dev`: the build stops, naming the flag and the value.
 4. `node scripts/release-version.ts notes 0.1.0`: the text ends with "This build", with both flags on.
 
-The dry run of the [review of 2026-11-24](./user-review-2026-11-24.md) expects no High and no Largest. That held for
-0.1.0's flags. With this branch it holds only under step 3's `FRESHER_FLAGS`.
+The dry run of the review of 2026-11-24 (plan [042](../plans/042-plain-interface/readme.md#conclusions)) expects no
+High and no Largest. That held for 0.1.0's flags. With this branch it holds only under step 3's `FRESHER_FLAGS`.
 
 ## Rulings worth a second look
 

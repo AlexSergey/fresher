@@ -1,6 +1,6 @@
 # 033/01/03 — Fixtures, golden and the contract
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, fixtures
 
 The module on fixture trees through `run_module` (the reference walk), its golden report, and the contract test over
 the fixture runs. Model: `modules/temp/tests/{fixtures.rs,contract.rs,support/mod.rs}` and

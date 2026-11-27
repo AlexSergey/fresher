@@ -1,6 +1,6 @@
 # 023/02/02 — The core e2e
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** e2e, fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** e2e, fixtures
 
 The engine with the real scanner, the module and the real `DiskCleaner` on a sandbox home, as the flows of
 `crates/e2e/tests/dev_caches.rs`. The design: [`../00-design.md`](../00-design.md), section 7.

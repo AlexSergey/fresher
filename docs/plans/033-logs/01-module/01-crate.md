@@ -1,6 +1,6 @@
 # 033/01/01 — The crate, the texts and the categories
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
 
 The module's frame: its descriptor (group, two categories, one setting, five left-out keys), its six interests, every
 text and the two catalogue files. Nothing is decided yet: `on_match` and `finish` return `Ok(())` until 01/02. The

@@ -1,6 +1,6 @@
 # 029/01/04 — The confirmation
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** app/ui
 
 The confirm dialog shows that one item takes several files, and lists them on demand: the user confirms the exact set
 (deletion-safety, "Explicit confirmation only"). The design: [`../00-design.md`](../00-design.md), section 4.

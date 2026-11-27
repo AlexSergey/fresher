@@ -1,6 +1,6 @@
 # 018/03/01 — The sandbox case files
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** fixtures, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** fixtures, app, docs
 
 Rule 8 of [`../../../rules.md`](../../../rules.md): the module ships its case files, negatives first, with their golden
 reports and left-out expectations. Three files, since every tool's place is fixed and the open apps are a file's own

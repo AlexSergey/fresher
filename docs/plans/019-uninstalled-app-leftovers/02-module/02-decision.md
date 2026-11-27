@@ -1,6 +1,6 @@
 # 019/02/02 — The decision
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules
 
 The design's section 3, row by row, as pure functions; the leftovers of a scan gathered and decided in `finish`, by
 id. After 02/01, 01/02 (`place_seen`) and 01/03 (`search_complete` behind `find_apps`). Extends `src/lib.rs` of

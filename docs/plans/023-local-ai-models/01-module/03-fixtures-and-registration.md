@@ -1,6 +1,6 @@
 # 023/01/03 — Fixtures, golden and registration
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, fixtures, app
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, fixtures, app
 
 The module on fixture trees through `run_module` (the reference walk), its golden report, the contract test over the
 fixture runs, and its registration in every build of the app. The design: [`../00-design.md`](../00-design.md),

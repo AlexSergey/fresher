@@ -1,6 +1,6 @@
 # 028/02/02 — Checks and the walk by hand
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, sandbox, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, sandbox, e2e
 
 The whole branch checked, the conclusions written; the walk in a sandbox is the user's, left pending (the user checks
 plans 027, 028, 023 and 024 together, the delegation of 2026-11-20).
@@ -46,3 +46,8 @@ plans 027, 028, 023 and 024 together, the delegation of 2026-11-20).
 The agent's checks are green (numbers in [`../readme.md`](../readme.md), "Conclusions"): pre-push, 449 Playwright
 tests, the core e2e, an empty diff of `crates`, `modules` and `app/tauri` against 951a8e79, perf within rule 4's 5 %
 (the WebKit jitter shows on the base too). The user's walk above is **pending**: its boxes stay unchecked.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

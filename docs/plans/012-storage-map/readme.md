@@ -1,6 +1,6 @@
 # 012 — The storage map: where the space went
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
 macos, scanner, engine, testing, sandbox, app, app/ui
 
 Expanded on 2026-11-17 from the one-file draft of 2026-11-15 and approved the same day by delegation: the user asked
@@ -36,7 +36,7 @@ map block. The core's queries stay; see [`../../deferred/place-queries-without-u
 | 03  | [Places and the query](./03-places/readme.md)           | ✔️ done | 01, 02       | the by-place view with auto-descent, the map's query and its three phases                  |
 | 04  | [The overview screen](./04-overview/readme.md)          | ✔️ done | 03           | the commands, the state, the bar, both views on the overview, live filling                 |
 | 05  | [The sandbox case file](./05-sandbox/readme.md)         | ✔️ done | 03, plan 007 | `[case.map]` in the case format, `fixtures/sandboxes/storage-map.toml`                     |
-| 06  | [Finish](./06-finish/readme.md)                         | 🔨 in progress | all          | the docs, the deferred item closed, a run by hand, the conclusions                         |
+| 06  | [Finish](./06-finish/readme.md)                         | ✔️ done       | all          | the docs, the deferred item closed, a run by hand, the conclusions                         |
 
 ### Order and parallel work
 
@@ -172,3 +172,17 @@ a whole-branch review of plans 01 to 04 and 06/01 led to one fix wave and a re-r
   wrong: the goldens need regenerating on another file system.
 - Cases moved out of the places that prompt, and the nest is checked at the outer cache. Costs, if wrong: a case that
   does not reach the place it names; the map's rows for those places are unchecked.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.2 and 2.1 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item.
+
+Since then plans [027](../027-scan-screen/readme.md) and [042](../042-plain-interface/readme.md) rebuilt the screens on
+this model: the shipped map is 042's ring with five parts; the view by place and the by-meaning rows are gone from the
+interface. The `Shares::of` measurement on the developer's home was not recorded.
+
+Still open: the parked minors above (the one-render crumbs, the interface's sum for "more under apps", now without a
+screen). The agent's calls above were not answered one by one; they stand as built until the user overrules one.

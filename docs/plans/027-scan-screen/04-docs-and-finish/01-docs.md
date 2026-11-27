@@ -1,6 +1,6 @@
 # 027/04/01 — The docs
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** docs
 
 Every doc that names the overview, a module page, the view by place, the map block or the rows by meaning says what
 the UI is now; the core's place queries without a UI get their deferred item. The design:
@@ -64,4 +64,5 @@ Docs that match the code; the deferred row.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

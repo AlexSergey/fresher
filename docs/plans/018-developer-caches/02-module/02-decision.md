@@ -1,6 +1,6 @@
 # 018/02/02 — The decision
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** modules
 
 The design's section 3, row by row, as a pure function; the matches of a scan gathered and decided in `finish`.
 

@@ -1,6 +1,6 @@
 # 038/04/02 — Docs and conclusions
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 The docs the rules ask for, the runs by hand written as the user's checklist, the plan's conclusions, and the plan's
 section in the user's review list. **Do not run `demo:check` or `demo:record`**: they open the app's window and
@@ -85,3 +85,8 @@ Checks: `git diff 207fe60c -- crates/core crates/scanner crates/cleaner crates/e
 release bundle of `npm run build --workspace app/ui` has no `data-demo-player`; `cargo nextest run -p fresher-app --test
 demos --test sandboxes --test bindings` 122 passed; `npm run pre-push` passed on the last commit. `demo:check` and
 `demo:record` were never run: they are the user's walk.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

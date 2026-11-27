@@ -12,9 +12,9 @@ Runs in parallel with 02/01 and 04. Nothing here reads the real home folder: eve
 
 | #   | Step                                                     | Status   | Shared files                                                                    |
 | --- | -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| 01  | [The tree vocabulary, reusable](./01-tree-vocabulary.md) | ✅ approved | `crates/testing/src/{fixture_tree,lib}.rs`, `docs/testing.md` ("Fixture homes") |
-| 02  | [The case format](./02-case-format.md)                   | ✅ approved | `Cargo.toml` (members), `Cargo.lock`, `scripts/check-crate-deps.ts`, `.commitlintrc.cjs`             |
-| 03  | [The generator](./03-generator.md)                       | ✅ approved | `package.json` (`sandbox`), `.gitignore`                                        |
+| 01  | [The tree vocabulary, reusable](./01-tree-vocabulary.md) | ✔️ done    | `crates/testing/src/{fixture_tree,lib}.rs`, `docs/testing.md` ("Fixture homes") |
+| 02  | [The case format](./02-case-format.md)                   | ✔️ done    | `Cargo.toml` (members), `Cargo.lock`, `scripts/check-crate-deps.ts`, `.commitlintrc.cjs`             |
+| 03  | [The generator](./03-generator.md)                       | ✔️ done    | `package.json` (`sandbox`), `.gitignore`                                        |
 
 In order.
 

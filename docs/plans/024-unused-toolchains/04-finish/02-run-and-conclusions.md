@@ -1,6 +1,6 @@
 # 024/04/02 — The runs by hand and the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
 
 A checklist for the user, then the conclusions.
 
@@ -71,3 +71,8 @@ commit. Every box above is the user's and is **pending**: the sandbox walk, the 
 "to verify". The scan-time check is not part of this plan: the user's rule of 2026-11-21 (the walk and the scanner are
 unchanged), so no time is due and no deferred item was opened for it. The plan stays 🔨 in progress until the user has
 looked at the result. The conclusions of the whole plan are in the [global readme](../readme.md#conclusions).
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

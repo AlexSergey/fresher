@@ -1,6 +1,6 @@
 # 027/03/02 — Scan and the sidebar
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The overview is renamed Scan, its screen, its sidebar item and its texts; the sidebar scrolls when the window is
 short, so Settings is always reachable (feedback items 1 and 15). The design: [`../00-design.md`](../00-design.md),
@@ -54,4 +54,5 @@ The Scan screen and the scrolling sidebar; no later step depends on more.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

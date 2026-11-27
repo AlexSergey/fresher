@@ -1,6 +1,6 @@
 # 007/05/02 — A run by hand, the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** repo, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-16 · **Modules:** repo, docs
 
 ## Files
 
@@ -39,3 +39,8 @@ Checks: `npm run pre-push` and `npm run test:e2e` passed on the final fix wave; 
 the release-gating tests only (see the agent's call 5 in the plan's conclusions). Two reminders for the run: `dev:sandbox`
 and `npm run dev` share one identifier, so quit the first window before starting the second; the Documents folder of a
 sandbox is never scanned (so `EXPECTED.md` has no Documents positive).
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

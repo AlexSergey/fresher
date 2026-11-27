@@ -1,6 +1,6 @@
 # 037/01/03 — The commands and the IPC
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app, app/tauri, app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app, app/tauri, app/ui
 
 Two thin commands over the engine — `get_trash` (a read) and `open_trash` (an action) — registered everywhere a
 command is, with the TypeScript types generated and the typed IPC calls. No path crosses the IPC. The design:

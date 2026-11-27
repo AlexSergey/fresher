@@ -1,6 +1,6 @@
 # 034/02 — End to end
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, e2e, app, app/ui, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, fixtures, e2e, app, app/ui, docs
 
 The table's rows through the whole app: the two case files and their goldens (rule 8), the core e2e flows with the
 real scanner and cleaner beside the other modules of `Library`, and the interface's path. The module is already
@@ -10,7 +10,7 @@ registered in the app (plan 030): no registration change. The design: [`../00-de
 
 | #   | Step                                 | Status      | Shared files                                                                                    |
 | --- | ------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------- |
-| 01  | [The case files](./01-case-files.md) | 🔨 in progress | `app/tauri/tests/sandboxes.rs`, `docs/testing.md`                                               |
+| 01  | [The case files](./01-case-files.md) | ✔️ done       | `app/tauri/tests/sandboxes.rs`, `docs/testing.md`                                               |
 | 02  | [The core e2e](./02-core-e2e.md)     | ✔️ done | `docs/testing.md`                                                                               |
 | 03  | [The UI](./03-ui.md)                 | ✔️ done | `app/ui/e2e/{core-mock.ts,flows.spec.ts,visual.spec.ts,axe.spec.ts}`, `app/ui/e2e/screenshots/`, `docs/testing.md` |
 

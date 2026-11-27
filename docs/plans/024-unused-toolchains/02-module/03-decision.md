@@ -1,6 +1,6 @@
 # 024/02/03 — The decision
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules
 
 What the module does with its matches: gather them during the walk; in `finish`, read the pointers and pins its
 matches showed, resolve them per manager, decide each version by the rows of the design's section 6 and report. The

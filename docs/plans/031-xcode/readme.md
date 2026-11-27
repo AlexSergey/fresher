@@ -1,6 +1,6 @@
 # 031 — Xcode and simulators
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** modules, testing, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-22 from the one-file draft and a read of the code on `main` (97d9b314). Approved by the user's
@@ -47,9 +47,9 @@ section "Rebase"), squash-merged into `main` once when done ([`../../workflow.md
 
 | #   | Plan                                    | Status      | Depends on | What                                                                                   |
 | --- | --------------------------------------- | ----------- | ---------- | -------------------------------------------------------------------------------------- |
-| 01  | [The module](./01-module/readme.md)     | 🔨 awaiting the walk | —          | the crate, the table, the names, the decision, the texts, the category files, fixtures |
-| 02  | [End to end](./02-end-to-end/readme.md) | 🔨 awaiting the walk | 01         | the case files and the registration, the core e2e flows, the UI                        |
-| 03  | [Finish](./03-finish/readme.md)         | 🔨 awaiting the walk | all        | the docs, the runs by hand, the conclusions, the user's review list                    |
+| 01  | [The module](./01-module/readme.md)     | ✔️ done             | —          | the crate, the table, the names, the decision, the texts, the category files, fixtures |
+| 02  | [End to end](./02-end-to-end/readme.md) | ✔️ done             | 01         | the case files and the registration, the core e2e flows, the UI                        |
+| 03  | [Finish](./03-finish/readme.md)         | ✔️ done             | all        | the docs, the runs by hand, the conclusions, the user's review list                    |
 
 ### Order and parallel work
 
@@ -178,3 +178,28 @@ component.
 **Awaiting the user's walk.** The sandbox boxes and the dry run on the Mac (03/02 above and
 [`manual-testing.md`](../../manual-testing.md) 1.18 and 2.16); the unverified facts and the calls worth a second look are
 in [`user-review-2026-11-22.md`](../../deferred/user-review-2026-11-22.md). The plan becomes done only after that.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.18 and 2.16 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+High is withheld in 0.1.0 (plan [042](../042-plain-interface/readme.md)), so the archives (High) could not be walked in
+it: that walk is the 0.2.0 run's ([`high-and-largest.md`](../../test-cases/high-and-largest.md), plan
+[043](../043-build-flags/readme.md)).
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- Facts not verified (the reference Mac has no device support, previews or archives): the device support folders' names
+  (a model prefix, a suffix such as ` arm64e`, not claimed today) and their `Symbols` sign; the previews' folder and its
+  `Simulator Devices` sign on a recent Xcode; an archive's `Info.plist` and the dated folder's name; whether
+  `CoreSimulator/Caches` holds anything but `dyld`.
+- Simulator devices stay [deferred](../../deferred/xcode-simulator-devices.md): the module runs no command, since `xcrun
+  simctl list` started Xcode's first-launch installer; the user's confirm or overrule is not recorded.
+- Calls: archives at High; the two newest device support versions offered at Low with their own reason; one list of apps
+  for every category; every finding in Xcode's line; no scan bench; a file held open inside the simulator caches skips
+  the whole item.
+- Known gaps: archives in a custom folder; `~/Library/Caches/com.apple.dt.Xcode`; `XCTestDevices` and `DVTDownloads` not
+  looked at.

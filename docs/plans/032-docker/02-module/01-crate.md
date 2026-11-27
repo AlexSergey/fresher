@@ -1,6 +1,6 @@
 # 032/02/01 — The crate, the table and the texts
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, docs
 
 Read first: `CLAUDE.md`, `docs/rules.md`, [`../00-design.md`](../00-design.md) sections 2 and 5,
 `docs/architecture/modules.md`, and as the shape to follow `modules/app-caches` (`Cargo.toml`, `src/places.rs`,
@@ -78,4 +78,5 @@ The module's frame: its descriptor, its table and its interests, every text. Not
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

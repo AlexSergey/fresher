@@ -1,6 +1,6 @@
 # 011/03/01 — Docs, a run by hand, conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs,
 repo
 
 ## Files
@@ -54,3 +54,7 @@ The run by hand and the final checks wait for the user. This step and plan 011 s
 
 1. `trial.error.failed` got a next step ("Scan again; if it fails again, the tool is not available on this Mac."). Cost if wrong: a wording the user may prefer otherwise; the text is trial's own and dev-only.
 
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

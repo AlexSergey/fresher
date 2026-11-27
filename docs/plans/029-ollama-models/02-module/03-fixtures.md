@@ -1,6 +1,6 @@
 # 029/02/03 — Fixtures and the contract
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** modules, testing, fixtures
 
 The module run on fixture homes through `run_module` (real files, the real `DiskFiles` reader of plan 024), its golden
 report, and the contract with four categories. The design: [`../00-design.md`](../00-design.md), section 10.

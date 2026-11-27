@@ -1,6 +1,6 @@
 # 017/04/02 — The runs by hand and the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** docs
 
 ## In the sandbox
 
@@ -63,3 +63,8 @@ Waits for the user: nothing above is ticked. The results (the sandbox walk, the 
 Finder's Put Back of a scratch file, the system sweep's log, the scan's time against `main`, and the category's texts
 corrected if the Mac differs) are written here when the checklist is done. What was built and what is open is in the
 plan's conclusions ([`../readme.md`](../readme.md)).
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

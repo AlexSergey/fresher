@@ -1,6 +1,6 @@
 # 032/05/01 — The core e2e
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e
 
 Read first: [`../00-design.md`](../00-design.md) sections 1, 3, 6 and 9, `docs/testing.md` ("Kinds of tests", the core
 e2e), and as the shape to follow `crates/e2e/tests/app_caches.rs` with `crates/e2e/tests/app_caches_home/mod.rs` and
@@ -49,4 +49,5 @@ The engine end to end with `docker` registered beside the other modules: the use
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

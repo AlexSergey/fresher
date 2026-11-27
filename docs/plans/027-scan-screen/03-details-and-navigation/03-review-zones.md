@@ -1,6 +1,6 @@
 # 027/03/03 — Review in zones
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 Review groups the selection by the same four danger zones as Scan, with the same heads, and the warning icon on
 Medium and High (feedback item 16). The design: [`../00-design.md`](../00-design.md), section 3 (agent's call 10;
@@ -39,4 +39,5 @@ Nothing later steps use.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

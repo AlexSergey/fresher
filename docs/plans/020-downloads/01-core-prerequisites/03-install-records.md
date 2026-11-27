@@ -86,4 +86,5 @@ for 02/02 (the world's installs), 03/02 (the decision), 04/02 (the e2e harness).
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

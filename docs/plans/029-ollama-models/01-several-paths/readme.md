@@ -1,6 +1,6 @@
 # 029/01 — Several paths as one item
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** core, engine, cleaner, store, testing, app/ui, docs
 
 The capability the module needs and the core does not have: one confirmed item whose removal is several paths, each
@@ -13,10 +13,10 @@ race cases of a held handle).
 
 | #   | Step                                                            | Status      | Shared files                                                                                                     |
 | --- | --------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| 01  | [The core's types and the engine](./01-core-and-engine.md)      | 🔨 in progress | `crates/core/src/{removal,removability}.rs`, `crates/core/src/cleanup/`, `crates/engine/src/{session,claims}.rs`, `crates/engine/src/cleanup/plan.rs`, `crates/testing/src/` |
-| 02  | [The cleaner](./02-cleaner.md)                                  | 🔨 in progress | `crates/cleaner/`, `docs/architecture/removal.md`                                                                |
-| 03  | [The journal and put back](./03-journal-and-put-back.md)        | 🔨 in progress | `crates/store/src/journal/`, `crates/engine/src/cleanup/history.rs`                                              |
-| 04  | [The confirmation](./04-confirmation.md)                        | 🔨 in progress | `app/ui/src/product/confirm-dialog/`, `app/ui/src/locales/`, `bindings.generated.ts`                             |
+| 01  | [The core's types and the engine](./01-core-and-engine.md)      | ✔️ done       | `crates/core/src/{removal,removability}.rs`, `crates/core/src/cleanup/`, `crates/engine/src/{session,claims}.rs`, `crates/engine/src/cleanup/plan.rs`, `crates/testing/src/` |
+| 02  | [The cleaner](./02-cleaner.md)                                  | ✔️ done       | `crates/cleaner/`, `docs/architecture/removal.md`                                                                |
+| 03  | [The journal and put back](./03-journal-and-put-back.md)        | ✔️ done       | `crates/store/src/journal/`, `crates/engine/src/cleanup/history.rs`                                              |
+| 04  | [The confirmation](./04-confirmation.md)                        | ✔️ done       | `app/ui/src/product/confirm-dialog/`, `app/ui/src/locales/`, `bindings.generated.ts`                             |
 
 01 first; then 02, 03 and 04 in parallel (they touch separate crates).
 

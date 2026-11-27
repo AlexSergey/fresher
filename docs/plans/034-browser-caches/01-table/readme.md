@@ -1,6 +1,6 @@
 # 034/01 — The table
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, docs
 
 The module `app-caches` (plan 030) gains the table `apps.toml` and its two categories, a second way to find a
 folder's owner (the row's bundle id), the report of a table row's finding, the one new text, and the fixture homes and

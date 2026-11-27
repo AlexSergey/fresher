@@ -1,6 +1,6 @@
 # 036/01/02 — The apps folder in the protection
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, macos
 
 A deletion-safety change: today `/Applications` is a `never` place, so nothing in it can ever be removed. After this
 step it is a never place that lets through **exactly a whole app bundle** at its top or one folder below, and nothing

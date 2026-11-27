@@ -1,6 +1,6 @@
 # 036/03/01 — The Apps list
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 A sidebar entry **Apps** and its screen: the installed apps largest first, each a row with its name, its size, the
 core's one sentence, a small breakdown on demand, and what keeps it from being offered when something does; a filter

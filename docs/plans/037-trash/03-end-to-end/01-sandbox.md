@@ -1,6 +1,6 @@
 # 037/03/01 — The sandbox: invariants and case files
 
-**Status:** 🔨 in progress, awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, testing, app, docs
 
 The sandbox autotest asks the engine's Trash view after the scan and after the cleanup of **every** case file, checks
 two invariants, and writes both views into the golden report. Two case files of their own, on the `trial` module,

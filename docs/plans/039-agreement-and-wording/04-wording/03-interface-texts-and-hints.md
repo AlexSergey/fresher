@@ -1,6 +1,6 @@
 # 039/04/03 — The interface's texts and the hints
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, scripts, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** app/ui, scripts, docs
 
 A pass over the interface's dictionary, screen by screen, against `docs/writing.md` (written by 04/01); the hints
 every control, number and icon lacks (rule 7); then the check joins pre-push. A procedure over the screens as they

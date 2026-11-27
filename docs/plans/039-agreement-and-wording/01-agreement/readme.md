@@ -1,6 +1,6 @@
 # 039/01 — The agreement
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 ·
 **Modules:** core, engine, testing, sandbox, e2e, app/tauri, app/ui, docs
 
 Part A. The five-line agreement: its text and version in the core, its acceptance in the settings file, the engine's
@@ -16,9 +16,9 @@ the `cleanup` demo scenario accepts as a user would.
 
 | #   | Step                                                          | Status      | Shared files                                                                                               |
 | --- | ------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| 01  | [The core and the engine](./01-core-and-engine.md)            | 🔨 awaiting the user's walk | `crates/core/src/{lib.rs,settings/,command.rs,error.rs,cleanup/outcome.rs,texts.rs}`, `crates/core/locales/en.json`, `crates/engine/src/{engine.rs,settings.rs,cleanup/,apps/uninstall_tests.rs,testing.rs}`, the engines that clean in `crates/e2e/tests/` and `app/tauri/`, `docs/restrictions/deletion-safety.md`, `docs/architecture/removal.md` |
-| 02  | [The commands and the guards](./02-commands-and-guards.md)    | 🔨 awaiting the user's walk | `app/tauri/{build.rs,capabilities/default.json}`, `app/tauri/src/{commands.rs,lib.rs,testing.rs,dev_runs/commands.rs}`, `app/tauri/tests/`, `crates/sandbox/src/expected.rs`, `crates/e2e/tests/`, `app/ui/src/ipc/bindings.generated.ts`, `docs/testing.md` |
-| 03  | [The sheet and About](./03-sheet-and-about.md)                | 🔨 awaiting the user's walk | `app/ui/src/{ipc,state,screens/app-frame.tsx,screens/settings}`, `app/ui/e2e/support/`, the mocks, the e2e specs, `fixtures/demos/scenarios/cleanup.toml`, `app/ui/src/locales/en.json` |
+| 01  | [The core and the engine](./01-core-and-engine.md)            | ✔️ done                    | `crates/core/src/{lib.rs,settings/,command.rs,error.rs,cleanup/outcome.rs,texts.rs}`, `crates/core/locales/en.json`, `crates/engine/src/{engine.rs,settings.rs,cleanup/,apps/uninstall_tests.rs,testing.rs}`, the engines that clean in `crates/e2e/tests/` and `app/tauri/`, `docs/restrictions/deletion-safety.md`, `docs/architecture/removal.md` |
+| 02  | [The commands and the guards](./02-commands-and-guards.md)    | ✔️ done                    | `app/tauri/{build.rs,capabilities/default.json}`, `app/tauri/src/{commands.rs,lib.rs,testing.rs,dev_runs/commands.rs}`, `app/tauri/tests/`, `crates/sandbox/src/expected.rs`, `crates/e2e/tests/`, `app/ui/src/ipc/bindings.generated.ts`, `docs/testing.md` |
+| 03  | [The sheet and About](./03-sheet-and-about.md)                | ✔️ done                    | `app/ui/src/{ipc,state,screens/app-frame.tsx,screens/settings}`, `app/ui/e2e/support/`, the mocks, the e2e specs, `fixtures/demos/scenarios/cleanup.toml`, `app/ui/src/locales/en.json` |
 
 01, then 02, then 03.
 

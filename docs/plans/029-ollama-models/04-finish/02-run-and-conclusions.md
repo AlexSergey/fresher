@@ -1,6 +1,6 @@
 # 029/04/02 — The runs by hand and the conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 · **Modules:** docs, modules
 
 A checklist for the user, then the conclusions. The user's walk is pending until the user has looked at the result.
 
@@ -78,3 +78,8 @@ and the texts when the user reports what the real Mac shows. The status stays �
 - Ollama deleting unnamed layers at its start, so that two models sharing a base, both removed, lose the base layer
   outside the Trash and their put back needs `ollama pull`;
 - a manifest over 4 KiB blocks every Ollama offer: the largest manifest on this Mac against the limit.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

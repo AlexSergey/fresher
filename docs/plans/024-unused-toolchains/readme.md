@@ -1,6 +1,6 @@
 # 024 — Unused toolchain versions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** core, testing, sandbox, modules, e2e, app, app/ui, docs
 
 Written on 2026-11-21 from the idea [Unused toolchain versions](../../ideas/unused-toolchain-versions.md) and from a
@@ -40,10 +40,10 @@ Branch: `feat/024-unused-toolchains`, stacked on plan 023's head, squash-merged 
 
 | #   | Plan                                          | Status      | Depends on | What                                                                                       |
 | --- | --------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------------ |
-| 01  | [What the core lacks](./01-reader/readme.md)  | 🔨 in progress | —          | the small-file reader; file text in fixture trees and settings in case files               |
-| 02  | [The module](./02-module/readme.md)           | 🔨 in progress | 01         | the crate, the table, the texts, the pointers, the decision, fixtures, registration        |
-| 03  | [End to end](./03-end-to-end/readme.md)       | 🔨 in progress | 02         | the four case files, the core e2e flows, the UI                                            |
-| 04  | [Finish](./04-finish/readme.md)               | 🔨 in progress | all        | the docs, the runs by hand, the conclusions                                                |
+| 01  | [What the core lacks](./01-reader/readme.md)  | ✔️ done       | —          | the small-file reader; file text in fixture trees and settings in case files               |
+| 02  | [The module](./02-module/readme.md)           | ✔️ done       | 01         | the crate, the table, the texts, the pointers, the decision, fixtures, registration        |
+| 03  | [End to end](./03-end-to-end/readme.md)       | ✔️ done       | 02         | the four case files, the core e2e flows, the UI                                            |
+| 04  | [Finish](./04-finish/readme.md)               | ✔️ done       | all        | the docs, the runs by hand, the conclusions                                                |
 
 ### Order and parallel work
 
@@ -222,3 +222,13 @@ how many linked pins and whether they block nvm's offers) are unchecked in
 are corrected where the real Mac differs. This plan becomes ✔️ done when it passes. The user checks plans 027, 028,
 023 and 024 together (the delegation of 2026-11-20).
 
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.11 and 2.10 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+What the module offered on the developer's Mac was not recorded. Due now: the deferred [other toolchains' unused
+versions](../../deferred/other-toolchain-versions.md), which waited for this run. The agent's calls above were not
+answered one by one; they stand as built until the user overrules one.

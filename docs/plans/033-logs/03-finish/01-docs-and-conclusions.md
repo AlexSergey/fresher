@@ -1,6 +1,6 @@
 # 033/03/01 — The docs, the conclusions and the review list
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs, modules
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs, modules
 
 Every doc the plan's change affects, as built (the docs an earlier step already updated are checked, not rewritten);
 the automated checks on the branch's last commit; the plan's conclusions; and this plan's section of the user's review
@@ -76,3 +76,8 @@ Done: the docs are as built, the checks are green, the conclusions are written, 
 [`docs/deferred/user-review-2026-11-22.md`](../../../deferred/user-review-2026-11-22.md), section 033. The deferred item
 [`logs-more-places.md`](../../../deferred/logs-more-places.md) is new. The manual checklist has 1.15 (the sandbox walk)
 and 2.13 (the dry run). The plan is 🔨 until the user's walk.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

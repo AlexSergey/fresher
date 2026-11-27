@@ -4,11 +4,17 @@ One checklist of everything that still waits for a person at a real Mac, in the 
 checkbox, a link to the plan step it comes from, the commands, what to look for, and where to write the result (the
 step's `## Conclusions`, on `main`). Items already done and written down are not here. Last compiled 2026-11-21.
 
+**2026-11-27:** the items of the plans whose work shipped in 0.1.0 are covered by the 0.1.0 release run by hand (the
+user's decision: "We ran everything by hand before the release — check manual testing and close those plans."), and
+those plans are done; their items stay below as a reference for a rerun. Still open here: plan 035's items 1.20 and
+2.18 (Largest was hidden in 0.1.0), plan 006's section 3, and the deferred home run of 5.1. Each release runs the
+[test cases](./test-cases/README.md).
+
 Read the step only when an item is not clear: each one is meant to be run from here.
 
 Plans 027, 028, 023, 024, 029 and 030 were squash-merged into `main` on 2026-11-21 before their walks, at the user's
-request; they stay 🔨 until their items here (1.9, 1.11 to 1.14, 2.8, 2.10 to 2.12) are run and written down. The agent's
-calls taken while building them are in each plan's `00-design.md`.
+request; they were closed on 2026-11-27 with the others (see above). The agent's calls taken while building them are
+in each plan's `00-design.md`.
 
 ## 0. Before you start
 
@@ -1188,38 +1194,39 @@ If it is not known, capture and send:
 
 ## 7. Plan step, status, section
 
-Status as of the plan files on 2026-11-19: all are waiting for the run (no item above is ticked on the plan side).
+Status as of the plan files on 2026-11-27: the plans below whose work shipped in 0.1.0 are done, their runs covered
+by the 0.1.0 release run by hand (the user's decision of 2026-11-27); no item above was ticked one by one.
 
 | Plan step                                                                                                   | Status                          | Section          |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------- |
 | [006 readme "By hand"](./plans/006-permissions/readme.md#by-hand)                                           | pending                         | 3.2              |
 | [006/01/01 prompts and checks](./plans/006-permissions/01-probe-the-system/01-prompts-and-checks.md)        | pending (approved, not run)     | 3.1              |
 | [006/01/02 panes and reasons](./plans/006-permissions/01-probe-the-system/02-panes-and-reasons.md)          | pending (approved, not run)     | 3.1              |
-| [007/05/02 run and conclusions](./plans/007-safe-development/05-finish/02-run-and-conclusions.md)           | pending, in progress            | 1.1, 5.2         |
-| [011/03/01 docs and conclusions](./plans/011-diagnostics/03-finish/01-docs-and-conclusions.md)              | pending, in progress            | 1.1              |
-| [012/06/02 run and conclusions](./plans/012-storage-map/06-finish/02-run-and-conclusions.md)                | pending                         | 1.2, 2.1         |
-| [015/03/02 run and conclusions](./plans/015-module-groups/03-finish/02-run-and-conclusions.md)              | pending, in progress            | 1.1              |
-| [016/04/02 runs and conclusions](./plans/016-jetbrains/04-finish/02-run-and-conclusions.md)                 | pending, in progress            | 1.3, 2.2, 2.9    |
-| [017/04/02 runs and conclusions](./plans/017-temp-files/04-finish/02-run-and-conclusions.md)                | pending, in progress            | 1.4, 2.3, 2.9    |
-| [018/04/02 runs and conclusions](./plans/018-developer-caches/04-finish/02-run-and-conclusions.md)          | pending                         | 1.5, 2.4, 2.9, 4 |
-| [019/04/02 runs and conclusions](./plans/019-uninstalled-app-leftovers/04-finish/02-run-and-conclusions.md) | pending                         | 1.6, 2.5, 2.9, 4 |
-| [020/01/02 suffixed names bench](./plans/020-downloads/01-core-prerequisites/02-suffixed-names.md)          | step done, bench re-run pending | 4                |
-| [020/05/02 runs and conclusions](./plans/020-downloads/05-finish/02-run-and-conclusions.md)                 | pending, in progress            | 1.7, 2.6, 2.9, 4 |
-| [021/04/02 runs and conclusions](./plans/021-stale-projects/04-finish/02-run-and-conclusions.md)            | pending                         | 1.8, 2.7, 2.9, 4 |
-| [026/03/03 run and conclusions](./plans/026-dev-run-record/03-checker-and-finish/03-run-and-conclusions.md) | pending                         | 2.0              |
-| [Deferred: the fast scan on your home](./deferred/fast-scan-home-run.md) (004/08/03)                        | deferred, due before release    | 5.1              |
-| [Deferred: the first real cleanups](./test-cases/sandbox-cleanup.md) (008/08/02)                            | deferred, due before release    | 5.2              |
-| [023/03/02 runs and conclusions](./plans/023-local-ai-models/03-finish/02-run-and-conclusions.md)           | pending                         | 1.9, 2.8         |
-| [024/04/02 runs and conclusions](./plans/024-unused-toolchains/04-finish/02-run-and-conclusions.md)         | pending                         | 1.11, 2.10       |
-| [029/04/02 runs and conclusions](./plans/029-ollama-models/04-finish/02-run-and-conclusions.md)             | pending                         | 1.12, 2.11       |
-| [030/03/02 runs and conclusions](./plans/030-installed-app-caches/03-finish/02-run-and-conclusions.md)      | pending                         | 1.13, 2.12       |
-| [034/03/01](./plans/034-browser-caches/03-finish/01-docs-and-conclusions.md)                                | pending                         | 1.16, 2.14       |
-| [027/04/02 checks and the walk](./plans/027-scan-screen/04-docs-and-finish/02-checks-and-walk.md)           | pending                         | 1.14             |
-| [028/02/02 checks and the walk](./plans/028-ignore-item/02-docs-and-finish/02-checks-and-walk.md)           | pending                         | 1.14             |
-| [031/03/02 runs and conclusions](./plans/031-xcode/03-finish/02-run-and-conclusions.md)                     | pending                         | 1.18, 2.16       |
-| [032/06/01 docs and conclusions](./plans/032-docker/06-finish/01-docs-and-conclusions.md)                   | pending                         | 1.19, 2.17       |
+| [007/05/02 run and conclusions](./plans/007-safe-development/05-finish/02-run-and-conclusions.md)           | done (0.1.0 run)                | 1.1, 5.2         |
+| [011/03/01 docs and conclusions](./plans/011-diagnostics/03-finish/01-docs-and-conclusions.md)              | done (0.1.0 run)                | 1.1              |
+| [012/06/02 run and conclusions](./plans/012-storage-map/06-finish/02-run-and-conclusions.md)                | done (0.1.0 run)                | 1.2, 2.1         |
+| [015/03/02 run and conclusions](./plans/015-module-groups/03-finish/02-run-and-conclusions.md)              | done (0.1.0 run)                | 1.1              |
+| [016/04/02 runs and conclusions](./plans/016-jetbrains/04-finish/02-run-and-conclusions.md)                 | done (0.1.0 run)                | 1.3, 2.2, 2.9    |
+| [017/04/02 runs and conclusions](./plans/017-temp-files/04-finish/02-run-and-conclusions.md)                | done (0.1.0 run)                | 1.4, 2.3, 2.9    |
+| [018/04/02 runs and conclusions](./plans/018-developer-caches/04-finish/02-run-and-conclusions.md)          | done (0.1.0 run)                | 1.5, 2.4, 2.9, 4 |
+| [019/04/02 runs and conclusions](./plans/019-uninstalled-app-leftovers/04-finish/02-run-and-conclusions.md) | done (0.1.0 run)                | 1.6, 2.5, 2.9, 4 |
+| [020/01/02 suffixed names bench](./plans/020-downloads/01-core-prerequisites/02-suffixed-names.md)          | plan done; bench not recorded   | 4                |
+| [020/05/02 runs and conclusions](./plans/020-downloads/05-finish/02-run-and-conclusions.md)                 | done (0.1.0 run)                | 1.7, 2.6, 2.9, 4 |
+| [021/04/02 runs and conclusions](./plans/021-stale-projects/04-finish/02-run-and-conclusions.md)            | done (0.1.0 run)                | 1.8, 2.7, 2.9, 4 |
+| [026/03/03 run and conclusions](./plans/026-dev-run-record/03-checker-and-finish/03-run-and-conclusions.md) | done (0.1.0 run)                | 2.0              |
+| [Deferred: the fast scan on your home](./deferred/fast-scan-home-run.md) (004/08/03)                        | deferred to 0.2.0               | 5.1              |
+| [Deferred: the first real cleanups](./test-cases/sandbox-cleanup.md) (008/08/02)                            | run 2026-11-26 (SC-01 to SC-12) | 5.2              |
+| [023/03/02 runs and conclusions](./plans/023-local-ai-models/03-finish/02-run-and-conclusions.md)           | done (0.1.0 run)                | 1.9, 2.8         |
+| [024/04/02 runs and conclusions](./plans/024-unused-toolchains/04-finish/02-run-and-conclusions.md)         | done (0.1.0 run)                | 1.11, 2.10       |
+| [029/04/02 runs and conclusions](./plans/029-ollama-models/04-finish/02-run-and-conclusions.md)             | done (0.1.0 run)                | 1.12, 2.11       |
+| [030/03/02 runs and conclusions](./plans/030-installed-app-caches/03-finish/02-run-and-conclusions.md)      | done (0.1.0 run)                | 1.13, 2.12       |
+| [034/03/01](./plans/034-browser-caches/03-finish/01-docs-and-conclusions.md)                                | done (0.1.0 run)                | 1.16, 2.14       |
+| [027/04/02 checks and the walk](./plans/027-scan-screen/04-docs-and-finish/02-checks-and-walk.md)           | done (0.1.0 run)                | 1.14             |
+| [028/02/02 checks and the walk](./plans/028-ignore-item/02-docs-and-finish/02-checks-and-walk.md)           | done (0.1.0 run)                | 1.14             |
+| [031/03/02 runs and conclusions](./plans/031-xcode/03-finish/02-run-and-conclusions.md)                     | done (0.1.0 run)                | 1.18, 2.16       |
+| [032/06/01 docs and conclusions](./plans/032-docker/06-finish/01-docs-and-conclusions.md)                   | done (0.1.0 run)                | 1.19, 2.17       |
 | [035/05/01 docs and conclusions](./plans/035-large-files/05-finish/01-docs-and-conclusions.md)              | pending                         | 1.20, 2.18       |
-| [036/05/01 docs and conclusions](./plans/036-uninstall/05-finish/01-docs-and-conclusions.md)                | pending                         | 1.22, 2.20       |
+| [036/05/01 docs and conclusions](./plans/036-uninstall/05-finish/01-docs-and-conclusions.md)                | done (0.1.0 run)                | 1.22, 2.20       |
 | Sandbox `cleanup-guards` (no pending step)                                                                  | optional                        | 1.10             |
 
 Writing the results down: for each item, ticked on the plan side means the box in that step's `## Conclusions` ticked and

@@ -1,6 +1,6 @@
 # 036 — Uninstall an app
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, macos, system, engine, testing, sandbox, e2e, app, app/ui, docs
 
 > While High is withheld (plan [042](../042-plain-interface/readme.md)), an app's page offers only "Keep my settings"
@@ -34,11 +34,11 @@ when done ([`../../workflow.md`](../../workflow.md)). Depends on plans [008](../
 
 | #   | Plan                                        | Status      | Depends on | What                                                                                     |
 | --- | ------------------------------------------- | ----------- | ---------- | ---------------------------------------------------------------------------------------- |
-| 01  | [Footprint](./01-footprint/readme.md)       | 🔨 awaiting the walk | —          | the core's types and texts, the apps folder's protection, the bundle's facts, the list   |
-| 02  | [Removal](./02-removal/readme.md)           | 🔨 awaiting the walk | 01         | the uninstall plan of the two choices, the paths that went, App Management               |
-| 03  | [Screen](./03-screen/readme.md)             | 🔨 awaiting the walk | 01, 02     | the Apps list, the app's page, the choices and the confirmation, the UI's e2e            |
-| 04  | [End to end](./04-end-to-end/readme.md)     | 🔨 awaiting the walk | 01, 02     | the sandbox's case files and goldens, the core e2e                                       |
-| 05  | [Finish](./05-finish/readme.md)             | 🔨 awaiting the walk | all        | the docs, the runs by hand, the conclusions, the user's review list                      |
+| 01  | [Footprint](./01-footprint/readme.md)       | ✔️ done             | —          | the core's types and texts, the apps folder's protection, the bundle's facts, the list   |
+| 02  | [Removal](./02-removal/readme.md)           | ✔️ done             | 01         | the uninstall plan of the two choices, the paths that went, App Management               |
+| 03  | [Screen](./03-screen/readme.md)             | ✔️ done             | 01, 02     | the Apps list, the app's page, the choices and the confirmation, the UI's e2e            |
+| 04  | [End to end](./04-end-to-end/readme.md)     | ✔️ done             | 01, 02     | the sandbox's case files and goldens, the core e2e                                       |
+| 05  | [Finish](./05-finish/readme.md)             | ✔️ done             | all        | the docs, the runs by hand, the conclusions, the user's review list                      |
 
 ### Order and parallel work
 
@@ -193,3 +193,32 @@ and failed naming their case (04/01).
 
 **Left for the user:** the two walks, the unverified macOS facts and the calls in the review list, the three deferred
 items and the two known issues named above.
+
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.22 and 2.20 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+What 0.1.0 offers is the uninstall that keeps the settings and data. "Everything it left" is High, withheld in 0.1.0; it
+is rebuilt by plan [045](../045-uninstall-everything/readme.md) and walked in the 0.2.0 run
+([`uninstall-everything.md`](../../test-cases/uninstall-everything.md) and HL-04).
+
+Open points, moved from the user's review of 2026-11-22 (never answered one by one):
+
+- `/Applications` opens its whole app bundles, for an uninstall only, behind lexical walls; their limits are the known
+  issues [a link shaped like an app bundle](../../known-issues/core-protection-passes-a-bundle-shaped-link.md) and
+  [names compared as written](../../known-issues/cleaner-protection-compares-names-as-written.md).
+- Facts not verified: whether macOS asks for App Management, refuses silently or shows its own notice on the first
+  bundle moved; the pane's address `Privacy_AppBundles`; whether a bundle moved by the Trash call keeps Finder's Put
+  Back; how long the first measure takes on a Mac with Xcode.
+- App Management is learned passively and over-broadly
+  ([deferred](../../deferred/app-management-denied-from-not-allowed.md)).
+- Calls: 3 (last used), 5 (App Store apps not offered), 7 (places as code), 8 (more than 64 paths refused), 9 (one item
+  of several paths), 10 (the apps folder's opening), 14 (the selection kept); a vendor's group containers under another
+  team's prefix kept; a part named only by a helper id outside the app's prefix kept; another app whose team id cannot
+  be read never counts as the same team.
+- Known gaps: [more of the uninstall](../../deferred/uninstall-system-files.md); [an app opened after the
+  confirmation](../../known-issues/cleaner-app-opened-after-the-confirmation.md). The small Library parts are kept by
+  plan 045.

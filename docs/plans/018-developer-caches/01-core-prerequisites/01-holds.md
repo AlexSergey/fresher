@@ -1,6 +1,6 @@
 # 018/01/01 — What a matched folder holds
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, testing, docs
 
 An anchored interest names entries; the walk reports which of them the matched folder's own listing holds, and
 whether a named `CACHEDIR.TAG` is valid. The design: [`../00-design.md`](../00-design.md), section 1.

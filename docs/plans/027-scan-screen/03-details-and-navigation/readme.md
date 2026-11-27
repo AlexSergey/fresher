@@ -1,6 +1,6 @@
 # 027/03 — Details and navigation
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 A category's details on their own screen, opened from its card; the module pages and the sidebar's modules go; the
 overview is renamed Scan; the sidebar scrolls; Review is split by danger zone. The design:
@@ -10,9 +10,9 @@ overview is renamed Scan; the sidebar scrolls; Review is split by danger zone. T
 
 | #   | Step                                                     | Status      | Depends on | Shared files                                                                                                |
 | --- | -------------------------------------------------------- | ----------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| 01  | [The category's details](./01-category-details.md)       | 🔨 in progress | 02/03      | `app/ui/src/state/navigation.ts`, `app/ui/src/screens/{app-frame,frame-sidebar,screen-stack}.tsx`, `app/ui/src/locales/en.json` |
-| 02  | [Scan and the sidebar](./02-scan-and-sidebar.md)          | 🔨 in progress | 03/01      | `app/ui/src/state/navigation.ts`, `app/ui/src/screens/{app-frame,frame-sidebar,screen-stack}.tsx`, `app/ui/src/screens/review/review-screen.tsx`, `app/ui/src/locales/en.json` |
-| 03  | [Review in zones](./03-review-zones.md)                   | 🔨 in progress | 02/02      | `app/ui/src/screens/review/`, `app/ui/src/locales/en.json`                                                   |
+| 01  | [The category's details](./01-category-details.md)       | ✔️ done       | 02/03      | `app/ui/src/state/navigation.ts`, `app/ui/src/screens/{app-frame,frame-sidebar,screen-stack}.tsx`, `app/ui/src/locales/en.json` |
+| 02  | [Scan and the sidebar](./02-scan-and-sidebar.md)          | ✔️ done       | 03/01      | `app/ui/src/state/navigation.ts`, `app/ui/src/screens/{app-frame,frame-sidebar,screen-stack}.tsx`, `app/ui/src/screens/review/review-screen.tsx`, `app/ui/src/locales/en.json` |
+| 03  | [Review in zones](./03-review-zones.md)                   | ✔️ done       | 02/02      | `app/ui/src/screens/review/`, `app/ui/src/locales/en.json`                                                   |
 
 01, then 02. 03 shares only `app/ui/src/locales/en.json` and `review-screen.tsx` with 02 and may run beside 01; the
 second of 02 and 03 to merge rebases.

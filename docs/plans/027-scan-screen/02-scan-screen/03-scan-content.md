@@ -1,6 +1,6 @@
 # 027/02/03 — The overview in zones
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 Below the hero, the cards in their danger zones, each with "Select all"; the view switch, the view by place and the
 rows under the cards leave; the selection bar shows on the overview (feedback items 8, 11, 12, 14, 15). The design:
@@ -67,4 +67,5 @@ The overview's final content (renamed Scan in 03/02); `zonesOf`, `zoneSelectAll`
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

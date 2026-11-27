@@ -1,6 +1,6 @@
 # 039/05/01 — The docs, the walk and the conclusions
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-23 · **Modules:** docs
 
 Every doc the plan affects, as built (a doc a step already updated is checked, not rewritten); the walk by hand for
 the user; the plan's conclusions; the plan's section in the user's review list. The design:
@@ -104,3 +104,8 @@ dictionary. One long doc-comment line of `crates/engine/src/engine.rs` was wrapp
 1480 UI tests (98.13 % of lines), `check:texts` 0 violations. `git diff main` on `crates/scanner`, `crates/macos`,
 `crates/system`, `crates/store` and `crates/rules` is empty; on `crates/cleaner` it touches only `src/test_support.rs`
 and `tests/never.rs`; on `modules` only `locales/en.json` files. The Playwright specs were not touched by this step.
+
+**Done on 2026-11-27: the run by hand is covered by the 0.1.0 release run.** The user's decision of 2026-11-27
+(translated): "We ran everything by hand before the release — check manual testing and close those plans." No
+result was written item by item; what was found and what stays open is in the plan's
+[conclusions](../readme.md#conclusions).

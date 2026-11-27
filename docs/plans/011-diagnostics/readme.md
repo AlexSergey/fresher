@@ -1,6 +1,6 @@
 # 011 — Problems and reasons
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-17 · **Modules:** core,
 engine, cleaner, testing, modules, app, app/ui
 
 Expanded on 2026-11-17 from the one-file draft "Errors, logs and diagnostics" of 2026-11-15, in the light form the
@@ -28,7 +28,7 @@ then (decision 5): both plans edit `crates/core/src/error.rs` and the two dictio
 | --- | ---------------------------------------------- | --------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
 | 01  | [Problem texts](./01-problem-texts/readme.md)  | ✔️ done | —          | the `detail` rule and the tool's message, a failed start's window, the UI's side       |
 | 02  | [Reasons](./02-reasons/readme.md)              | ✔️ done | 01/01      | declared problems and `left_out` in the core, counted by the engine, shown by the UI  |
-| 03  | [Finish](./03-finish/readme.md)                | 🔨 in progress | all        | the docs, a run by hand, the conclusions                                              |
+| 03  | [Finish](./03-finish/readme.md)                | ✔️ done       | all        | the docs, a run by hand, the conclusions                                              |
 
 ### Order and parallel work
 
@@ -116,3 +116,13 @@ without this plan's changes too), and three minor UI findings of 01/03 and 02/03
 6. The core e2e goldens were regenerated for `leftOut`. Cost if wrong: they had been red since 02/01.
 7. `trial.error.failed` got a next step in 03/01. Cost if wrong: a wording to change.
 
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (item
+1.1, plan 011 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written
+item by item.
+
+Still open: a tool's failure is not reachable by hand (the UI e2e screenshot of a failed item stands in), the webkit and
+chromium follow-ups and the three minor UI findings named above. The agent's calls above were not answered one by one;
+they stand as built until the user overrules one.

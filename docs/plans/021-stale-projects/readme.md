@@ -1,6 +1,6 @@
 # 021 — Stale projects
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
 **Modules:** core, scanner, engine, testing, modules, sandbox, e2e, app, app/ui, docs
 
 Drafted on 2026-11-19 as one file and approved by the user the same day with its ten agent's calls, which became
@@ -40,7 +40,7 @@ Branch: `feat/021-stale-projects` (from `main` f19e872), squash-merged into `mai
 | 01  | [Projects with their facts](./01-project-facts/readme.md) | ✔️ done | —          | the walked tree's subtrees; the finder in the core with sizes, caches and last activity; the engine and the harness; the deferred item closed |
 | 02  | [The module](./02-module/readme.md)                       | ✔️ done | 01         | the crate, its table and texts, the decision, fixtures, registration                                    |
 | 03  | [End to end](./03-end-to-end/readme.md)                   | ✔️ done | 01, 02     | the case file, the core e2e flows, the UI                                                               |
-| 04  | [Finish](./04-finish/readme.md)                           | ✅ approved | all        | the docs, the runs by hand (this repository's own `target/` included), the conclusions                  |
+| 04  | [Finish](./04-finish/readme.md)                           | ✔️ done    | all        | the docs, the runs by hand (this repository's own `target/` included), the conclusions                  |
 
 ### Order and parallel work
 
@@ -139,4 +139,25 @@ The user's, of 2026-11-19 (translated):
 
 ## Conclusions
 
-Not written yet.
+Built on `feat/021-stale-projects` and squash-merged into `main` as 85678057; plans 01 to 03 were marked done there, the
+finish (04) was not.
+
+**What was built.** The module `stale-projects` (group Development): the dependencies (`node_modules`), build output
+(`target`, `build`, `.gradle`, `.build`, `.dart_tool`) and Python environments of projects untouched for the set days
+(365 by default), one finding per folder named by its project, with the command that makes it again; and, for any Rust
+project, the incremental build cache and the coverage build unchanged for 7 days. Source, the project folder, `.git` and
+framework output (`dist`, `.next`, `.nuxt`, `.turbo`, `.parcel-cache`) are never offered. The core gained
+`DiskWalk::subtrees` and the project finder with each project's last change; a monorepo's activity is the newest of its
+members'; a restored scan offers nothing.
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.8 and 2.7 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item. The release build cleaned old projects' packages on the developer's Mac; Finder then refused to empty one moved
+folder ([known issue](../../known-issues/app-empty-trash-refuses-a-moved-folder.md)). What changed from the design is
+not recorded in the plan's files. The scan bench on a quiet Mac (section 4 of the [manual
+testing](../../manual-testing.md)) has no recorded numbers; the home run is
+[deferred](../../deferred/fast-scan-home-run.md).
+
+Still open: [a file edited in place](../../known-issues/core-project-activity-misses-edits-in-place.md); [a project
+cleaned once looks active again](../../known-issues/core-cleaned-stale-project-looks-active.md).

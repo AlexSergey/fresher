@@ -1,6 +1,6 @@
 # 019/03/01 — Spotlight in the sandbox and the case files
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** sandbox, fixtures, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** sandbox, fixtures, app, docs
 
 Rule 8 of [`../../../rules.md`](../../../rules.md): the module ships its case files, negatives first, with their golden
 reports and left-out expectations. First the sandbox learns what Spotlight answers (a part of

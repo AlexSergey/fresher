@@ -1,6 +1,6 @@
 # 032/04/03 — The case files and the registration
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, app, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, app, fixtures, docs
 
 Read first: [`../00-design.md`](../00-design.md) sections 3, 4 and 8, `docs/testing.md` ("The case file"),
 `fixtures/sandboxes/app-caches-app-open.toml` (a case file's shape), `app/tauri/src/compose.rs` (the registration

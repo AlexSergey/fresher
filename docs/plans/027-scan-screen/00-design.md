@@ -1,6 +1,6 @@
 # 027 — The scan screen: design
 
-**Status:** 🔨 in progress (the user's decision of 2026-11-20) · **Version:** 0.1.0 · **Date:** 2026-11-20 ·
+**Status:** ✔️ done (the user's decision of 2026-11-20) · **Version:** 0.1.0 · **Date:** 2026-11-20 ·
 **Modules:** app/ui, app/tauri, core, sandbox, e2e, docs
 
 Written on 2026-11-20 from the approved one-file draft ([`readme.md`](./readme.md), its eight agent's calls approved

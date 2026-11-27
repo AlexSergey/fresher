@@ -1,6 +1,6 @@
 # 032/01/02 — The test kit
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** testing
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** testing
 
 Read first: [`../00-design.md`](../00-design.md) section 1, `crates/testing/src/run_module.rs` (`Recorder`,
 `ModuleRun`, `golden`), `crates/testing/src/contract.rs` (`check_texts_used`, `run_texts`, `text_problems`,
@@ -48,4 +48,5 @@ In `crates/testing` (with a small test module made in the test, as the contract'
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

@@ -1,6 +1,6 @@
 # 023 — Local AI models
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-21 ·
 **Modules:** modules, testing, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-21 from the idea [Local AI models](../../ideas/local-ai-models.md) and from a read of the code on
@@ -35,9 +35,9 @@ and [018](../018-developer-caches/readme.md) (`Interest::holding`).
 
 | #   | Plan                                     | Status      | Depends on | What                                                                                  |
 | --- | ---------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------------------------- |
-| 01  | [The module](./01-module/readme.md)      | 🔨 in progress | —          | the crate, the table, the categories and texts, the names and the decision, fixtures, registration |
-| 02  | [End to end](./02-end-to-end/readme.md)  | 🔨 in progress | 01         | the two case files, the core e2e flows, the UI                                        |
-| 03  | [Finish](./03-finish/readme.md)          | 🔨 in progress | all        | the docs, the runs by hand, the conclusions                                           |
+| 01  | [The module](./01-module/readme.md)      | ✔️ done       | —          | the crate, the table, the categories and texts, the names and the decision, fixtures, registration |
+| 02  | [End to end](./02-end-to-end/readme.md)  | ✔️ done       | 01         | the two case files, the core e2e flows, the UI                                        |
+| 03  | [Finish](./03-finish/readme.md)          | ✔️ done       | all        | the docs, the runs by hand, the conclusions                                           |
 
 ### Order and parallel work
 
@@ -197,3 +197,12 @@ background server) are unchecked in
 corrected where the real Mac differs. This plan becomes ✔️ done when it passes. The user checks plans 027, 028, 023
 and 024 together (the delegation of 2026-11-20).
 
+### Done
+
+**Done on 2026-11-27, after the 0.1.0 run by hand.** The user's decision of 2026-11-27 (translated): "We ran everything
+by hand before the release — check manual testing and close those plans." The work shipped in 0.1.0 and its walk (items
+1.9 and 2.8 of the [manual testing](../../manual-testing.md)) is covered by that release run; no result was written item
+by item.
+
+What the module offered on the developer's Mac was not recorded (the table above says "pending"). The agent's calls
+above were not answered one by one; they stand as built until the user overrules one.

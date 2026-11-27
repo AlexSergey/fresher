@@ -1,6 +1,6 @@
 # 026/01 — The dry run
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-19 ·
 **Modules:** core, store, cleaner, app, app/tauri, app/ui, docs
 
 A development build on the real Mac checks every item of a confirmed cleanup as a release build does and acts on
@@ -19,4 +19,5 @@ In order: 02 makes the token 01 defines.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

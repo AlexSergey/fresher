@@ -1,6 +1,6 @@
 # 027/02 — The Scan screen
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-20 · **Modules:** app/ui, e2e
 
 The overview becomes one screen: the hero's ring of the home volume with its legend, the category cards in four
 danger zones, the selection bar. The map block of the home volume, the view switch, the view by place and the rows
@@ -11,9 +11,9 @@ under the cards leave. The screen keeps its name, Overview, until 03/02. The des
 
 | #   | Step                                                   | Status      | Depends on   | Shared files                                                                                   |
 | --- | ------------------------------------------------------ | ----------- | ------------ | ---------------------------------------------------------------------------------------------- |
-| 01  | [The hero's ring and legend](./01-hero-legend.md)      | 🔨 in progress | 01/01, 01/03 | `app/ui/src/screens/overview/overview-screen.tsx`, `app/ui/src/locales/en.json`, `app/ui/src/product/sizes.ts` |
-| 02  | [Danger zones and cards](./02-zones-and-cards.md)      | 🔨 in progress | 01/01, 01/02 | `app/ui/src/locales/en.json`                                                                    |
-| 03  | [The overview in zones](./03-scan-content.md)          | 🔨 in progress | 02/01, 02/02 | `app/ui/src/screens/overview/`, `app/ui/src/state/{navigation,storage}.ts`, `app/ui/src/locales/en.json` |
+| 01  | [The hero's ring and legend](./01-hero-legend.md)      | ✔️ done       | 01/01, 01/03 | `app/ui/src/screens/overview/overview-screen.tsx`, `app/ui/src/locales/en.json`, `app/ui/src/product/sizes.ts` |
+| 02  | [Danger zones and cards](./02-zones-and-cards.md)      | ✔️ done       | 01/01, 01/02 | `app/ui/src/locales/en.json`                                                                    |
+| 03  | [The overview in zones](./03-scan-content.md)          | ✔️ done       | 02/01, 02/02 | `app/ui/src/screens/overview/`, `app/ui/src/state/{navigation,storage}.ts`, `app/ui/src/locales/en.json` |
 
 01 and 02 touch different components and run in parallel (both need 01/01 for the zone names in the core's
 dictionary; 01 needs 01/03's ring, 02 needs 01/02's menu); 03 wires both into the screen.

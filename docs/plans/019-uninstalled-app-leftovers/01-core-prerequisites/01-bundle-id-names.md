@@ -1,6 +1,6 @@
 # 019/01/01 — Interests that match only bundle-id names
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, testing, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** core, scanner, testing, docs
 
 An anchored interest's last `*` may match only a name shaped as a bundle id, so a whole claim of `Caches/*` never
 swallows `Caches/JetBrains`, `Caches/Homebrew` or `Caches/Yarn` (the other modules' places). The design:

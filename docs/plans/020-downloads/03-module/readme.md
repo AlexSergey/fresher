@@ -18,4 +18,5 @@ In order: 01 after 01/01, 01/02 (`only_suffixes`) and 01/05; 02 after 01/03 and 
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

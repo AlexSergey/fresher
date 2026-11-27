@@ -1,6 +1,6 @@
 # 032/02/03 — Fixtures, golden and the contract
 
-**Status:** 🔨 awaiting the user's walk · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, fixtures
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** modules, testing, fixtures
 
 Read first: [`../00-design.md`](../00-design.md) sections 3, 4 and 9, `docs/testing.md` ("Fixture homes"),
 `modules/app-caches/tests/{fixtures.rs,contract.rs,support/mod.rs}` (the shape), 02/02's module, and
@@ -61,4 +61,5 @@ The module's fixtures, golden and contract, for 04 and 05.
 
 ## Conclusions
 
-Not written yet.
+Done with the plan on 2026-11-27: built, shipped in 0.1.0 and covered by its release run by hand. What was
+built and what is still open: the plan's [conclusions](../readme.md#conclusions).

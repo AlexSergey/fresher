@@ -1,6 +1,6 @@
 # 019/03/02 — The shared home harness and the core e2e flows
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** e2e, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-18 · **Modules:** e2e, fixtures, docs
 
 First the deferred shared home harness of the core e2e
 (a deferred item due at this harness, decision 16), then the module's flows on the
