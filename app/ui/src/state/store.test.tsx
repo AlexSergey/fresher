@@ -102,7 +102,11 @@ describe('the core store', () => {
 
       expect(
         actions.filter(
-          (type) => type !== 'agreement-loaded' && type !== 'dictionary-loaded' && type !== 'storage-map-loaded',
+          (type) =>
+            type !== 'agreement-loaded' &&
+            type !== 'dictionary-loaded' &&
+            type !== 'onboarding-failed' &&
+            type !== 'storage-map-loaded',
         ),
       ).toEqual(['scan-started', 'overview-loaded']);
       expect(store.getState().status).toEqual({ scan: 1, state: 'scanning' });

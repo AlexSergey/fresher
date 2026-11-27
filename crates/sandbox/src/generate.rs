@@ -11,7 +11,7 @@ use fresher_testing::{FixtureError, TreeDescription};
 
 use crate::expected::checklist;
 use crate::layout::{CHECKLIST, DATA_FOLDER, PARTS, WORLD, canonical_folder, holds_marker};
-use crate::{CaseFile, DemoAgreement, Sandbox, SandboxError, World, merged_settings};
+use crate::{CaseFile, DemoAgreement, DemoOnboarding, Sandbox, SandboxError, World, merged_settings};
 
 /// What a run of the generator made: the sandbox and the entries in it the generator did not make.
 #[derive(Debug)]
@@ -91,6 +91,7 @@ pub fn generate_leaving_out(
     let tree = merged_tree(files)?;
     let mut settings = merged_settings(files).map_err(|source| SandboxError::Case { source })?;
     settings.extend(demo_acceptance(files));
+    settings.extend(demo_onboarding(files));
     let sandbox = Sandbox::at(target(into, real_protection, user)?);
     let own = own_paths(&tree);
     refuse_shared_files(sandbox.path(), &own)?;
@@ -124,6 +125,13 @@ fn demo_acceptance(files: &[CaseFile]) -> Vec<(String, toml::Value)> {
         ),
         (fresher_core::AGREEMENT_ACCEPTED_AT.to_owned(), toml::Value::Integer(i64::try_from(at).unwrap_or(i64::MAX))),
     ]
+}
+
+/// The first-run answer a demo world that is not `onboarding = "shown"` starts with; nothing for any other file (case
+/// files cannot write this key: `CaseError::FirstRunSetting`), so a fresh sandbox opens as a first run.
+fn demo_onboarding(files: &[CaseFile]) -> Vec<(String, toml::Value)> {
+    let answered = files.iter().filter_map(CaseFile::demo).any(|demo| demo.onboarding() == DemoOnboarding::Answered);
+    if answered { vec![(fresher_core::ONBOARDING_ANSWERED.to_owned(), toml::Value::Boolean(true))] } else { Vec::new() }
 }
 
 /// Writes the case files' `[settings]` into the settings file of the sandbox's data folder, in the app's own format,
@@ -406,17 +414,6 @@ name = "Mine"
         }
 
         #[test]
-        fn a_demo_world_without_agreement_writes_no_acceptance() {
-            let folder = tempfile::tempdir().unwrap();
-            let into = folder.path().join("sandbox");
-            let header = "feature = \"world\"\n[demo]\nnow = 1795000000\nshows = [\"dev-caches.npm\"]\n";
-
-            run(&[CaseFile::parse(header).unwrap()], &into).unwrap();
-
-            assert!(!into.join(".fresher-data").join("settings.json").exists());
-        }
-
-        #[test]
         fn a_non_empty_folder_without_a_marker_is_refused() {
             let folder = tempfile::tempdir().unwrap();
             fs::write(folder.path().join("notes.txt"), "mine").unwrap();
@@ -592,7 +589,7 @@ name = "Mine"
         use serde_json::json;
 
         use super::{TRIAL, apps, run, trial, user};
-        use crate::{Sandbox, World, generate, without_clashes};
+        use crate::{CaseFile, Sandbox, World, generate, without_clashes};
 
         #[test]
         fn files_that_write_different_paths_are_all_kept() {
@@ -608,7 +605,7 @@ name = "Mine"
             let into = folder.path().join("sandbox");
             let text =
                 format!("{TRIAL}[settings]\n\"demo.count\" = 3\n\"demo.deep\" = true\n\"demo.mode\" = \"few\"\n");
-            let file = crate::CaseFile::parse(&text).unwrap();
+            let file = CaseFile::parse(&text).unwrap();
 
             run(&[file], &into).unwrap();
 
@@ -623,7 +620,7 @@ name = "Mine"
             let folder = tempfile::tempdir().unwrap();
             let into = folder.path().join("sandbox");
             let text = format!("{TRIAL}[settings]\n\"core.ignore.paths\" = [\"~/Old-tools\", \"/elsewhere\"]\n");
-            let file = crate::CaseFile::parse(&text).unwrap();
+            let file = CaseFile::parse(&text).unwrap();
 
             run(&[file], &into).unwrap();
 
@@ -635,18 +632,70 @@ name = "Mine"
         }
 
         #[test]
+        fn a_demo_world_without_agreement_writes_no_acceptance() {
+            let folder = tempfile::tempdir().unwrap();
+            let into = folder.path().join("sandbox");
+            let header = "feature = \"world\"\n[demo]\nnow = 1795000000\nshows = [\"dev-caches.npm\"]\n";
+
+            run(&[CaseFile::parse(header).unwrap()], &into).unwrap();
+
+            let data = DataFolder::open(fs::canonicalize(&into).unwrap().join(".fresher-data")).unwrap();
+            let stored = serde_json::to_value(FileSettingsStore::new(data).load().unwrap()).unwrap();
+            assert_eq!(stored, json!({ fresher_core::ONBOARDING_ANSWERED: true }));
+        }
+
+        #[test]
+        fn a_demo_answered_writes_the_first_run_answer() {
+            let folder = tempfile::tempdir().unwrap();
+            let into = folder.path().join("sandbox");
+            let header = "feature = \"world\"\n[demo]\nnow = 1795000000\nshows = [\"dev-caches.npm\"]\nonboarding = \"answered\"\n";
+
+            run(&[CaseFile::parse(header).unwrap()], &into).unwrap();
+
+            let data = DataFolder::open(fs::canonicalize(&into).unwrap().join(".fresher-data")).unwrap();
+            let stored = serde_json::to_value(FileSettingsStore::new(data).load().unwrap()).unwrap();
+            assert_eq!(stored, json!({ fresher_core::ONBOARDING_ANSWERED: true }));
+        }
+
+        #[test]
+        fn a_case_file_writes_no_first_run_answer() {
+            let folder = tempfile::tempdir().unwrap();
+            let into = folder.path().join("sandbox");
+            let text = format!("{TRIAL}[settings]\n\"demo.count\" = 3\n");
+
+            run(&[CaseFile::parse(&text).unwrap()], &into).unwrap();
+
+            let data = DataFolder::open(fs::canonicalize(&into).unwrap().join(".fresher-data")).unwrap();
+            let stored = serde_json::to_value(FileSettingsStore::new(data).load().unwrap()).unwrap();
+            assert_eq!(stored, json!({ "demo.count": 3 }));
+        }
+
+        #[test]
+        fn a_demo_world_that_says_onboarding_shown_writes_no_first_run_answer() {
+            let folder = tempfile::tempdir().unwrap();
+            let into = folder.path().join("sandbox");
+            let header =
+                "feature = \"world\"\n[demo]\nnow = 1795000000\nshows = [\"dev-caches.npm\"]\nonboarding = \"shown\"\n";
+
+            run(&[CaseFile::parse(header).unwrap()], &into).unwrap();
+
+            assert!(!into.join(".fresher-data").join("settings.json").exists());
+        }
+
+        #[test]
         fn a_demo_world_that_says_accepted_starts_with_the_agreement_accepted_at_its_clock() {
             let folder = tempfile::tempdir().unwrap();
             let into = folder.path().join("sandbox");
             let header = "feature = \"world\"\n[demo]\nnow = 1795000000\nshows = [\"dev-caches.npm\"]\nagreement = \"accepted\"\n";
 
-            run(&[crate::CaseFile::parse(header).unwrap()], &into).unwrap();
+            run(&[CaseFile::parse(header).unwrap()], &into).unwrap();
 
             let data = DataFolder::open(fs::canonicalize(&into).unwrap().join(".fresher-data")).unwrap();
             let stored = FileSettingsStore::new(data).load().unwrap();
             let expected = json!({
                 fresher_core::AGREEMENT_VERSION_KEY: fresher_core::AGREEMENT_VERSION,
                 fresher_core::AGREEMENT_ACCEPTED_AT: 1_795_000_000,
+                fresher_core::ONBOARDING_ANSWERED: true,
             });
             assert_eq!(serde_json::to_value(stored).unwrap(), expected);
         }
@@ -740,7 +789,7 @@ name = "Mine"
 
         #[test]
         fn a_demo_world_is_generated_at_its_own_now() {
-            let world = crate::CaseFile::parse(
+            let world = CaseFile::parse(
                 r#"
 feature = "developer-mac"
 [demo]

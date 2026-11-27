@@ -448,7 +448,7 @@ export type IdOf = "category" | "module" | "group";
  * Where the settings screen shows a setting. Only the core's settings are in the core's groups; a module's are in
  * `Module`, under the module's name.
  */
-export type SettingGroup = "general" | "scan" | "ignored" | "permissions" | "module" | "agreement";
+export type SettingGroup = "general" | "scan" | "ignored" | "permissions" | "module" | "agreement" | "first-run";
 
 /**
  * When a change of a setting shows in the results.
@@ -496,6 +496,15 @@ changes: Text | null, };
  * An acceptance of the agreement: which version, and when.
  */
 export type Acceptance = { version: number, at: Timestamp, };
+
+/**
+ * The answer of `get_onboarding`: whether the first-run screen shows.
+ */
+export type OnboardingView = { 
+/**
+ * The screen was never answered and Full Disk Access is denied or could not be told.
+ */
+due: boolean, };
 
 /**
  * A language the app ships texts for.

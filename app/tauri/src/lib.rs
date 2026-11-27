@@ -13,6 +13,8 @@ mod compose;
 #[cfg(debug_assertions)]
 mod demo;
 #[cfg(debug_assertions)]
+mod dev_fresh;
+#[cfg(debug_assertions)]
 mod dev_runs;
 #[cfg(debug_assertions)]
 mod dry_run;
@@ -23,6 +25,8 @@ mod instance;
 mod largest_commands;
 mod navigation;
 mod own_data;
+#[cfg(debug_assertions)]
+mod pretend_access;
 #[cfg(debug_assertions)]
 mod sandbox;
 mod settings_commands;
@@ -43,7 +47,6 @@ pub use sandbox::{
 /// Builds and runs the app until its window is closed; opening it again brings that window forward instead, and a
 /// second process does not start (`instance`).
 pub fn run() -> Result<(), tauri::Error> {
-    let handler = handler();
     let app = tauri::Builder::default()
         // The window never leaves the app's own page.
         .plugin(navigation::guard())
@@ -59,19 +62,28 @@ pub fn run() -> Result<(), tauri::Error> {
             }
             Ok(())
         })
-        .invoke_handler(move |invoke| {
-            // A development build records the actions the UI asks for, before they run.
-            #[cfg(debug_assertions)]
-            dev_runs::commands::observe(&invoke.message);
-            handler(invoke)
-        })
+        .invoke_handler(invoke_handler())
         .build(tauri::generate_context!())?;
     app.run(|app, event| shell::on_run_event(app, &event));
     Ok(())
 }
 
+/// The app's handler of the UI's calls: [`handler`], with a development build's observers before each command.
+fn invoke_handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    let handler = handler();
+    move |invoke| {
+        // A development build records the actions the UI asks for, before they run.
+        #[cfg(debug_assertions)]
+        dev_runs::commands::observe(&invoke.message);
+        // A development build pretending no Full Disk Access stops pretending on the user's Check again.
+        #[cfg(debug_assertions)]
+        pretend_access::observe(&invoke.message);
+        handler(invoke)
+    }
+}
+
 /// Every command the UI may call. Each is an action or a read of `dev_runs::commands`, which a test checks.
-fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::app_info,
         commands::subscribe,
@@ -85,6 +97,8 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::reset_settings,
         commands::get_agreement,
         commands::accept_agreement,
+        commands::get_onboarding,
+        commands::answer_onboarding,
         commands::ignore,
         commands::restore_ignored,
         settings_commands::pick_folder,
@@ -103,6 +117,7 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::get_dictionary,
         commands::get_access_status,
         commands::refresh_access,
+        commands::probe_system_access,
         commands::open_access_settings,
         commands::reveal_finding,
         commands::relaunch,
@@ -148,7 +163,13 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         run,
         #[cfg(debug_assertions)]
         demo,
+        #[cfg(debug_assertions)]
+        pretend,
     } = start;
+    #[cfg(debug_assertions)]
+    if let Some(switch) = pretend {
+        app.manage(switch);
+    }
     // Demo mode sizes and places the window before the UI asks for its scenario; every development build manages
     // the mode, `None` without `FRESHER_DEMO`.
     #[cfg(debug_assertions)]

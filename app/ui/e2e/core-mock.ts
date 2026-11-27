@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import type {
+  AccessStatus,
   AppInfo,
   BuildFlags,
   Coverage,
@@ -221,6 +222,7 @@ import { APPS_HOOK, mockApps } from './support/apps-mock';
 import { CLEANUP_HOOKS, type CleanupScript, mockCleanup } from './support/cleanup-mock';
 import { IGNORE_HOOK, IGNORED_PATHS_HOOK, mockIgnore } from './support/ignore-mock';
 import { LARGEST_HOOK, mockLargest, ownIdOf } from './support/largest-mock';
+import { mockOnboarding, ONBOARDING_HOOK, type OnboardingScript } from './support/onboarding-mock';
 
 export { firstRelease, withheld } from './support/withheld';
 
@@ -256,6 +258,11 @@ export type CoreScript = {
   readonly largest?: boolean;
   // The by-meaning groups once the scan ended, in place of the demo volume's; the volume's own lines follow them.
   readonly meaning?: readonly MeaningGroup[];
+  // The first-run screen's commands (support/onboarding-mock.ts): answered by default, so the app opens on Scan; `due`
+  // opens on the first-run screen while Full Disk Access is not granted.
+  readonly onboarding?: NonNullable<OnboardingScript['onboarding']>;
+  // What Check again on the first-run screen finds Full Disk Access to be: `denied` by default.
+  readonly probe?: NonNullable<OnboardingScript['probe']>;
   readonly refusals?: Partial<Readonly<Record<CommandKey, Refusal>>>;
   readonly scan?: readonly Event[];
   readonly scanned?: Overview;
@@ -309,6 +316,7 @@ type ByCommand = {
   readonly ignoreHook: string;
   readonly interval: null | number;
   readonly largestHook: string;
+  readonly onboardingHook: string;
   readonly openTrash: string;
   readonly overviewOf: string;
   // How many events a scan paced by `interval` streams.
@@ -420,6 +428,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     ignoreHook: IGNORE_HOOK,
     interval: script.interval ?? null,
     largestHook: LARGEST_HOOK,
+    onboardingHook: ONBOARDING_HOOK,
     openTrash: COMMANDS.openTrash,
     overviewOf: OVERVIEW_OF,
     paced: script.interval === undefined ? 0 : (script.scan ?? []).length,
@@ -602,10 +611,17 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
           ((command: string, args: unknown) => Promise<unknown> | undefined) | undefined
         >
       )[core.agreementHook];
+      const onboarding = (
+        globalThis as unknown as Record<
+          string,
+          ((command: string, args: unknown) => Promise<unknown> | undefined) | undefined
+        >
+      )[core.onboardingHook];
       const answered =
         command in core.refusals
           ? undefined
-          : (agreement?.(command, args) ??
+          : (onboarding?.(command, args) ??
+            agreement?.(command, args) ??
             cleanup?.(command, args) ??
             ignoring?.(command, args, answers) ??
             largest?.(command, args) ??
@@ -713,6 +729,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
   const moved = script.largest === true ? await mockLargest(page, findings, script.folders) : undefined;
 
   await mockAgreement(page, script.agreement);
+  await mockOnboarding(page, script, (script.answers?.getAccessStatus ?? { capabilities: [] }) as AccessStatus);
 
   if (script.apps !== undefined) {
     await mockApps(page, script.apps);
@@ -1238,6 +1255,13 @@ const TEMP_ANSWERS = {
   updateSetting: null,
 } as const;
 
+// What the core answers before any scan when Full Disk Access is refused.
+const DENIED_ANSWERS = {
+  ...ANSWERS,
+  getAccessStatus: DENIED,
+  getDictionary: { ...ANSWERS.getDictionary, ...ACCESS_DICTIONARY },
+};
+
 // The scripts the flows and the screenshots play.
 export const SCRIPTS = {
   // The installed app caches scan, streamed at once; the cleanup empties Editor's two folders.
@@ -1329,11 +1353,7 @@ export const SCRIPTS = {
   demo: { answers: ANSWERS, scan: DEMO_SCAN, scanned: DEMO_OVERVIEW },
   // Full Disk Access refused and the scan limited by it: after the scan, the overview shows the coverage notices.
   denied: {
-    answers: {
-      ...ANSWERS,
-      getAccessStatus: DENIED,
-      getDictionary: { ...ANSWERS.getDictionary, ...ACCESS_DICTIONARY },
-    },
+    answers: DENIED_ANSWERS,
     scan: DEMO_SCAN.map((event) => (event.type === 'scan-coverage' ? { ...event, coverage: LIMITED_COVERAGE } : event)),
     scanned: DEMO_OVERVIEW,
   },
@@ -1412,6 +1432,16 @@ export const SCRIPTS = {
   },
   // The demo module fails after its first batch, and the scan with it.
   failed: { answers: ANSWERS, scan: DEMO_FAILED_SCAN, scanned: DEMO_FAILED },
+  // A first run without Full Disk Access: the app opens on the first-run screen; Check again finds it still off.
+  firstRun: { answers: DENIED_ANSWERS, onboarding: 'due', scan: DEMO_SCAN, scanned: DEMO_OVERVIEW },
+  // The same first run, the permission turned on in System Settings meanwhile: Check again finds it on.
+  firstRunGranted: {
+    answers: DENIED_ANSWERS,
+    onboarding: 'due',
+    probe: 'granted',
+    scan: DEMO_SCAN,
+    scanned: DEMO_OVERVIEW,
+  },
   // The demo scan, streamed at once, with modules and groups that can be ignored and restored.
   ignoring: {
     answers: {

@@ -109,6 +109,13 @@
     --part-files-and-apps-chip: var(--blue-400-a14);
     --part-mac-os-chip: var(--violet-400-a14);
     --part-system-space-chip: var(--pink-400-a14);
+    /* The first-run screen (docs/mockups/0.2.0/first-run.dc.html): the promise tiles' hairlines in those colours at
+       28 %, the steps' number chips and a rule that fades out at both ends. */
+    --tile-border-files-and-apps: var(--blue-400-a28);
+    --tile-border-mac-os: var(--violet-400-a28);
+    --tile-border-system-space: var(--pink-400-a28);
+    --accent-chip: var(--iris-400-a14);
+    --separator-line-centred: linear-gradient(90deg, var(--gray-700-a0), var(--gray-700), var(--gray-700-a0));
     --tone-free-outline: var(--gray-500);
     --tone-unknown-stroke: var(--gray-600);
     --tone-unknown: repeating-linear-gradient(135deg, var(--gray-600) 0 2px, var(--gray-700) 2px 4px);
@@ -245,6 +252,9 @@
       --tile-border-low: var(--level-low-fg);
       --tile-border-medium: var(--level-medium-fg);
       --tile-border-high: var(--level-high-fg);
+      --tile-border-files-and-apps: var(--part-files-and-apps);
+      --tile-border-mac-os: var(--part-mac-os);
+      --tile-border-system-space: var(--part-system-space);
     }
   }
 }

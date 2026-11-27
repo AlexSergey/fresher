@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CoreAnswers } from '../ipc/mock';
@@ -8,7 +8,7 @@ import { requestScan } from '../state/connect';
 import { createNavigation, type Navigation } from '../state/navigation';
 import { type CoreStore, createCoreStore } from '../state/store';
 import { recordAnimations, setMotion } from '../test/animation';
-import { BUSY, DEMO_DICTIONARY, DEMO_MODULES, DEMO_OVERVIEW, GRANTED, IDLE } from '../test/demo-scan';
+import { BUSY, DEMO_DICTIONARY, DEMO_MODULES, DEMO_OVERVIEW, DENIED, GRANTED, IDLE } from '../test/demo-scan';
 import { BUILD_DICTIONARY, SANDBOX_HOME, sandboxBuild } from '../test/sandbox-build';
 import { AppFrame } from './app-frame';
 import { AppProviders } from './app-providers';
@@ -46,6 +46,17 @@ const renderFrame = async (navigation: Navigation = createNavigation()): Promise
 
   return { navigation, store };
 };
+
+// The frame as it opens, before anything has arrived.
+const renderOpening = (store: CoreStore = createCoreStore()): void => {
+  render(
+    <AppProviders store={store}>
+      <AppFrame />
+    </AppProviders>,
+  );
+};
+
+const FIRST_RUN = 'Give Fresher Full Disk Access';
 
 const navItems = (): readonly string[] =>
   within(screen.getByRole('navigation', { name: 'Screens' }))
@@ -265,9 +276,91 @@ describe('AppFrame', () => {
 
       expect(screen.getByRole('heading', { level: 1, name: 'Scan' })).toHaveFocus();
     });
+
+    it('nothing renders while the first run is loading', async () => {
+      core({ getOnboarding: () => new Promise(() => undefined) });
+      const store = createCoreStore();
+      renderOpening(store);
+
+      await waitFor(() => {
+        expect(store.getState().dictionary).not.toBeNull();
+      });
+
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    });
+
+    it('an unreachable core shows its error state while the first-run ask is still out', async () => {
+      mockCore({ ...sampleAgreementAnswers, getOnboarding: () => new Promise(() => undefined) });
+      const store = createCoreStore();
+      renderOpening(store);
+
+      expect(await screen.findByText('Fresher is not answering')).toBeInTheDocument();
+      expect(store.getState().onboarding).toBe('loading');
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    });
+
+    it('a refused first-run ask opens on Scan, not on the unreachable state', async () => {
+      core({ getOnboarding: refuse(BUSY) });
+      renderOpening();
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(screen.queryByText('Fresher is not answering')).toBeNull();
+      expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
+    });
+
+    it('an unanswered first-run ask opens on Scan, not on the unreachable state', async () => {
+      core();
+      const store = createCoreStore();
+      renderOpening(store);
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(store.getState().onboarding).toBe('hidden');
+      expect(screen.queryByText('Fresher is not answering')).toBeNull();
+      expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
+    });
+
+    it('no sidebar while the first-run screen shows', async () => {
+      core({ getAccessStatus: () => DENIED, getOnboarding: () => ({ due: true }) });
+      renderOpening();
+
+      await screen.findByRole('heading', { level: 1, name: FIRST_RUN });
+
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(screen.queryByRole('heading', { level: 1, name: 'Scan' })).toBeNull();
+    });
   });
 
   describe('positive cases', () => {
+    it('the first-run screen shows when due, with the build banner above it', async () => {
+      core({
+        appInfo: () => ({
+          build: sandboxBuild(),
+          flags: { high: 'offered', largest: 'shown' },
+          home: SANDBOX_HOME,
+          version: '0.1.0',
+        }),
+        getAccessStatus: () => DENIED,
+        getDictionary: () => ({ ...DEMO_DICTIONARY, ...BUILD_DICTIONARY }),
+        getOnboarding: () => ({ due: true }),
+      });
+      const store = createCoreStore();
+      renderOpening(store);
+
+      expect(await screen.findByRole('heading', { level: 1, name: FIRST_RUN })).toBeInTheDocument();
+      expect(await screen.findByRole('note')).toBeInTheDocument();
+      expect(store.getState().onboarding).toBe('shown');
+    });
+
+    it('the shell shows when not due', async () => {
+      core({ getOnboarding: () => ({ due: false }) });
+      renderOpening();
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Screens' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
+    });
+
     it("coming back from a category's details puts the focus on that card's Details", async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
       const { navigation } = await renderFrame();

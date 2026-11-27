@@ -33,6 +33,7 @@
     "demo:check": "node scripts/demo-record.ts --check",
     "demo:record": "node scripts/demo-record.ts",
     "dev": "node scripts/dev.ts",
+    "dev:fresh": "node scripts/dev-fresh.ts",
     "dev:sandbox": "node scripts/sandbox-dev.ts",
     "dev-runs:check": "node scripts/dev-runs-check.ts",
     "format": "npm run format:prettier && npm run format:code && cargo fmt --all && taplo fmt",

@@ -509,6 +509,15 @@ describe('reduce', () => {
       expect(state.coverage).toEqual(LIMITED);
     });
 
+    it('the answer of the first-run check replaces the access status', () => {
+      const state = run([
+        { status: allFiles('denied'), type: 'access-loaded' },
+        { status: allFiles('granted'), type: 'access-checked' },
+      ]);
+
+      expect(state.access).toEqual(allFiles('granted'));
+    });
+
     it('an access-changed event replaces the access status', () => {
       const state = run([
         { status: allFiles('denied'), type: 'access-loaded' },

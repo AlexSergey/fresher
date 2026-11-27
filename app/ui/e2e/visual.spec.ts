@@ -5,6 +5,17 @@ import { type CoreScript, firstRelease, mockCore, SCRIPTS } from './core-mock';
 import { details, navScan, openDetails, scanButton, scanFinished, tickItemsOf } from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
+import {
+  ASKING,
+  firstRunHeading,
+  notYetNote,
+  ON,
+  openFirstRun,
+  toNotYet,
+  toOn,
+  toWaiting,
+  WAITING,
+} from './support/first-run';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
 
@@ -177,6 +188,48 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('positive cases', () => {
+  test.describe('first run', () => {
+    test('asking', async ({ page }) => {
+      await openFirstRun(page);
+
+      await expect(firstRunHeading(page, ASKING)).toBeVisible();
+
+      await looksTheSame(page, 'first-run-asking.png');
+    });
+
+    test('waiting', async ({ page }) => {
+      await openFirstRun(page);
+      await toWaiting(page);
+
+      await expect(firstRunHeading(page, WAITING)).toBeVisible();
+
+      await looksTheSame(page, 'first-run-waiting.png');
+    });
+
+    test('not yet', async ({ page }) => {
+      await openFirstRun(page);
+      await toWaiting(page);
+      await toNotYet(page);
+
+      await expect(firstRunHeading(page, WAITING)).toBeVisible();
+      await expect(notYetNote(page)).toBeVisible();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'first-run-not-yet.png');
+    });
+
+    test('on', async ({ page }) => {
+      await openFirstRun(page, SCRIPTS.firstRunGranted);
+      await toWaiting(page);
+      await toOn(page);
+
+      await expect(firstRunHeading(page, ON)).toBeVisible();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'first-run-on.png');
+    });
+  });
+
   test.describe('scan', () => {
     test('before a scan', async ({ page }) => {
       await open(page, SCRIPTS.demo);

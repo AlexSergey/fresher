@@ -76,6 +76,9 @@ pub const AGREEMENT_VERSION_KEY: &str = "core.agreement.version";
 /// When the agreement was accepted, in seconds since the epoch; 0 when it never was.
 pub const AGREEMENT_ACCEPTED_AT: &str = "core.agreement.accepted-at";
 
+/// Whether the user answered the first-run screen; `false` until then. Written only by `Engine::answer_onboarding`.
+pub const ONBOARDING_ANSWERED: &str = "core.onboarding.answered";
+
 /// The settings of the core, before every module's, in the order the screen shows them. None of them can switch off
 /// the confirmation before a removal, lower a danger level or choose how items are removed: such settings do not
 /// exist.
@@ -142,12 +145,20 @@ pub(super) fn core_settings() -> Vec<SettingDescriptor> {
         )
     };
     let agreement = [number(AGREEMENT_VERSION_KEY, 1000), number(AGREEMENT_ACCEPTED_AT, i64::MAX)];
+    let first_run = setting(
+        ONBOARDING_ANSWERED,
+        SettingKind::Switch,
+        SettingValue::Switch(false),
+        SettingGroup::FirstRun,
+        SettingEffect::Now,
+    );
     [motion, roots, min_size, folder_min_size]
         .into_iter()
         .chain(ACCESS_OPT_INS.map(opt_in))
         .chain(ignored)
         .chain([paths])
         .chain(agreement)
+        .chain([first_run])
         .collect()
 }
 
@@ -284,7 +295,22 @@ mod tests {
                     at("core.ignore.paths", SettingGroup::Ignored, SettingEffect::Now),
                     at("core.agreement.version", SettingGroup::Agreement, SettingEffect::Now),
                     at("core.agreement.accepted-at", SettingGroup::Agreement, SettingEffect::Now),
+                    at("core.onboarding.answered", SettingGroup::FirstRun, SettingEffect::Now),
                 ]
+            );
+        }
+
+        #[test]
+        fn the_first_run_key_is_in_the_first_run_group() {
+            let first_run: Vec<_> = core_settings()
+                .into_iter()
+                .filter(|setting| setting.group() == SettingGroup::FirstRun)
+                .map(|setting| (setting.key().as_str().to_owned(), setting.kind().clone(), setting.default().clone()))
+                .collect();
+
+            assert_eq!(
+                first_run,
+                [("core.onboarding.answered".to_owned(), crate::SettingKind::Switch, SettingValue::Switch(false))]
             );
         }
 

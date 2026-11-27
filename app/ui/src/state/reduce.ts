@@ -21,6 +21,7 @@ import type {
 
 import { type AgreementAction, type AgreementState, NO_AGREEMENT, reduceAgreement } from './agreement';
 import { type CleanupAction, type CleanupState, NO_CLEANUP, reduceCleanup } from './cleanup';
+import { type OnboardingAction, type OnboardingState, reduceOnboarding } from './onboarding';
 import { NOTHING_SELECTED, reduceSelection, type Selection, type SelectionAction } from './selection';
 
 // What happened to the UI itself: answers of commands and what the user picked, next to the core's events.
@@ -28,11 +29,14 @@ export type CoreAction =
   | AgreementAction
   | CleanupAction
   | Event
+  | OnboardingAction
   | SelectionAction
   | { readonly dictionary: Dictionary; readonly type: 'dictionary-loaded' }
   | { readonly failure: Failure; readonly type: 'command-failed' }
   | { readonly overview: Overview; readonly type: 'overview-loaded' }
   | { readonly settings: SettingsView; readonly type: 'settings-loaded' }
+  // The first-run screen's Check again answered: the core's status as it checked it now.
+  | { readonly status: AccessStatus; readonly type: 'access-checked' }
   | { readonly status: AccessStatus; readonly type: 'access-loaded' }
   | { readonly storageMap: StorageMap; readonly type: 'storage-map-loaded' }
   // The demo player (demo/start.ts) began to play a scenario.
@@ -75,6 +79,8 @@ export type CoreState = {
     readonly module: ModuleId;
     readonly outcome: ModuleOutcome;
   }[];
+  // Whether the first-run screen shows (state/onboarding.ts).
+  readonly onboarding: OnboardingState;
   readonly outcome: null | ScanOutcome;
   // The totals per category, everything found and the last scan, as `get_overview` answered them.
   readonly overview: null | Overview;
@@ -122,6 +128,7 @@ export const INITIAL_STATE: CoreState = {
   fullDiskSettingsOpened: false,
   ignoreChanges: 0,
   modules: [],
+  onboarding: 'loading',
   outcome: null,
   overview: null,
   progress: null,
@@ -148,6 +155,9 @@ const withFullDiskSettingsOpened = (state: CoreState): CoreState =>
 
 const withCleanup = (state: CoreState, cleanup: CleanupState): CoreState =>
   cleanup === state.cleanup ? state : { ...state, cleanup };
+
+const withOnboarding = (state: CoreState, onboarding: OnboardingState): CoreState =>
+  onboarding === state.onboarding ? state : { ...state, onboarding };
 
 // A finished cleanup's result belongs to the scan and the pick it removed: a new scan or a new pick drops it, so Review
 // shows what is picked now and not the last result.
@@ -310,6 +320,8 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     case 'scan-coverage':
     case 'setting-changed':
       return reduceEvent(state, action);
+    case 'access-checked':
+      return { ...state, access: action.status };
     case 'access-loaded':
       // An event told of the access before the answer came: the event is newer.
       return state.access === null ? { ...state, access: action.status } : state;
@@ -360,6 +372,10 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     }
     case 'full-disk-settings-opened':
       return withFullDiskSettingsOpened(state);
+    case 'onboarding-answered':
+    case 'onboarding-failed':
+    case 'onboarding-loaded':
+      return withOnboarding(state, reduceOnboarding(state.onboarding, action));
     case 'overview-loaded':
       return loadOverview(state, action.overview);
     case 'overview-requested':

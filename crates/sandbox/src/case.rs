@@ -495,6 +495,9 @@ fn check_settings(settings: &BTreeMap<String, toml::Value>) -> Result<(), CaseEr
         if [fresher_core::AGREEMENT_VERSION_KEY, fresher_core::AGREEMENT_ACCEPTED_AT].contains(&key.as_str()) {
             return Err(CaseError::AgreementSetting { key: key.clone() });
         }
+        if key == fresher_core::ONBOARDING_ANSWERED {
+            return Err(CaseError::FirstRunSetting { key: key.clone() });
+        }
         let allowed = match value {
             toml::Value::Boolean(_) | toml::Value::Integer(_) | toml::Value::String(_) => true,
             toml::Value::Array(paths) => {
@@ -1270,6 +1273,18 @@ after-cleanup = "in-trash"
 
                 assert!(matches!(&error, CaseError::AgreementSetting { key: found } if found == key), "{key}: {error}");
             }
+        }
+
+        #[test]
+        fn a_setting_of_the_first_run_answer_is_refused() {
+            let text = format!("{}[settings]\n\"core.onboarding.answered\" = true\n", file(&[NEGATIVE]));
+
+            let error = refused(&text);
+
+            assert!(
+                matches!(&error, CaseError::FirstRunSetting { key } if key == "core.onboarding.answered"),
+                "{error}"
+            );
         }
 
         #[test]

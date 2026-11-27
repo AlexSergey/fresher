@@ -11,8 +11,8 @@ use fresher_core::{
     CancelToken, Capability, Cleaner, CleanupDetail, CleanupId, CleanupJournal, CleanupPlanView, CleanupSelection,
     CleanupsPage, Clock, CommandError, CommandRunner, Confirmation, Dictionary, DiskState, DiskWalk, EngineStatus,
     Event, FinderSettings, Finding, FindingId, FindingsPage, FindingsQuery, FullScanReason, HighLevel, KnownFolder,
-    ModuleInfo, Operation, Overview, PlanId, PutBackReport, ScanId, SchemaError, SettingEffect, SettingKey,
-    SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError, TextKey, Timestamp, TrashView,
+    ModuleInfo, OnboardingView, Operation, Overview, PlanId, PutBackReport, ScanId, SchemaError, SettingEffect,
+    SettingKey, SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError, TextKey, Timestamp, TrashView,
     UninstallChoice, Volumes, WalkMode,
 };
 
@@ -335,6 +335,21 @@ impl Engine {
         let mut settings = lock(&self.shared.settings)?;
         settings.accept_agreement(version, at, &*self.shared.ports.settings)?;
         Ok(AgreementView::new(settings.agreement()))
+    }
+
+    /// Whether the first-run screen is due: the answer and Full Disk Access as the engine last knew them, both from
+    /// memory (nothing is read).
+    pub fn onboarding(&self) -> Result<OnboardingView, CommandError> {
+        let answered = lock(&self.shared.settings)?.onboarding_answered();
+        Ok(OnboardingView::of(answered, self.access_status().access(&Capability::AllFiles)))
+    }
+
+    /// Records that the user answered the first-run screen, in one save of the settings; nothing is saved when it is
+    /// already answered. Refused with `SettingsReadOnly` when the settings file is not `Loaded` (a broken file is never
+    /// replaced by it), and as any save (`Storage`). Allowed while a scan or a cleanup runs: it changes nothing on
+    /// disk but the settings file. No event: the interface owns the screen once it has asked.
+    pub fn answer_onboarding(&self) -> Result<(), CommandError> {
+        lock(&self.shared.settings)?.answer_onboarding(&*self.shared.ports.settings)
     }
 
     /// Takes in saved changes of `settings` (held locked, so the events go out in the order of the saves), then

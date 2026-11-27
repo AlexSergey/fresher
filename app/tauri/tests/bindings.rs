@@ -10,7 +10,7 @@
 mod support {
     use std::path::PathBuf;
 
-    use fresher_core::{Acceptance, AgreementView};
+    use fresher_core::{Acceptance, AgreementView, OnboardingView};
     use fresher_core::{
         Access, AccessStatus, ActionKind, AppInfo, Availability, BlockedReason, Build, BuildFlags, ByteSize,
         Capability, CapabilityState, CategoryDescriptor, CategoryIcon, CategoryId, CategoryInfo, CategoryPick,
@@ -129,6 +129,7 @@ mod support {
             declaration::<SettingUpdate>(&config),
             declaration::<AgreementView>(&config),
             declaration::<Acceptance>(&config),
+            declaration::<OnboardingView>(&config),
             declaration::<Locale>(&config),
             declaration::<Dictionary>(&config),
             declaration::<Text>(&config),

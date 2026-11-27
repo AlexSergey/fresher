@@ -91,6 +91,10 @@ pub(crate) enum ComposeError {
     #[cfg(debug_assertions)]
     #[error("the development run record is refused: {0}")]
     DevRuns(#[from] crate::dev_runs::DevRunsRefusal),
+    /// A development build asked for a fresh start it cannot have: it does not start rather than use the wrong data.
+    #[cfg(debug_assertions)]
+    #[error("the fresh start is refused: {0}")]
+    Fresh(#[from] crate::dev_fresh::FreshRefusal),
 }
 
 /// The longest a rescan waits on the change journal before it scans in full: half the developer's warm full scan of
@@ -127,13 +131,17 @@ pub(crate) struct Start {
     /// The scenario to play, when the launcher asked for one (`FRESHER_DEMO`, in sandbox mode only).
     #[cfg(debug_assertions)]
     pub(crate) demo: Option<crate::demo::DemoMode>,
+    /// Ends the pretended lack of Full Disk Access, when the launcher asked for one (`FRESHER_PRETEND_NO_ACCESS`).
+    #[cfg(debug_assertions)]
+    pub(crate) pretend: Option<crate::pretend_access::PretendSwitch>,
 }
 
 /// The app's start: in a development build whose environment (read through `var`) names a sandbox in
 /// `FRESHER_SANDBOX`, the sandbox's engine, data folder and home (`data_folder` is then only protected); otherwise
 /// the engine of [`engine`] on `data_folder` and `home` as the disk spells it ([`disk_home`]). In a development build
-/// whose environment names a folder in `FRESHER_DEV_RUNS`, the run's record begins there. A release build reads no
-/// variable.
+/// whose environment names a folder in `FRESHER_DEV_RUNS`, the run's record begins there. Outside sandbox mode, a
+/// development build keeps its own data in `FRESHER_DATA_DIR` when it is set, and with `FRESHER_PRETEND_NO_ACCESS=1`
+/// shows Full Disk Access as denied until the user checks again (`dev_fresh`). A release build reads no variable.
 pub(crate) fn start(
     data_folder: PathBuf,
     home: PathBuf,
@@ -144,6 +152,8 @@ pub(crate) fn start(
     // A bad record folder stops the start before any engine is made.
     #[cfg(debug_assertions)]
     let launch = crate::dev_runs::Launch::from_env(&var)?;
+    #[cfg(debug_assertions)]
+    let fresh = crate::dev_fresh::FreshStart::from_env(&var)?;
     #[cfg(debug_assertions)]
     if let Some(mode) = crate::sandbox::SandboxMode::from_env(&var)? {
         apply(&MACOS_POLICY)?;
@@ -158,11 +168,25 @@ pub(crate) fn start(
         let demo = crate::demo::DemoMode::from_env(&var, Some(sandbox.path()), mode.trash(), &home)?;
         let home = sandbox.home();
         let run = begin_run(launch.as_ref(), &build, &home, &engine)?;
-        return Ok(Start { engine, data_folder: sandbox.data_folder(), home, build, flags: mode.flags(), run, demo });
+        return Ok(Start {
+            engine,
+            data_folder: sandbox.data_folder(),
+            home,
+            build,
+            flags: mode.flags(),
+            run,
+            demo,
+            pretend: None,
+        });
     }
     // Outside sandbox mode a demo is refused before any engine is made.
     #[cfg(debug_assertions)]
     let demo = crate::demo::DemoMode::from_env(&var, None, crate::sandbox::SandboxTrash::Sandbox, &home)?;
+    #[cfg(debug_assertions)]
+    let data_folder = fresh.data_folder.unwrap_or(data_folder);
+    #[cfg(debug_assertions)]
+    let (engine, pretend) = development_engine(&data_folder, &home, fresh.pretend_no_access)?;
+    #[cfg(not(debug_assertions))]
     let engine = engine(&data_folder, &home)?;
     let build = own_build();
     #[cfg(debug_assertions)]
@@ -177,7 +201,28 @@ pub(crate) fn start(
         run,
         #[cfg(debug_assertions)]
         demo,
+        #[cfg(debug_assertions)]
+        pretend,
     })
+}
+
+/// The engine of a development build: the normal one on `data_folder` and `home`, its access probe wrapped in [`PretendNoAccess`] when `pretend`
+/// asks, with the switch that ends the pretence.
+///
+/// [`PretendNoAccess`]: crate::pretend_access::PretendNoAccess
+#[cfg(debug_assertions)]
+fn development_engine(
+    data_folder: &Path,
+    home: &Path,
+    pretend: bool,
+) -> Result<(Engine, Option<crate::pretend_access::PretendSwitch>), ComposeError> {
+    let mut shared = normal(data_folder, home, &MACOS_POLICY, Arc::new(MacOpenFiles::new()))?;
+    let switch = pretend.then(|| {
+        let (probe, switch) = crate::pretend_access::PretendNoAccess::over(Arc::clone(&shared.access));
+        shared.access = Arc::new(probe);
+        switch
+    });
+    Ok((assemble(shared)?, switch))
 }
 
 /// The run's record of `build` on `engine`, when `launch` asks for one; the macOS version as `<major>.<minor>`.
@@ -210,11 +255,14 @@ const fn own_build() -> Build {
 }
 
 /// The engine of the app, with its settings in `data_folder` (Tauri's `app_data_dir`) and `home` the user's home
-/// folder (Tauri's `home_dir`): where the known folders are (`MacKnownFolders`), and `~` in the scan roots.
+/// folder (Tauri's `home_dir`): where the known folders are (`MacKnownFolders`), and `~` in the scan roots. A
+/// development build makes it through `development_engine`.
+#[cfg(not(debug_assertions))]
 pub(crate) fn engine(data_folder: impl Into<PathBuf>, home: &Path) -> Result<Engine, ComposeError> {
     engine_with(data_folder, home, &MACOS_POLICY)
 }
 
+#[cfg(any(not(debug_assertions), test))]
 fn engine_with(data_folder: impl Into<PathBuf>, home: &Path, policy: &IoPolicy) -> Result<Engine, ComposeError> {
     assemble(normal(data_folder, home, policy, Arc::new(MacOpenFiles::new()))?)
 }
@@ -684,7 +732,9 @@ mod tests {
 
             let start = crate::compose::start(folder.path().into(), home.path().into(), var).unwrap();
 
-            assert_eq!((start.data_folder.as_path(), start.home.as_path()), (folder.path(), home.path()));
+            // The start spells the home as the disk does (`/var` is `/private/var`).
+            let disk_home = std::fs::canonicalize(home.path()).unwrap();
+            assert_eq!((start.data_folder.as_path(), start.home.as_path()), (folder.path(), disk_home.as_path()));
             assert_eq!(start.build, fresher_core::Build::Release);
             assert_eq!(std::fs::read_dir(sandbox.path()).unwrap().count(), 0);
         }
@@ -785,6 +835,44 @@ mod tests {
             assert_eq!(std::fs::read_dir(records.path()).unwrap().count(), 0);
         }
 
+        #[cfg(debug_assertions)]
+        #[test]
+        fn a_relative_fresh_data_folder_stops_the_start() {
+            let (folder, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let var = |name: &str| (name == "FRESHER_DATA_DIR").then(|| "dev-fresh".into());
+
+            let start = crate::compose::start(folder.path().into(), home.path().into(), var);
+
+            assert!(
+                matches!(start, Err(ComposeError::Fresh(crate::dev_fresh::FreshRefusal::NotAbsolute { .. }))),
+                "{start:?}"
+            );
+        }
+
+        /// Run by `cargo test --release`: a release build keeps its own data folder and the real access, whatever the
+        /// environment says.
+        #[cfg(not(debug_assertions))]
+        #[test]
+        fn a_release_build_ignores_the_fresh_start_variables() {
+            let (folder, home, fresh) =
+                (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let named = fresh.path().join("data").into_os_string();
+            let var = |name: &str| match name {
+                "FRESHER_DATA_DIR" => Some(named.clone()),
+                "FRESHER_PRETEND_NO_ACCESS" => Some("1".into()),
+                _ => None,
+            };
+
+            let start = crate::compose::start(folder.path().into(), home.path().into(), var).unwrap();
+
+            assert_eq!(start.data_folder.as_path(), folder.path());
+            assert_eq!(
+                start.engine.access_status().access(&fresher_core::Capability::AllFiles),
+                fresher_core::Access::Unknown
+            );
+            assert_eq!(std::fs::read_dir(fresh.path()).unwrap().count(), 0);
+        }
+
         #[test]
         fn the_start_carries_the_builds_flags() {
             let (folder, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -872,6 +960,45 @@ mod tests {
             assert_eq!(files.len(), 2, "{files:?}");
             assert_eq!(files.iter().filter(|name| name.ends_with("_mac.json")).count(), 1, "{files:?}");
             assert_eq!(files.iter().filter(|name| name.ends_with("_mac.events.jsonl")).count(), 1, "{files:?}");
+        }
+
+        #[cfg(debug_assertions)]
+        #[test]
+        fn a_development_build_keeps_its_data_in_the_fresh_folder() {
+            let (folder, home, fresh) =
+                (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let named = fresh.path().join("data");
+            let value = named.clone().into_os_string();
+            let var = |name: &str| (name == "FRESHER_DATA_DIR").then(|| value.clone());
+
+            let start = crate::compose::start(folder.path().into(), home.path().into(), var).unwrap();
+            start.engine.accept_agreement(fresher_core::AGREEMENT_VERSION).unwrap();
+
+            assert_eq!(start.data_folder, named);
+            assert!(named.is_dir());
+            assert!(start.pretend.is_none());
+            assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0);
+        }
+
+        /// The home is a temporary tree, where the real probe answers Full Disk Access as unknown.
+        #[cfg(debug_assertions)]
+        #[test]
+        fn a_pretended_lack_of_access_is_denied_until_the_switch_is_lifted() {
+            use fresher_core::{Access, Capability};
+
+            let (folder, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let var = |name: &str| (name == "FRESHER_PRETEND_NO_ACCESS").then(|| "1".into());
+
+            let start = crate::compose::start(folder.path().into(), home.path().into(), var).unwrap();
+            let switch = start.pretend.clone().unwrap();
+            let at_start = start.engine.access_status().access(&Capability::AllFiles);
+            start.engine.refresh_access();
+            let on_focus = start.engine.access_status().access(&Capability::AllFiles);
+            switch.lift();
+            start.engine.refresh_access();
+
+            assert_eq!((at_start, on_focus), (Access::Denied, Access::Denied));
+            assert_eq!(start.engine.access_status().access(&Capability::AllFiles), Access::Unknown);
         }
 
         #[test]

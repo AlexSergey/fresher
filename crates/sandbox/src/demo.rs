@@ -16,6 +16,18 @@ pub struct Demo {
     shows: Vec<CategoryId>,
     volume: Option<DemoVolume>,
     agreement: DemoAgreement,
+    onboarding: DemoOnboarding,
+}
+
+/// Whether the app starts a demo world with the first-run screen shown or answered.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DemoOnboarding {
+    /// As for a new user: the first-run screen asks for Full Disk Access.
+    Shown,
+    /// Answered, so a recording of any other screen starts on Scan.
+    #[default]
+    Answered,
 }
 
 /// Whether the app starts a demo world with the agreement asked or accepted.
@@ -61,6 +73,8 @@ pub(crate) struct RawDemo {
     volume: Option<RawVolume>,
     #[serde(default)]
     agreement: DemoAgreement,
+    #[serde(default)]
+    onboarding: DemoOnboarding,
 }
 
 /// A `[demo.volume]`, and the `[volume]` of `world.toml`.
@@ -106,7 +120,7 @@ impl Demo {
                     .map_err(|source| refused(format!("`shows` holds `{id}`, not a category id: {source}")))
             })
             .collect::<Result<_, _>>()?;
-        Ok(Self { now, sizes: raw.sizes, shows, volume, agreement: raw.agreement })
+        Ok(Self { now, sizes: raw.sizes, shows, volume, agreement: raw.agreement, onboarding: raw.onboarding })
     }
 
     /// The world's clock: the moment it is generated at, never the wall clock.
@@ -132,6 +146,11 @@ impl Demo {
     /// Whether the app starts the world with the agreement asked or accepted.
     pub const fn agreement(&self) -> DemoAgreement {
         self.agreement
+    }
+
+    /// Whether the app starts the world with the first-run screen shown or answered.
+    pub const fn onboarding(&self) -> DemoOnboarding {
+        self.onboarding
     }
 }
 
@@ -322,6 +341,13 @@ size = 1048576
         }
 
         #[test]
+        fn a_demo_onboarding_of_another_value_is_refused() {
+            let error = refused(&world(&format!("{HEADER}onboarding = \"skipped\"\n"), &[SCENERY]));
+
+            assert!(matches!(&error, CaseError::Parse { .. }), "{error}");
+        }
+
+        #[test]
         fn a_category_shown_twice_is_refused() {
             let header = HEADER.replace(
                 "[\"dev-caches.xcode-derived-data\"]",
@@ -379,7 +405,7 @@ size = 1048576
         use std::time::{Duration, SystemTime};
 
         use super::{HEADER, MORE_SCENERY, SCENERY, world};
-        use crate::{CaseFile, CaseKind, DemoAgreement, DemoSizes};
+        use crate::{CaseFile, CaseKind, DemoAgreement, DemoOnboarding, DemoSizes};
 
         #[test]
         fn a_demo_file_with_two_scenery_cases_parses_with_its_header() {
@@ -427,6 +453,20 @@ size = 1048576
             let file = CaseFile::parse(&world(&format!("{HEADER}agreement = \"accepted\"\n"), &[SCENERY])).unwrap();
 
             assert_eq!(file.demo().unwrap().agreement(), DemoAgreement::Accepted);
+        }
+
+        #[test]
+        fn a_demo_without_onboarding_is_answered() {
+            let file = CaseFile::parse(&world(HEADER, &[SCENERY])).unwrap();
+
+            assert_eq!(file.demo().unwrap().onboarding(), DemoOnboarding::Answered);
+        }
+
+        #[test]
+        fn a_demo_states_onboarding_shown() {
+            let file = CaseFile::parse(&world(&format!("{HEADER}onboarding = \"shown\"\n"), &[SCENERY])).unwrap();
+
+            assert_eq!(file.demo().unwrap().onboarding(), DemoOnboarding::Shown);
         }
 
         #[test]

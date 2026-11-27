@@ -19,6 +19,9 @@ use crate::{
 const AGREEMENT: &str = "\nBefore the first cleanup, a fresh sandbox asks you to accept the short agreement: Not now starts \
                          nothing; I understand goes on to the confirmation.\n";
 
+/// The header's sentence on the first-run screen every fresh sandbox opens on.
+const FIRST_RUN: &str = "\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n";
+
 /// The header's warning on a sandbox of several case files, which share one world; `{}` is the files whose world joins
 /// the others'.
 const SHARED_WORLD: &str = "\n**Several case files share this sandbox's one world.** The apps they install or open, Spotlight being \
@@ -42,6 +45,7 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
         "# What the sandbox must show\n\nOpen the app on this sandbox, scan, clean everything it offers, and tick each case.\n",
     );
     text.push_str(AGREEMENT);
+    text.push_str(FIRST_RUN);
     if files.len() > 1 {
         let named: Vec<String> =
             files.iter().filter(|file| sets_the_world(file)).map(|file| format!("`{}`", file.feature())).collect();
@@ -994,6 +998,16 @@ reason = "in-use"
         }
 
         #[test]
+        fn the_header_says_a_fresh_sandbox_opens_on_the_first_run_screen() {
+            let text =
+                checklist(&[CaseFile::parse(CASES).unwrap()], &[], Path::new("/tmp/sandbox/trial"), super::now());
+
+            let paragraphs: Vec<&str> = text.split("\n\n").take(4).collect();
+            assert_eq!(paragraphs[3], "A fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.");
+            assert!(!paragraphs[3].starts_with("- [ ]"));
+        }
+
+        #[test]
         fn a_demo_world_lists_its_scenery_cases_and_checks_nothing() {
             let world = "feature = \"developer-mac\"\n[demo]\nnow = 1795000000\nshows = [\"trial.caches\"]\n\
                          [[case]]\nname = \"Xcode's build products\"\nkind = \"scenery\"\n\
@@ -1012,7 +1026,7 @@ reason = "in-use"
                 text,
                 "# What the sandbox must show\n\nOpen the app on this sandbox, scan, clean everything it offers, and \
                  tick each case.\n\nBefore the first cleanup, a fresh sandbox asks you to accept the short \
-                 agreement: Not now starts nothing; I understand goes on to the confirmation.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
+                 agreement: Not now starts nothing; I understand goes on to the confirmation.\n\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
                  - Xcode's build products\n- a browser's cache\n\n## Open the app on it\n\n```sh\n\
                  npm run dev:sandbox -- /private/tmp/fresher-demo/overview\n```\n"
             );

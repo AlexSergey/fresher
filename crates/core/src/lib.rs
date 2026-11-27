@@ -36,6 +36,7 @@ mod known_folder;
 mod largest;
 mod left_out;
 mod module;
+mod onboarding;
 mod ports;
 mod removability;
 mod removal;
@@ -113,6 +114,7 @@ pub use left_out::{LEFT_OUT_SHOWN, LeftOutCount, LeftOutEntry, LeftOutItem, Left
 pub use module::{
     DescriptorError, FindingSink, Locales, Module, ModuleChoice, ModuleContext, ModuleDescriptor, ModuleError,
 };
+pub use onboarding::OnboardingView;
 pub use ports::{
     AccessProbe, AutoEmpty, Clock, CommandOutput, CommandRunError, CommandRunner, FinderSettings, Landed, OpenFiles,
     OpenFilesError, OpenSet, SystemUi, SystemUiError, Trash, TrashError, UserGroups,
@@ -122,10 +124,10 @@ pub use removal::{MAX_PARTS, Parts, Removal, RemovalError, ToolCommand};
 pub use scan_cache::{ScanCache, ScopeKey};
 pub use settings::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION_KEY, DaySetting, IGNORE_CATEGORIES, IGNORE_GROUPS, IGNORE_MODULES,
-    IGNORE_PATHS, IdOf, LARGEST_FOLDER_MIN_SIZE, LARGEST_MIN_SIZE, ModuleSettings, ResolvedSettings, SCAN_ROOTS,
-    STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SchemaError, SettingDescriptor, SettingEffect, SettingError,
-    SettingGroup, SettingKey, SettingKind, SettingProblem, SettingValue, SettingsSchema, Unit, folder_min_size_of,
-    min_size_of,
+    IGNORE_PATHS, IdOf, LARGEST_FOLDER_MIN_SIZE, LARGEST_MIN_SIZE, ModuleSettings, ONBOARDING_ANSWERED,
+    ResolvedSettings, SCAN_ROOTS, STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SchemaError, SettingDescriptor,
+    SettingEffect, SettingError, SettingGroup, SettingKey, SettingKind, SettingProblem, SettingValue, SettingsSchema,
+    Unit, folder_min_size_of, min_size_of,
 };
 pub use size::{ByteSize, Completeness, Sizes};
 pub use stat_access::{StatAccess, entry_facts};

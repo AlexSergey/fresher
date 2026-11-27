@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use fresher_core::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION_KEY, Acceptance, BlockedReason, ByteSize, CategoryId, CommandError, Event,
     Finding, IGNORE_CATEGORIES, IGNORE_GROUPS, IGNORE_MODULES, IGNORE_PATHS, IgnoredEntry, LARGEST_FOLDER_MIN_SIZE,
-    LARGEST_MIN_SIZE, ModuleGroup, ModuleId, ModuleSettings, ResolvedSettings, SCAN_ROOTS, STALE_PROJECTS_MODULE,
-    STALE_PROJECTS_UNUSED_FOR, SettingDescriptor, SettingEffect, SettingKey, SettingUpdate, SettingValue, SettingsFile,
-    SettingsSchema, SettingsStore, SettingsView, StoreError, StoredSettings, Subject, Timestamp, folder_min_size_of,
-    min_size_of,
+    LARGEST_MIN_SIZE, ModuleGroup, ModuleId, ModuleSettings, ONBOARDING_ANSWERED, ResolvedSettings, SCAN_ROOTS,
+    STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SettingDescriptor, SettingEffect, SettingKey, SettingUpdate,
+    SettingValue, SettingsFile, SettingsSchema, SettingsStore, SettingsView, StoreError, StoredSettings, Subject,
+    Timestamp, folder_min_size_of, min_size_of,
 };
 
 use crate::Registry;
@@ -23,8 +23,11 @@ const IGNORE_LISTS: [&str; 4] = [IGNORE_MODULES, IGNORE_GROUPS, IGNORE_CATEGORIE
 /// The acceptance of the agreement: written only by `accept_agreement`, never by `update`.
 const AGREEMENT: [&str; 2] = [AGREEMENT_VERSION_KEY, AGREEMENT_ACCEPTED_AT];
 
-/// What a reset keeps: the ignore lists and the acceptance of the agreement.
-const KEPT_BY_RESET: [&[&str]; 2] = [&IGNORE_LISTS, &AGREEMENT];
+/// The answer to the first-run screen: written only by `answer_onboarding`, never by `update`.
+const FIRST_RUN: [&str; 1] = [ONBOARDING_ANSWERED];
+
+/// What a reset keeps: the ignore lists, the acceptance of the agreement and the answer to the first-run screen.
+const KEPT_BY_RESET: [&[&str]; 3] = [&IGNORE_LISTS, &AGREEMENT, &FIRST_RUN];
 
 /// The schema, the stored values as read, and the values in use.
 #[derive(Debug)]
@@ -64,10 +67,11 @@ impl Settings {
     }
 
     /// Checks `update`, saves it through `store`, then takes it; the event announces it. Nothing changes on a refusal.
-    /// The acceptance of the agreement is not a setting to change: its keys are refused as unknown.
+    /// The acceptance of the agreement and the first-run answer are not settings to change: their keys are refused as
+    /// unknown.
     pub(crate) fn update(&mut self, update: SettingUpdate, store: &dyn SettingsStore) -> Result<Event, CommandError> {
         let SettingUpdate { key, value } = update;
-        if AGREEMENT.contains(&key.as_str()) {
+        if AGREEMENT.contains(&key.as_str()) || FIRST_RUN.contains(&key.as_str()) {
             return Err(CommandError::UnknownSetting { key });
         }
         let descriptor = self.schema.get(&key).ok_or(CommandError::UnknownSetting { key })?;
@@ -80,10 +84,10 @@ impl Settings {
         Ok(Event::SettingChanged { key, value })
     }
 
-    /// Puts every setting but the ignore lists and the acceptance of the agreement back to its default and drops every
-    /// other stored key, saved once (`KEPT_BY_RESET`); answers one `SettingChanged` per value that changed. Nothing is
-    /// saved when nothing would change; refused on a read-only file even then, so the screen never says the settings
-    /// were reset when they could not be.
+    /// Puts every setting but the ignore lists, the acceptance of the agreement and the first-run answer back to its
+    /// default and drops every other stored key, saved once (`KEPT_BY_RESET`); answers one `SettingChanged` per value
+    /// that changed. Nothing is saved when nothing would change; refused on a read-only file even then, so the screen
+    /// never says the settings were reset when they could not be.
     pub(crate) fn reset(&mut self, store: &dyn SettingsStore) -> Result<Vec<Event>, CommandError> {
         if self.file.is_read_only() {
             return Err(CommandError::SettingsReadOnly);
@@ -150,6 +154,30 @@ impl Settings {
         for (key, value) in &values {
             self.take(key, value);
         }
+        Ok(())
+    }
+
+    /// Whether the user answered the first-run screen.
+    pub(crate) fn onboarding_answered(&self) -> bool {
+        self.core_switch(ONBOARDING_ANSWERED)
+    }
+
+    /// Records the answer to the first-run screen in one save, then takes it; nothing is saved when it is already
+    /// answered. Refused with `SettingsReadOnly` unless the file is `Loaded`: a broken file the user may still want is
+    /// never replaced by a first-run answer, and the next start asks again.
+    pub(crate) fn answer_onboarding(&mut self, store: &dyn SettingsStore) -> Result<(), CommandError> {
+        if self.file != SettingsFile::Loaded {
+            return Err(CommandError::SettingsReadOnly);
+        }
+        if self.onboarding_answered() {
+            return Ok(());
+        }
+        let key = self.schema.get(ONBOARDING_ANSWERED).ok_or(CommandError::Internal)?.key().clone();
+        let value = SettingValue::Switch(true);
+        let mut stored = self.stored.clone();
+        stored.values.insert(key.as_str().into(), value.to_json());
+        self.save(stored, store)?;
+        self.take(&key, &value);
         Ok(())
     }
 
@@ -384,6 +412,16 @@ mod tests {
         SettingValue::Folders(vec![PathBuf::from("~")])
     }
 
+    /// A fixture whose system denies Full Disk Access, over `settings`.
+    fn denied(settings: MemorySettings) -> Fixture {
+        use fresher_core::{Access, Capability};
+        use fresher_testing::FakeAccess;
+
+        Fixture::new(ScriptedWalk::new())
+            .settings(settings)
+            .access(FakeAccess::with(&[(Capability::AllFiles, Access::Denied)]))
+    }
+
     /// The settings of a schema that holds the stale projects' days, over `stored`.
     fn stale_settings(stored: &[(&str, serde_json::Value)]) -> super::Settings {
         use fresher_core::{
@@ -428,6 +466,62 @@ mod tests {
             }
             assert_eq!(settings.saves(), 0);
             assert!(engine.agreement().unwrap().is_accepted());
+        }
+
+        #[test]
+        fn update_setting_of_the_first_run_answer_is_refused() {
+            let (engine, settings) = engine(MemorySettings::default());
+
+            let error = engine.update_setting(update("core.onboarding.answered", SettingValue::Switch(true)));
+
+            assert_eq!(error, Err(CommandError::UnknownSetting { key: "core.onboarding.answered".into() }));
+            assert_eq!(settings.saves(), 0);
+        }
+
+        #[test]
+        fn answer_onboarding_on_a_broken_file_is_refused_and_saves_nothing() {
+            let newer = StoreError::NewerVersion { found: FormatVersion::new(2), supported: FormatVersion::new(1) };
+            for error in [StoreError::Broken, newer] {
+                let fixture = super::denied(MemorySettings::unloadable(error.clone()));
+                let settings = std::sync::Arc::clone(&fixture.settings);
+                let engine = fixture.engine();
+
+                let refused = engine.answer_onboarding();
+
+                assert_eq!(refused, Err(CommandError::SettingsReadOnly), "{error}");
+                assert_eq!(settings.saves(), 0, "{error}");
+                assert!(engine.onboarding().unwrap().due, "{error}");
+            }
+        }
+
+        #[test]
+        fn a_granted_mac_is_not_due_and_nothing_is_written() {
+            use fresher_core::{Access, Capability};
+
+            let access = fresher_testing::FakeAccess::with(&[(Capability::AllFiles, Access::Granted)]);
+            let fixture = Fixture::new(ScriptedWalk::new()).access(access);
+            let settings = std::sync::Arc::clone(&fixture.settings);
+            let engine = fixture.engine();
+
+            assert!(!engine.onboarding().unwrap().due);
+            assert_eq!(settings.saves(), 0);
+            assert!(!settings.stored().values.contains_key("core.onboarding.answered"));
+        }
+
+        #[test]
+        fn a_reset_keeps_the_first_run_answer() {
+            let stored =
+                MemorySettings::with(&[("core.onboarding.answered", json!(true)), ("core.motion", json!("reduced"))]);
+            let fixture = super::denied(stored);
+            let settings = std::sync::Arc::clone(&fixture.settings);
+            let engine = fixture.engine();
+
+            engine.reset_settings().unwrap();
+
+            assert_eq!(settings.saves(), 1);
+            assert_eq!(settings.stored().values.get("core.onboarding.answered"), Some(&json!(true)));
+            assert!(!settings.stored().values.contains_key("core.motion"));
+            assert!(!engine.onboarding().unwrap().due);
         }
 
         #[test]
@@ -668,6 +762,42 @@ mod tests {
             assert_eq!(stored.values.len(), 2);
             assert_eq!(stored.values.get("core.agreement.version"), Some(&json!(fresher_core::AGREEMENT_VERSION)));
             assert_eq!(stored.values.get("core.agreement.accepted-at"), Some(&json!(START)));
+        }
+
+        #[test]
+        fn a_fresh_store_without_access_is_due() {
+            let engine = super::denied(MemorySettings::default()).engine();
+
+            assert_eq!(engine.onboarding(), Ok(fresher_core::OnboardingView { due: true }));
+        }
+
+        #[test]
+        fn answer_onboarding_saves_once_and_the_next_engine_is_not_due() {
+            let fixture = super::denied(MemorySettings::default());
+            let settings = std::sync::Arc::clone(&fixture.settings);
+            let engine = fixture.engine();
+
+            engine.answer_onboarding().unwrap();
+
+            assert_eq!(settings.saves(), 1);
+            assert_eq!(settings.stored().values.get("core.onboarding.answered"), Some(&json!(true)));
+            assert!(!engine.onboarding().unwrap().due);
+            let mut next = super::denied(MemorySettings::default());
+            next.settings = std::sync::Arc::clone(&settings);
+            assert!(!next.engine().onboarding().unwrap().due);
+        }
+
+        #[test]
+        fn answering_twice_saves_once() {
+            let fixture = super::denied(MemorySettings::default());
+            let settings = std::sync::Arc::clone(&fixture.settings);
+            let engine = fixture.engine();
+
+            engine.answer_onboarding().unwrap();
+            engine.answer_onboarding().unwrap();
+
+            assert_eq!(settings.saves(), 1);
+            assert!(!engine.onboarding().unwrap().due);
         }
 
         #[test]

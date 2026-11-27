@@ -121,5 +121,11 @@
     --red-400-a12: rgb(255 107 112 / 12%);
     --white-a3: rgb(255 255 255 / 3%);
     --floating-a92: rgb(28 31 37 / 92%);
+
+    /* The first-run screen's colours (docs/mockups/0.2.0, the first-run mockup). */
+    --blue-400-a28: rgb(91 124 250 / 28%);
+    --violet-400-a28: rgb(177 140 245 / 28%);
+    --pink-400-a28: rgb(240 122 176 / 28%);
+    --iris-400-a14: rgb(139 152 255 / 14%);
   }
 }

@@ -354,6 +354,12 @@ cleanups of a hundred items through the real journal.
 - **Review's flows** (`e2e/flows.spec.ts`): the summary card and its chips, a Look tile's items unticked and its pill
   amber, Move to the Trash inactive while nothing is ticked, ticking one item or the tile's all-checkbox, the pill
   turning green, the items the core receives (`preparedSelections` of `e2e/support/cleanup-mock.ts`).
+- **The first-run screen's flows** (plan 047, `e2e/onboarding.spec.ts`, `e2e/support/onboarding-mock.ts`): the mock's
+  first run is answered by default, so no other spec meets the screen; a script says `onboarding: 'due'`
+  and what Check again finds (`probe: 'denied' | 'granted'`). An answered or granted world opens on Scan, the screen
+  starts no scan and Escape leaves it as it is; Skip for now lands on Scan with Scan ready; Open System Settings, then
+  Check again, shows On or Not yet with Reopen Fresher; each press answers once. axe, the keys and the baselines of
+  its four states are in `axe`, `keyboard` and `visual.spec.ts`.
 - **Settings' flows** (`e2e/flows.spec.ts`, `e2e/keyboard.spec.ts`, `e2e/visual.spec.ts`): the tree's group opens
   with Enter and a module opens its page (its switch last); the search says when nothing matches, lists every match
   marked, opens the page with the setting focused on a click or on Enter, and Esc clears it; dragging a slider saves
@@ -554,7 +560,11 @@ out and kept whole, its `TemporaryItems` never, `private/tmp` whole); the Mac's 
 into one sandbox, joins their worlds, and leaves out whole a file that writes a path an earlier file wrote (named on
 stderr and in `EXPECTED.md`). Its `EXPECTED.md` opens with a warning naming the files that install or open an app,
 turn Spotlight off or set an access (read from the case files, not a kept list): their world changes other files'
-cases, so a check by hand uses a feature's own sandbox.
+cases, so a check by hand uses a feature's own sandbox. A fresh sandbox is a first run (plan
+[047](./plans/047-first-run-onboarding/readme.md)): its data folder holds no first-run answer and its Full Disk Access
+is `Unknown`, so the app opens on the first-run screen, and the header of `EXPECTED.md` says so: "A fresh sandbox opens
+on the first-run screen: Skip for now goes on to Scan." There Open System Settings opens the Mac's real System
+Settings, and Check again probes the sandbox's world, never the Mac's.
 
 - It refuses a folder that is not empty and holds no valid marker, and a folder the real Mac's protection list
   refuses (the home itself, a protected place or an ancestor of one).
@@ -794,7 +804,9 @@ acceptance, and the file's first prepare (the cleanup of its positives, or, for 
 uninstalls, its first uninstall) must be refused for the agreement with no plan left pending; a file with no positive
 prepares nothing and never meets it. A case file whose `[settings]` name a key of the agreement
 (`core.agreement.version`, `core.agreement.accepted-at`) is refused when it is parsed, and the run also fails a sandbox
-that starts accepted. After the scan
+that starts accepted. So is the first-run answer: a `[settings]` naming `core.onboarding.answered` is refused when it
+is parsed (a case states the world, not the user's answers), and the run fails a sandbox whose engine is not due for
+the first-run screen. After the scan
 and before the cleanup, the storage map is read: the sandbox sits on a fake volume of 1 GiB with the tree's size plus
 64 MiB used and 256 MiB free, so every part is the same on every Mac; the parts add up to the capacity, the by-meaning
 groups and the by-place roots (with the parts that are no file of the scan) to the same total, and every `[case.map]`
@@ -1028,7 +1040,10 @@ ids the world must offer (at least one, each a valid id, no duplicate). `[demo.v
 rest being the disk's own space) states the disk the ring and the storage map show, in `world.toml`'s `[volume]`;
 two demo files stating different volumes are refused. `agreement` is `"asked"` (the default: the first cleanup shows
 the agreement's sheet) or `"accepted"`: the generator writes the acceptance at `now` into the settings file, so a
-recording of a cleanup goes straight to the confirmation; it is the only way a sandbox starts accepted. A demo world shows a Mac whose scan saw everything: its
+recording of a cleanup goes straight to the confirmation; it is the only way a sandbox starts accepted. `onboarding`
+is `"answered"` (the default: the generator writes the first-run answer into the settings file, so a recording starts
+on Scan) or `"shown"` (the app opens on the first-run screen, as for a new user); it is the only way a sandbox starts
+answered. A demo world shows a Mac whose scan saw everything: its
 `[settings]` turn on the switch (`core.access.<folder>`) of every guarded folder it states granted, and it puts no file
 under a folder only Full Disk Access opens (`Pictures`, `Movies`, `Music`), which a sandbox cannot state. A demo file has only cases of a third kind, `kind = "scenery"`:
 part of the picture, never checked by the autotest. A scenery case has no `expect`, `map`, `left-out` or `insight`
@@ -1180,6 +1195,27 @@ assertions turned off) refuses to start when it runs with the development identi
 identifier does (`app/tauri/src/identity.rs`). A development build on the real Mac makes every cleanup
 a dry run ([`architecture/removal.md`](./architecture/removal.md)).
 
+### A fresh start
+
+`npm run dev:fresh -- [--pretend-no-access]` (`scripts/dev-fresh.ts`) starts the development build of `npm run dev` on
+the real home as a first-time user sees it: the app's own data (settings, the agreement, the cleanup history, the scan
+cache) goes to a new folder inside the development app's own data folder,
+`~/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/<time>/`, whose path it prints at start, named by
+`FRESHER_DATA_DIR`. The app creates it: an existing path (a folder, a file, a link), a relative one and one with `..`
+stop the start, so it never writes into a folder that holds anything already. So the first-run screen, the agreement
+before the first cleanup and an empty history all show, and the development identifier's data folder keeps everything
+it had (only the single-instance lock is taken there). `--pretend-no-access` sets `FRESHER_PRETEND_NO_ACCESS=1`: the
+access probe answers Full Disk Access as denied at the start and on every focus, until the user presses Check again
+(the first-run screen's or Settings'); from then on the real answer is used. Denied only narrows what the app reads.
+Both variables are taken by a debug build only, outside sandbox mode (refused with `FRESHER_SANDBOX`, and any value
+but `1` stops the start); a release build has no such code and reads neither (`app/tauri/src/dev_fresh.rs`,
+`app/tauri/src/pretend_access.rs`, tested in `compose.rs` both ways, and Check again through the app's own invoke
+handler on a mock runtime). Only `npm run dev:fresh` sets them: a plain `npm run dev` removes both from the
+environment it starts the app with (`scripts/dev.ts`). Every cleanup is still a dry run. The run's own data folder is
+the protected one: the development app's usual data folder is not, so it may show as a finding (of nothing moved). Old
+fresh folders stay until removed by hand, with the development app quit:
+`rm -rf ~/Library/Application\ Support/io.github.alexsergey.fresher.dev/fresh`.
+
 `npm run dev-runs:check -- <record.json>` (`scripts/dev-runs-check.ts`) checks every finding and every cleanup item of a
 record against the disk, read-only, and writes `<record>.check.md` beside it (never over an older report: `-2`, `-3`,
 ...). The agent runs it on the record the user hands over; the list of what it answers is in
@@ -1203,6 +1239,7 @@ record against the disk, read-only, and writes `<record>.check.md` beside it (ne
 | `npm run sandbox -- <feature>` | writes the feature's case file into `sandbox/<feature>/` ("Sandboxes")                 |
 | `npm run dev`                  | the development build on the real Mac, recorded; every cleanup a dry run              |
 | `npm run dev:sandbox -- <feature>` | the development build in sandbox mode on `sandbox/<feature>/` (`--real-trash`) |
+| `npm run dev:fresh`            | the development build on the real Mac with a throwaway data folder (`--pretend-no-access`) |
 | `npm run dev-runs:check -- <record.json>` | checks a development run record against the disk, writes `<record>.check.md` |
 | `npm run demo:check -- <scenario\|all>` | plays a demo scenario in the app without capturing ("Demo recordings") |
 | `npm run demo:record -- <scenario\|all>` | plays it and records `assets/demo/<scenario>.gif` and `NO_COMMIT/demo/<scenario>.mp4` |

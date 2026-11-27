@@ -287,6 +287,7 @@ mod tests {
                     "core.ignore.paths",
                     "core.agreement.version",
                     "core.agreement.accepted-at",
+                    "core.onboarding.answered",
                     "demo.enabled",
                     "demo.min-age",
                     "demo.mode"

@@ -6,8 +6,8 @@
 use fresher_core::{
     AccessStatus, AgreementView, AppInfo, Build, BuildFlags, Capability, CleanupDetail, CleanupId, CleanupItemRef,
     CleanupPlanView, CleanupSelection, CleanupsPage, CleanupsQuery, Confirmation, Dictionary, Event, FindingId,
-    FindingsPage, FindingsQuery, IgnoreTarget, IgnoredEntry, Locale, ModuleInfo, Overview, PlanId, PutBackReport,
-    PutBackRequest, Refusal, ScanId, SettingUpdate, SettingsView, TrashView,
+    FindingsPage, FindingsQuery, IgnoreTarget, IgnoredEntry, Locale, ModuleInfo, OnboardingView, Overview, PlanId,
+    PutBackReport, PutBackRequest, Refusal, ScanId, SettingUpdate, SettingsView, TrashView,
 };
 use fresher_engine::{Engine, ScanMode};
 use tauri::ipc::Channel;
@@ -91,6 +91,18 @@ pub(crate) fn accept_agreement(engine: State<'_, Engine>, version: u32) -> Resul
     engine.accept_agreement(version).map_err(Refusal::from)
 }
 
+/// Whether the first-run screen is due: from the settings and the access the engine holds; reads nothing.
+#[tauri::command(async)]
+pub(crate) fn get_onboarding(engine: State<'_, Engine>) -> Result<OnboardingView, Refusal> {
+    engine.onboarding().map_err(Refusal::from)
+}
+
+/// The user answered the first-run screen (Skip for now, Continue, or Open System Settings).
+#[tauri::command(async)]
+pub(crate) fn answer_onboarding(engine: State<'_, Engine>) -> Result<(), Refusal> {
+    engine.answer_onboarding().map_err(Refusal::from)
+}
+
 #[tauri::command(async)]
 pub(crate) fn ignore(engine: State<'_, Engine>, target: IgnoreTarget) -> Result<(), Refusal> {
     engine.ignore(&target).map_err(Refusal::from)
@@ -117,6 +129,14 @@ pub(crate) fn get_access_status(engine: State<'_, Engine>) -> AccessStatus {
 #[tauri::command(async)]
 pub(crate) fn refresh_access(engine: State<'_, Engine>) -> AccessStatus {
     engine.check_access_again();
+    engine.access_status()
+}
+
+/// The first-run screen's Check again: probes the system's permissions only, as the window's focus does; runs no
+/// tool (`access-changed` is published when something changed).
+#[tauri::command(async)]
+pub(crate) fn probe_system_access(engine: State<'_, Engine>) -> AccessStatus {
+    engine.refresh_access();
     engine.access_status()
 }
 
@@ -229,7 +249,7 @@ mod tests {
             Access, Capability, CommandError, DangerLevel, FindingOrder, FindingsQuery, GuardedFolder, Operation,
             Refusal, SettingKey, SettingUpdate, SettingValue,
         };
-        use fresher_testing::FakeAccess;
+        use fresher_testing::{FakeAccess, FakeCommandRunner};
 
         #[cfg(debug_assertions)]
         use fresher_core::{ByteSize, PutBackOutcome, RecordedOutcome, SkipCode};
@@ -239,9 +259,10 @@ mod tests {
         use super::first_page;
         use crate::commands::app_info;
         use crate::commands::{
-            accept_agreement, cancel_cleanup, cancel_scan, confirm_cleanup, discard_cleanup, get_agreement,
-            get_cleanup, get_cleanups, get_dictionary, get_findings, open_access_settings, open_trash, prepare_cleanup,
-            put_back, reveal_finding, reveal_in_trash, start_scan, subscribe, update_setting,
+            accept_agreement, answer_onboarding, cancel_cleanup, cancel_scan, confirm_cleanup, discard_cleanup,
+            get_agreement, get_cleanup, get_cleanups, get_dictionary, get_findings, get_onboarding,
+            open_access_settings, open_trash, prepare_cleanup, probe_system_access, put_back, refresh_access,
+            reveal_finding, reveal_in_trash, start_scan, subscribe, update_setting,
         };
         use crate::testing::{
             Shell, caches, echo, is_scan_finished, recording_channel, scan, trial_home, until_finished,
@@ -542,6 +563,30 @@ mod tests {
         }
 
         #[test]
+        fn answer_onboarding_on_a_read_only_settings_file_is_refused() {
+            let shell = Shell::with_newer_settings();
+
+            let error = answer_onboarding(shell.engine()).unwrap_err();
+
+            assert_eq!(error, Refusal::from(CommandError::SettingsReadOnly));
+            assert_eq!(error.error.code(), "settings-read-only");
+            assert!(get_onboarding(shell.engine()).unwrap().due);
+        }
+
+        #[test]
+        fn probe_system_access_runs_no_tool_check() {
+            let commands = Arc::new(FakeCommandRunner::default());
+            let shell = Shell::with_commands(Arc::clone(&commands));
+
+            probe_system_access(shell.engine());
+            let after_the_probe = commands.calls();
+            refresh_access(shell.engine());
+
+            assert_eq!(after_the_probe, Vec::<String>::new());
+            assert!(!commands.calls().is_empty(), "refresh_access runs each module's tool check");
+        }
+
+        #[test]
         fn get_dictionary_for_an_unknown_locale_is_refused() {
             let shell = Shell::new();
 
@@ -556,8 +601,8 @@ mod tests {
         use std::sync::Arc;
 
         use fresher_core::{
-            Access, Capability, EngineStatus, Event, FindingOrder, FindingsQuery, SettingUpdate, SettingValue,
-            SettingsFile,
+            Access, Capability, EngineStatus, Event, FindingOrder, FindingsQuery, OnboardingView, SettingUpdate,
+            SettingValue, SettingsFile,
         };
         use fresher_testing::FakeAccess;
 
@@ -567,9 +612,10 @@ mod tests {
 
         use super::first_page;
         use crate::commands::{
-            accept_agreement, app_info, confirm_cleanup, get_access_status, get_agreement, get_cleanup, get_cleanups,
-            get_dictionary, get_findings, get_modules, get_overview, get_settings, get_trash, open_access_settings,
-            prepare_cleanup, put_back, refresh_access, start_scan, subscribe, update_setting,
+            accept_agreement, answer_onboarding, app_info, confirm_cleanup, get_access_status, get_agreement,
+            get_cleanup, get_cleanups, get_dictionary, get_findings, get_modules, get_onboarding, get_overview,
+            get_settings, get_trash, open_access_settings, prepare_cleanup, probe_system_access, put_back,
+            refresh_access, start_scan, subscribe, update_setting,
         };
         use crate::testing::{Shell, caches, echo, recording_channel, scan, trial_home, until_finished};
 
@@ -837,6 +883,37 @@ mod tests {
             let status = refresh_access(shell.engine());
 
             assert_eq!(status.access(&Capability::AllFiles), Access::Granted);
+            assert_eq!(events.try_iter().collect::<Vec<_>>(), [Event::AccessChanged { status }]);
+        }
+
+        #[test]
+        fn get_onboarding_answers_due_on_a_fresh_engine() {
+            let shell = Shell::new();
+
+            assert_eq!(get_onboarding(shell.engine()), Ok(OnboardingView { due: true }));
+        }
+
+        #[test]
+        fn answer_onboarding_then_get_onboarding_is_not_due() {
+            let shell = Shell::new();
+
+            answer_onboarding(shell.engine()).unwrap();
+
+            assert_eq!(get_onboarding(shell.engine()), Ok(OnboardingView { due: false }));
+        }
+
+        #[test]
+        fn probe_system_access_answers_the_new_status() {
+            let access = Arc::new(FakeAccess::with(&[(Capability::AllFiles, Access::Denied)]));
+            let shell = Shell::with_access(Arc::<FakeAccess>::clone(&access));
+            let events = shell.engine().subscribe();
+
+            access.set(Capability::AllFiles, Access::Granted);
+            let status = probe_system_access(shell.engine());
+            let again = probe_system_access(shell.engine());
+
+            assert_eq!(status.access(&Capability::AllFiles), Access::Granted);
+            assert_eq!(again, status);
             assert_eq!(events.try_iter().collect::<Vec<_>>(), [Event::AccessChanged { status }]);
         }
 

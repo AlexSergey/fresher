@@ -20,6 +20,7 @@ import { CleanupsScreen } from './cleanups/cleanups-screen';
 import { FrameSidebar } from './frame-sidebar';
 import { InsightScreen } from './insight/insight-screen';
 import { LargestScreen } from './largest/largest-screen';
+import { OnboardingScreen } from './onboarding/onboarding-screen';
 import { QuitQuestion } from './quit-question';
 import { ReviewScreen } from './review/review-screen';
 import { ScanScreen } from './scan/scan-screen';
@@ -86,8 +87,9 @@ const useRefusalToasts = (): void => {
   }, [failure, show]);
 };
 
-// The app's frame: the sidebar beside the current screen. The screens render once the core's dictionary is read, so
-// every text of theirs is the core's from the first frame; an unreachable core shows its error state instead.
+// The app's frame: the sidebar beside the current screen, or the first-run screen alone while it is due. The screens
+// render once the core's dictionary is read, so every text of theirs is the core's from the first frame; an
+// unreachable core shows its error state instead.
 export const AppFrame = (): JSX.Element => {
   useMotionSetting();
   const navigation = useNavigation();
@@ -107,6 +109,7 @@ export const AppFrame = (): JSX.Element => {
   const loaded = useCore((state) => state.dictionary !== null);
   const unreachable = useCore((state) => state.failure?.kind === 'unreachable');
   const demo = useCore((state) => state.demo);
+  const onboarding = useCore((state) => state.onboarding);
 
   useRefusalToasts();
 
@@ -120,32 +123,46 @@ export const AppFrame = (): JSX.Element => {
     );
   };
 
+  // An unreachable core shows its error state in the shell, whatever the first-run ask; otherwise nothing while the core
+  // has not told whether the first-run screen is due, so neither the screen nor the sidebar flashes.
+  const body = (): ReactNode => {
+    if (!unreachable && onboarding === 'loading') {
+      return null;
+    }
+
+    if (!unreachable && onboarding === 'shown') {
+      return loaded ? <OnboardingScreen /> : null;
+    }
+
+    return (
+      <AppShell sidebar={<FrameSidebar onNavigate={navigation.navigate} screen={screen} />}>
+        {unreachable ? (
+          <div className={styles.unreachable}>
+            <ErrorState
+              action={{
+                label: t('ui.screen.frame.unreachable.retry'),
+                onClick: () => {
+                  window.location.reload();
+                },
+              }}
+              text={t('ui.core.unreachable')}
+              title={t('ui.screen.frame.unreachable.title')}
+            />
+          </div>
+        ) : loaded ? (
+          <ScreenStack render={renderScreen} screen={screen} />
+        ) : null}
+        {loaded ? <QuitQuestion /> : null}
+        {loaded ? <AgreementGate /> : null}
+      </AppShell>
+    );
+  };
+
   return (
     <div className={styles.window}>
       {/* The banner waits for the core's dictionary too: a sandbox's line holds the core's sentence. A demo has none. */}
       {info === null || !loaded || demo ? null : <BuildBanner build={info.build} />}
-      <div className={styles.body}>
-        <AppShell sidebar={<FrameSidebar onNavigate={navigation.navigate} screen={screen} />}>
-          {unreachable ? (
-            <div className={styles.unreachable}>
-              <ErrorState
-                action={{
-                  label: t('ui.screen.frame.unreachable.retry'),
-                  onClick: () => {
-                    window.location.reload();
-                  },
-                }}
-                text={t('ui.core.unreachable')}
-                title={t('ui.screen.frame.unreachable.title')}
-              />
-            </div>
-          ) : loaded ? (
-            <ScreenStack render={renderScreen} screen={screen} />
-          ) : null}
-          {loaded ? <QuitQuestion /> : null}
-          {loaded ? <AgreementGate /> : null}
-        </AppShell>
-      </div>
+      <div className={styles.body}>{body()}</div>
     </div>
   );
 };

@@ -3,8 +3,10 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { mockCore, SCRIPTS } from './core-mock';
 import { details, openDetails, scanButton, scanFinished } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
+import { ASKING, firstRunHeading, notYetNote, ON, openFirstRun, toWaiting, WAITING } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
+import { onboardingCalls } from './support/onboarding-mock';
 import { settingsPage } from './support/settings';
 
 /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the sweep walks whatever focus stops each story holds */
@@ -165,6 +167,15 @@ test.afterEach(async ({ page }) => {
 });
 
 test.describe('negative cases', () => {
+  test('Enter on the first-run heading presses no button', async ({ page }) => {
+    await openFirstRun(page);
+
+    await page.keyboard.press('Enter');
+
+    await expect(firstRunHeading(page, ASKING)).toBeFocused();
+    expect(await onboardingCalls(page)).toStrictEqual([]);
+  });
+
   test('the focus never leaves an open dialog for the page behind', async ({ page }) => {
     await openStory(page, 'Dialog/from-a-button');
     await page.getByRole('button', { name: 'Review…' }).focus();
@@ -237,6 +248,46 @@ test.describe('negative cases', () => {
 });
 
 test.describe('positive cases', () => {
+  test("Tab walks the first-run screen's buttons in order, and Enter presses the focused one", async ({ page }) => {
+    await openFirstRun(page);
+
+    for (const name of ['Open System Settings', 'Skip for now']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name })).toBeFocused();
+    }
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(firstRunHeading(page, WAITING)).toBeVisible();
+
+    await firstRunHeading(page, WAITING).focus();
+    for (const name of ['Check again', 'Open System Settings', 'Skip for now']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name })).toBeFocused();
+    }
+  });
+
+  test('Check again keeps the focus into Not yet', async ({ page }) => {
+    await openFirstRun(page);
+    await toWaiting(page);
+    const checkAgain = page.getByRole('button', { name: 'Check again' });
+    await checkAgain.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(notYetNote(page)).toBeVisible();
+    await expect(checkAgain).toBeFocused();
+  });
+
+  test('Check again that finds the permission on gives the focus to the heading of On', async ({ page }) => {
+    await openFirstRun(page, SCRIPTS.firstRunGranted);
+    await toWaiting(page);
+    await page.getByRole('button', { name: 'Check again' }).focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(firstRunHeading(page, ON)).toBeFocused();
+  });
+
   test('the heading a screen change focuses shows no ring, the control focused next does', async ({ page }) => {
     await mockCore(page, SCRIPTS.cleaning);
     await page.goto('/');

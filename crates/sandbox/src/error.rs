@@ -228,6 +228,12 @@ pub enum CaseError {
         "the setting `{key}` is the agreement's: a sandbox starts with it asked (a demo world may say `agreement`)"
     )]
     AgreementSetting { key: String },
+    /// A `[settings]` key of the first-run answer: a sandbox opens as a first run, so the first-run screen is shown as a
+    /// new user's first open shows it. Only a demo world's `onboarding = "answered"` writes the answer.
+    #[error(
+        "the setting `{key}` is the first-run answer: a sandbox starts as a first run (a demo world may say `onboarding`)"
+    )]
+    FirstRunSetting { key: String },
     /// Two case files set one setting to different values: a sandbox has one value.
     #[error("the setting `{key}` is set to different values by two case files; a sandbox has one")]
     SettingTwice { key: String },

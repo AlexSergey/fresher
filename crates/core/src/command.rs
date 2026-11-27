@@ -10,8 +10,7 @@ use crate::settings::schema::ENABLED;
 use crate::{
     AccessStatus, Availability, ByteSize, CategoryDescriptor, CategoryId, CleanupId, CommandError, Coverage,
     DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, ResolvedSettings, ScanId, ScanKind,
-    ScanOutcome, SettingDescriptor, SettingGroup, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes,
-    Timestamp,
+    ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes, Timestamp,
 };
 
 /// A long operation of the engine; only one runs at a time.
@@ -262,11 +261,12 @@ pub struct SettingsView {
 }
 
 impl SettingsView {
-    /// Every setting the screen shows: the settings of `SettingGroup::Agreement` are left out, descriptors, values and
-    /// problems (the screen never shows them; the interface reads `get_agreement`).
+    /// Every setting the screen shows: the settings of a hidden group (`SettingGroup::is_hidden`) are left out,
+    /// descriptors, values and problems (the screen never shows them; the interface reads `get_agreement` and
+    /// `get_onboarding`).
     pub fn new(schema: &SettingsSchema, resolved: &ResolvedSettings, file: SettingsFile) -> Self {
         let (hidden, shown): (Vec<SettingDescriptor>, Vec<SettingDescriptor>) =
-            schema.descriptors().iter().cloned().partition(|setting| setting.group() == SettingGroup::Agreement);
+            schema.descriptors().iter().cloned().partition(|setting| setting.group().is_hidden());
         let values = resolved
             .values
             .iter()
@@ -367,6 +367,18 @@ mod tests {
             assert!(view.settings.iter().all(|setting| setting.group() != crate::SettingGroup::Agreement));
             assert!(view.values.keys().all(|key| !key.as_str().starts_with("core.agreement.")));
             assert_eq!(view.settings.len(), view.values.len());
+        }
+
+        #[test]
+        fn the_settings_view_leaves_the_first_run_group_out() {
+            let schema = crate::SettingsSchema::new([]).unwrap();
+            let resolved = schema.resolve(&crate::StoredSettings::default());
+
+            let view = crate::SettingsView::new(&schema, &resolved, SettingsFile::Loaded);
+
+            assert!(resolved.values.keys().any(|key| key.as_str() == crate::ONBOARDING_ANSWERED));
+            assert!(view.settings.iter().all(|setting| setting.group() != crate::SettingGroup::FirstRun));
+            assert!(view.values.keys().all(|key| key.as_str() != crate::ONBOARDING_ANSWERED));
         }
 
         #[test]

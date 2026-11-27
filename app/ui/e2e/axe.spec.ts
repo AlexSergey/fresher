@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
 import { details, openDetails, scanButton, scanFinished, tickItemsOf } from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
+import { openFirstRun, toNotYet, toOn, toWaiting } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
@@ -187,6 +188,35 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('positive cases', () => {
   test.describe('screens', () => {
+    test('the first-run screen, asking', async ({ page }) => {
+      await openFirstRun(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the first-run screen, waiting', async ({ page }) => {
+      await openFirstRun(page);
+      await toWaiting(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the first-run screen, not yet', async ({ page }) => {
+      await openFirstRun(page);
+      await toWaiting(page);
+      await toNotYet(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the first-run screen, on', async ({ page }) => {
+      await openFirstRun(page, SCRIPTS.firstRunGranted);
+      await toWaiting(page);
+      await toOn(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
     test('the Scan screen before a scan', async ({ page }) => {
       await open(page, SCRIPTS.demo);
 

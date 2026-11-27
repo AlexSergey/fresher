@@ -29,6 +29,12 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **What a build ships with is set in one place before the build**, and the release's text lists it.
 
+### Privacy
+
+- **The first open asks for Full Disk Access, with a way to skip**: one screen before the first scan, with Open
+  System Settings and Skip for now. It scans nothing on its own and is shown once; you can turn the access on later in
+  Settings, Permissions.
+
 ### Installing
 
 - **The disk image shows how to install**: its window says "Drag Fresher to Applications", with an arrow from the app

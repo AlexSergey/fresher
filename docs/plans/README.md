@@ -93,3 +93,4 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 044 | [Big folders left alone, on the Largest screen](./044-largest-folders/readme.md) | 🔨 in progress | 0.2.0 | core, scanner, engine, modules, testing, sandbox, e2e, app/tauri, app/ui, docs |
 | 045 | [Uninstall everything, and two copies of one app](./045-uninstall-everything/readme.md) | 🔨 in progress | 0.2.0 | core, macos, system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs |
 | 046 | [The website, getfresher.app](./046-website/readme.md) | 🔨 in progress | 0.2.0 | site, ci, docs |
+| 047 | [First-run onboarding](./047-first-run-onboarding/readme.md) | 🔨 in progress (awaiting the user's walk) | 0.2.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |

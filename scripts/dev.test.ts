@@ -23,6 +23,20 @@ describe('dev', () => {
       assert.notDeepEqual(command.args.slice(0, 2), ['run', 'dev']);
     });
 
+    it('a_plain_run_removes_the_fresh_start_variables_the_shell_may_hold', () => {
+      const { env } = devCommand('/repo', FACTS, []);
+      for (const name of ['FRESHER_DATA_DIR', 'FRESHER_PRETEND_NO_ACCESS']) {
+        assert.equal(name in env, true, name);
+        assert.equal(env[name], undefined, name);
+      }
+    });
+
+    it('a_fresh_start_without_the_pretence_removes_the_pretend_variable', () => {
+      const { env } = devCommand('/repo', FACTS, [], { dataFolder: '/fresh/x', pretendNoAccess: false });
+      assert.equal('FRESHER_PRETEND_NO_ACCESS' in env, true);
+      assert.equal(env.FRESHER_PRETEND_NO_ACCESS, undefined);
+    });
+
     it('extra_arguments_are_refused', () => {
       assert.throws(() => devCommand('/repo', FACTS, ['--release']), UsageError);
       assert.throws(() => devCommand('/repo', FACTS, ['--foo']), UsageError);
@@ -32,6 +46,12 @@ describe('dev', () => {
   describe('positive cases', () => {
     it('the_record_folder_is_inside_the_repository', () => {
       assert.equal(devCommand('/repo', FACTS, []).env.FRESHER_DEV_RUNS, '/repo/NO_COMMIT/dev-runs');
+    });
+
+    it('a_fresh_start_sets_its_data_folder_and_the_pretence', () => {
+      const { env } = devCommand('/repo', FACTS, [], { dataFolder: '/fresh/x', pretendNoAccess: true });
+      assert.equal(env.FRESHER_DATA_DIR, '/fresh/x');
+      assert.equal(env.FRESHER_PRETEND_NO_ACCESS, '1');
     });
 
     it('the_commit_is_the_trimmed_short_head', () => {

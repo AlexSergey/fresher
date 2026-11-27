@@ -116,6 +116,12 @@ Rules of the layout:
   run; the app subscribes it to the engine before the window loads and wraps the generated invoke handler, so
   every action the UI sends and every event but the scan's progress go to an append-only `.events.jsonl`, and a
   snapshot `.json` is rewritten after each scan and cleanup. The core, the engine and the modules know nothing of it.
+- **A fresh start** (debug builds only, outside sandbox mode, `app/tauri/src/dev_fresh.rs`): `FRESHER_DATA_DIR=<absolute
+  folder>` (set by `npm run dev:fresh` only, below the development identifier's data folder) makes the composition keep
+  the app's own data there instead of the identifier's data folder; the folder must not exist yet (no `..`, no link),
+  the app creates it; `FRESHER_PRETEND_NO_ACCESS=1` wraps the access probe (`app/tauri/src/pretend_access.rs`)
+  so it answers Full Disk Access as denied until the invoke handler sees the user's Check again (`probe_system_access`
+  or `refresh_access`); the window's focus keeps the pretence. It only narrows; a release build reads neither variable.
 - External programs (the Docker CLI, `tmutil`) are called through the `CommandRunner` port, so tests use fakes. Each
   is named by its absolute path: the real runner (`ProcessCommandRunner`) refuses a bare name as not installed and
   never looks one up in `PATH`, which another program of the user can set.
@@ -205,7 +211,13 @@ No database: the app keeps its own state in small plain files, with nothing to i
   version). The acceptance is two settings of a group the screen never shows (`core.agreement.version` and
   `core.agreement.accepted-at`), written only by `Engine::accept_agreement`; every prepare and every confirm checks it
   (`BlockedReason::Agreement`, after the settings file and before the journal; [`removal.md`](./removal.md), "Fail
-  closed").
+  closed"). Since plan 047 three more, for the first-run screen: `get_onboarding` (`OnboardingView { due }`, a read
+  of memory: due when the first-run answer was never given and Full Disk Access, as the engine last knew it, is
+  `Denied` or `Unknown`), `answer_onboarding` (an action, idempotent; `SettingsReadOnly` on a settings file that is
+  not `Loaded`, so a broken file is never replaced by it) and `probe_system_access` (the screen's Check again: the
+  system's permissions only, as the window's focus checks them, never a module's tool; then the status). The answer
+  is the hidden key `core.onboarding.answered` (a switch, default off, `SettingGroup::FirstRun`): never a row,
+  refused by `update_setting` as unknown, written only by `Engine::answer_onboarding`, kept by a reset.
 - **The build's flags** (plan 043): `flags.toml` at the root says what a build ships with, one table per flag (`about`,
   `type`, `values`, and its `release` and `development` value). `app/tauri/build.rs` reads it before the build
   (`build/flags.rs`), applies the override `FRESHER_FLAGS=name=value,...` of the build's own command line, and writes
@@ -626,13 +638,14 @@ for the dialog.
 
 When the main window gains focus, `shell::on_focus` probes the permissions again on a blocking thread
 (`tauri::async_runtime::spawn_blocking`), never on the event loop's; the engine publishes `access-changed` when
-something changed. The commands are `refresh_access` (the same check, answering the status), `open_access_settings`
-(takes a `Capability`, never an address or a path) and `relaunch` ("Reopen Fresher": refused while a cleanup runs,
-otherwise the engine is shut down and the app restarts). `reveal_finding` ("Show in Finder" on an item the app may not
-remove) takes a finding's id, never a path: the engine shows that finding's own path through `SystemUi::reveal`, and
-refuses an id of another scan (`unknown-finding`) and a tool's object (`nothing-to-reveal`). `app/tauri/Info.plist`,
-merged by the bundler, holds the five reason strings of plan 006's design and no other usage key
-(`app/tauri/tests/info_plist.rs`).
+something changed. The commands are `refresh_access` (the same check and every module's tool check, answering the
+status), `probe_system_access` (the first-run screen's Check again: the focus's check only, answering the status),
+`open_access_settings` (takes a `Capability`, never an address or a path) and `relaunch` ("Reopen Fresher": refused
+while a cleanup runs, otherwise the engine is shut down and the app restarts). `reveal_finding` ("Show in Finder" on
+an item the app may not remove) takes a finding's id, never a path: the engine shows that finding's own path through
+`SystemUi::reveal`, and refuses an id of another scan (`unknown-finding`) and a tool's object (`nothing-to-reveal`).
+`app/tauri/Info.plist`, merged by the bundler, holds the five reason strings of plan 006's design and no other usage
+key (`app/tauri/tests/info_plist.rs`).
 
 ## UI
 
@@ -808,6 +821,16 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   screen, the focus goes to the screen's heading (`screens/keep-focus.ts`). A heading focused that way (`tabindex="-1"`)
   only marks where the keyboard and VoiceOver continue: it shows no focus ring (`design/base/reset.css`); every control
   keeps its ring.
+- **The start and the first-run screen** (plan [047](../plans/047-first-run-onboarding/readme.md)): `connectCore`
+  also asks `get_onboarding`; the store's `onboarding` is `loading`, then `shown` (due) or `hidden` (not due, or the
+  ask failed: the screen never blocks the app), and `onboarding-answered` hides it for good. `AppFrame` renders
+  nothing while it is `loading`, then, while it is `shown`, the first-run screen (`screens/onboarding/`, its card
+  `product/first-run-card/`) as the window's whole content, with no sidebar and the build banner above it; an
+  unreachable core shows its error state instead. The screen's state (Asking, Waiting, Not yet, On) comes from the
+  store's `fullDiskSettingsOpened`, its Full Disk Access and the screen's own Check again; it scans nothing and
+  moves on only on a press. Skip for now and Continue answer and land on Scan, never started; Open System Settings
+  answers first (macOS may quit and reopen the app), and a refused answer goes on without a toast
+  (`state/onboarding-actions.ts`).
 
 ### The demo player
 

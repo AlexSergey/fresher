@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.canvas{width:4620px;box-sizing:border-box;padding:40px 48px;background:#08090b;color:#eceef2;font-family:system-ui,-apple-system,'Helvetica Neue',sans-serif;display:flex;flex-direction:column;gap:40px}
+.canvas>h1{margin:0;font-size:22px;font-weight:600}
+.canvas>h1 span{margin-left:12px;font-size:13px;font-weight:400;color:#8a919c}
+.board-title{margin:0 0 16px;font-size:16px;font-weight:600;color:var(--t1)}
+.board-title span{margin-left:10px;font-size:12px;font-weight:400;color:var(--t3)}
+.theme{padding:24px;border-radius:20px;background:var(--board)}
+.board{display:flex;align-items:flex-start;gap:40px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:13px;font-weight:600;color:var(--t1)}
+figcaption span{font-weight:400;color:var(--t3);margin-left:6px}
+
+.dark{--board:#0b0c0f;--win:#0e0f12;--side-border:#1f232a;--raised:#15171b;--b-subtle:rgb(255 255 255/6%);--b-default:rgb(255 255 255/10%);--t1:#eceef2;--t2:#a3a9b4;--t3:#8a919c;--accent:#8b98ff;--fill:linear-gradient(180deg,#5465eb,#4553dc);--btn:#1f232a;--btn-border:#313741;--tile:linear-gradient(180deg,#1a1d23,#15171b);--tile-border:#262b33;--sep:linear-gradient(90deg,rgb(49 55 65/0%),#313741,rgb(49 55 65/0%));--badge:rgb(139 152 255/14%);--logo-top:#2a2f38;--logo-bottom:#0e0f12;--logo-star:#eceef2;--c1:#5b7cfa;--c2:#b18cf5;--c3:#f07ab0;--c1-bg:rgb(91 124 250/14%);--c2-bg:rgb(177 140 245/14%);--c3-bg:rgb(240 122 176/14%);--c1-border:rgb(91 124 250/28%);--c2-border:rgb(177 140 245/28%);--c3-border:rgb(240 122 176/28%);--glow:radial-gradient(60% 45% at 50% 0%,rgb(84 101 235/16%),rgb(84 101 235/0%));--ok:#3dd68c;--ok-bg:rgb(61 214 140/12%);--ok-border:rgb(61 214 140/32%);--ok-card:radial-gradient(120% 140% at 50% 0%,#1b322b 0%,#15171b 60%)}
+.light{--board:#e9ebef;--win:#f6f7f9;--side-border:#dcdfe5;--raised:#ffffff;--b-subtle:rgb(0 0 0/7%);--b-default:rgb(0 0 0/11%);--t1:#15171b;--t2:#4a505b;--t3:#6b717c;--accent:#4553dc;--fill:linear-gradient(180deg,#5465eb,#4553dc);--btn:#ffffff;--btn-border:#cfd3da;--tile:linear-gradient(180deg,#ffffff,#f8f9fb);--tile-border:#dcdfe5;--sep:linear-gradient(90deg,rgb(201 206 214/0%),#c9ced6,rgb(201 206 214/0%));--badge:rgb(69 83 220/10%);--logo-top:#2a2f38;--logo-bottom:#0e0f12;--logo-star:#eceef2;--c1:#3d5ee8;--c2:#8e63e0;--c3:#d4508c;--c1-bg:rgb(61 94 232/10%);--c2-bg:rgb(142 99 224/10%);--c3-bg:rgb(212 80 140/10%);--c1-border:rgb(61 94 232/24%);--c2-border:rgb(142 99 224/24%);--c3-border:rgb(212 80 140/24%);--glow:radial-gradient(60% 45% at 50% 0%,rgb(84 101 235/10%),rgb(84 101 235/0%));--ok:#1a8a55;--ok-bg:rgb(26 138 85/10%);--ok-border:rgb(26 138 85/28%);--ok-card:radial-gradient(120% 140% at 50% 0%,#dff3e8 0%,#ffffff 60%)}
+
+.app{width:860px;height:680px;display:flex;flex-direction:column;background:var(--win);background-image:var(--glow);color:var(--t1);font-size:13px;overflow:hidden;border-radius:12px;border:1px solid var(--side-border)}
+.banner{margin:0;padding:4px 12px;border-bottom:1px solid var(--b-subtle);background:var(--raised);color:var(--t2);font-size:11px;text-align:center;white-space:nowrap}
+.main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 48px;box-sizing:border-box}
+.column{width:620px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.logo{margin-bottom:4px}
+.column h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-0.015em}
+.lead{margin:0;max-width:520px;color:var(--t2);font-size:14px;line-height:1.5}
+.sep{align-self:stretch;padding:6px 0}
+.sep-line{display:block;height:1px;background:var(--sep)}
+.tiles{align-self:stretch;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
+.tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;border:1px solid var(--tone-border);background:var(--tile);box-shadow:0 1px 0 rgb(255 255 255/4%) inset}
+[data-tone=c1]{--tone:var(--c1);--tone-bg:var(--c1-bg)}[data-tone=c2]{--tone:var(--c2);--tone-bg:var(--c2-bg)}[data-tone=c3]{--tone:var(--c3);--tone-bg:var(--c3-bg)}
+.tile:nth-child(1){--tone-border:var(--c1-border)}.tile:nth-child(2){--tone-border:var(--c2-border)}.tile:nth-child(3){--tone-border:var(--c3-border)}
+.ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--tone);background:var(--tone-bg);margin-bottom:4px}
+.tname{font-weight:600}
+.tline{font-size:12px;color:var(--t2);line-height:1.45}
+.steps{align-self:stretch;margin:4px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left;counter-reset:none}
+.step{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;border:1px solid var(--tile-border);background:var(--tile)}
+.step+.step::before{content:'';position:absolute;left:-12px;top:30px;width:12px;height:1px;background:var(--btn-border)}
+.num{width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);background:var(--badge)}
+.sline{line-height:1.45}
+.note{align-self:stretch;margin:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--badge);color:var(--t1);text-align:left}
+.note .ic{color:var(--accent);flex:none}
+.actions{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.btn{font-size:13px;font-weight:500;color:var(--t1);background:var(--btn);border:1px solid var(--btn-border);border-radius:7px;padding:6px 16px;white-space:nowrap}
+.primary{font-size:13px;color:#fff;background:var(--fill);border-radius:7px;padding:7px 22px;font-weight:600}
+.later{margin:0;font-size:12px;color:var(--t3)}
+.ok-card{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 28px;border-radius:16px;border:1px solid var(--ok-border);background:var(--ok-card)}
+.ok-ico{width:56px;height:56px;border-radius:9999px;display:flex;align-items:center;justify-content:center;color:var(--ok);background:var(--ok-bg)}
+</style>
+</helmet>
+<div class="canvas">
+  <h1>First run: Full Disk Access<span>0.2.0 · plan 047 · the whole window, no sidebar; the build banner as in a development build; no data</span></h1>
+  <section class="theme dark" aria-label="Dark">
+    <h2 class="board-title">Dark<span>the app as it is: the tokens of app/ui/src/design/tokens</span></h2>
+    <div class="board">
+      <figure id="dark-asking"><figcaption>1 · Asking <span>the first open without Full Disk Access; the two actions of equal weight, neither the default</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dark-asking-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="dark-asking-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="dark-asking-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#dark-asking-body)"></path>
+          <g clip-path="url(#dark-asking-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#dark-asking-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Give Fresher Full Disk Access</h1>
+          <p class="lead">Fresher reads your disk only when you press Scan. To see every folder, even the ones macOS protects, turn on Full Disk Access.</p>
+          <div class="sep" aria-hidden="true"><span class="sep-line"></span></div>
+          <ul class="tiles" aria-label="What Fresher promises">
+            <li class="tile">
+              <span class="ico" data-tone="c1"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h6.5L13 6v7.5H3z"/><path d="M9.5 2.5V6H13M5.5 9h5M5.5 11.5h3"/></svg></span>
+              <span class="tname">Only names and sizes</span>
+              <span class="tline">It never reads what is inside your files.</span>
+            </li>
+            <li class="tile">
+              <span class="ico" data-tone="c2"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="11" height="7.5" rx="1.2"/><path d="M1 13h14"/><path d="M6.2 6.8l1.3 1.3 2.4-2.6"/></svg></span>
+              <span class="tname">Nothing leaves your Mac</span>
+              <span class="tline">No account, no upload, no background work.</span>
+            </li>
+            <li class="tile">
+              <span class="ico" data-tone="c3"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3-2.2 5.2-5 6.4-2.8-1.2-5-3.4-5-6.4v-4z"/><path d="M5.8 8l1.5 1.5 3-3"/></svg></span>
+              <span class="tname">Nothing goes without you</span>
+              <span class="tline">It removes only what you confirm.</span>
+            </li>
+          </ul>
+          <div class="actions"><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+          <p class="later">You can turn it on later in Settings, Permissions.</p>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="dark-asking-text"><figcaption>2 · Asking, text only <span>the other form (open question 5): no separator, no tiles</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dark-asking-text-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="dark-asking-text-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="dark-asking-text-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#dark-asking-text-body)"></path>
+          <g clip-path="url(#dark-asking-text-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#dark-asking-text-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Give Fresher Full Disk Access</h1>
+          <p class="lead">Fresher reads your disk only when you press Scan. To see every folder, even the ones macOS protects, turn on Full Disk Access.</p>
+          <div class="actions"><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+          <p class="later">You can turn it on later in Settings, Permissions.</p>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="dark-waiting"><figcaption>3 · Waiting <span>after Open System Settings; Check again first</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dark-waiting-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="dark-waiting-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="dark-waiting-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#dark-waiting-body)"></path>
+          <g clip-path="url(#dark-waiting-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#dark-waiting-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Turn on Fresher in the list</h1>
+          <ol class="steps" aria-label="Steps">
+            <li class="step"><span class="num">1</span><span class="sline">Find Fresher under Full Disk Access.</span></li>
+            <li class="step"><span class="num">2</span><span class="sline">Turn it on. If macOS offers to quit and reopen Fresher, let it.</span></li>
+            <li class="step"><span class="num">3</span><span class="sline">Come back and press Check again.</span></li>
+          </ol>
+          <div class="actions"><span class="btn" role="button">Check again</span><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="dark-not-yet"><figcaption>4 · Not yet <span>Check again found it still off; Reopen Fresher first</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dark-not-yet-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="dark-not-yet-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="dark-not-yet-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#dark-not-yet-body)"></path>
+          <g clip-path="url(#dark-not-yet-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#dark-not-yet-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Turn on Fresher in the list</h1>
+          <ol class="steps" aria-label="Steps">
+            <li class="step"><span class="num">1</span><span class="sline">Find Fresher under Full Disk Access.</span></li>
+            <li class="step"><span class="num">2</span><span class="sline">Turn it on. If macOS offers to quit and reopen Fresher, let it.</span></li>
+            <li class="step"><span class="num">3</span><span class="sline">Come back and press Check again.</span></li>
+          </ol>
+          <p class="note" role="status"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 5v3.4M8 10.9v.1"/></svg><span>Not on yet. If you turned it on, Fresher sees it after it reopens.</span></p>
+          <div class="actions"><span class="btn" role="button">Reopen Fresher</span><span class="btn" role="button">Check again</span><span class="btn" role="button">Skip for now</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="dark-on"><figcaption>5 · On <span>the store says Granted; Continue lands on Scan, ready, not started</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <div class="ok-card">
+            <span class="ok-ico"><svg class="ic" width="30" height="30" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M5.3 8.2l1.8 1.8 3.6-3.8"/></svg></span>
+            <h1 tabindex="-1">Full Disk Access is on</h1>
+            <p class="lead">Fresher can see every folder. Nothing is read until you press Scan.</p>
+          </div>
+          <div class="actions"><span class="primary" role="button">Continue</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+    </div>
+  </section>
+  <section class="theme light" aria-label="Light">
+    <h2 class="board-title">Light<span>a sketch only: the app has no light theme yet</span></h2>
+    <div class="board">
+      <figure id="light-asking"><figcaption>1 · Asking <span>the first open without Full Disk Access; the two actions of equal weight, neither the default</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="light-asking-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="light-asking-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="light-asking-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#light-asking-body)"></path>
+          <g clip-path="url(#light-asking-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#light-asking-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Give Fresher Full Disk Access</h1>
+          <p class="lead">Fresher reads your disk only when you press Scan. To see every folder, even the ones macOS protects, turn on Full Disk Access.</p>
+          <div class="sep" aria-hidden="true"><span class="sep-line"></span></div>
+          <ul class="tiles" aria-label="What Fresher promises">
+            <li class="tile">
+              <span class="ico" data-tone="c1"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h6.5L13 6v7.5H3z"/><path d="M9.5 2.5V6H13M5.5 9h5M5.5 11.5h3"/></svg></span>
+              <span class="tname">Only names and sizes</span>
+              <span class="tline">It never reads what is inside your files.</span>
+            </li>
+            <li class="tile">
+              <span class="ico" data-tone="c2"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="11" height="7.5" rx="1.2"/><path d="M1 13h14"/><path d="M6.2 6.8l1.3 1.3 2.4-2.6"/></svg></span>
+              <span class="tname">Nothing leaves your Mac</span>
+              <span class="tline">No account, no upload, no background work.</span>
+            </li>
+            <li class="tile">
+              <span class="ico" data-tone="c3"><svg class="ic" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3-2.2 5.2-5 6.4-2.8-1.2-5-3.4-5-6.4v-4z"/><path d="M5.8 8l1.5 1.5 3-3"/></svg></span>
+              <span class="tname">Nothing goes without you</span>
+              <span class="tline">It removes only what you confirm.</span>
+            </li>
+          </ul>
+          <div class="actions"><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+          <p class="later">You can turn it on later in Settings, Permissions.</p>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="light-asking-text"><figcaption>2 · Asking, text only <span>the other form (open question 5): no separator, no tiles</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="light-asking-text-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="light-asking-text-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="light-asking-text-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#light-asking-text-body)"></path>
+          <g clip-path="url(#light-asking-text-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#light-asking-text-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Give Fresher Full Disk Access</h1>
+          <p class="lead">Fresher reads your disk only when you press Scan. To see every folder, even the ones macOS protects, turn on Full Disk Access.</p>
+          <div class="actions"><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+          <p class="later">You can turn it on later in Settings, Permissions.</p>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="light-waiting"><figcaption>3 · Waiting <span>after Open System Settings; Check again first</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="light-waiting-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="light-waiting-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="light-waiting-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#light-waiting-body)"></path>
+          <g clip-path="url(#light-waiting-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#light-waiting-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Turn on Fresher in the list</h1>
+          <ol class="steps" aria-label="Steps">
+            <li class="step"><span class="num">1</span><span class="sline">Find Fresher under Full Disk Access.</span></li>
+            <li class="step"><span class="num">2</span><span class="sline">Turn it on. If macOS offers to quit and reopen Fresher, let it.</span></li>
+            <li class="step"><span class="num">3</span><span class="sline">Come back and press Check again.</span></li>
+          </ol>
+          <div class="actions"><span class="btn" role="button">Check again</span><span class="btn" role="button">Open System Settings</span><span class="btn" role="button">Skip for now</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="light-not-yet"><figcaption>4 · Not yet <span>Check again found it still off; Reopen Fresher first</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <svg class="logo" width="64" height="64" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="light-not-yet-body" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="var(--logo-top)"></stop><stop offset="1" stop-color="var(--logo-bottom)"></stop></linearGradient>
+            <linearGradient id="light-not-yet-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4553dc"></stop><stop offset="1" stop-color="#9aa6ff"></stop></linearGradient>
+            <clipPath id="light-not-yet-clip"><path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z"></path></clipPath>
+          </defs>
+          <path d="M8 92 C8 46 32 10 72 8 L88 8 Q92 8 92 12 L92 54 C92 80 70 92 44 92 Z" fill="url(#light-not-yet-body)"></path>
+          <g clip-path="url(#light-not-yet-clip)"><path d="M6 96 C28 60 56 44 96 34 L96 48 C64 56 40 70 20 96 Z" fill="url(#light-not-yet-band)"></path></g>
+          <path d="M34 17 C35 28 37 30 48 31 C37 32 35 34 34 45 C33 34 31 32 20 31 C31 30 33 28 34 17 Z" fill="var(--logo-star)"></path>
+        </svg>
+          <h1 tabindex="-1">Turn on Fresher in the list</h1>
+          <ol class="steps" aria-label="Steps">
+            <li class="step"><span class="num">1</span><span class="sline">Find Fresher under Full Disk Access.</span></li>
+            <li class="step"><span class="num">2</span><span class="sline">Turn it on. If macOS offers to quit and reopen Fresher, let it.</span></li>
+            <li class="step"><span class="num">3</span><span class="sline">Come back and press Check again.</span></li>
+          </ol>
+          <p class="note" role="status"><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 5v3.4M8 10.9v.1"/></svg><span>Not on yet. If you turned it on, Fresher sees it after it reopens.</span></p>
+          <div class="actions"><span class="btn" role="button">Reopen Fresher</span><span class="btn" role="button">Check again</span><span class="btn" role="button">Skip for now</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+      <figure id="light-on"><figcaption>5 · On <span>the store says Granted; Continue lands on Scan, ready, not started</span></figcaption>
+    <div class="app">
+      <p class="banner">Development build · nothing can be removed outside a sandbox</p>
+      <main class="main">
+        <div class="column">
+          <div class="ok-card">
+            <span class="ok-ico"><svg class="ic" width="30" height="30" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M5.3 8.2l1.8 1.8 3.6-3.8"/></svg></span>
+            <h1 tabindex="-1">Full Disk Access is on</h1>
+            <p class="lead">Fresher can see every folder. Nothing is read until you press Scan.</p>
+          </div>
+          <div class="actions"><span class="primary" role="button">Continue</span></div>
+        </div>
+      </main>
+    </div>
+      </figure>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":4620,"height":1766}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

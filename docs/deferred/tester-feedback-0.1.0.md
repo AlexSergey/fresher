@@ -47,6 +47,3 @@ go with the last one.
 2. **Answers before searching.** "A troubleshooting section right away, so people do not search on their own." Done
    on `main` the same day: a Troubleshooting section after Install (Help in the navigation) with six questions, from
    macOS not opening Fresher to reporting a problem, each answered with the app's own texts.
-3. **Full Disk Access asked too late.** "I opened it, scanned, and then saw many folders were not scanned; better if
-   it asked for the permission at once, with an option to skip, so I scan everything right away — a very minimal
-   onboarding." A new idea, [A first-run onboarding](../ideas/first-run-onboarding.md), a candidate for 0.2.0.

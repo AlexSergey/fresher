@@ -1,0 +1,20 @@
+/* The first-run screen: the card centred in the whole window under a soft light, scrolling when the window is short. */
+@layer components {
+  .screen {
+    position: relative;
+    display: flex;
+    height: 100%;
+    box-sizing: border-box;
+    padding: var(--space-10) var(--space-12);
+    overflow-y: auto;
+  }
+
+  /* Auto margins centre it and, unlike centring alignment, never cut its top off when it overflows. */
+  .content {
+    position: relative;
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    margin: auto;
+  }
+}

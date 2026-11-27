@@ -4,6 +4,7 @@ import type { DemoOutcome, DemoPlay, Event, FindingsQuery, Refusal, Sizes, Trash
 
 import {
   acceptAgreement,
+  answerOnboarding,
   cancelCleanup,
   cancelScan,
   CommandFailed,
@@ -25,6 +26,7 @@ import {
   getLargestFolders,
   getLargestPlace,
   getModules,
+  getOnboarding,
   getOverview,
   getOwnData,
   getSettings,
@@ -36,6 +38,7 @@ import {
   pickFolder,
   pickOwnItem,
   prepareCleanup,
+  probeSystemAccess,
   putBack,
   quitAfterCleanup,
   refreshAccess,
@@ -271,6 +274,27 @@ describe('the IPC module', () => {
 
       expect(seen).toStrictEqual([{}, { version: 1 }]);
       expect([COMMANDS.getAgreement, COMMANDS.acceptAgreement]).toEqual(['get_agreement', 'accept_agreement']);
+    });
+
+    it('passes the first-run commands their arguments by name', async () => {
+      const { answer, seen } = recorder();
+      const granted = allFiles('granted');
+      mockCore({
+        answerOnboarding: answer(null),
+        getOnboarding: answer({ due: true }),
+        probeSystemAccess: answer(granted),
+      });
+
+      await expect(getOnboarding()).resolves.toEqual({ due: true });
+      await answerOnboarding();
+      await expect(probeSystemAccess()).resolves.toEqual(granted);
+
+      expect(seen).toStrictEqual([{}, {}, {}]);
+      expect([COMMANDS.getOnboarding, COMMANDS.answerOnboarding, COMMANDS.probeSystemAccess]).toEqual([
+        'get_onboarding',
+        'answer_onboarding',
+        'probe_system_access',
+      ]);
     });
 
     it('passes the Largest commands their arguments by name', async () => {

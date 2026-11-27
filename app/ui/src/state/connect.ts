@@ -6,6 +6,7 @@ import {
   getAccessStatus,
   getAgreement,
   getDictionary,
+  getOnboarding,
   getOverview,
   getSettings,
   getStorageMap,
@@ -48,6 +49,15 @@ export const connectCore = (store: CoreStore): void => {
       store.dispatch({ type: 'agreement-loaded', view });
     })
     .catch(() => undefined);
+  // Whether the first-run screen shows, from the core's memory. A failed ask hides it and is not the frame's error: the
+  // screen never blocks the app.
+  getOnboarding()
+    .then((view) => {
+      store.dispatch({ type: 'onboarding-loaded', view });
+    })
+    .catch(() => {
+      store.dispatch({ type: 'onboarding-failed' });
+    });
   createOverviewRefresher(store, { clock: systemClock, interval: OVERVIEW_INTERVAL_MS });
   // The overview and the storage map are asked for once the events flow, so no change of the engine falls between.
   const events = subscribe(

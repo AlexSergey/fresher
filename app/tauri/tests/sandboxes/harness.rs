@@ -138,6 +138,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
         .collect();
     file.check(&categories, &engine.problems())
         .map_err(|error| failure(name, format!("the case file does not fit the modules: {error}")))?;
+    check_first_run_due(name, &engine)?;
     let sandbox = world.sandbox();
     let around = world.around(name)?;
     let before = report_of(name, &sandbox)?;
@@ -478,6 +479,16 @@ fn check_offered<'a>(
         return Err(failure(case.name(), format!("offered as {danger:?}, not as {:?}", expect.danger())));
     }
     Ok(found)
+}
+
+/// A case file's sandbox opens as a first run: the engine is due for the first-run screen, since no case file can state
+/// the first-run answer or all-files access granted.
+fn check_first_run_due(name: &str, engine: &Engine) -> Result<(), Failure> {
+    match engine.onboarding() {
+        Ok(view) if view.due => Ok(()),
+        Ok(_) => Err(failure(name, "the sandbox does not open on the first-run screen")),
+        Err(error) => Err(failure(name, format!("{error:?}"))),
+    }
 }
 
 /// The first prepare of a case file's run, before the agreement: the sandbox starts with no acceptance, `attempt` is

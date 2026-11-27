@@ -17,8 +17,8 @@ mod tests {
         CapabilityState, CapabilityText, CategoryText, ChoiceView, CommandError, Completeness, DangerLevel, Ended,
         FootprintKind, ItemKind, KeptReason, KnownFolder, LastUse, Manager, MapPart, ModuleGroup, ModuleOutcome,
         MountKind, NotOffered, NotScanned, OtherCopy, PartKind, Place, PlaceName, RemainderReason, Removability,
-        SandboxTrashAt, ScanOutcome, SettingGroup, SettingsSchema, SkipCode, SkipReason, SummaryKind, Text, TextArg,
-        TextKey, ToolId, TrashState, Unchanged, UninstallChoice, VolumeMap, Withheld,
+        SandboxTrashAt, ScanOutcome, SettingsSchema, SkipCode, SkipReason, SummaryKind, Text, TextArg, TextKey, ToolId,
+        TrashState, Unchanged, UninstallChoice, VolumeMap, Withheld,
     };
 
     use crate::cleanup::outcome_sample;
@@ -86,7 +86,7 @@ mod tests {
         let settings = schema
             .descriptors()
             .iter()
-            .filter(|setting| setting.key().namespace() == "core" && setting.group() != SettingGroup::Agreement)
+            .filter(|setting| setting.key().namespace() == "core" && !setting.group().is_hidden())
             .flat_map(|setting| {
                 let options = match setting.kind() {
                     crate::SettingKind::Choice { options } => options.clone(),

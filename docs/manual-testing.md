@@ -36,7 +36,14 @@ calls taken while building them are in each plan's `00-design.md`.
   sandbox; the scan, the settings, the history and the Trash are the sandbox's. `--real-trash` sends items to the
   system's Trash instead of `sandbox/<name>/home/.Trash`. It cleans for real inside the sandbox and is recorded too
   (`..._sandbox-<name>.json`).
-- Both commands share one identifier and the app is single-instance: **quit the running window before starting
+- `npm run dev:fresh`: `npm run dev` with a new throwaway data folder
+  (`~/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/<time>/`, printed at start), so the app starts
+  as on a first launch: the first-run screen when Full Disk Access is off, the agreement before the first cleanup, an
+  empty history. `-- --pretend-no-access` shows Full Disk Access as denied until Check again is pressed, so the
+  first-run screen shows on a Mac where it is granted. Old fresh folders stay: remove them with the app quit,
+  `rm -rf ~/Library/Application\ Support/io.github.alexsergey.fresher.dev/fresh`. Details:
+  [`testing.md`](./testing.md#a-fresh-start).
+- The three commands share one identifier and the app is single-instance: **quit the running window before starting
   another**, or the new launch does not start and says Fresher is already running.
 - `sandbox/<name>/EXPECTED.md` is the checklist of a sandbox: one box per case, negatives first. Walk it in order:
   nothing of a negative may be offered; every left-out line reads as written; each positive is offered at its stated
@@ -47,6 +54,20 @@ calls taken while building them are in each plan's `00-design.md`.
   [`testing.md`](./testing.md#sandboxes).
 - A sandbox's dates count from its generation (`world.toml` `now`), so a scan may say "made days ago" in a sandbox that
   is older than the run: regenerate with `rm -rf` to avoid it (known issue, see section 6).
+
+### How to click through everything
+
+1. Onboarding, the agreement and a real scan: `npm run dev:fresh -- --pretend-no-access`. The first-run screen shows;
+   Check again (or Settings' check) gives the real answer from then on. On a Mac that has Full Disk Access, one Check
+   again ends the first-run screen at once ("Full Disk Access is on"): the "Not on yet." path needs a Mac (or a user)
+   without the access. Scan the real home; a cleanup asks for the agreement first and then runs as a dry run (nothing
+   moves). The development app's usual data folder is not protected in this run (the fresh one is) and may show as a
+   finding: every cleanup of a development build is a dry run, so nothing of it moves.
+2. Removals and uninstalls: `npm run dev:sandbox -- uninstall` (or another feature). A development build removes
+   nothing outside a sandbox; inside it, it cleans for real.
+3. The real copies (a real move to the Trash, the real Full Disk Access grant and relaunch): a local release build,
+   `npm run build`, as [`release.md`](./release.md) and the walk files of [`deferred/`](./deferred/README.md) (the
+   `user-review-*` ones) say.
 
 ### Autotests first (all should be green before you test by hand)
 

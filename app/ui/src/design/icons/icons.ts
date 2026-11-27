@@ -33,6 +33,7 @@ export {
   Lock,
   LockKeyhole,
   Minus,
+  MonitorCheck,
   // The danger levels escalate in shape: Safe, Low, Medium, High.
   OctagonAlert,
   Plus,

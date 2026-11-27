@@ -24,7 +24,7 @@ use fresher_testing::{
 use serde_json::{Value, json};
 use tauri::Manager;
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::test::{MockRuntime, mock_app};
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
 use tempfile::TempDir;
 
 use crate::adapters::UnknownAccess;
@@ -123,6 +123,22 @@ pub(crate) struct Shell {
     folder: TempDir,
 }
 
+/// The fakes a shell's engine is built over that a test may hold or set beforehand.
+struct Fakes {
+    /// The system's permissions.
+    access: Arc<dyn AccessProbe>,
+    /// The runner of every external command, the modules' tool checks among them.
+    commands: Arc<FakeCommandRunner>,
+    /// The settings file the data folder holds before the engine is built; none is a fresh start.
+    settings: Option<&'static str>,
+}
+
+impl Fakes {
+    fn with_access(access: Arc<dyn AccessProbe>) -> Self {
+        Self { access, commands: Arc::new(FakeCommandRunner::default()), settings: None }
+    }
+}
+
 /// The Trash a shell's cleaner is given.
 #[derive(Clone, Copy)]
 enum ShellTrash {
@@ -141,13 +157,29 @@ impl Shell {
 
     /// As `new`, with `access` as the system's permissions in place of `UnknownAccess`.
     pub(crate) fn with_access(access: Arc<dyn AccessProbe>) -> Self {
-        Self::with_walk(Arc::new(NoWalk), None, false, access, Reach::Sandbox, ShellTrash::Fake).accepted()
+        Self::with_fakes(Fakes::with_access(access)).accepted()
+    }
+
+    /// As `new`, with `commands` running the external commands, so a test can count what ran.
+    pub(crate) fn with_commands(commands: Arc<FakeCommandRunner>) -> Self {
+        Self::with_fakes(Fakes { commands, ..Fakes::with_access(Arc::new(UnknownAccess)) }).accepted()
+    }
+
+    /// As `new`, whose data folder holds a settings file of a newer version of the app: the settings are read-only,
+    /// so the agreement is never accepted.
+    pub(crate) fn with_newer_settings() -> Self {
+        let newer = r#"{ "format": "settings", "version": 999, "values": {} }"#;
+        Self::with_fakes(Fakes { settings: Some(newer), ..Fakes::with_access(Arc::new(UnknownAccess)) })
+    }
+
+    fn with_fakes(fakes: Fakes) -> Self {
+        Self::with_walk(Arc::new(NoWalk), None, false, fakes, Reach::Sandbox, ShellTrash::Fake)
     }
 
     /// The app's modules with a scan that runs until it is cancelled.
     pub(crate) fn held() -> Self {
-        Self::with_walk(Arc::new(HeldWalk), None, false, Arc::new(UnknownAccess), Reach::Sandbox, ShellTrash::Fake)
-            .accepted()
+        let fakes = Fakes::with_access(Arc::new(UnknownAccess));
+        Self::with_walk(Arc::new(HeldWalk), None, false, fakes, Reach::Sandbox, ShellTrash::Fake).accepted()
     }
 
     /// The app's modules scanning `home` (a fixture tree, the only scan root) with the reference walk; a cleanup goes
@@ -182,7 +214,7 @@ impl Shell {
 
     fn scanning(home: &Path, held: bool, reach: Reach, trash: ShellTrash) -> Self {
         let walk = Arc::new(NaiveWalk::new(home));
-        let shell = Self::with_walk(walk, Some(home), held, Arc::new(UnknownAccess), reach, trash);
+        let shell = Self::with_walk(walk, Some(home), held, Fakes::with_access(Arc::new(UnknownAccess)), reach, trash);
         // The reference walk reads its roots as they are written: the default `~` is given as the home itself.
         let roots = SettingValue::Folders(vec![home.to_path_buf()]);
         shell.engine().update_setting(SettingUpdate { key: "core.scan.roots".into(), value: roots }).unwrap();
@@ -193,16 +225,19 @@ impl Shell {
         walk: Arc<dyn DiskWalk>,
         home: Option<&Path>,
         held: bool,
-        access: Arc<dyn AccessProbe>,
+        fakes: Fakes,
         reach: Reach,
         trash: ShellTrash,
     ) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let data = DataFolder::open(folder.path().join("data")).unwrap();
+        if let Some(settings) = fakes.settings {
+            fs::write(folder.path().join("data").join("settings.json"), settings).unwrap();
+        }
         let home = home.map_or_else(|| folder.path().join("home"), Path::to_path_buf);
         fs::create_dir_all(&home).unwrap();
         let clock: Arc<dyn Clock> = Arc::new(FakeClock::at(1_700_000_000));
-        let commands: Arc<dyn CommandRunner> = Arc::new(FakeCommandRunner::default());
+        let commands: Arc<dyn CommandRunner> = fakes.commands;
         let trash: Arc<dyn Trash> = match trash {
             ShellTrash::Fake => Arc::new(FakeTrash::new(folder.path().join("trash"))),
             #[cfg(debug_assertions)]
@@ -232,11 +267,12 @@ impl Shell {
             settings: Arc::new(FileSettingsStore::new(data.clone())),
             clock,
             commands,
-            access,
+            access: fakes.access,
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(&home),
         };
-        let app = mock_app();
+        // The app's own handler, so a test can send a call through it as the web view does ([`Shell::invoke`]).
+        let app = mock_builder().invoke_handler(crate::invoke_handler()).build(mock_context(noop_assets())).unwrap();
         app.manage(
             Engine::with_cleanup(registry().unwrap(), ports, cleanup, fresher_core::HighLevel::Offered).unwrap(),
         );
@@ -261,6 +297,29 @@ impl Shell {
 
     pub(crate) fn data_folder(&self) -> tauri::State<'_, DataFolder> {
         self.app.state::<DataFolder>()
+    }
+
+    /// The answer to `command` called without arguments from the app's window, through the app's handler as the web
+    /// view calls it; the window is made on the first call.
+    pub(crate) fn invoke(&self, command: &str) -> Result<Value, Value> {
+        let window = match self.app.get_webview_window(crate::shell::MAIN_WINDOW) {
+            Some(window) => window,
+            None => {
+                tauri::WebviewWindowBuilder::new(&self.app, crate::shell::MAIN_WINDOW, tauri::WebviewUrl::default())
+                    .build()
+                    .unwrap()
+            }
+        };
+        let request = tauri::webview::InvokeRequest {
+            cmd: command.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: "tauri://localhost".parse().unwrap(),
+            body: tauri::ipc::InvokeBody::default(),
+            headers: tauri::http::HeaderMap::default(),
+            invoke_key: tauri::test::INVOKE_KEY.to_owned(),
+        };
+        tauri::test::get_ipc_response(&window, request).map(|body| body.deserialize::<Value>().unwrap())
     }
 
     /// The folder the fake Trash moves items into.

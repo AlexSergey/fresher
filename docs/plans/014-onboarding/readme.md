@@ -30,6 +30,11 @@ wall of prompts.
 
 ## Design
 
+Plan [047](../047-first-run-onboarding/readme.md) (0.2.0) builds the "What it may see" screen below in its smallest
+form: one screen, shown once before the first scan, asking for Full Disk Access with Open System Settings and Skip
+for now. It does not take agent's call 7: the agreement stays a sheet before the first cleanup (047's design, section
+6). The rest of this draft stays a draft.
+
 ### The first run
 
 Three short screens, each answering one question, each with "Skip":

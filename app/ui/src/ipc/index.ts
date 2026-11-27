@@ -33,6 +33,7 @@ import type {
   LargestQuery,
   ModuleInfo,
   NodeId,
+  OnboardingView,
   Overview,
   OwnData,
   OwnPlace,
@@ -55,6 +56,7 @@ export { inApp } from './runtime';
 // The Rust names of the commands (`#[tauri::command]` in app/tauri), the only place they are spelled.
 export const COMMANDS = {
   acceptAgreement: 'accept_agreement',
+  answerOnboarding: 'answer_onboarding',
   appInfo: 'app_info',
   cancelCleanup: 'cancel_cleanup',
   cancelScan: 'cancel_scan',
@@ -74,6 +76,7 @@ export const COMMANDS = {
   getLargestFolders: 'get_largest_folders',
   getLargestPlace: 'get_largest_place',
   getModules: 'get_modules',
+  getOnboarding: 'get_onboarding',
   getOverview: 'get_overview',
   getOwnData: 'get_own_data',
   getSettings: 'get_settings',
@@ -87,6 +90,7 @@ export const COMMANDS = {
   pickOwnItem: 'pick_own_item',
   prepareCleanup: 'prepare_cleanup',
   prepareUninstall: 'prepare_uninstall',
+  probeSystemAccess: 'probe_system_access',
   putBack: 'put_back',
   quitAfterCleanup: 'quit_after_cleanup',
   refreshAccess: 'refresh_access',
@@ -177,6 +181,12 @@ export const acceptAgreement = (version: number): Promise<AgreementView> => call
 // Whether the core refused an acceptance of a version that is no longer the current one.
 export const isAgreementChanged = (refusal: Refusal): boolean => refusal.error.code === 'agreement-changed';
 
+// Whether the first-run screen is due; the core answers from what it holds and reads nothing.
+export const getOnboarding = (): Promise<OnboardingView> => call('getOnboarding');
+
+// The user answered the first-run screen; the core saves it once, refused when the settings file is read-only.
+export const answerOnboarding = (): Promise<void> => call('answerOnboarding');
+
 // The installed apps, largest first, under the filter; the core measures them, which may take seconds.
 export const getApps = (query: AppsQuery): Promise<AppsView> => call('getApps', { query });
 
@@ -230,6 +240,9 @@ export const getAccessStatus = (): Promise<AccessStatus> => call('getAccessStatu
 
 // The core probes the system's permissions again and answers the status; `access-changed` follows a change.
 export const refreshAccess = (): Promise<AccessStatus> => call('refreshAccess');
+
+// The first-run screen's Check again: the core probes the system's permissions, no tool; `access-changed` follows.
+export const probeSystemAccess = (): Promise<AccessStatus> => call('probeSystemAccess');
 
 // System Settings opens at the pane that grants `capability`; the core picks the pane, the UI never names one.
 export const openAccessSettings = (capability: Capability): Promise<void> => call('openAccessSettings', { capability });

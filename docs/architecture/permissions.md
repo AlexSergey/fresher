@@ -39,6 +39,13 @@ each category's availability, a module whose every category is `Unavailable` is 
 sent as an event. The UI renders what the core says (notices, limited and unavailable sections, the Permissions group
 of the settings screen) and holds no rule of its own.
 
+The places that offer Full Disk Access are the access notice after a scan, the Permissions group of the settings
+screen and, since plan [047](../plans/047-first-run-onboarding/readme.md), the first-run screen before the first scan
+(shown once, while the engine's `OnboardingView` says it is due; [`README.md`](./README.md), "The start and the
+first-run screen"). The screen adds no check at start: it reads the status the engine already holds. Its Check again
+is the focus's check (`probe_system_access`, the system's permissions only, never a module's tool), and its Open
+System Settings and Reopen Fresher are the notice's `open_access_settings` and `relaunch`. It raises no prompt.
+
 ## Where the macOS knowledge lives
 
 - **`fresher-macos::privacy`** (`crates/macos/src/privacy/`): the one table of guarded places under a home folder with
@@ -51,8 +58,8 @@ of the settings screen) and holds no rule of its own.
   read once from the system's version file). `MacSystemUi` implements `SystemUi`: it opens a pane or reveals a path by
   running `/usr/bin/open` through the `CommandRunner` port.
 - **`fresher-core`**: `expand_home` and the ports; **`fresher-testing`**: `FakeAccess` and `FakeSystemUi`.
-- **The shell** (`app/tauri`): `get_access_status`, `refresh_access`, `open_access_settings`, `relaunch` and
-  `reveal_finding`; the re-check when the window gains focus; `Info.plist`. See [`README.md`](./README.md),
+- **The shell** (`app/tauri`): `get_access_status`, `refresh_access`, `probe_system_access`, `open_access_settings`,
+  `relaunch` and `reveal_finding`; the re-check when the window gains focus; `Info.plist`. See [`README.md`](./README.md),
   "Permissions in the shell".
 
 Only `fresher-macos` and the adapters on top of it know what macOS guards. A module never names a path or a pane.

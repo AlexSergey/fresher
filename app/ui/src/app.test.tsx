@@ -8,7 +8,7 @@ import { DEMO_DICTIONARY, DEMO_MODULES, GRANTED, IDLE } from './test/demo-scan';
 
 describe('App', () => {
   describe('negative cases', () => {
-    it('shows no screen before the core has sent its texts', () => {
+    it('shows no screen before the core has sent its texts', async () => {
       mockCore({
         getDictionary: () => new Promise(() => undefined),
         getModules: () => DEMO_MODULES,
@@ -17,8 +17,8 @@ describe('App', () => {
 
       render(<App store={createCoreStore()} />);
 
+      expect(await screen.findByRole('navigation', { name: 'Screens' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-      expect(screen.getByRole('navigation', { name: 'Screens' })).toBeInTheDocument();
     });
 
     it('starts no scan when it opens: Scan waits for the press and no result shows', async () => {

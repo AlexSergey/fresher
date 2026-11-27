@@ -1,0 +1,188 @@
+/*
+ * The first-run card (docs/mockups/0.2.0/first-run.dc.html): one centred column of the logo, the heading, the lead,
+ * then the promise tiles or the numbered steps, and the actions. On has a green card around its heading instead.
+ */
+@layer components {
+  .card {
+    display: flex;
+    width: min(620px, 100%);
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: center;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--type-title-2-size);
+    font-weight: var(--type-title-2-weight);
+    letter-spacing: var(--type-title-2-tracking);
+    line-height: var(--type-title-2-line);
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: calc(14rem / 13);
+    line-height: 1.5;
+  }
+
+  .separator {
+    display: block;
+    height: 1px;
+    align-self: stretch;
+    margin: var(--space-1-5) 0;
+    background: var(--separator-line-centred);
+  }
+
+  .tiles,
+  .steps {
+    display: grid;
+    align-self: stretch;
+    padding: 0;
+    margin: 0;
+    gap: var(--space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    list-style: none;
+    text-align: start;
+  }
+
+  .tile,
+  .step {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    border: 1px solid var(--tile-edge, var(--tile-border));
+    border-radius: var(--radius-lg);
+    background: var(--surface-tile);
+    box-shadow: 0 1px 0 var(--white-a4) inset;
+  }
+
+  .tile {
+    gap: var(--space-1-5);
+  }
+
+  .tile[data-tone='files-and-apps'] {
+    --tile-edge: var(--tile-border-files-and-apps);
+    --tile-tone: var(--part-files-and-apps);
+    --tile-chip: var(--part-files-and-apps-chip);
+  }
+
+  .tile[data-tone='mac-os'] {
+    --tile-edge: var(--tile-border-mac-os);
+    --tile-tone: var(--part-mac-os);
+    --tile-chip: var(--part-mac-os-chip);
+  }
+
+  .tile[data-tone='system-space'] {
+    --tile-edge: var(--tile-border-system-space);
+    --tile-tone: var(--part-system-space);
+    --tile-chip: var(--part-system-space-chip);
+  }
+
+  .tileIcon {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--space-1);
+    border-radius: var(--radius-md);
+    background-color: var(--tile-chip);
+    color: var(--tile-tone);
+  }
+
+  .tileTitle {
+    font-weight: var(--type-body-strong-weight);
+  }
+
+  .tileText {
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: 1.45;
+  }
+
+  .step {
+    position: relative;
+    gap: 10px;
+    line-height: 1.45;
+  }
+
+  /* The thin line across the gap that joins a step to the one before it, level with the numbers. */
+  .step + .step::before {
+    position: absolute;
+    top: 30px;
+    left: calc(-1 * var(--space-3));
+    width: var(--space-3);
+    height: 1px;
+    background-color: var(--border-default);
+    content: '';
+  }
+
+  .number {
+    display: flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background-color: var(--accent-chip);
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .note {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 10px var(--space-3-5);
+    margin: 0;
+    border-radius: var(--radius-md);
+    background-color: var(--accent-chip);
+    gap: 10px;
+    text-align: start;
+  }
+
+  .noteIcon {
+    flex: none;
+    color: var(--accent-text);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: var(--space-2);
+    gap: 10px;
+  }
+
+  .later {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+  }
+
+  .on {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    padding: var(--space-8) 28px;
+    border: 1px solid var(--level-safe-border);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(120% 140% at 50% 0%, var(--level-safe-tint) 0%, var(--surface-raised) 60%);
+    gap: var(--space-3);
+  }
+
+  .onIcon {
+    display: flex;
+    width: 56px;
+    height: 56px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background-color: var(--level-safe-icon-bg);
+    color: var(--level-safe-fg);
+  }
+}
