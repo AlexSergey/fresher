@@ -366,6 +366,41 @@ describe('ReviewScreen', () => {
       expect(removeButton()).toBeEnabled();
     });
 
+    it('ticking all of a tile and unticking it never remounts the tile or reads its rows again', async () => {
+      const { commands } = await renderReview(pickCategory('demo.caches'));
+      const row = await screen.findByRole('checkbox', { name: 'Select Example: browser-cache' });
+      const article = tile('Example caches');
+      const reads = commands.filter((command) => command === 'getFindings').length;
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'All Example caches' }));
+
+      expect(tile('Example caches')).toBe(article);
+      expect(screen.getByRole('checkbox', { name: 'Select Example: browser-cache' })).toBe(row);
+      expect(row).toBeChecked();
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'All Example caches' }));
+
+      expect(tile('Example caches')).toBe(article);
+      expect(screen.getByRole('checkbox', { name: 'Select Example: browser-cache' })).toBe(row);
+      expect(row).not.toBeChecked();
+      expect(commands.filter((command) => command === 'getFindings')).toHaveLength(reads);
+    });
+
+    it('ticking one row of a tile to check never remounts the tile or its rows', async () => {
+      await renderReview(pickCategory('demo.caches'));
+      const row = await screen.findByRole('checkbox', { name: 'Select Example: browser-cache' });
+      const other = screen.getByRole('checkbox', { name: 'Select Example: editor-cache' });
+      const article = tile('Example caches');
+
+      fireEvent.click(row);
+      fireEvent.click(other);
+
+      expect(tile('Example caches')).toBe(article);
+      expect(screen.getByRole('checkbox', { name: 'Select Example: browser-cache' })).toBe(row);
+      expect(row).toBeChecked();
+      expect(other).toBeChecked();
+    });
+
     it('unticking the last ticked item of a picked group keeps its tile, its row unticked', async () => {
       const { store } = await renderReview((core) => {
         tickFinding(HIGH_FINDING)(core);

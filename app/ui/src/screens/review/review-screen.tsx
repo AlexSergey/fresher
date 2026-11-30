@@ -113,7 +113,9 @@ export const ReviewScreen = (): JSX.Element => {
             group={group}
             home={home}
             icon={iconOf(modules, group.category)}
-            key={`${group.rows.kind}:${group.category}`}
+            // Ticking or unticking all moves a category between to check and ticked whole: its tile, its rows and their
+            // loaded pages stay; only picked findings are a tile of their own.
+            key={`${group.rows.kind === 'picked' ? 'picked' : 'listed'}:${group.category}`}
             onAll={all}
             onToggle={toggle}
           />

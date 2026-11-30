@@ -1524,6 +1524,28 @@ test.describe('positive cases', () => {
     expect(await preparedCommands(page)).toStrictEqual([]);
   });
 
+  test("ticking a tile's All and unticking it keeps the tile and its rows in place", async ({ page }) => {
+    await mockCore(page, SCRIPTS.demo);
+    await page.goto('/');
+    await scanButton(page).click();
+    await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await expect(heading(page, 'Review')).toBeFocused();
+    const caches = page.getByRole('article', { name: 'Example caches' });
+    const all = caches.getByRole('checkbox', { name: 'All Example caches' });
+    const row = await caches.getByRole('checkbox', { name: 'Select Example: browser-cache' }).elementHandle();
+    const before = (await caches.boundingBox())?.height;
+
+    await all.check();
+    await expect(caches).toContainText('2 of 2 checked');
+    expect((await caches.boundingBox())?.height).toBe(before);
+    await all.uncheck();
+    await expect(caches).toContainText('0 of 2 checked');
+
+    expect((await caches.boundingBox())?.height).toBe(before);
+    expect(await row.evaluate((node) => node.isConnected)).toBe(true);
+  });
+
   test('unticking an item takes it out of the summary', async ({ page }) => {
     await mockCore(page, SCRIPTS.demo);
     await reviewAll(page);
