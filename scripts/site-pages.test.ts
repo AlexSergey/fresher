@@ -10,6 +10,7 @@ import {
   escapeHtml,
   parseCounterCode,
   parseRelease,
+  releaseDate,
   renderDownload,
   renderIndex,
 } from './site-pages.ts';
@@ -17,6 +18,7 @@ import {
 // GitHub's own field names.
 const URL_KEY = 'browser_download_url';
 const TAG_KEY = 'tag_name';
+const PUBLISHED_KEY = 'published_at';
 
 const IMAGE = 'Fresher_0.2.0_universal.dmg';
 const IMAGE_URL = `https://github.com/AlexSergey/fresher/releases/download/v0.2.0/${IMAGE}`;
@@ -31,6 +33,7 @@ const releaseJson = (overrides: Readonly<Record<string, unknown>> = {}): Readonl
   ],
   draft: false,
   prerelease: false,
+  [PUBLISHED_KEY]: '2026-12-01T09:30:00Z',
   [TAG_KEY]: 'v0.2.0',
   ...overrides,
 });
@@ -68,12 +71,19 @@ const TEMPLATE = [
   '<h2>{{kind-count}} kinds</h2>',
   '<!-- site:danger-bar -->',
   '<div><!-- site:kinds --></div>',
-  '<span>Version {{version}}</span>',
+  '<p>Version {{version}} · released {{released}}</p>',
+  '<span>Version {{version}} · released {{released}}</span>',
 ].join('\n');
 
-const VALUES = { categories: CATEGORIES, counterCode: 'getfresher', levels: LEVELS, version: '0.2.0' } as const;
+const VALUES = {
+  categories: CATEGORIES,
+  counterCode: 'getfresher',
+  levels: LEVELS,
+  released: '1 December 2026',
+  version: '0.2.0',
+} as const;
 
-const RELEASE = { downloadUrl: IMAGE_URL, version: '0.2.0' } as const;
+const RELEASE = { downloadUrl: IMAGE_URL, released: '1 December 2026', version: '0.2.0' } as const;
 
 describe('parseRelease', () => {
   describe('negative cases', () => {
@@ -115,11 +125,33 @@ describe('parseRelease', () => {
         assert.equal(problemOf(releaseJson({ assets: [{ name: IMAGE, [URL_KEY]: url }] })), 'asset-url');
       }
     });
+
+    it('refuses a release without its date or with a malformed one', () => {
+      for (const date of [
+        undefined,
+        null,
+        '',
+        '2026-12-01',
+        '1 December 2026',
+        '2026-12-01T09:30:00+02:00',
+        '2026-13-01T09:30:00Z',
+        '2026-02-30T09:30:00Z',
+        '2026-12-00T09:30:00Z',
+      ]) {
+        assert.equal(problemOf(releaseJson({ [PUBLISHED_KEY]: date })), 'bad-date', String(date));
+      }
+    });
   });
 
   describe('positive cases', () => {
-    it('takes the version and the address of the universal disk image', () => {
+    it('takes the version, the date and the address of the universal disk image', () => {
       assert.deepEqual(parseRelease(releaseJson()), { release: RELEASE });
+    });
+
+    it('writes the date in English, by its day in UTC', () => {
+      assert.equal(releaseDate('2026-12-01T23:59:59Z'), '1 December 2026');
+      assert.equal(releaseDate('2027-01-09T00:00:00Z'), '9 January 2027');
+      assert.equal(releaseDate('2028-02-29T12:00:00Z'), '29 February 2028');
     });
   });
 });
@@ -207,10 +239,18 @@ describe('renderIndex', () => {
 
     it('refuses a template without a slot or with one twice', () => {
       const missing = renderIndex(TEMPLATE.replace('<!-- site:kinds -->', ''), VALUES);
-      const twice = renderIndex(`${TEMPLATE}{{version}}`, VALUES);
+      const twice = renderIndex(`${TEMPLATE}<!-- site:kinds -->`, VALUES);
 
       assert.ok('problem' in missing && missing.problem.kind === 'slot');
       assert.ok('problem' in twice && twice.problem.kind === 'slot');
+    });
+
+    it('refuses a template without the version or without its date', () => {
+      for (const value of ['{{version}}', '{{released}}']) {
+        const result = renderIndex(TEMPLATE.replaceAll(value, ''), VALUES);
+
+        assert.ok('problem' in result && result.problem.kind === 'slot', value);
+      }
     });
 
     it('refuses a template with a value the build does not know', () => {
@@ -228,7 +268,7 @@ describe('renderIndex', () => {
   });
 
   describe('positive cases', () => {
-    it('fills the counter, the count, the bar, the kinds and the version', () => {
+    it('fills the counter, the count, the bar, the kinds, and the version and its date at every place', () => {
       const result = renderIndex(TEMPLATE, VALUES);
 
       assert.ok('page' in result);
@@ -236,7 +276,7 @@ describe('renderIndex', () => {
       assert.match(result.page, /<h2>4 kinds<\/h2>/u);
       assert.match(result.page, /class="danger-bar"/u);
       assert.match(result.page, />Xcode archives<\/a><\/li>/u);
-      assert.match(result.page, /Version 0\.2\.0/u);
+      assert.equal(result.page.split('Version 0.2.0 · released 1 December 2026').length - 1, 2);
     });
   });
 });

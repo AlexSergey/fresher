@@ -39,6 +39,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **The first open asks for Full Disk Access, with a way to skip**: one screen before the first scan, with Open
   System Settings and Skip for now. It scans nothing on its own and is shown once; you can turn the access on later in
   Settings, Permissions.
+- **Settings has an Updates page**: it shows the installed version and opens getfresher.app, where the latest
+  version and its release date are shown. Fresher itself still never connects to the internet, not even to look for
+  updates.
 
 ### Installing
 

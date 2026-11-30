@@ -38,6 +38,7 @@
     "allow-refresh-access",
     "allow-probe-system-access",
     "allow-open-access-settings",
+    "allow-open-website",
     "allow-reveal-finding",
     "allow-relaunch",
     "allow-prepare-cleanup",

@@ -86,6 +86,7 @@ export const COMMANDS = {
   ignore: 'ignore',
   openAccessSettings: 'open_access_settings',
   openTrash: 'open_trash',
+  openWebsite: 'open_website',
   pickFolder: 'pick_folder',
   pickOwnItem: 'pick_own_item',
   prepareCleanup: 'prepare_cleanup',
@@ -246,6 +247,9 @@ export const probeSystemAccess = (): Promise<AccessStatus> => call('probeSystemA
 
 // System Settings opens at the pane that grants `capability`; the core picks the pane, the UI never names one.
 export const openAccessSettings = (capability: Capability): Promise<void> => call('openAccessSettings', { capability });
+
+// Opens getfresher.app at its download section in the browser; the address is the core's.
+export const openWebsite = (): Promise<void> => call('openWebsite');
 
 // "Show in Finder": Finder shows the finding selected; the UI names the finding's id, the core holds its path.
 export const revealFinding = (finding: FindingId): Promise<void> => call('revealFinding', { finding });

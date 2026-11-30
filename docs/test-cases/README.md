@@ -22,6 +22,7 @@ are in the table below, one column per release.
 | [`left-out-lines.md`](./left-out-lines.md)             | the left-out lines of a category's details, folded at the bottom, and a category with everything left out, on a real scan                         |
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
+| [`updates.md`](./updates.md)                           | Settings → Updates: the installed version, Open getfresher.app in the real browser, the Homebrew command copied, the website's version and date   |
 
 ## Results
 
@@ -68,3 +69,8 @@ are in the table below, one column per release.
 | SR-02 | macOS names the signer | — | |
 | SR-03 | 0.1.0's settings and cleanups come over once | — | |
 | SR-04 | Full Disk Access for the new identity | — | |
+| UP-01 | The page shows the installed version                          | —                                                                                 |       |
+| UP-02 | Open getfresher.app                                           | —                                                                                 |       |
+| UP-03 | The Homebrew command                                          | —                                                                                 |       |
+| UP-04 | The website shows the same version and its date               | —                                                                                 |       |
+| UP-05 | The search finds the page                                     | —                                                                                 |       |

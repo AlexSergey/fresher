@@ -16,6 +16,7 @@ export {
   Cpu,
   Download,
   Ellipsis,
+  ExternalLink,
   Eye,
   File,
   FileText,

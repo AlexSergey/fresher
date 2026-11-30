@@ -9,7 +9,7 @@ import { settingText } from '../../product/settings-row/texts';
 export type Range = readonly [start: number, end: number];
 
 // What the search looks through: a setting (`key`) or a section (no key), the page that holds it, where it sits and
-// the texts the row or the section shows.
+// the texts the row or the section shows (a section's description is empty unless it says what it is about).
 export type SearchEntry = {
   readonly description: string;
   readonly key: null | SettingKey;
@@ -25,7 +25,7 @@ export type SearchHit = {
   readonly labelRanges: readonly Range[];
 };
 
-const CORE_SECTIONS = ['general', 'scan', 'ignored', 'permissions', 'about'] as const;
+const CORE_SECTIONS = ['general', 'scan', 'ignored', 'permissions', 'updates', 'about'] as const;
 
 const SECTION_NAMES = {
   about: 'ui.screen.settings.group.about',
@@ -33,6 +33,7 @@ const SECTION_NAMES = {
   ignored: 'ui.screen.settings.group.ignored',
   permissions: 'ui.screen.settings.group.permissions',
   scan: 'ui.screen.settings.group.scan',
+  updates: 'ui.screen.settings.group.updates',
 } as const;
 
 // Every non-overlapping place `needle` (already lower case) occurs in `text`, ignoring case.
@@ -47,8 +48,9 @@ const rangesOf = (text: string, needle: string): readonly Range[] => {
   return found;
 };
 
-// The entries that match `query` (trimmed, any case), in the order `entries` came, with what matched marked. A
-// setting matches by its label or its description, a section by its name; a blank query matches none.
+// The entries that match `query` (trimmed, any case), in the order `entries` came, with what matched marked. An entry
+// matches by its label or its description (a section has one only when it says what it is about); a blank query
+// matches none.
 export const searchSettings = (query: string, entries: readonly SearchEntry[]): readonly SearchHit[] => {
   const needle = query.trim().toLowerCase();
 
@@ -58,7 +60,7 @@ export const searchSettings = (query: string, entries: readonly SearchEntry[]): 
 
   return entries.flatMap((entry) => {
     const labelRanges = rangesOf(entry.label, needle);
-    const descriptionRanges = entry.key === null ? [] : rangesOf(entry.description, needle);
+    const descriptionRanges = rangesOf(entry.description, needle);
 
     return labelRanges.length === 0 && descriptionRanges.length === 0
       ? []
@@ -104,7 +106,14 @@ export const settingsEntries = (
   });
   const core = CORE_SECTIONS.flatMap((kind): readonly SearchEntry[] => {
     const name = t(SECTION_NAMES[kind]);
-    const section: SearchEntry = { description: '', key: null, label: name, page: { kind }, place: '' };
+    // Updates says what it is about, so "version" finds it too.
+    const section: SearchEntry = {
+      description: kind === 'updates' ? t('ui.screen.settings.updates.about') : '',
+      key: null,
+      label: name,
+      page: { kind },
+      place: '',
+    };
     const rows = kind === 'general' ? groups.general : kind === 'scan' ? groups.scan : [];
 
     return [section, ...rows.map((descriptor) => ofSetting(descriptor, name, { kind }))];

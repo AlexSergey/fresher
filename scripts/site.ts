@@ -101,6 +101,7 @@ export const build = (options: BuildOptions): readonly string[] => {
     categories,
     counterCode: counter.code,
     levels,
+    released: release.released,
     version: release.version,
   });
   if ('problem' in index) {

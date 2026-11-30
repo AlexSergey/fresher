@@ -35,6 +35,7 @@ import {
   ignore,
   openAccessSettings,
   openTrash,
+  openWebsite,
   pickFolder,
   pickOwnItem,
   prepareCleanup,
@@ -395,6 +396,7 @@ describe('the IPC module', () => {
       const desktop = { kind: 'folder', value: 'desktop' } as const;
       mockCore({
         openAccessSettings: answer(null),
+        openWebsite: answer(null),
         refreshAccess: answer(granted),
         relaunch: answer(null),
         revealFinding: answer(null),
@@ -404,14 +406,16 @@ describe('the IPC module', () => {
       await openAccessSettings(desktop);
       await revealFinding(7);
       await relaunch();
+      await openWebsite();
 
-      expect(seen).toStrictEqual([{}, { capability: desktop }, { finding: 7 }, {}]);
-      expect([COMMANDS.refreshAccess, COMMANDS.openAccessSettings, COMMANDS.revealFinding, COMMANDS.relaunch]).toEqual([
-        'refresh_access',
-        'open_access_settings',
-        'reveal_finding',
-        'relaunch',
-      ]);
+      expect(seen).toStrictEqual([{}, { capability: desktop }, { finding: 7 }, {}, {}]);
+      expect([
+        COMMANDS.refreshAccess,
+        COMMANDS.openAccessSettings,
+        COMMANDS.revealFinding,
+        COMMANDS.relaunch,
+        COMMANDS.openWebsite,
+      ]).toEqual(['refresh_access', 'open_access_settings', 'reveal_finding', 'relaunch', 'open_website']);
     });
 
     it('passes the demo commands their arguments by name', async () => {

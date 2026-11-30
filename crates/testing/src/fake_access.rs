@@ -89,6 +89,7 @@ pub enum SystemUiCall {
     OpenAccessSettings(Capability),
     Reveal(PathBuf),
     OpenFolder(PathBuf),
+    OpenWebsite,
 }
 
 /// Records every call of the system's interface; it can be told to fail them all.
@@ -126,6 +127,10 @@ impl SystemUi for FakeSystemUi {
 
     fn open_folder(&self, path: &Path) -> Result<(), SystemUiError> {
         self.record(SystemUiCall::OpenFolder(path.to_path_buf()))
+    }
+
+    fn open_website(&self) -> Result<(), SystemUiError> {
+        self.record(SystemUiCall::OpenWebsite)
     }
 }
 
@@ -178,8 +183,9 @@ mod tests {
 
             assert_eq!(ui.open_access_settings(&Capability::AllFiles), Err(error.clone()));
             assert_eq!(ui.reveal(&PathBuf::from("/home/a")), Err(error.clone()));
-            assert_eq!(ui.open_folder(&PathBuf::from("/home/a/.Trash")), Err(error));
-            assert_eq!(ui.calls().len(), 3);
+            assert_eq!(ui.open_folder(&PathBuf::from("/home/a/.Trash")), Err(error.clone()));
+            assert_eq!(ui.open_website(), Err(error));
+            assert_eq!(ui.calls().len(), 4);
             assert_eq!(ui.calls()[0], SystemUiCall::OpenAccessSettings(Capability::AllFiles));
         }
     }
@@ -260,6 +266,7 @@ mod tests {
             ui.open_access_settings(&DESKTOP).unwrap();
             ui.reveal(&PathBuf::from("/home/a")).unwrap();
             ui.open_folder(&PathBuf::from("/home/a/.Trash")).unwrap();
+            ui.open_website().unwrap();
 
             assert_eq!(
                 ui.calls(),
@@ -267,6 +274,7 @@ mod tests {
                     SystemUiCall::OpenAccessSettings(DESKTOP),
                     SystemUiCall::Reveal(PathBuf::from("/home/a")),
                     SystemUiCall::OpenFolder(PathBuf::from("/home/a/.Trash")),
+                    SystemUiCall::OpenWebsite,
                 ]
             );
         }

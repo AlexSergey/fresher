@@ -1,7 +1,7 @@
 import { type Category, type Danger, DANGERS, type Levels } from './readme-catalogue.ts';
 
 // The pages of getfresher.app (plan 046): the kinds of files by danger level from docs/categories, the counter's tag,
-// the version, and /download from the latest release. Pure: no file system, no network.
+// the version and its release date, and /download from the latest release. Pure: no file system, no network.
 
 export const REPOSITORY = 'AlexSergey/fresher';
 
@@ -12,6 +12,8 @@ export const COUNTER_PLACEHOLDER = 'GOATCOUNTER_CODE';
 
 export type Release = {
   readonly downloadUrl: string;
+  // The day the release was published, in English: "1 December 2026" (UTC).
+  readonly released: string;
   readonly version: string;
 };
 
@@ -19,6 +21,7 @@ export type SiteProblem = {
   readonly kind:
     | 'asset-url'
     | 'bad-counter-code'
+    | 'bad-date'
     | 'bad-release'
     | 'no-asset'
     | 'not-published'
@@ -41,6 +44,37 @@ const LOOKS: ReadonlyMap<Danger, DangerLook> = new Map([
 const ASSET_NAME = /^Fresher_(\d+\.\d+\.\d+)_universal\.dmg$/u;
 const DOWNLOAD_PREFIX = `https://github.com/${REPOSITORY}/releases/download/`;
 const COUNTER_CODE = /^[a-z\d][a-z\d-]{0,62}$/u;
+// GitHub's `published_at`: an ISO 8601 time in UTC.
+const PUBLISHED_AT = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}Z$/u;
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+// "2026-12-01T09:30:00Z" as "1 December 2026"; undefined for anything else, a day that does not exist included.
+export const releaseDate = (publishedAt: string | undefined): string | undefined => {
+  const [, year, month, day] = PUBLISHED_AT.exec(publishedAt ?? '') ?? [];
+  if (year === undefined || month === undefined || day === undefined) {
+    return undefined;
+  }
+
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (date.getUTCFullYear() !== Number(year) || date.getUTCMonth() !== Number(month) - 1) {
+    return undefined;
+  }
+
+  return `${String(date.getUTCDate())} ${MONTHS[date.getUTCMonth()] ?? ''} ${String(date.getUTCFullYear())}`;
+};
 
 export const escapeHtml = (text: string): string =>
   text
@@ -93,7 +127,12 @@ export const parseRelease = (json: unknown): { readonly problem: SiteProblem } |
     return problem('asset-url', `the image's address is not ${DOWNLOAD_PREFIX}v${image.version}/${image.name}`);
   }
 
-  return { release: { downloadUrl: image.url, version: image.version } };
+  const released = releaseDate(stringField(json, 'published_at'));
+  if (released === undefined) {
+    return problem('bad-date', 'the release has no published_at date of the form YYYY-MM-DDThh:mm:ssZ');
+  }
+
+  return { release: { downloadUrl: image.url, released, version: image.version } };
 };
 
 // The counter's site code: undefined while the placeholder is left, so no page loads a counter that does not exist.
@@ -180,21 +219,28 @@ export type IndexValues = {
   readonly categories: readonly Category[];
   readonly counterCode: string | undefined;
   readonly levels: Levels;
+  readonly released: string;
   readonly version: string;
 };
 
 const SLOTS = ['<!-- site:counter -->', '<!-- site:danger-bar -->', '<!-- site:kinds -->'] as const;
-const VALUES = ['{{kind-count}}', '{{version}}'] as const;
+const VALUES = ['{{kind-count}}', '{{released}}', '{{version}}'] as const;
 
-// Every slot and value appears exactly once, and nothing like a value is left after the fill.
+// Every slot appears exactly once and every value at least once (the version and its date stand at both download
+// buttons), and nothing like a value is left after the fill.
 export const renderIndex = (
   template: string,
   values: IndexValues,
 ): { readonly page: string } | { readonly problem: SiteProblem } => {
-  for (const mark of [...SLOTS, ...VALUES]) {
+  for (const mark of SLOTS) {
     const count = template.split(mark).length - 1;
     if (count !== 1) {
       return { problem: { kind: 'slot', message: `site/index.html holds ${mark} ${String(count)} times, not once` } };
+    }
+  }
+  for (const mark of VALUES) {
+    if (!template.includes(mark)) {
+      return { problem: { kind: 'slot', message: `site/index.html does not hold ${mark}` } };
     }
   }
 
@@ -203,8 +249,9 @@ export const renderIndex = (
     .replace('<!-- site:counter -->', () => counterTag(values.counterCode))
     .replace('<!-- site:danger-bar -->', () => buildDangerBar(values.categories, values.levels))
     .replace('<!-- site:kinds -->', () => buildKinds(values.categories, values.levels))
-    .replace('{{kind-count}}', () => String(values.categories.length))
-    .replace('{{version}}', () => escapeHtml(values.version));
+    .replaceAll('{{kind-count}}', () => String(values.categories.length))
+    .replaceAll('{{released}}', () => escapeHtml(values.released))
+    .replaceAll('{{version}}', () => escapeHtml(values.version));
 
   if (/\{\{[^}]*\}\}|<!-- site:/u.test(page)) {
     return { problem: { kind: 'slot', message: 'site/index.html holds a slot or value the build does not know' } };

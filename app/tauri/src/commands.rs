@@ -146,6 +146,13 @@ pub(crate) fn open_access_settings(engine: State<'_, Engine>, capability: Capabi
     engine.open_access_settings(&capability).map_err(Refusal::from)
 }
 
+/// "Open getfresher.app": opens the website's download section in the default browser, where the user compares the
+/// latest version with the installed one; the address is the core's, never the UI's.
+#[tauri::command(async)]
+pub(crate) fn open_website(engine: State<'_, Engine>) -> Result<(), Refusal> {
+    engine.open_website().map_err(Refusal::from)
+}
+
 /// "Show in Finder": shows a finding of the current scan in Finder, selected; takes the finding's id, never a path.
 #[tauri::command(async)]
 pub(crate) fn reveal_finding(engine: State<'_, Engine>, finding: FindingId) -> Result<(), Refusal> {
@@ -614,8 +621,8 @@ mod tests {
         use crate::commands::{
             accept_agreement, answer_onboarding, app_info, confirm_cleanup, get_access_status, get_agreement,
             get_cleanup, get_cleanups, get_dictionary, get_findings, get_modules, get_onboarding, get_overview,
-            get_settings, get_trash, open_access_settings, prepare_cleanup, probe_system_access, put_back,
-            refresh_access, start_scan, subscribe, update_setting,
+            get_settings, get_trash, open_access_settings, open_website, prepare_cleanup, probe_system_access,
+            put_back, refresh_access, start_scan, subscribe, update_setting,
         };
         use crate::testing::{Shell, caches, echo, recording_channel, scan, trial_home, until_finished};
 
@@ -922,6 +929,13 @@ mod tests {
             let shell = Shell::with_access(Arc::new(FakeAccess::with(&[(Capability::AllFiles, Access::Denied)])));
 
             assert_eq!(open_access_settings(shell.engine(), Capability::AllFiles), Ok(()));
+        }
+
+        #[test]
+        fn open_website_is_accepted() {
+            let shell = Shell::with_access(Arc::new(FakeAccess::with(&[])));
+
+            assert_eq!(open_website(shell.engine()), Ok(()));
         }
     }
 }

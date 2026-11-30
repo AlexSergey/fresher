@@ -1,4 +1,5 @@
-//! The system's interface on macOS: System Settings at a privacy pane, and Finder, both through `/usr/bin/open`.
+//! The system's interface on macOS: System Settings at a privacy pane, Finder, and the default browser at the
+//! product's website, all through `/usr/bin/open`.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -7,6 +8,10 @@ use fresher_core::{CancelToken, Capability, CommandRunner, SystemUi, SystemUiErr
 use fresher_macos::{OPEN, Pane, open_args, open_folder_args, pane_of, reveal_args};
 
 use crate::access::guard_of;
+
+/// The product's website at its download section, where the latest version and its release date stand: the only
+/// address the app ever opens. The browser loads it, as a program of its own; the app makes no request.
+pub(crate) const WEBSITE: &str = "https://getfresher.app/#install";
 
 /// Opens System Settings and Finder with `/usr/bin/open`, on the user's click only.
 pub struct MacSystemUi {
@@ -70,6 +75,10 @@ impl SystemUi for MacSystemUi {
         let args = [app_flag.to_str().ok_or_else(not_text)?, finder.to_str().ok_or_else(not_text)?];
         self.open(&[args[0], args[1], path.to_str().ok_or_else(not_text)?])
     }
+
+    fn open_website(&self) -> Result<(), SystemUiError> {
+        self.open(&[WEBSITE])
+    }
 }
 
 /// Whether `path` and each of its ancestors is a folder and not a link, by `lstat` alone (no read permission needed).
@@ -100,6 +109,7 @@ mod tests {
         use fresher_testing::FakeCommandRunner;
 
         use super::ui;
+        use crate::system_ui::WEBSITE;
 
         #[test]
         fn a_tool_has_no_settings_pane() {
@@ -173,6 +183,22 @@ mod tests {
 
             assert!(matches!(result, Err(SystemUiError::Failed { .. })), "{result:?}");
             assert_eq!(runner.calls(), Vec::<String>::new());
+        }
+
+        #[test]
+        fn a_failing_open_of_the_website_is_a_system_ui_error() {
+            let exiting = Arc::new(FakeCommandRunner::default().exiting(&format!("/usr/bin/open {WEBSITE}"), 1));
+
+            let result = ui(&exiting).open_website();
+
+            assert!(matches!(result, Err(SystemUiError::Failed { .. })), "{result:?}");
+        }
+
+        #[test]
+        fn the_website_is_never_a_plain_http_or_another_address() {
+            assert!(WEBSITE.starts_with("https://"), "{WEBSITE}");
+            assert!(!WEBSITE.contains('?'), "no query, no tracking mark: {WEBSITE}");
+            assert_eq!(WEBSITE, "https://getfresher.app/#install");
         }
 
         #[test]
@@ -260,6 +286,15 @@ mod tests {
             std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
             assert_eq!(result, Ok(()));
             assert_eq!(runner.calls(), [call]);
+        }
+
+        #[test]
+        fn open_website_runs_open_with_the_download_section_of_getfresher_app() {
+            let runner =
+                Arc::new(FakeCommandRunner::default().answering("/usr/bin/open https://getfresher.app/#install", ""));
+
+            assert_eq!(ui(&runner).open_website(), Ok(()));
+            assert_eq!(runner.calls(), ["/usr/bin/open https://getfresher.app/#install"]);
         }
 
         #[test]

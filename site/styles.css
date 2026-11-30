@@ -611,6 +611,13 @@ h1 {
   color: var(--text-quiet);
 }
 
+/* The version and its release date under the hero's download button: what the app's Updates page is compared with. */
+.release {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-quiet);
+}
+
 .install-more {
   flex: 1 1 420px;
   gap: 14px;

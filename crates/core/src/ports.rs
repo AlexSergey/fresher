@@ -150,6 +150,9 @@ pub trait SystemUi: Send + Sync {
     fn reveal(&self, path: &Path) -> Result<(), SystemUiError>;
     /// Opens a folder in the system's file manager, as the user would by double-clicking it.
     fn open_folder(&self, path: &Path) -> Result<(), SystemUiError>;
+    /// Opens the product's website at its download section in the default browser. The address is the adapter's
+    /// own, fixed: never one from the caller.
+    fn open_website(&self) -> Result<(), SystemUiError>;
 }
 
 /// Why the system's interface did not do what it was asked.

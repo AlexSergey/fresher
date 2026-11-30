@@ -31,7 +31,7 @@ export type Screen =
 
 // A page of Settings: one of the core's, or a module's.
 export type SettingsPage =
-  | { readonly kind: 'about' | 'general' | 'ignored' | 'permissions' | 'scan' }
+  | { readonly kind: 'about' | 'general' | 'ignored' | 'permissions' | 'scan' | 'updates' }
   | { readonly kind: 'module'; readonly module: ModuleId };
 
 const START: Screen = { kind: 'scan' };

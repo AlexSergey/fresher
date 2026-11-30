@@ -71,7 +71,7 @@
 - **Why:** one stable address for the download and the project; the list of kinds of files never drifts from the
   catalogue; nothing secret is committed.
 - **Enforced by:** the build refuses a page with a slot left or unknown, a release without its one universal disk
-  image, or a counter code that is not one (`scripts/site.test.ts`, `scripts/site-pages.test.ts`); review.
+  image or without a well-formed publication date, or a counter code that is not one (`scripts/site.test.ts`, `scripts/site-pages.test.ts`); review.
 
 ## Hooks are never bypassed
 

@@ -670,6 +670,15 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
+    test('the Updates page', async ({ page }) => {
+      await open(page, SCRIPTS.settings);
+      await go(page, 'Settings', 'General');
+      await settingsPage(page, 'Updates', 'Updates');
+      await expect(page.getByRole('button', { name: 'Open getfresher.app' })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
     test('the About group, with the agreement not accepted', async ({ page }) => {
       await open(page, { ...SCRIPTS.settings, agreement: 'not-accepted' });
       await go(page, 'Settings', 'General');

@@ -145,7 +145,10 @@ A broken draft is deleted with its tag (`git push --delete origin vX.Y.Z`), fixe
 what the site is built from, when a full release is published (a pre-release is skipped), and by hand from `main`
 (Actions → Site → "Run workflow"). A release run builds from `main`, not from the tag. The build reads the latest
 published release from GitHub's API and refuses one without exactly one `Fresher_<version>_universal.dmg` on its tag;
-its `/download` page counts the visit and sends the browser on to that image, and the landing page shows its version.
+its `/download` page counts the visit and sends the browser on to that image, and the landing page shows its version
+and the day it was published (`published_at`, "1 December 2026") under both download buttons, the number the app's
+Settings → Updates is compared with (plan [050](./plans/050-updates-by-hand/readme.md)); a release without a well-formed
+date is refused.
 Nothing on the site is edited by hand at a release.
 
 - **Preview:** `npm run site:build` (it asks GitHub for the latest release; `-- --release <file.json>` reads a saved

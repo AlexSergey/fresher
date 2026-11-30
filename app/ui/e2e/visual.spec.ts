@@ -871,6 +871,17 @@ test.describe('positive cases', () => {
       });
     }
 
+    test('the Updates page', async ({ page }) => {
+      await open(page, SCRIPTS.settings);
+      await go(page, 'Settings', 'General');
+      await settingsPage(page, 'Updates', 'Updates');
+      const updates = page.getByRole('region', { name: 'Updates' });
+      await expect(updates.getByText(/^Fresher \d/u)).toBeVisible();
+
+      await expectNoCspViolation(page);
+      await looksTheSame(page, 'settings-updates.png');
+    });
+
     test('the days field of Logs and crash reports', async ({ page }) => {
       await logsSettings(page);
       await expect(page.getByText('From 7 to 90 days')).toBeVisible();

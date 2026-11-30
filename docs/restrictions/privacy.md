@@ -2,8 +2,7 @@
 
 ## No network
 
-- **Rule:** the app makes no network requests: no telemetry, no analytics, no crash upload, no update check (until an
-  update mechanism is agreed with the user).
+- **Rule:** the app makes no network requests: no telemetry, no analytics, no crash upload, no update check.
 - **Why:** the app sees the whole file system; nothing about it leaves the Mac.
 - **Enforced by:** no HTTP, TLS, websocket or socket crate in the macOS dependency tree (`deny.toml` bans, by name);
   the built executable imports no socket, resolver or system networking call (`scripts/check-bundle.ts`, run by
@@ -11,6 +10,16 @@
   the UI's Content Security Policy allows no remote origin and no form target (plan 001), and the window's navigation
   guard (`app/tauri/src/navigation.rs`) cancels any address but the app's own page (plan 041). The webview's own
   network is held by the CSP and the guard alone: no Rust check can see it.
+- **Rule, as agreed for updates** (the user, 2026-11-30, plan [050](../plans/050-updates-by-hand/readme.md)): the user
+  checks for a newer version by hand. Settings → Updates shows the installed version and says why the app never looks
+  itself; its **Open getfresher.app** asks the core to open the one fixed address `https://getfresher.app/#install` in
+  the default browser, where the latest version and its release date stand beside the download button. The browser
+  loads it as a program of its own, through `/usr/bin/open`; the app's window never loads it, and the address carries
+  no mark that tells the website it was opened from the app. A Homebrew install updates with `brew upgrade --cask
+  fresher`, which the page shows for the user to run.
+- **Enforced by:** the address is the core's, never the UI's: `open_website` takes no argument and
+  `MacSystemUi::open_website` opens the constant `WEBSITE` (`crates/system/src/system_ui.rs`), pinned by its tests
+  (`https` only, no query); the checks of the rule above are unchanged.
 - **Rule:** the Docker CLI the `docker` module runs never follows the user's own Docker configuration: it reads
   through the local socket the walk saw (`--host unix://<socket>`, never `--context`) with the system's always-empty,
   root-owned `/private/var/empty` as its config folder (`--config`), so no context, credential helper, hook or plugin

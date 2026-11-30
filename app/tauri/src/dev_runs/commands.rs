@@ -6,7 +6,7 @@ use tauri::{Manager, Runtime};
 use super::DevRuns;
 
 /// The commands that change something or reach outside the app: each call is recorded with its arguments.
-pub(crate) const ACTIONS: [&str; 27] = [
+pub(crate) const ACTIONS: [&str; 28] = [
     "start_scan",
     "cancel_scan",
     "update_setting",
@@ -16,6 +16,7 @@ pub(crate) const ACTIONS: [&str; 27] = [
     "refresh_access",
     "probe_system_access",
     "open_access_settings",
+    "open_website",
     "reveal_finding",
     "relaunch",
     "prepare_cleanup",

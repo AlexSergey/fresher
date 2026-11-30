@@ -120,6 +120,7 @@ fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send
         commands::refresh_access,
         commands::probe_system_access,
         commands::open_access_settings,
+        commands::open_website,
         commands::reveal_finding,
         commands::relaunch,
         commands::prepare_cleanup,

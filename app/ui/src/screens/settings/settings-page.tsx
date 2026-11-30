@@ -15,8 +15,9 @@ import { OwnDataGroup } from './own-data-group';
 import { RescanNotice } from './rescan-notice';
 import styles from './settings-page.module.css';
 import { SettingsPanel } from './settings-panel';
+import { UpdatesGroup } from './updates-group';
 
-type CoreKind = 'about' | 'general' | 'ignored' | 'permissions' | 'scan';
+type CoreKind = 'about' | 'general' | 'ignored' | 'permissions' | 'scan' | 'updates';
 
 const TITLES = {
   about: 'ui.screen.settings.group.about',
@@ -24,6 +25,7 @@ const TITLES = {
   ignored: 'ui.screen.settings.group.ignored',
   permissions: 'ui.screen.settings.group.permissions',
   scan: 'ui.screen.settings.group.scan',
+  updates: 'ui.screen.settings.group.updates',
 } as const satisfies Record<CoreKind, string>;
 
 type SettingsPageProps = {
@@ -79,6 +81,8 @@ export const SettingsPage = ({
         return <PermissionsGroup headingId={headingId} settings={settings} view={loaded} />;
       case 'scan':
         return <SettingsPanel descriptors={scan} settings={settings} view={loaded} />;
+      case 'updates':
+        return <UpdatesGroup headingId={headingId} />;
     }
   };
   const notices =

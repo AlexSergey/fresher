@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ModuleInfo, Refusal, SettingsFile, SettingsView, SettingUpdate } from '../../ipc/bindings.generated';
 import type { CoreAnswers } from '../../ipc/mock';
@@ -497,6 +497,114 @@ describe('SettingsScreen', () => {
   });
 });
 
+describe('the Updates page', () => {
+  const updates = (): Promise<HTMLElement> => screen.findByRole('region', { name: 'Updates' });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe('negative cases', () => {
+    it('shows no version until the core tells it, and still offers the website', async () => {
+      core({ appInfo: refuse(STORAGE) });
+      await renderScreen({ kind: 'updates' });
+
+      const page = await updates();
+
+      expect(within(page).queryByText(/^Fresher \d/u)).toBeNull();
+      expect(within(page).getByRole('button', { name: 'Open getfresher.app' })).toBeEnabled();
+    });
+
+    it('a refused open of the website reports the failure', async () => {
+      core({ openWebsite: refuse(STORAGE) });
+      const view = await renderScreen({ kind: 'updates' });
+
+      fireEvent.click(within(await updates()).getByRole('button', { name: 'Open getfresher.app' }));
+
+      await vi.waitFor(() => {
+        expect(view.getState().failure).toStrictEqual({ kind: 'refused', refusal: STORAGE });
+      });
+    });
+
+    it('says it could not copy when the clipboard refuses', async () => {
+      vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('refused')) } });
+      core();
+      await renderScreen({ kind: 'updates' });
+
+      const page = await updates();
+      fireEvent.click(within(page).getByRole('button', { name: 'Copy' }));
+
+      expect(await within(page).findByText('Could not copy. Select the command and copy it.')).toBeVisible();
+    });
+  });
+
+  describe('positive cases', () => {
+    it('shows the installed version large, and why the app never looks itself', async () => {
+      core();
+      await renderScreen({ kind: 'updates' });
+
+      const page = await updates();
+
+      expect(await within(page).findByText('Fresher 1.2.3')).toBeInTheDocument();
+      expect(within(page).getByText('Installed version')).toBeInTheDocument();
+      expect(
+        within(page).getByRole('heading', { level: 2, name: 'Check the website for a newer version' }),
+      ).toBeInTheDocument();
+      expect(within(page).getByText(/never connects to the internet, not even to look for updates/u)).toBeVisible();
+    });
+
+    it('Open getfresher.app asks the core to open the website, naming no address', async () => {
+      const sent: unknown[] = [];
+      core({
+        openWebsite: (args) => {
+          sent.push(args);
+
+          return null;
+        },
+      });
+      await renderScreen({ kind: 'updates' });
+
+      fireEvent.click(within(await updates()).getByRole('button', { name: 'Open getfresher.app' }));
+
+      await vi.waitFor(() => {
+        expect(sent).toStrictEqual([{}]);
+      });
+    });
+
+    it('Copy writes the Homebrew command and says Copied', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { clipboard: { writeText } });
+      core();
+      await renderScreen({ kind: 'updates' });
+      const page = await updates();
+
+      expect(within(page).getByText('brew upgrade --cask fresher').tagName).toBe('CODE');
+      fireEvent.click(within(page).getByRole('button', { name: 'Copy' }));
+
+      expect(await within(page).findByText('Copied.')).toBeVisible();
+      expect(writeText).toHaveBeenCalledWith('brew upgrade --cask fresher');
+    });
+
+    it('the sidebar opens Updates between Permissions and About', async () => {
+      core();
+      await renderScreen();
+      const tree = screen.getByRole('navigation', { name: 'Settings sections' });
+      const names = within(tree)
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+
+      expect(names.slice(names.indexOf('Permissions'), names.indexOf('About') + 1)).toStrictEqual([
+        'Permissions',
+        'Updates',
+        'About',
+      ]);
+      fireEvent.click(within(tree).getByRole('button', { name: 'Updates' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Updates' })).toBeInTheDocument();
+    });
+  });
+});
+
 describe('the settings search', () => {
   const field = (): Promise<HTMLElement> => screen.findByRole('searchbox', { name: 'Search settings' });
   const search = async (query: string): Promise<HTMLElement> => {
@@ -589,6 +697,21 @@ describe('the settings search', () => {
       await vi.waitFor(() => {
         expect(screen.getByRole('slider', { name: 'Example findings' })).toHaveFocus();
       });
+    });
+
+    it('finds Updates by "update" and by "version"', async () => {
+      core();
+      await renderScreen();
+
+      for (const query of ['update', 'version']) {
+        await search(query);
+        const hits = within(screen.getByRole('list'));
+
+        expect(hits.getByRole('button', { name: /Your installed version/u })).toBeInTheDocument();
+      }
+      fireEvent.click(within(screen.getByRole('list')).getByRole('button', { name: /Your installed version/u }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Updates' })).toBeInTheDocument();
     });
 
     it('a click on a section hit opens its page', async () => {

@@ -88,7 +88,7 @@ export const SearchResults = ({ hits, onOpen, query }: SearchResultsProps): JSX.
                 <span className={styles.label}>
                   <Marked ranges={hit.labelRanges} text={hit.entry.label} />
                 </span>
-                {hit.entry.key === null ? null : (
+                {hit.entry.description === '' ? null : (
                   <span className={styles.description}>
                     <Marked ranges={hit.descriptionRanges} text={hit.entry.description} />
                   </span>

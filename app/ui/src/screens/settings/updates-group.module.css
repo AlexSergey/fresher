@@ -1,0 +1,110 @@
+/* Updates: the installed version beside how to check for a newer one, then the Homebrew line under a hairline. */
+@layer components {
+  .main {
+    display: grid;
+    align-items: center;
+    padding: var(--space-6);
+    gap: var(--space-6);
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  }
+
+  /* The installed version, large and in the accent's colour: the number the website is compared with. */
+  .installed {
+    display: grid;
+    min-width: 10rem;
+    padding-right: var(--space-6);
+    border-right: 1px solid var(--border-subtle);
+    gap: var(--space-1);
+  }
+
+  .label {
+    color: var(--text-secondary);
+    font-size: var(--type-label-size);
+    font-weight: var(--type-label-weight);
+    letter-spacing: var(--type-label-tracking);
+    line-height: var(--type-label-line);
+    text-transform: uppercase;
+  }
+
+  .version {
+    margin: 0;
+    color: var(--accent-text);
+    font-size: var(--type-title-1-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--type-title-1-weight);
+    letter-spacing: var(--type-title-1-tracking);
+    line-height: var(--type-title-1-line);
+  }
+
+  .check {
+    display: grid;
+    min-width: 0;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+
+  .heading {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-title-3-size);
+    font-weight: var(--type-title-3-weight);
+    letter-spacing: var(--type-title-3-tracking);
+    line-height: var(--type-title-3-line);
+  }
+
+  .text {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+  }
+
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .note,
+  .message {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  /* The quiet line: who installed with Homebrew updates from Terminal. */
+  .homebrew {
+    display: grid;
+    justify-items: start;
+    padding: var(--space-4) var(--space-6);
+    border-top: 1px solid var(--border-subtle);
+    gap: var(--space-2);
+  }
+
+  .command {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--type-footnote-size);
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  /* A narrow window: the version above the text, the hairline under it. */
+  @container shell (max-width: 899px) {
+    .main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .installed {
+      padding-right: 0;
+      padding-bottom: var(--space-4);
+      border-right: none;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+  }
+}

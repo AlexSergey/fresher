@@ -9,10 +9,12 @@ import { build } from './site.ts';
 // GitHub's own field names.
 const URL_KEY = 'browser_download_url';
 const TAG_KEY = 'tag_name';
+const PUBLISHED_KEY = 'published_at';
 
 const IMAGE = 'Fresher_0.2.0_universal.dmg';
 const RELEASE = {
   assets: [{ name: IMAGE, [URL_KEY]: `https://github.com/AlexSergey/fresher/releases/download/v0.2.0/${IMAGE}` }],
+  [PUBLISHED_KEY]: '2026-12-01T09:30:00Z',
   [TAG_KEY]: 'v0.2.0',
 };
 
@@ -40,7 +42,8 @@ const ARCHIVES = ['# Xcode archives', '', '**Danger level:** High · **Rule:** n
   '\n',
 );
 
-const TEMPLATE = '<!-- site:counter --><h2>{{kind-count}}</h2><!-- site:danger-bar --><!-- site:kinds -->{{version}}';
+const TEMPLATE =
+  '<!-- site:counter --><h2>{{kind-count}}</h2><!-- site:danger-bar --><!-- site:kinds -->{{released}} {{version}}';
 
 const temporary = mkdtempSync(path.join(tmpdir(), 'fresher-site-'));
 after(() => {
@@ -102,6 +105,17 @@ describe('build', () => {
       assert.ok(!existsSync(out));
     });
 
+    it('writes nothing when the release has no date', () => {
+      const root = fixtureRoot();
+      const out = path.join(root, 'dist', 'site');
+
+      const problems = build({ counterOverride: undefined, out, release: { ...RELEASE, [PUBLISHED_KEY]: null }, root });
+
+      assert.equal(problems.length, 1);
+      assert.match(problems[0] ?? '', /published_at/u);
+      assert.ok(!existsSync(out));
+    });
+
     it('writes nothing when the counter code is not a site code', () => {
       const root = fixtureRoot({ code: 'not a code' });
 
@@ -132,7 +146,7 @@ describe('build', () => {
       assert.match(index, /<h2>1<\/h2>/u);
       assert.match(index, /docs\/categories\/xcode-archives\.md">Xcode archives<\/a><\/li>/u);
       assert.match(index, /getfresher\.goatcounter\.com/u);
-      assert.match(index, /0\.2\.0$/u);
+      assert.match(index, /1 December 2026 0\.2\.0$/u);
       assert.match(readFileSync(path.join(out, 'download', 'index.html'), 'utf8'), new RegExp(IMAGE, 'u'));
       assert.equal(readFileSync(path.join(out, 'cleanup.gif'), 'utf8'), 'gif');
       assert.equal(readFileSync(path.join(out, 'styles.css'), 'utf8'), 'body {}');
