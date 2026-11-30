@@ -64,6 +64,16 @@
     min-width: 0;
   }
 
+  /*
+   * A path that fills what its button leaves and is cut in the middle to fit. Its width never counts towards the
+   * page's (the page's grids would grow to the whole path otherwise), so the page never scrolls sideways.
+   */
+  .linePath {
+    min-width: 0;
+    flex: 1;
+    contain: inline-size;
+  }
+
   /* A second line under a row's name: its description, or why its switch is locked. */
   .note {
     display: block;

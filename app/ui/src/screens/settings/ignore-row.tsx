@@ -40,8 +40,14 @@ export const IgnoreRow = ({
       </span>
       <span className={styles.lineActions}>
         {ignored && !locked ? (
-          <Button disabled={readOnly} onClick={onRestore} size="small" variant="secondary">
-            {t('ui.screen.settings.ignored.restore', { name: text(name) })}
+          <Button
+            aria-label={t('ui.screen.settings.ignored.restore', { name: text(name) })}
+            disabled={readOnly}
+            onClick={onRestore}
+            size="small"
+            variant="secondary"
+          >
+            {t('ui.screen.settings.ignored.restore-short')}
           </Button>
         ) : null}
         <Switch

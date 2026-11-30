@@ -357,6 +357,7 @@
   "ui.screen.settings.group.updates": "Updates",
   "ui.screen.settings.ignored.empty": "Nothing is ignored.",
   "ui.screen.settings.ignored.restore": "Restore {name}",
+  "ui.screen.settings.ignored.restore-short": "Restore",
   "ui.screen.settings.ignored.switch": "Ignore {name}",
   "ui.screen.settings.ignored.tab.groups": "Sections",
   "ui.screen.settings.ignored.tab.items": "Items",

@@ -33,6 +33,10 @@ const view = (values: SettingsView['values'] = {}): SettingsView => ({
   values,
 });
 
+const HOME = '/Users/ann';
+const KEPT = `${HOME}/Archive/2019/photos.bin`;
+const IGNORED_PATH: SettingsView['values'] = { 'core.ignore.paths': { kind: 'paths', value: [KEPT] } };
+
 type Sent = { readonly ignored: IgnoreTarget[]; readonly restored: IgnoredEntry[] };
 
 const show = async (
@@ -42,6 +46,12 @@ const show = async (
   const sent: Sent = { ignored: [], restored: [] };
   const answers: Partial<CoreAnswers> = {
     ...sampleAgreementAnswers,
+    appInfo: () => ({
+      build: { kind: 'release' },
+      flags: { high: 'offered', largest: 'shown' },
+      home: HOME,
+      version: '0.1.0',
+    }),
     getDictionary: () => DICTIONARY,
     ignore: (args) => {
       sent.ignored.push((args as { readonly target: IgnoreTarget }).target);
@@ -114,6 +124,19 @@ describe('IgnoredGroup', () => {
       expect(screen.getAllByRole('switch')).toHaveLength(2);
     });
 
+    it("an ignored path's Restore does not repeat the path on screen", async () => {
+      await show(IGNORED_PATH);
+
+      const restore = screen.getByRole('button', { name: `Restore ${KEPT}` });
+      expect(restore).toHaveTextContent(/^Restore$/u);
+    });
+
+    it("a section's Restore says only Restore on screen", async () => {
+      await show(IGNORED_DEVELOPMENT);
+
+      expect(screen.getByRole('button', { name: 'Restore Development' })).toHaveTextContent(/^Restore$/u);
+    });
+
     it('says nothing is ignored in Items when it is empty', async () => {
       await show({}, { opensOn: 'items' });
 
@@ -178,6 +201,22 @@ describe('IgnoredGroup', () => {
       await vi.waitFor(() => {
         expect(sent.restored).toEqual([{ kind: 'module', module: 'demo' }]);
         expect(sent.ignored).toEqual([{ kind: 'module', module: 'jetbrains' }]);
+      });
+    });
+
+    it('an ignored path shows from ~, its full path in the tooltip and in its Restore', async () => {
+      const sent = await show(IGNORED_PATH);
+
+      const shown = await screen.findByText('~/Archive/2019/photos.bin');
+      expect(shown).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByText(KEPT)).toHaveClass('u-visually-hidden');
+      // eslint-disable-next-line testing-library/no-node-access -- the pointer enters the tooltip's anchor
+      fireEvent.pointerEnter(shown.parentElement as HTMLElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(KEPT);
+
+      fireEvent.click(screen.getByRole('button', { name: `Restore ${KEPT}` }));
+      await vi.waitFor(() => {
+        expect(sent.restored).toEqual([{ kind: 'path', path: KEPT }]);
       });
     });
 

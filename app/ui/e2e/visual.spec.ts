@@ -21,6 +21,10 @@ import { settingsPage } from './support/settings';
 
 // Every screen in each of its states, motion off, in WebKit and Chromium.
 
+// An ignored path under the mocked home, longer than any row.
+const IGNORED_LONG_PATH =
+  '/Users/someone/Projects/archive/2019/a-folder-with-a-long-name/and-another-one-inside-it/photos-of-the-summer.bin';
+
 const open = async (page: Page, script: CoreScript): Promise<void> => {
   await mockCore(page, script);
   await page.goto('/');
@@ -38,6 +42,26 @@ const scan = async (page: Page): Promise<void> => {
 const go = async (page: Page, nav: RegExp | string, heading: string): Promise<void> => {
   await page.getByRole('button', { name: nav }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeFocused();
+};
+
+// The Ignored section of Settings on one tab, with the Debug section and a path longer than its row ignored.
+const ignoredSection = async (page: Page, tab: string): Promise<Locator> => {
+  await page.addInitScript(
+    (paths) => {
+      sessionStorage.setItem('fresher.mock.ignore', JSON.stringify({ paths }));
+    },
+    [IGNORED_LONG_PATH],
+  );
+  await open(page, SCRIPTS.ignoring);
+  await go(page, 'Settings', 'General');
+  await settingsPage(page, 'Ignored', 'Ignored');
+  const section = page.getByRole('region', { exact: true, name: 'Ignored' });
+  await section.getByRole('tab', { name: /^Sections/u }).click();
+  await page.getByRole('switch', { name: 'Ignore Debug' }).click();
+  await section.getByRole('tab', { name: new RegExp(`^${tab}`, 'u') }).click();
+  await section.scrollIntoViewIfNeeded();
+
+  return section;
 };
 
 // Ticks both categories of the demo scan and opens the review.
@@ -902,18 +926,20 @@ test.describe('positive cases', () => {
       ['Items', 'settings-ignored-items.png'],
     ] as const) {
       test(`the Ignored section of Settings, ${tab}`, async ({ page }) => {
-        await open(page, SCRIPTS.ignoring);
-        await go(page, 'Settings', 'General');
-        await settingsPage(page, 'Ignored', 'Ignored');
-        await page.getByRole('switch', { name: 'Ignore Debug' }).click();
-        const section = page.getByRole('region', { exact: true, name: 'Ignored' });
-        await section.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
-        await section.scrollIntoViewIfNeeded();
+        const section = await ignoredSection(page, tab);
 
         await expectNoCspViolation(page);
         await expect(section).toHaveScreenshot(file);
       });
     }
+
+    test('an ignored path longer than its row is cut to fit, its Restore in view', async ({ page }) => {
+      const section = await ignoredSection(page, 'Items');
+      const restore = section.getByRole('button', { name: `Restore ${IGNORED_LONG_PATH}` });
+
+      await expect(restore).toHaveText('Restore');
+      await expect(restore).toBeInViewport({ ratio: 1 });
+    });
 
     test('a settings file only a newer version can change', async ({ page }) => {
       await open(page, SCRIPTS.readOnly);
