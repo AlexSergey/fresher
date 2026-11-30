@@ -64,6 +64,19 @@
     line-height: var(--type-body-strong-line);
   }
 
+  /* Another copy sits under the copy macOS opens, set in by a quiet rule, so the two read as one group. */
+  .row[data-copy] {
+    padding-left: var(--space-5);
+    border-left: 2px solid var(--border-default);
+    margin-left: var(--space-3);
+  }
+
+  .badge {
+    display: inline-flex;
+    margin-left: var(--space-2);
+    vertical-align: text-bottom;
+  }
+
   .version {
     margin-left: var(--space-2);
     color: var(--text-secondary);

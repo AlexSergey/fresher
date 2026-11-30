@@ -16,7 +16,7 @@ export type BadgeProps = (
   readonly tone?: BadgeTone;
 };
 
-type BadgeTone = 'accent' | 'neutral';
+type BadgeTone = 'accent' | 'neutral' | 'warning';
 
 const CAP = 999;
 

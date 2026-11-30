@@ -1,4 +1,4 @@
-/* A small pill in the caption type: neutral on a raised surface, or tinted with the accent. */
+/* A small pill in the caption type: neutral on a raised surface, tinted with the accent, or amber for a warning. */
 @layer components {
   .badge {
     display: inline-flex;
@@ -23,5 +23,11 @@
     border-color: transparent;
     background: var(--accent-fill);
     color: var(--text-on-fill);
+  }
+
+  .badge[data-tone='warning'] {
+    border-color: transparent;
+    background-color: var(--level-medium-icon-bg);
+    color: var(--level-medium-fg);
   }
 }

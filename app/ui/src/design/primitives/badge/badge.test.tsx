@@ -37,6 +37,12 @@ describe('Badge', () => {
       expect(screen.getByText('New')).toHaveAttribute('data-tone', 'accent');
     });
 
+    it('shows a word in the warning tone', () => {
+      render(<Badge tone="warning">Maybe an old version</Badge>);
+
+      expect(screen.getByText('Maybe an old version')).toHaveAttribute('data-tone', 'warning');
+    });
+
     it('shows a count in tabular figures', () => {
       render(<Badge count={12} label="12 items" />);
 

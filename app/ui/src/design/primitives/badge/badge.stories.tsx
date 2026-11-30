@@ -7,4 +7,5 @@ export const stories = storiesOf('Badge', {
   'count-accent': () => <Badge count={42} label="42 items" tone="accent" />,
   'count-capped': () => <Badge count={12_408} label="12,408 items" />,
   neutral: () => <Badge>Read-only</Badge>,
+  warning: () => <Badge tone="warning">Maybe an old version</Badge>,
 });

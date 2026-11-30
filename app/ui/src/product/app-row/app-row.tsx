@@ -5,6 +5,7 @@ import type { AppSummary } from '../../ipc/bindings.generated';
 import { SizeText } from '../../design/data/size-text/size-text';
 import { Icon } from '../../design/icons/icon';
 import { ChevronDown, ChevronRight, Info } from '../../design/icons/icons';
+import { Badge } from '../../design/primitives/badge/badge';
 import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
 import { honestSize } from '../sizes';
@@ -20,16 +21,17 @@ export type AppRowProps = {
   readonly summary: AppSummary;
 };
 
-// One app of the Apps list: its name and version, the core's sentence, why it is not offered when it is not, and on
+// One app of the Apps list: its name and version, the core's mark of an app listed more than once (amber on another
+// copy, which sits indented under the copy macOS opens), the core's sentence, why it is not offered when it is not, and on
 // demand what it takes by kind. The name, the lines and the size are the button that opens the app's page; after it,
 // an offered row's Uninstall…, outside it.
 export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppRowProps): JSX.Element => {
   const [open, setOpen] = useState(partsOpen);
   const partsId = useId();
-  const { name, offer, parts, sizes, version } = summary;
+  const { badge, copyOf, name, offer, parts, sizes, version } = summary;
 
   return (
-    <div className={styles.row} role="listitem">
+    <div className={styles.row} data-copy={copyOf === null ? undefined : true} role="listitem">
       <div className={styles.head}>
         <button className={styles.open} onClick={onOpen} type="button">
           <span className={styles.text}>
@@ -38,6 +40,11 @@ export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppR
               {version === null ? null : (
                 <span className={styles.version}>
                   {t('ui.product.app-row.version', { version: { kind: 'text', value: version } })}
+                </span>
+              )}
+              {badge === null ? null : (
+                <span className={styles.badge}>
+                  <Badge tone={copyOf === null ? 'neutral' : 'warning'}>{tText(badge)}</Badge>
                 </span>
               )}
             </span>

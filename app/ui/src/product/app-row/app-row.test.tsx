@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setCoreDictionary } from '../../i18n';
-import { APPS_DICTIONARY, MANAGED, TWIN_OLDER, VIDEO_STUDIO } from '../../test/apps-list';
+import { APPS_DICTIONARY, MANAGED, TWIN_CARRIER, TWIN_OLDER, VIDEO_STUDIO } from '../../test/apps-list';
 import { AppRow } from './app-row';
 
 beforeEach(() => {
@@ -22,6 +22,13 @@ describe('AppRow', () => {
       render(<AppRow onOpen={vi.fn()} summary={MANAGED} />);
 
       expect(screen.getByText(/Homebrew installed this app/u)).toBeVisible();
+    });
+
+    it('an app listed once has no mark', () => {
+      render(<AppRow onOpen={vi.fn()} summary={VIDEO_STUDIO} />);
+
+      expect(screen.getByRole('listitem')).not.toHaveAttribute('data-copy');
+      expect(screen.queryByText(/copies|old version|Another copy/u)).not.toBeInTheDocument();
     });
 
     it('says nothing of a reason for an offered app', () => {
@@ -58,6 +65,20 @@ describe('AppRow', () => {
   });
 
   describe('positive cases', () => {
+    it('an older copy is marked as maybe an old version, in the warning tone, set in', () => {
+      render(<AppRow onOpen={vi.fn()} summary={TWIN_OLDER} />);
+
+      expect(screen.getByText('Maybe an old version')).toHaveAttribute('data-tone', 'warning');
+      expect(screen.getByRole('listitem')).toHaveAttribute('data-copy', 'true');
+    });
+
+    it('the copy macOS opens says how many copies there are, quietly', () => {
+      render(<AppRow onOpen={vi.fn()} summary={TWIN_CARRIER} />);
+
+      expect(screen.getByText('2 copies')).toHaveAttribute('data-tone', 'neutral');
+      expect(screen.getByRole('listitem')).not.toHaveAttribute('data-copy');
+    });
+
     it("shows the size and the core's sentence", () => {
       render(<AppRow onOpen={vi.fn()} summary={VIDEO_STUDIO} />);
 
