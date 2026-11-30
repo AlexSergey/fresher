@@ -344,7 +344,7 @@ test.describe('positive cases', () => {
       await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
       await openDetails(page, 'Example caches');
       await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
-      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items selected');
+      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items to review');
       await expect(details(page)).toContainText('1 item left out (157.3 MB): The app that made it is open.');
 
       await looksTheSame(page, 'category-details.png');
@@ -474,7 +474,7 @@ test.describe('positive cases', () => {
     test('of the caches of removed apps with Keep settings chosen', async ({ page }) => {
       await detailsAfter(page, SCRIPTS.appLeftovers, 'Caches of removed apps');
       await page.getByRole('button', { name: 'Keep settings' }).click();
-      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items selected');
+      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items to review');
 
       await looksTheSame(page, 'category-details-app-leftovers-chosen.png');
     });
@@ -712,7 +712,7 @@ test.describe('positive cases', () => {
       await scan(page);
       await go(page, 'Largest', 'Largest files and folders');
       await page.getByRole('checkbox', { name: /^Choose ubuntu-24\.04\.dmg/ }).click();
-      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item selected');
+      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item to review');
       await go(page, /^Review/, 'Review');
       await expect(page.getByRole('article', { name: 'Your own files' })).toBeVisible();
       await page.mouse.move(0, 0);

@@ -84,7 +84,7 @@ const selectSome = async (page: Page): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
   await openDetails(page, 'Example caches');
   await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
-  await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items selected');
+  await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items to review');
 };
 
 // Ticks both categories of the demo scan and opens the review.

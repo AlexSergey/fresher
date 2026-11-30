@@ -525,14 +525,14 @@ test.describe('negative cases', () => {
     await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
     await openDetails(page, 'Example caches');
     await details(page).getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
 
     await page.getByRole('button', { name: 'Back to Scan' }).click();
 
     await expect(detailsOf(page, 'Example caches')).toBeFocused();
     await expect(page.getByRole('checkbox', { name: 'Select Example downloads' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Select Example caches' })).toBeChecked({ indeterminate: true });
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
   });
 
   test('a second Scan while the core runs one shows its refusal', async ({ page }) => {
@@ -619,7 +619,7 @@ test.describe('negative cases', () => {
     await expect(category).toContainText(`4,712 items left out (790 MB): ${tmp('left-out.recent')}`);
     await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await category.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('5 items selected');
+    await expect(selectionBar(page)).toContainText('5 items to review');
     await expect(selectionBar(page)).not.toContainText('4,712');
   });
 
@@ -631,7 +631,7 @@ test.describe('negative cases', () => {
     await expect(category).toContainText(`1 item left out (3 MB): ${lg('left-out.recent')}`);
     await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await category.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
   });
 
   test('Select all of the Safe zone ticks nothing in the other zones', async ({ page }) => {
@@ -645,7 +645,7 @@ test.describe('negative cases', () => {
     await expect(page.getByRole('checkbox', { name: 'Select Example caches' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Select Example downloads' })).not.toBeChecked();
     await expect(zone(page, 'Usually safe').getByRole('checkbox', { name: 'Select all' })).not.toBeChecked();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
   });
 
   test('a value of 6 days is refused with a message and the saved value stays 7', async ({ page }) => {
@@ -697,7 +697,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText(`1 item kept (35 MB): ${dev('left-out.not-yours')}`);
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await expect(selectionBar(page)).not.toContainText('4.3 GB');
   });
 
@@ -712,7 +712,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).not.toContainText(left('left-out.used-recently'));
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('220 MB');
   });
 
@@ -748,7 +748,7 @@ test.describe('negative cases', () => {
     for (const item of await items.all()) {
       await item.check();
     }
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await expect(selectionBar(page)).not.toContainText('1.2 GB');
   });
 
@@ -767,7 +767,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText(`2 items left out (1.3 GB): ${sp('left-out.recent')}`);
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('1.3 GB');
   });
 
@@ -778,7 +778,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText(`1 item left out (90 MB): ${ac('left-out.app-open')}`);
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('3 items selected');
+    await expect(selectionBar(page)).toContainText('3 items to review');
     await expect(selectionBar(page)).not.toContainText('90 MB');
   });
 
@@ -801,7 +801,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText(`1 item kept (300 MB): ${ai('left-out.not-yours')}`);
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('300 MB');
   });
 
@@ -833,7 +833,7 @@ test.describe('negative cases', () => {
     for (const item of await items.all()) {
       await item.check();
     }
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await expect(selectionBar(page)).not.toContainText('110 MB');
   });
 
@@ -856,12 +856,12 @@ test.describe('negative cases', () => {
   test('a choice selects nothing outside its module', async ({ page }) => {
     await openLeftovers(page, SCRIPTS.appLeftoversWithDevCaches);
     await page.getByRole('checkbox', { name: `Select ${NPM}` }).check();
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await openDetails(page, LEFTOVERS_CACHES);
 
     await choice(page, 'keep-settings').click();
 
-    await expect(selectionBar(page)).toContainText('3 items selected');
+    await expect(selectionBar(page)).toContainText('3 items to review');
     await page.getByRole('button', { name: 'Back to Scan' }).click();
     await expect(page.getByRole('checkbox', { name: `Select ${NPM}` })).toBeChecked();
   });
@@ -883,7 +883,7 @@ test.describe('negative cases', () => {
     await stopLookingFor(page, tmp('enabled.label'));
 
     await expect(cards(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /selected/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /to review/ })).toHaveCount(0);
   });
 
   test("the card's menu closes on Escape and ignores nothing", async ({ page }) => {
@@ -947,7 +947,7 @@ test.describe('negative cases', () => {
     await expect(page.getByRole('checkbox', { name: `Select ${XC_DEVICE_SUPPORT}` })).not.toBeChecked();
     await expect(tileOf(page, XC_ARCHIVES).getByRole('checkbox')).not.toBeChecked();
     await expect(tileOf(page, XC_ARCHIVES)).not.toHaveAttribute('data-selected');
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
   });
 
   test('a left-out device support folder cannot be selected', async ({ page }) => {
@@ -958,7 +958,7 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText(`1 item kept (300 MB): ${xc('left-out.special')}`);
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('300 MB');
   });
 
@@ -973,7 +973,7 @@ test.describe('negative cases', () => {
     }
 
     // Xcode's five findings are the whole selection; the section adds none.
-    await expect(selectionBar(page)).toContainText('5 items selected');
+    await expect(selectionBar(page)).toContainText('5 items to review');
   });
 
   test('the insight screen has no selection bar and Review never lists Docker', async ({ page }) => {
@@ -1153,7 +1153,7 @@ test.describe('negative cases', () => {
     await page.getByRole('checkbox', { exact: true, name: `Select ${LEFTOVERS_CACHES}` }).check();
     await page.getByRole('checkbox', { exact: true, name: `Select ${LEFTOVERS_SETTINGS}` }).check();
 
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).toContainText('· 1 to check in Review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
@@ -1194,7 +1194,7 @@ test.describe('negative cases', () => {
     await openLeftovers(page);
     await page.getByRole('checkbox', { exact: true, name: `Select ${LEFTOVERS_SETTINGS}` }).check();
     await expect(selectionBar(page)).toContainText('1 to check in Review');
-    await expect(selectionBar(page)).not.toContainText('items selected');
+    await expect(selectionBar(page)).not.toContainText('items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
 
@@ -1424,7 +1424,7 @@ test.describe('positive cases', () => {
 
     await details(page).getByRole('checkbox', { name: 'Select Example: installer.dmg' }).check();
 
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await expect(page.getByRole('list', { name: 'The items of Example downloads' })).toContainText(
@@ -1444,7 +1444,7 @@ test.describe('positive cases', () => {
 
     await choice(page, 'keep-settings').click();
 
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('to check in Review');
     await page.getByRole('button', { name: 'Back to Scan' }).click();
     await expect(page.getByRole('checkbox', { name: `Select ${LEFTOVERS_CACHES}` })).toBeChecked();
@@ -1461,7 +1461,7 @@ test.describe('positive cases', () => {
     await expect(cards(page)).toHaveCount(2);
 
     await zone(page, 'Usually safe').getByRole('checkbox', { name: 'Select all' }).check();
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
 
     await expect(heading(page, 'Review')).toBeFocused();
@@ -1562,7 +1562,7 @@ test.describe('positive cases', () => {
     await page.goto('/');
     await scanButton(page).click();
     await zone(page, 'Safe to remove').getByRole('checkbox', { name: 'Select all' }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
 
     await selectionBar(page).getByRole('button', { name: 'Clear' }).click();
 
@@ -1741,7 +1741,7 @@ test.describe('positive cases', () => {
     await page.keyboard.press('ArrowDown');
     await expect(list.getByRole('listitem').nth(1)).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
 
     await tabTo(page, selectionBar(page).getByRole('button', { name: 'Review' }));
     await page.keyboard.press('Enter');
@@ -1778,7 +1778,7 @@ test.describe('positive cases', () => {
     const result = page.getByRole('region', { name: 'Moved to the Trash' });
     await expect(result).toContainText('Moved 3 items to the Trash');
     await expect(result).toContainText('You get the space back when you empty the Trash.');
-    await expect(page.getByRole('button', { name: /^Review/ })).not.toContainText('selected');
+    await expect(page.getByRole('button', { name: /^Review/ })).not.toContainText('to review');
     await result.getByRole('button', { name: 'See this cleanup' }).click();
 
     await expect(heading(page, 'Cleanup of Jan 2, 2025')).toBeFocused();
@@ -1918,12 +1918,12 @@ test.describe('positive cases', () => {
   test('ignoring a module drops what was ticked from the selection', async ({ page }) => {
     await openIgnoring(page);
     await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
-    await expect(page.getByRole('button', { name: /^Review \d+ items? selected/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Review \d+ items? to review/ })).toBeVisible();
 
     await stopLookingFor(page, 'Demo module');
 
     await expect(cards(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /selected/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /to review/ })).toHaveCount(0);
   });
 
   test('the details of a JetBrains category name its level', async ({ page }) => {
@@ -2381,7 +2381,7 @@ test.describe('positive cases', () => {
       await expect(tileOf(page, name).getByRole('checkbox')).toBeChecked();
     }
     // The caches are brought whole; the Look categories are to check. Nothing is ticked for the user in Review.
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).toContainText('· 2 to check in Review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
@@ -2457,7 +2457,7 @@ test.describe('positive cases', () => {
       await expect(tileOf(page, name)).not.toHaveAttribute('data-selected');
       await expect(tileOf(page, name).getByRole('checkbox')).not.toBeChecked();
     }
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('to check in Review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await tickAllInReview(page);
@@ -2532,7 +2532,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${DL_INSTALLERS}` }).check();
     await tickItemsOf(page, DL_LARGE);
 
-    await expect(selectionBar(page)).toContainText('3 items selected');
+    await expect(selectionBar(page)).toContainText('3 items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -2565,7 +2565,7 @@ test.describe('positive cases', () => {
   test('an unfinished download goes to the Trash with its placeholder and comes back', async ({ page }) => {
     await openDownloads(page, SCRIPTS.downloadsUnfinished);
     await page.getByRole('checkbox', { name: `Select ${DL_UNFINISHED}` }).check();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await tickAllInReview(page);
     await removeButton(page).click();
@@ -2643,7 +2643,7 @@ test.describe('positive cases', () => {
     await tickItemsOf(page, SP_PYTHON);
     await page.getByRole('checkbox', { name: `Select ${SP_BUILD}` }).check();
 
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -2731,7 +2731,7 @@ test.describe('positive cases', () => {
 
     await tickItemsOf(page, AI_LM_STUDIO);
 
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -2888,7 +2888,7 @@ test.describe('positive cases', () => {
 
     await page.getByRole('checkbox', { name: `Select ${AC_NAME}` }).check();
 
-    await expect(selectionBar(page)).toContainText('3 items selected');
+    await expect(selectionBar(page)).toContainText('3 items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -2986,7 +2986,7 @@ test.describe('positive cases', () => {
 
     await page.getByRole('checkbox', { name: `Select ${AC_BROWSERS}` }).check();
 
-    await expect(selectionBar(page)).toContainText('3 items selected');
+    await expect(selectionBar(page)).toContainText('3 items to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await tickAllInReview(page);
     await removeButton(page).click();
@@ -3076,7 +3076,7 @@ test.describe('positive cases', () => {
 
     await tickItemsOf(page, XC_ARCHIVES);
 
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -3169,7 +3169,7 @@ test.describe('positive cases', () => {
 
     await tickItemsOf(page, UT_NODE);
 
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -3470,7 +3470,7 @@ test.describe('positive cases', () => {
     await openLargest(page);
 
     await pickRow(largestRow(largestFiles(page), LARGEST.disk), LARGEST.disk);
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     const own = page.getByRole('article', { name: 'Your own files' });
@@ -3495,7 +3495,7 @@ test.describe('positive cases', () => {
     await showFolders(page);
 
     await pickRow(largestRow(largestFolders(page), 'old-app'), 'old-app');
-    await expect(selectionBar(page)).toContainText('1 item selected');
+    await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
     await tickAllInReview(page);
@@ -3679,7 +3679,7 @@ test.describe('positive cases', () => {
     await safe.getByRole('checkbox', { name: 'Select all' }).check();
 
     await expect(safe.getByRole('checkbox', { name: 'Select Example caches' })).toBeChecked();
-    await expect(selectionBar(page)).toContainText('2 items selected');
+    await expect(selectionBar(page)).toContainText('2 items to review');
 
     await safe.getByRole('checkbox', { name: 'Select all' }).uncheck();
 

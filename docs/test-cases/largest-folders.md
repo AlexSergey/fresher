@@ -39,7 +39,7 @@ show.
 old-app") and choose **Show in Finder**: a Finder window opens on `Code` in the sandbox's home with `old-app` selected.
 Nothing is ticked, no selection bar shows, and the folder is still on disk.
 
-Then tick `old-app`: the row is selected and the selection bar says "1 item selected". On **Files**, tick a file of
+Then tick `old-app`: the row is selected and the selection bar says "1 item to review". On **Files**, tick a file of
 another folder too. **Review** shows both under "Your own files" as "Only if you are sure", both unticked ("0 of 2
 checked"); `old-app`'s line says it is a project folder that may hold work you have not committed or pushed. Tick
 both rows; untick one and see it stay listed, then tick it again. Press **Move to the Trash**: the confirmation

@@ -77,11 +77,11 @@ describe('SelectionBar', () => {
 
       rerender(bar());
 
-      expect(status()).toHaveTextContent('128 items selected, 4.2 GB in all');
+      expect(status()).toHaveTextContent('128 items to review, 4.2 GB in all');
 
       rerender(bar({ summary: { ...MANY, count: 129 } }));
 
-      expect(status()).toHaveTextContent('128 items selected, 4.2 GB in all');
+      expect(status()).toHaveTextContent('128 items to review, 4.2 GB in all');
     });
 
     it('leaves with a fade, keeping what it showed until it is gone', async () => {
@@ -91,7 +91,7 @@ describe('SelectionBar', () => {
 
       rerender(bar({ summary: null }));
 
-      expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent('128 items selected');
+      expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent('128 items to review');
       expect(animations.at(-1)?.keyframes).toStrictEqual([{ opacity: 1 }, { opacity: 0 }]);
 
       await animations.at(-1)?.finish();
@@ -110,7 +110,7 @@ describe('SelectionBar', () => {
         total.focus();
       });
 
-      expect(total).toHaveAccessibleDescription('The space on the disk that everything you selected takes.');
+      expect(total).toHaveAccessibleDescription('The space on the disk that everything to review takes.');
     });
 
     it('shows while only categories to check are selected, and leads with how many', () => {
@@ -119,7 +119,7 @@ describe('SelectionBar', () => {
       const region = screen.getByRole('region', { name: 'Selection' });
 
       expect(region).toHaveTextContent(/^2 to check in Review/u);
-      expect(region).not.toHaveTextContent('items selected');
+      expect(region).not.toHaveTextContent('items to review');
       expect(status()).toHaveTextContent('2 to check in Review');
       expect(screen.getByRole('button', { name: 'Review' })).toBeVisible();
     });
@@ -129,7 +129,7 @@ describe('SelectionBar', () => {
 
       rerender(bar({ summary: { ...MANY, toCheck: { categories: 1 } } }));
 
-      expect(status()).toHaveTextContent('128 items selected, 4.2 GB in all · 1 to check in Review');
+      expect(status()).toHaveTextContent('128 items to review, 4.2 GB in all · 1 to check in Review');
       expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent('· 1 to check in Review');
     });
 
@@ -138,7 +138,7 @@ describe('SelectionBar', () => {
 
       const region = screen.getByRole('region', { name: 'Selection' });
 
-      expect(region).toHaveTextContent('128 items selected');
+      expect(region).toHaveTextContent('128 items to review');
       expect(screen.getByText('4.2 GB', { selector: '.u-visually-hidden' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('SelectionBar', () => {
         }),
       );
 
-      expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent('1 item selected');
+      expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent('1 item to review');
       expect(screen.getByText('at least 640 MB', { selector: '.u-visually-hidden' })).toBeInTheDocument();
       expect(screen.getByText('640 MB+')).toBeInTheDocument();
     });

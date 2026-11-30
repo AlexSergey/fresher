@@ -619,7 +619,7 @@ describe('ScanScreen', () => {
       fireEvent.click(within(safe).getByRole('checkbox', { name: 'Select all' }));
 
       const bar = await screen.findByRole('region', { name: 'Selection' });
-      expect(within(bar).getByText('2 items selected')).toBeInTheDocument();
+      expect(within(bar).getByText('2 items to review')).toBeInTheDocument();
       fireEvent.click(within(bar).getByRole('button', { name: 'Review' }));
       expect(navigation.getScreen()).toStrictEqual({ kind: 'review' });
 

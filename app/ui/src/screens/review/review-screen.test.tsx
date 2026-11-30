@@ -528,7 +528,7 @@ describe('ReviewScreen', () => {
       }, true);
       const selectionBar = screen.getByRole('region', { name: 'Selection' });
 
-      expect(within(selectionBar).getByText('4 items selected')).toBeInTheDocument();
+      expect(within(selectionBar).getByText('4 items to review')).toBeInTheDocument();
       expect(within(reviewBar()).getByText('4 items')).toBeInTheDocument();
       expect(within(summaryRegion()).getByText('goes to the Trash · 4 items')).toBeInTheDocument();
       expect(within(summaryRegion()).getAllByText('4.9 GB', { selector: '[aria-hidden]' })).not.toHaveLength(0);

@@ -233,7 +233,7 @@ describe('AppFrame', () => {
         store.dispatch({ category: 'demo.caches', type: 'toggle-category' });
       });
 
-      expect(screen.getByRole('button', { name: 'Review 2 items selected' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Review 2 items to review' })).toBeInTheDocument();
     });
 
     it('an unreachable core shows the error state, not a blank window', async () => {
@@ -466,7 +466,7 @@ describe('AppFrame', () => {
         store.dispatch({ category: 'demo.caches', type: 'toggle-category' });
       });
 
-      expect(screen.getByRole('button', { name: 'Review 2 items selected' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Review 2 items to review' })).toBeInTheDocument();
     });
 
     it('with nothing going, the review badge counts the categories to check', async () => {

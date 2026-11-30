@@ -96,7 +96,7 @@ for (const zoom of [125, 150]) {
         await scanned(page);
         await openDetails(page, 'Example caches');
         await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
-        await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item selected');
+        await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item to review');
 
         expect(await cutText(page)).toStrictEqual([]);
         expect(await brokenNumbers(page)).toStrictEqual([]);

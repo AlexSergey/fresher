@@ -327,7 +327,7 @@ test.describe('positive cases', () => {
       });
       const selectionBar = await sampleOf(page, async () => {
         await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
-        await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item selected');
+        await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item to review');
       });
       const toReview = await sampleOf(page, async () => {
         await page

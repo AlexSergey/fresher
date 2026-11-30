@@ -504,7 +504,7 @@ test.describe('positive cases', () => {
     await expect(page.getByRole('tooltip')).toHaveText('Options for Example caches');
 
     await page.getByRole('region', { name: 'Selection' }).locator('[data-numeric]').focus();
-    await expect(page.getByRole('tooltip')).toHaveText('The space on the disk that everything you selected takes.');
+    await expect(page.getByRole('tooltip')).toHaveText('The space on the disk that everything to review takes.');
 
     await page.getByRole('checkbox', { name: 'Select all' }).first().focus();
     await expect(page.getByRole('tooltip')).toHaveText(

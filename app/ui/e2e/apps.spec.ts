@@ -184,7 +184,7 @@ test.describe('negative cases', () => {
     await openApp(page, 'Video Studio');
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Review/ })).not.toContainText('selected');
+    await expect(page.getByRole('button', { name: /^Review/ })).not.toContainText('to review');
   });
 
   test('an uninstall of everything cannot be confirmed without its tick', async ({ page }) => {
