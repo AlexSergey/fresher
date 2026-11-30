@@ -140,8 +140,6 @@ pub struct AppSummary {
     /// The sizes by kind, kept parts too; while High is withheld, no High kind.
     pub parts: Vec<PartSizes>,
     pub last_used: Option<Timestamp>,
-    /// When the bundle was added to the Mac, if the system knows.
-    pub added: Option<Timestamp>,
     pub summary: Text,
     pub offer: AppOffer,
     /// The copy macOS opens, when this row is another copy of the same app: the list keeps the copies together.
@@ -380,7 +378,6 @@ mod tests {
                 sizes: Sizes::ZERO,
                 parts: vec![PartSizes { kind: FootprintKind::SavedState, sizes: Sizes::ZERO }],
                 last_used: Some(Timestamp::from_secs(9)),
-                added: Some(Timestamp::from_secs(5)),
                 summary: LastUse::Used.summary("Editor", ByteSize::new(4096)),
                 offer: AppOffer::not_offered(NotOffered::Open),
                 copy_of: None,
@@ -414,7 +411,6 @@ mod tests {
             let json = serde_json::to_value(&detail).unwrap();
 
             assert_eq!(json["summary"]["lastUsed"], 9);
-            assert_eq!(json["summary"]["added"], 5);
             assert_eq!(json["summary"]["parts"][0]["kind"], "saved-state");
             assert_eq!(json["summary"]["offer"]["kind"], "not-offered");
             assert_eq!(json["summary"]["offer"]["reason"], "open");

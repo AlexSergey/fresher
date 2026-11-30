@@ -9,7 +9,6 @@ import { PageHeader } from '../../design/layout/page-header/page-header';
 import { Toolbar } from '../../design/layout/toolbar/toolbar';
 import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
-import { addedText } from '../../product/app-row/added-text';
 import { FootprintList } from '../../product/footprint-list/footprint-list';
 import { honestSize } from '../../product/sizes';
 import { UninstallDialog } from '../../product/uninstall-dialog/uninstall-dialog';
@@ -90,7 +89,6 @@ export const AppScreen = ({ app }: AppScreenProps): JSX.Element => {
               {t('ui.product.app-row.version', { version: { kind: 'text', value: summary.version } })}
             </span>
           )}
-          {summary.added === null ? null : <span className={styles.version}>{addedText(summary.added)}</span>}
           <SizeText {...honestSize(summary.sizes)} size="title-3" />
         </div>
         {refused === null ? null : (

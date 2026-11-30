@@ -1,4 +1,4 @@
-//! Spotlight's dates of a bundle (its last use, its addition to the Mac), read with `mdls`.
+//! Spotlight's last-used date of a bundle, read with `mdls`.
 
 use std::path::Path;
 
@@ -7,52 +7,31 @@ use fresher_core::{CancelToken, CommandRunner, Timestamp};
 /// Spotlight's metadata command, run by its full path, without a shell.
 const MDLS: &str = "/usr/bin/mdls";
 
-/// A date Spotlight keeps of a bundle. Each is read with its own `mdls` call: with several names, `mdls -raw` writes
-/// the values in an order of its own, not the order they were asked in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SpotlightDate {
-    /// When the app was last used: `kMDItemLastUsedDate`.
-    LastUsed,
-    /// When the bundle was added to the Mac (an update that replaces it moves it): `kMDItemDateAdded`.
-    Added,
-}
+/// The attribute Spotlight keeps the last use of an app in.
+const LAST_USED: &str = "kMDItemLastUsedDate";
 
-impl SpotlightDate {
-    const fn attribute(self) -> &'static str {
-        match self {
-            Self::LastUsed => "kMDItemLastUsedDate",
-            Self::Added => "kMDItemDateAdded",
-        }
-    }
-}
-
-/// Spotlight's `date` of the bundle at `bundle`: `mdls -raw -name <attribute> <bundle>`, through `runner` (its time
-/// limit applies). `None` when Spotlight does not know (`(null)`), answers anything but one date in UTC, fails or is
-/// stopped, or when the path is not an absolute UTF-8 path (an argument it cannot be given safely).
-pub(crate) fn spotlight_date(
-    runner: &dyn CommandRunner,
-    bundle: &Path,
-    date: SpotlightDate,
-    cancel: &CancelToken,
-) -> Option<Timestamp> {
+/// The date Spotlight last saw the app at `bundle` used: `mdls -raw -name kMDItemLastUsedDate <bundle>`, through
+/// `runner` (its time limit applies). `None` when Spotlight does not know (`(null)`), answers anything but one date in
+/// UTC, fails or is stopped, or when the path is not an absolute UTF-8 path (an argument it cannot be given safely).
+pub(crate) fn last_used(runner: &dyn CommandRunner, bundle: &Path, cancel: &CancelToken) -> Option<Timestamp> {
     let Some(path) = bundle.to_str().filter(|_| bundle.is_absolute()) else {
         tracing::debug!("a bundle's path cannot be passed to Spotlight");
         return None;
     };
-    match runner.run(MDLS, &["-raw", "-name", date.attribute(), path], cancel) {
+    match runner.run(MDLS, &["-raw", "-name", LAST_USED, path], cancel) {
         Ok(output) if output.status == 0 => {
-            let parsed = parse_utc(output.stdout.trim());
-            if parsed.is_none() {
-                tracing::debug!(?date, "Spotlight knows no such date of a bundle");
+            let date = parse_utc(output.stdout.trim());
+            if date.is_none() {
+                tracing::debug!("Spotlight knows no last-used date of a bundle");
             }
-            parsed
+            date
         }
         Ok(output) => {
-            tracing::debug!(?date, status = output.status, "Spotlight's date could not be read");
+            tracing::debug!(status = output.status, "Spotlight's last-used date could not be read");
             None
         }
         Err(error) => {
-            tracing::debug!(?date, %error, "Spotlight's date could not be read");
+            tracing::debug!(%error, "Spotlight's last-used date could not be read");
             None
         }
     }
@@ -113,22 +92,7 @@ const fn days_in_month(year: u64, month: u64) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
-    use fresher_core::{CancelToken, CommandRunner, Timestamp};
-
-    use super::{SpotlightDate, spotlight_date};
-
     const COMMAND: &str = "/usr/bin/mdls -raw -name kMDItemLastUsedDate /fixture/Applications/Tool.app";
-    const ADDED_COMMAND: &str = "/usr/bin/mdls -raw -name kMDItemDateAdded /fixture/Applications/Tool.app";
-
-    fn last_used(runner: &dyn CommandRunner, bundle: &Path, cancel: &CancelToken) -> Option<Timestamp> {
-        spotlight_date(runner, bundle, SpotlightDate::LastUsed, cancel)
-    }
-
-    fn added(runner: &dyn CommandRunner, bundle: &Path, cancel: &CancelToken) -> Option<Timestamp> {
-        spotlight_date(runner, bundle, SpotlightDate::Added, cancel)
-    }
 
     mod negative {
         use std::path::Path;
@@ -136,8 +100,8 @@ mod tests {
         use fresher_core::{CancelToken, CommandRunError};
         use fresher_testing::FakeCommandRunner;
 
-        use super::{ADDED_COMMAND, COMMAND, added, last_used};
-        use crate::bundle_facts::spotlight::parse_utc;
+        use super::COMMAND;
+        use crate::bundle_facts::last_used::{last_used, parse_utc};
 
         fn answered(stdout: &str) -> Option<fresher_core::Timestamp> {
             let runner = FakeCommandRunner::default().answering(COMMAND, stdout);
@@ -203,19 +167,6 @@ mod tests {
             assert_eq!(last_used(&runner, Path::new("-Tool.app"), &CancelToken::new()), None);
             assert_eq!(runner.calls(), Vec::<String>::new());
         }
-
-        #[test]
-        fn an_added_date_spotlight_does_not_know_is_no_date() {
-            let path = Path::new("/fixture/Applications/Tool.app");
-            let unknown = FakeCommandRunner::default().answering(ADDED_COMMAND, "(null)");
-            let garbage = FakeCommandRunner::default().answering(ADDED_COMMAND, "2026-11-20 14:03:05 +0100");
-            let failing = FakeCommandRunner::default().exiting(ADDED_COMMAND, 1);
-            // The last use answered is never taken for the addition.
-            let other = FakeCommandRunner::default().answering(COMMAND, "2026-11-20 14:03:05 +0000");
-            for runner in [unknown, garbage, failing, other] {
-                assert_eq!(added(&runner, path, &CancelToken::new()), None);
-            }
-        }
     }
 
     mod positive {
@@ -225,8 +176,8 @@ mod tests {
         use fresher_core::{CancelToken, CommandOutput, CommandRunError, CommandRunner, Timestamp};
         use fresher_testing::FakeCommandRunner;
 
-        use super::{ADDED_COMMAND, COMMAND, added, last_used};
-        use crate::bundle_facts::spotlight::parse_utc;
+        use super::COMMAND;
+        use crate::bundle_facts::last_used::{last_used, parse_utc};
 
         #[test]
         fn a_spotlight_date_is_read() {
@@ -235,18 +186,6 @@ mod tests {
             let date = last_used(&runner, Path::new("/fixture/Applications/Tool.app"), &CancelToken::new());
 
             assert_eq!(date, Some(Timestamp::from_secs(1_795_183_385)));
-        }
-
-        #[test]
-        fn an_added_date_is_read_with_its_own_attribute() {
-            let runner = FakeCommandRunner::default()
-                .answering(COMMAND, "2026-11-20 14:03:05 +0000")
-                .answering(ADDED_COMMAND, "2025-01-01 00:00:00 +0000");
-
-            let date = added(&runner, Path::new("/fixture/Applications/Tool.app"), &CancelToken::new());
-
-            assert_eq!(date, Some(Timestamp::from_secs(1_735_689_600)));
-            assert_eq!(runner.calls(), [ADDED_COMMAND]);
         }
 
         #[test]
@@ -275,13 +214,9 @@ mod tests {
             let date = last_used(&runner, Path::new("/fixture/Applications/My Tool.app"), &CancelToken::new());
 
             assert_eq!(date, None);
-            assert_eq!(added(&runner, Path::new("/fixture/Applications/My Tool.app"), &CancelToken::new()), None);
             assert_eq!(
                 *runner.0.lock().unwrap(),
-                [
-                    ["/usr/bin/mdls", "-raw", "-name", "kMDItemLastUsedDate", "/fixture/Applications/My Tool.app"],
-                    ["/usr/bin/mdls", "-raw", "-name", "kMDItemDateAdded", "/fixture/Applications/My Tool.app"],
-                ]
+                [["/usr/bin/mdls", "-raw", "-name", "kMDItemLastUsedDate", "/fixture/Applications/My Tool.app"]]
             );
         }
     }

@@ -116,12 +116,11 @@ describe('AppScreen', () => {
       expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     });
 
-    it('shows no Show in Finder for an app a manager installed, nor an unknown date it was added', async () => {
+    it('shows no Show in Finder for an app a manager installed', async () => {
       await show(MANAGED_DETAIL);
       await screen.findByRole('heading', { level: 1, name: 'Terminal Pro' });
 
       expect(screen.queryByRole('button', { name: 'Show in Finder' })).not.toBeInTheDocument();
-      expect(screen.queryByText(/^Added/u)).not.toBeInTheDocument();
     });
 
     it('shows no command for an app that needs an administrator', async () => {
@@ -234,13 +233,12 @@ describe('AppScreen', () => {
   });
 
   describe('positive cases', () => {
-    it('shows the name, the version, when it was added, the size and the core’s sentence', async () => {
+    it('shows the name, the version, the size and the core’s sentence', async () => {
       await show();
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Video Studio' })).toBeVisible();
       expect(screen.getByText('Video Studio takes 4 GB.')).toBeVisible();
       expect(screen.getByText('Version 14.2')).toBeVisible();
-      expect(screen.getByText('Added Jan 1, 2024')).toBeVisible();
     });
 
     it('lists every file with its kept reason', async () => {

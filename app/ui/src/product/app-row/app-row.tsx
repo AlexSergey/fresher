@@ -9,7 +9,6 @@ import { Badge } from '../../design/primitives/badge/badge';
 import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
 import { honestSize } from '../sizes';
-import { addedText } from './added-text';
 import styles from './app-row.module.css';
 
 export type AppRowProps = {
@@ -22,14 +21,14 @@ export type AppRowProps = {
   readonly summary: AppSummary;
 };
 
-// One app of the Apps list: its name, version and when it was added, the core's mark of an app listed more than once (amber on another
+// One app of the Apps list: its name and version, the core's mark of an app listed more than once (amber on another
 // copy, which sits indented under the copy macOS opens), the core's sentence, why it is not offered when it is not, and on
 // demand what it takes by kind. The name, the lines and the size are the button that opens the app's page; after it,
 // an offered row's Uninstall…, outside it.
 export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppRowProps): JSX.Element => {
   const [open, setOpen] = useState(partsOpen);
   const partsId = useId();
-  const { added, badge, copyOf, name, offer, parts, sizes, version } = summary;
+  const { badge, copyOf, name, offer, parts, sizes, version } = summary;
 
   return (
     <div className={styles.row} data-copy={copyOf === null ? undefined : true} role="listitem">
@@ -43,7 +42,6 @@ export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppR
                   {t('ui.product.app-row.version', { version: { kind: 'text', value: version } })}
                 </span>
               )}
-              {added === null ? null : <span className={styles.version}>{addedText(added)}</span>}
               {badge === null ? null : (
                 <span className={styles.badge}>
                   <Badge tone={copyOf === null ? 'neutral' : 'warning'}>{tText(badge)}</Badge>

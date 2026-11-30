@@ -1,11 +1,11 @@
-//! `BundleReader`: what an app's bundle takes, whether the user may move it, when it was last used and added, and who
-//! installed it. Metadata only: no file's contents are read, nothing is written, no link is followed.
+//! `BundleReader`: what an app's bundle takes, whether the user may move it, when it was last used and who installed
+//! it. Metadata only: no file's contents are read, nothing is written, no link is followed.
 
 mod entry;
 mod groups;
+mod last_used;
 mod managers;
 mod measure;
-mod spotlight;
 
 pub use groups::IdGroups;
 
@@ -20,16 +20,15 @@ use fresher_core::{
 };
 
 use entry::stat_access;
+use last_used::last_used;
 use managers::{CASKROOMS, CaskIndex};
 use measure::measure;
-use spotlight::{SpotlightDate, spotlight_date};
 
 /// Reads the facts of installed bundles. On the Mac ([`BundleReader::mac`]) it asks Spotlight for the last use and
-/// the addition, and reads Homebrew's Caskrooms; a sandbox's or a test's ([`BundleReader::stated`]) asks nothing of
-/// the Mac. The Caskrooms' links are read once per run (a listing of the installed apps starts one:
-/// [`BundleReader::start_run`]), for every bundle measured in it, so a cask installed while the app runs is seen at
-/// the next listing. The user's groups come from [`UserGroups`]; a run starts theirs too, so a failed read is tried
-/// again.
+/// reads Homebrew's Caskrooms; a sandbox's or a test's ([`BundleReader::stated`]) asks nothing of the Mac. The
+/// Caskrooms' links are read once per run (a listing of the installed apps starts one: [`BundleReader::start_run`]),
+/// for every bundle measured in it, so a cask installed while the app runs is seen at the next listing. The user's
+/// groups come from [`UserGroups`]; a run starts theirs too, so a failed read is tried again.
 pub struct BundleReader {
     runner: Option<Arc<dyn CommandRunner>>,
     casks: Vec<PathBuf>,
@@ -50,12 +49,12 @@ impl fmt::Debug for BundleReader {
 }
 
 impl BundleReader {
-    /// The Mac's reader: Spotlight's dates through `runner`, the user's `groups`, Homebrew's casks from its Caskrooms.
+    /// The Mac's reader: Spotlight's date through `runner`, the user's `groups`, Homebrew's casks from its Caskrooms.
     pub fn mac(runner: Arc<dyn CommandRunner>, groups: Arc<dyn UserGroups>) -> Self {
         Self::with(Some(runner), CASKROOMS.iter().map(PathBuf::from).collect(), groups)
     }
 
-    /// A reader that runs no command and reads no Caskroom: no Spotlight date, no package manager, no group (only
+    /// A reader that runs no command and reads no Caskroom: no last-used date, no package manager, no group (only
     /// the owner's and the others' write bits count). What a sandbox states is laid over it.
     pub fn stated() -> Self {
         Self::with(None, Vec::new(), Arc::new(IdGroups::none()))
@@ -92,10 +91,9 @@ impl BundleReader {
         })?;
         let entry =
             entry_facts(stat_access(&own), EntryKind::Folder, stat_access(&parent), user, &self.groups.groups(cancel));
-        let date = |date| self.runner.as_deref().and_then(|runner| spotlight_date(runner, bundle, date, cancel));
-        let (last_used, added) = (date(SpotlightDate::LastUsed), date(SpotlightDate::Added));
+        let last_used = self.runner.as_deref().and_then(|runner| last_used(runner, bundle, cancel));
         let installed_by = self.index().installed_by(bundle);
-        Ok(BundleFacts { sizes, entry, last_used, added, installed_by })
+        Ok(BundleFacts { sizes, entry, last_used, installed_by })
     }
 
     /// The Caskrooms' links of this run, read at its first bundle.
@@ -244,7 +242,6 @@ mod tests {
             let path = bundle.to_str().unwrap();
             let runner = FakeCommandRunner::default()
                 .answering(&format!("/usr/bin/mdls -raw -name kMDItemLastUsedDate {path}"), "2026-11-20 14:03:05 +0000")
-                .answering(&format!("/usr/bin/mdls -raw -name kMDItemDateAdded {path}"), "2025-01-01 00:00:00 +0000")
                 .answering("/usr/bin/id -G", "20 80");
             let runner = Arc::new(runner);
             let reader = BundleReader::with(
@@ -260,7 +257,6 @@ mod tests {
             assert_eq!(facts.entry, EntryFacts::REMOVABLE);
             assert_eq!(facts.removability(), Removability::Removable);
             assert_eq!(facts.last_used, Some(Timestamp::from_secs(1_795_183_385)));
-            assert_eq!(facts.added, Some(Timestamp::from_secs(1_735_689_600)));
             assert_eq!(facts.installed_by, Some(InstalledBy::new(Manager::Homebrew, "tool").unwrap()));
         }
 
@@ -273,7 +269,7 @@ mod tests {
                 BundleReader::stated().read(&app_at(&bundle), fresher_macos::current_user(), &CancelToken::new());
 
             let facts = facts.unwrap();
-            assert_eq!((facts.last_used, facts.added, facts.installed_by), (None, None, None));
+            assert_eq!((facts.last_used, facts.installed_by), (None, None));
             assert!(facts.entry.owned_by_user);
         }
 

@@ -225,13 +225,12 @@ impl InstalledApps for FakeInstalledApps {
 }
 
 /// The facts of a bundle of `logical` bytes that take as many on disk, completely known: the user may move it, no
-/// last use nor addition is known and no package manager installed it.
+/// last use is known and no package manager installed it.
 pub fn bundle_facts(logical: u64) -> BundleFacts {
     BundleFacts {
         sizes: Sizes::complete(ByteSize::new(logical), ByteSize::new(logical)),
         entry: EntryFacts::REMOVABLE,
         last_used: None,
-        added: None,
         installed_by: None,
     }
 }

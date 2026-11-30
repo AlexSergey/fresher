@@ -52,12 +52,6 @@ describe('AppRow', () => {
       expect(screen.queryByRole('button', { name: /^Uninstall/u })).not.toBeInTheDocument();
     });
 
-    it('says nothing of when an app was added when the core does not know', () => {
-      render(<AppRow onOpen={vi.fn()} summary={MANAGED} />);
-
-      expect(screen.queryByText(/^Added/u)).not.toBeInTheDocument();
-    });
-
     it("pressing Uninstall does not open the app's page", () => {
       const onOpen = vi.fn();
       const onUninstall = vi.fn();
@@ -71,12 +65,6 @@ describe('AppRow', () => {
   });
 
   describe('positive cases', () => {
-    it("says when the app was added, in the date form of the core's sentences", () => {
-      render(<AppRow onOpen={vi.fn()} summary={VIDEO_STUDIO} />);
-
-      expect(screen.getByText('Added Jan 1, 2024')).toBeVisible();
-    });
-
     it('an older copy is marked as maybe an old version, in the warning tone, set in', () => {
       render(<AppRow onOpen={vi.fn()} summary={TWIN_OLDER} />);
 
