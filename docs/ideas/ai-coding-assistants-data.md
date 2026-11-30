@@ -2,6 +2,8 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0, taken up by the user
 
+**Plan:** draft [053](../plans/053-ai-assistants-data/readme.md), for 0.3.0 (the user, 2026-11-30).
+
 ## Problem
 
 AI coding assistants that run in the terminal (Claude Code, Codex and the like) keep their own data in the home folder

@@ -2,6 +2,8 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0
 
+**Plan:** draft [055](../plans/055-more-places/readme.md) takes NuGet's caches, for 0.3.0; package versions and SDKs stay here.
+
 ## Problem
 
 .NET development keeps every restored package version in NuGet's global packages folder (`~/.nuget/packages`) and its

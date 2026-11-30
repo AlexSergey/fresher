@@ -3,6 +3,8 @@
 **Since:** 2026-11-15 · The user's title: "Storage History & Time Machine" — renamed, since Time Machine is the name of
 Apple's backup.
 
+**Plan:** draft [056](../plans/056-growth-since-last-scan/readme.md) takes growth since the last scan, for 0.3.0; the rest stays with draft [010](../plans/010-history/readme.md).
+
 ## Problem
 
 "The disk was fine a month ago" — but what changed since?

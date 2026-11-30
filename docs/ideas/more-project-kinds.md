@@ -2,6 +2,8 @@
 
 **Since:** 2026-11-23
 
+**Plan:** draft [054](../plans/054-more-project-kinds/readme.md), for 0.3.0 (game engines stay here; the user, 2026-11-30).
+
 ## Problem
 
 The module `stale-projects` (plan [021](../plans/021-stale-projects/readme.md)) knows ten artifact folders today

@@ -2,6 +2,8 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0
 
+**Plan:** draft [055](../plans/055-more-places/readme.md), for 0.3.0 (the user, 2026-11-30).
+
 ## Problem
 
 Beyond the big categories, a developer's Mac has many small caches and leftovers, each a few hundred megabytes, that
