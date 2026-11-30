@@ -112,6 +112,20 @@ impl OtherCopy {
             .with("app", TextArg::Text(app.into()))
             .with("version", TextArg::Text(version.into()))
     }
+
+    /// The copy's mark beside its name: `core.apps.badge.<older-copy|other-copy>`.
+    pub fn badge(self) -> Text {
+        let key = match self {
+            Self::Older => "core.apps.badge.older-copy",
+            Self::Other => "core.apps.badge.other-copy",
+        };
+        Text::new(TextKey::from_valid(key.into()))
+    }
+
+    /// The mark beside the name of the copy macOS opens: `core.apps.badge.copies`, with how many copies are listed.
+    pub fn copies_badge(count: u64) -> Text {
+        Text::new(TextKey::from_valid("core.apps.badge.copies".into())).with("count", TextArg::Count(count))
+    }
 }
 
 /// One row of the Apps list.
@@ -128,6 +142,11 @@ pub struct AppSummary {
     pub last_used: Option<Timestamp>,
     pub summary: Text,
     pub offer: AppOffer,
+    /// The copy macOS opens, when this row is another copy of the same app: the list keeps the copies together.
+    pub copy_of: Option<AppId>,
+    /// The mark beside the name of an app listed more than once: on another copy, whether it may be an old version
+    /// (`OtherCopy::badge`); on the copy macOS opens, how many copies are listed (`OtherCopy::copies_badge`).
+    pub badge: Option<Text>,
 }
 
 /// Why a part stays, with its sentence.
@@ -361,6 +380,8 @@ mod tests {
                 last_used: Some(Timestamp::from_secs(9)),
                 summary: LastUse::Used.summary("Editor", ByteSize::new(4096)),
                 offer: AppOffer::not_offered(NotOffered::Open),
+                copy_of: None,
+                badge: None,
             }
         }
 

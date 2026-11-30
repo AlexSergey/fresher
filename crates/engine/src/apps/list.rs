@@ -1,6 +1,7 @@
 //! Which installed apps the Apps list holds, which of them may be uninstalled, and what each row says.
 
 use std::cmp::{Ordering, Reverse};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use fresher_core::{
@@ -59,6 +60,10 @@ pub(crate) struct Listed {
     pub(crate) installed_by: Option<InstalledBy>,
     /// How it compares with the copy macOS opens, when it is another copy of that app.
     pub(crate) other_copy: Option<OtherCopy>,
+    /// The position of the copy macOS opens, when this is another copy of that app.
+    pub(crate) carrier: Option<usize>,
+    /// How many copies of the app are listed: 1 for an app listed once.
+    pub(crate) copy_count: usize,
     /// The other copies' bundles, in the installed list's order, when this is the copy macOS opens and every other
     /// copy is offered now: they go with its `Everything`, and its row never counts them.
     pub(crate) copies: Vec<CopyBundle>,
@@ -115,13 +120,14 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
     let offer = offer(facts, listing.running, app);
     let used = parts.iter().filter(|part| USED_BY.contains(&part.kind)).filter_map(|part| part.modified);
     let last_used = facts.and_then(|facts| facts.last_used).into_iter().chain(used).max();
-    let other_copy = twin_of(listing.cx.twins, index)
-        .filter(|twin| twin.carrier != index)
-        .and_then(|twin| listing.installed.get(twin.carrier))
-        .map(|carrier| match compare_versions(app.version.as_deref(), carrier.version.as_deref()) {
+    let twin = twin_of(listing.cx.twins, index);
+    let carrier = twin.map(|twin| twin.carrier).filter(|&carrier| carrier != index);
+    let other_copy = carrier.and_then(|carrier| listing.installed.get(carrier)).map(|carrier| {
+        match compare_versions(app.version.as_deref(), carrier.version.as_deref()) {
             Ordering::Less => OtherCopy::Older,
             Ordering::Equal | Ordering::Greater => OtherCopy::Other,
-        });
+        }
+    });
     let copies = twin_of(listing.cx.twins, index)
         .filter(|twin| twin.carrier == index && twin.offered)
         .map(|twin| {
@@ -145,6 +151,8 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
         last_used,
         installed_by: facts.and_then(|facts| facts.installed_by.clone()),
         other_copy,
+        carrier,
+        copy_count: twin.map_or(1, |twin| twin.copies.len()),
         copies,
     }
 }
@@ -220,6 +228,20 @@ pub(crate) fn summary(
         last_used: listed.last_used,
         summary: copy_summary(listed.other_copy, app).unwrap_or_else(|| last_use.summary(&app.name, sizes.allocated)),
         offer: listed.offer.clone(),
+        copy_of: listed.carrier.map(|carrier| AppId::new(state, u32::try_from(carrier).unwrap_or(u32::MAX))),
+        badge: badge(listed),
+    }
+}
+
+/// The mark of an app listed more than once: another copy's says whether it may be an old version, the opened copy's
+/// how many copies are listed; `None` for an app listed once.
+fn badge(listed: &Listed) -> Option<Text> {
+    match listed.other_copy {
+        Some(other) => Some(other.badge()),
+        None if listed.copy_count > 1 => {
+            Some(OtherCopy::copies_badge(u64::try_from(listed.copy_count).unwrap_or(u64::MAX)))
+        }
+        None => None,
     }
 }
 
@@ -243,7 +265,8 @@ fn copy_summary(other_copy: Option<OtherCopy>, app: &InstalledApp) -> Option<Tex
 }
 
 /// The rows `query` keeps, largest first, then by name: with a filter, only the apps whose last use is known and at
-/// least its days old.
+/// least its days old. The copies of one app the query keeps stay together where the largest of them stands: the copy
+/// macOS opens first, then the others, largest first.
 pub(crate) fn filtered(mut rows: Vec<AppSummary>, query: AppsQuery, now: Timestamp) -> Vec<AppSummary> {
     if let Some(unused) = query.unused() {
         let age = unused.days().saturating_mul(DAY);
@@ -252,7 +275,18 @@ pub(crate) fn filtered(mut rows: Vec<AppSummary>, query: AppsQuery, now: Timesta
     rows.sort_by(|a, b| {
         (Reverse(a.sizes.allocated), &a.name, a.app).cmp(&(Reverse(b.sizes.allocated), &b.name, b.app))
     });
-    rows
+    let group = |row: &AppSummary| row.copy_of.unwrap_or(row.app);
+    let mut first: HashMap<AppId, usize> = HashMap::new();
+    for (at, row) in rows.iter().enumerate() {
+        first.entry(group(row)).or_insert(at);
+    }
+    let mut ranked: Vec<((usize, bool, usize), AppSummary)> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(at, row)| ((first.get(&group(&row)).copied().unwrap_or(at), row.copy_of.is_some(), at), row))
+        .collect();
+    ranked.sort_by_key(|(rank, _)| *rank);
+    ranked.into_iter().map(|(_, row)| row).collect()
 }
 
 #[cfg(test)]

@@ -46,6 +46,30 @@ fn offer(rows: &[AppSummary], name: &str) -> AppOffer {
     rows.iter().find(|row| row.name == name).map(|row| row.offer.clone()).unwrap()
 }
 
+/// A row of state 1 at `index`, named `name`, of `size` bytes, last used `last_used`, and another copy of the row at
+/// `copy_of` when one is given.
+fn listed(index: u32, name: &str, size: u64, last_used: Option<u64>, copy_of: Option<u32>) -> AppSummary {
+    let id = |index| fresher_core::AppId::new(fresher_core::StateId::new(1), index);
+    AppSummary {
+        app: id(index),
+        name: name.into(),
+        version: None,
+        sizes: crate::testing::bytes(size),
+        parts: Vec::new(),
+        last_used: last_used.map(fresher_core::Timestamp::from_secs),
+        summary: fresher_core::LastUse::Unknown.summary(name, fresher_core::ByteSize::new(size)),
+        offer: AppOffer::Offered,
+        copy_of: copy_of.map(id),
+        badge: None,
+    }
+}
+
+/// The names of `rows` in the order the list shows them under `query`.
+fn shown(rows: Vec<AppSummary>, query: fresher_core::AppsQuery) -> Vec<String> {
+    let now = fresher_core::Timestamp::from_secs(crate::testing::START);
+    super::filtered(rows, query, now).into_iter().map(|row| row.name).collect()
+}
+
 mod negative {
     use std::sync::Arc;
 
@@ -56,8 +80,47 @@ mod negative {
     use fresher_testing::{FakeInstalledApps, FakeRunningApps, running_app};
 
     use super::super::super::fixture::{app, at, facts, fixture, names, rows, scanned, state};
-    use super::{DAY, MIB, copies, editor, offer, running};
+    use super::{DAY, MIB, copies, editor, listed, offer, running, shown};
     use crate::testing::{Protecting, START, ScriptedWalk, bytes, engine, scan};
+
+    #[test]
+    fn single_apps_keep_their_places_by_size() {
+        let rows =
+            vec![listed(0, "Small", 1, None, None), listed(1, "Big", 9, None, None), listed(2, "Mid", 5, None, None)];
+
+        assert_eq!(shown(rows, AppsQuery::default()), ["Big", "Mid", "Small"]);
+    }
+
+    #[test]
+    fn copies_of_different_apps_are_not_merged() {
+        let rows = vec![
+            listed(0, "Editor", 9, None, None),
+            listed(1, "Editor old", 1, None, Some(0)),
+            listed(2, "Viewer", 5, None, None),
+            listed(3, "Viewer old", 4, None, Some(2)),
+        ];
+
+        assert_eq!(shown(rows, AppsQuery::default()), ["Editor", "Editor old", "Viewer", "Viewer old"]);
+    }
+
+    #[test]
+    fn an_app_listed_once_has_no_badge_and_is_no_copy() {
+        let rows = copies(&[(editor(Some("1.0"), "/Applications/Editor.app"), 3 * MIB)]);
+
+        assert_eq!((rows[0].badge.as_ref(), rows[0].copy_of), (None, None));
+    }
+
+    #[test]
+    fn a_filter_groups_only_the_copies_it_keeps() {
+        let old = START - 400 * DAY;
+        let rows = vec![
+            listed(0, "Editor", 9, None, None),
+            listed(1, "Editor old", 1, Some(old), Some(0)),
+            listed(2, "Viewer", 5, Some(old), None),
+        ];
+
+        assert_eq!(shown(rows, AppsQuery::new(Some(UnusedFor::AYear))), ["Viewer", "Editor old"]);
+    }
 
     #[test]
     fn an_older_copy_s_row_counts_its_bundle_only() {
@@ -326,8 +389,57 @@ mod positive {
     use fresher_testing::FakeInstalledApps;
 
     use super::super::super::fixture::{app, at, facts, names, rows, scanned, state};
-    use super::{DAY, MIB, copies, editor};
+    use super::{DAY, MIB, copies, editor, listed, shown};
     use crate::testing::{START, bytes};
+
+    #[test]
+    fn a_small_older_copy_moves_up_beside_its_large_twin() {
+        let rows = vec![
+            listed(0, "Editor", 9, None, None),
+            listed(1, "Mid", 5, None, None),
+            listed(2, "Editor old", 1, None, Some(0)),
+            listed(3, "Tiny", 0, None, None),
+        ];
+
+        assert_eq!(shown(rows, AppsQuery::default()), ["Editor", "Editor old", "Mid", "Tiny"]);
+    }
+
+    #[test]
+    fn the_opened_copy_leads_its_group_even_when_smaller() {
+        let rows = vec![
+            listed(0, "Mid", 5, None, None),
+            listed(1, "Editor", 2, None, None),
+            listed(2, "Editor big", 9, None, Some(1)),
+            listed(3, "Editor small", 1, None, Some(1)),
+        ];
+
+        assert_eq!(shown(rows, AppsQuery::default()), ["Editor", "Editor big", "Editor small", "Mid"]);
+    }
+
+    #[test]
+    fn the_copies_carry_their_badges_and_the_copy_of_the_opened_one() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.0"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        let opened = rows[0].badge.as_ref().unwrap();
+        assert_eq!(opened.key().as_str(), "core.apps.badge.copies");
+        assert_eq!(opened.args().get("count"), Some(&TextArg::Count(2)));
+        assert_eq!(rows[0].copy_of, None);
+        assert_eq!(rows[1].badge.as_ref().map(|badge| badge.key().as_str()), Some("core.apps.badge.older-copy"));
+        assert_eq!(rows[1].copy_of, Some(rows[0].app));
+    }
+
+    #[test]
+    fn a_copy_not_older_is_badged_as_another_copy() {
+        let rows = copies(&[
+            (editor(Some("1.1"), "/Applications/Editor.app"), 3 * MIB),
+            (editor(Some("1.1"), "/home/Applications/Editor.app"), 2 * MIB),
+        ]);
+
+        assert_eq!(rows[1].badge.as_ref().map(|badge| badge.key().as_str()), Some("core.apps.badge.other-copy"));
+    }
 
     #[test]
     fn the_carrier_s_row_counts_the_shared_data_once() {

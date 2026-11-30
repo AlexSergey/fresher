@@ -1237,7 +1237,16 @@ sizes: Sizes,
 /**
  * The sizes by kind, kept parts too; while High is withheld, no High kind.
  */
-parts: Array<PartSizes>, lastUsed: Timestamp | null, summary: Text, offer: AppOffer, };
+parts: Array<PartSizes>, lastUsed: Timestamp | null, summary: Text, offer: AppOffer, 
+/**
+ * The copy macOS opens, when this row is another copy of the same app: the list keeps the copies together.
+ */
+copyOf: AppId | null, 
+/**
+ * The mark beside the name of an app listed more than once: on another copy, whether it may be an old version
+ * (`OtherCopy::badge`); on the copy macOS opens, how many copies are listed (`OtherCopy::copies_badge`).
+ */
+badge: Text | null, };
 
 /**
  * An app of one state's list; another state refuses it, like a `NodeId`.

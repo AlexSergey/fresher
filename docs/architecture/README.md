@@ -438,7 +438,10 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   shares) is kept `SharedWithCopy` on every other copy, whose row leaves it out of its size and says "An older copy of
   {app} {version}. Its settings are shared and stay." (`OtherCopy::Older`, or `Other` when not older). On the carrier
   it goes only with Everything, and only while every other copy is offered now; else it is kept there too. The storage
-  map attributes a twin id to the carrier.
+  map attributes a twin id to the carrier. The list keeps the copies together where the largest of them stands, the
+  carrier first (`list::filtered`); another copy's row names the carrier (`AppSummary.copyOf`) and has the mark "Maybe
+  an old version" or "Another copy" (`OtherCopy::badge`), the carrier's says how many copies are listed
+  (`OtherCopy::copies_badge`).
 - **The footprint** (`footprint.rs`, `places.rs`): pure over the committed state and the installed list. A const table
   of places (caches, logs, saved state, launch agents, web data, settings, support, containers, group containers); a
   part is a first-level child named by the app's bundle id or a helper's (`BundleId::names`, the longest naming id

@@ -74,8 +74,26 @@ const listOf = (details: readonly AppDetail[], { unused }: AppsQuery): AppsView 
     .map(({ summary }) => summary)
     .filter(({ lastUsed }) => unused === null || (lastUsed !== null && TAKEN - lastUsed >= age));
 
+  const sorted = kept.toSorted((a: AppSummary, b: AppSummary) => b.sizes.allocated - a.sizes.allocated);
+  // The copies of one app stay together where the largest stands, the copy macOS opens first (mirrors
+  // crates/engine/src/apps/list.rs).
+  const group = ({ app, copyOf }: AppSummary): string => {
+    const lead = copyOf ?? app;
+
+    return `${String(lead.state)}:${String(lead.index)}`;
+  };
+  const first = (summary: AppSummary): number => sorted.findIndex((one) => group(one) === group(summary));
+
   return {
-    apps: kept.toSorted((a: AppSummary, b: AppSummary) => b.sizes.allocated - a.sizes.allocated),
+    apps: sorted
+      .map((summary, at) => ({ at, summary }))
+      .toSorted(
+        (a, b) =>
+          first(a.summary) - first(b.summary) ||
+          Number(a.summary.copyOf !== null) - Number(b.summary.copyOf !== null) ||
+          a.at - b.at,
+      )
+      .map(({ summary }) => summary),
     notice: null,
   };
 };

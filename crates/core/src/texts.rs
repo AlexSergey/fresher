@@ -191,6 +191,7 @@ mod tests {
         let summaries = [LastUse::Unused { since }, LastUse::Used, LastUse::Unknown]
             .map(|last_use| last_use.summary("Editor", size));
         let copies = [OtherCopy::Older, OtherCopy::Other].map(|copy| copy.summary("Editor", "1.0"));
+        let badges = [OtherCopy::Older.badge(), OtherCopy::Other.badge(), OtherCopy::copies_badge(2)];
         let reasons = UninstallChoice::ALL.map(|choice| {
             Text::new(choice.reason_key()).with("app", TextArg::Text("Editor".into())).with("size", TextArg::Size(size))
         });
@@ -201,6 +202,7 @@ mod tests {
         summaries
             .into_iter()
             .chain(copies)
+            .chain(badges)
             .chain(reasons)
             .chain(installed_by)
             .chain([crate::uninstall_title("Editor")])

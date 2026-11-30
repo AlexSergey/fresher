@@ -53,10 +53,11 @@ in the Trash** returns every file to its place.
 
 ### EV-03 Two copies counted once
 
-`uninstall`. Scan, open **Apps**: **Twin** has two rows. The newer one (1.1, `Applications/Twin.app`) counts the
-shared `Application Support/com.example.Twin` in its size. The older one (1.0, `home/Applications/Twin.app`) says "An
-older copy of Twin 1.0. Its settings are shared and stay." and its size is its bundle's alone, "4.1 kB" (4096 bytes in
-`EXPECTED.md`). Press **Uninstall…** on the older row: the dialog has one choice, "Remove this copy", as its heading,
+`uninstall`. Scan, open **Apps**: **Twin** has two rows, next to each other whatever their sizes: first the newer one
+(1.1, `Applications/Twin.app`), marked "2 copies", which counts the shared `Application Support/com.example.Twin` in
+its size; right under it, set in, the older one (1.0, `home/Applications/Twin.app`), marked in amber "Maybe an old
+version", which says "An older copy of Twin 1.0. Its settings are shared and stay." and whose size is its bundle's
+alone, "4.1 kB" (4096 bytes in `EXPECTED.md`). A copy of the same version is marked "Another copy". Press **Uninstall…** on the older row: the dialog has one choice, "Remove this copy", as its heading,
 with "Moves only this copy to the Trash. The other copy and the settings they share stay."; no High tick. Confirm:
 only `home/Applications/Twin.app` is in the sandbox's Trash; `Applications/Twin.app` and the shared folder stay.
 Cleanups: put it back.
@@ -80,8 +81,8 @@ app (owned by root) still says it needs an administrator, has no **Uninstall…*
 ### EV-06 The two real copies
 
 Release build, real Mac, with two copies of one app (the same bundle id in `/Applications` and in `~/Applications`).
-The rows' sizes and lines are as EV-03: the shared data on the newer copy's row only, the older copy's line naming its
-version. **Uninstall…** on the newer copy, "Remove the app and everything it left": the list names the older copy's
+The rows' order, marks, sizes and lines are as EV-03: the older copy's row right under the newer one's, marked "Maybe
+an old version", the shared data on the newer copy's row only, the older copy's line naming its version. **Uninstall…** on the newer copy, "Remove the app and everything it left": the list names the older copy's
 bundle right after the newer one's. Tick and confirm, then in Cleanups **Put back all still in the Trash**: both copies
 and the data are back, and the app opens with its settings. Then "Remove this copy" on the older copy moves only its
 bundle; put it back.
