@@ -46,7 +46,7 @@ states, so it works for the dates where a state is still kept; elsewhere the com
   clearest sign of an app that keeps accumulating junk.
 - The journal names every item a cleanup moved, so the comparison reports their space as cleaned by Fresher, and the
   growth of the Trash folders is attributed to no app ([plan 037](../037-trash/00-design.md), section 6).
-- Ignored sections and items are not tracked ([ignore list](../../ideas/ignore-list.md)); restoring one starts its
+- Ignored sections and items are not tracked ([ignore list](../005-settings/readme.md)); restoring one starts its
   history again.
 
 ### What this asks of plan 004

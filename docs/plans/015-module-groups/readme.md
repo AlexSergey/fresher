@@ -78,7 +78,7 @@ never merged by hand: regenerate them after a merge and run the checks.
 
 ## Ideas this touches
 
-- The [ignore list](../../ideas/ignore-list.md): "an Ignore button on a section" becomes a module and a group; the
+- The [ignore list](../005-settings/readme.md): "an Ignore button on a section" becomes a module and a group; the
   item's button stays [deferred](../../deferred/ignore-an-item-button.md).
 - The [developer environment cleaner](../../ideas/developer-environment-cleaner.md): its "one section per tool" sits
   in the group Development.

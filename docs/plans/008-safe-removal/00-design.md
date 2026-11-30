@@ -38,7 +38,7 @@ request, with the recommended decisions taken as agent's calls.
   plan can add storage nodes to the selection, behind the same guard.
 - Scenarios, the debug panel and the developer CLI of plan [007](../007-safe-development/readme.md) (section 14 says
   what this plan takes from 007).
-- A quarantine folder of our own besides the Trash ([cleanup journal](../../ideas/cleanup-journal.md), its open
+- A quarantine folder of our own besides the Trash (cleanup journal, its open
   question): the Trash is the quarantine, and only the user empties it.
 
 ## Design

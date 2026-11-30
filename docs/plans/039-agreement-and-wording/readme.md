@@ -109,7 +109,7 @@ and run the checks.
 ## Ideas and plans this touches
 
 - The "trust contract" of [best practices](../../ideas/best-practices.md);
-  [Cleanup Preview & Safe Removal](../../ideas/cleanup-preview-and-safe-removal.md) (nothing pre-selected above Safe).
+  [Cleanup Preview & Safe Removal](../008-safe-removal/readme.md) (nothing pre-selected above Safe).
 - Plan [014](../014-onboarding/readme.md): when it is built, the agreement becomes the last of its first-run screens
   (the sheet and the engine's guard stay).
 - Plans [040](../040-readme/readme.md) and [013](../013-release/readme.md): the "No warranty" words.

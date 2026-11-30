@@ -61,7 +61,7 @@ The core is frozen after plan 01: a contract missing in a later plan stops that 
 
 ## Ideas this touches
 
-[User settings](../../ideas/user-settings.md) and the [ignore list](../../ideas/ignore-list.md) (the settings file, the
+[User settings](../005-settings/readme.md) and the [ignore list](../005-settings/readme.md) (the settings file, the
 per-module `enabled` switch, the stable `FindingKey`), the demo mode of [best practices](../../ideas/best-practices.md)
 (the `demo` module), [rules as data](../../ideas/architecture/rules-as-data.md) (`fresher-rules`), the
 [storage explainer](../../ideas/storage-explainer.md) (one claim per path, no double counting).

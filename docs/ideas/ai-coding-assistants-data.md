@@ -20,7 +20,7 @@ and logs. They also leave behind the scratch projects they were asked to create,
 - While the assistant runs, its folders are left out, as Xcode's are while Xcode is open.
 - The scratch projects they leave are projects like any other: covered by
   [Stale project cleanup](./stale-project-cleanup.md) for their regenerable parts and by
-  [Big projects left alone](./big-stale-projects.md) for the folder itself.
+  [Big projects left alone](../plans/044-largest-folders/readme.md) for the folder itself.
 
 Open questions:
 

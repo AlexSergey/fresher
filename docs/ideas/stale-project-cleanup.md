@@ -9,7 +9,7 @@ like. A project not touched for a year still holds all of it, and nobody remembe
 
 ## Direction
 
-- Scan the user's project folders (configurable in [`user-settings.md`](./user-settings.md)) and recognize a project
+- Scan the user's project folders (configurable in [the settings](../plans/005-settings/readme.md)) and recognize a project
   by its manifest: `package.json`, `Cargo.toml`, and later others (`build.gradle`, `Podfile`, `pyproject.toml`, …).
 - For each project, find the regenerable parts next to its manifest:
   - Node: `node_modules`, framework build caches (`.next`, `.nuxt`, `.turbo`, `.parcel-cache`, `dist` only when the

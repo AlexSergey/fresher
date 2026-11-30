@@ -144,7 +144,7 @@ own files (Decisions, 5).
 
 ## Ideas this touches
 
-[User settings](../../ideas/user-settings.md) and the [ignore list](../../ideas/ignore-list.md) become this plan;
+User settings and the ignore list become this plan;
 [stale project cleanup](../../ideas/stale-project-cleanup.md) (its threshold is a module setting of that module); the
 [licence notices](../../deferred/licence-notices.md) stay deferred.
 

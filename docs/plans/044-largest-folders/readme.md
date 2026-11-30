@@ -7,7 +7,7 @@ Written as a one-file draft on 2026-11-26; the user answered its questions the s
 decision; turned into plans and steps from a read of the code on `feat/044-largest-folders` (f12bdcf4). The design,
 with its agent's calls: [`00-design.md`](./00-design.md). From the first tester's feedback
 ([`../../deferred/tester-feedback-0.1.0.md`](../../deferred/tester-feedback-0.1.0.md)); takes the idea
-[Big projects left alone](../../ideas/big-stale-projects.md). Needs [043](../043-build-flags/readme.md) (Largest
+Big projects left alone. Needs [043](../043-build-flags/readme.md) (Largest
 shown). Branch `feat/044-largest-folders`, squash-merged into `main` once, when plan 04 is done.
 
 ## Intent

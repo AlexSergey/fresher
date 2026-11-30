@@ -14,7 +14,7 @@ The user cleaned 5 GB and two weeks later it is all back.
   cleaned?"
 - Shown **when the user opens the app or scans** — never as a notification from the background
   ([`../goal.md`](../goal.md), section 8); a suggestion, never an automatic cleanup.
-- Built on the cleanup journal ([`cleanup-journal.md`](./cleanup-journal.md)) and watch mode
+- Built on the cleanup journal ([plan 008](../plans/008-safe-removal/readme.md)) and watch mode
   ([`storage-history.md`](./storage-history.md)); close to [`storage-leak-detector.md`](./storage-leak-detector.md).
 
 Open questions:

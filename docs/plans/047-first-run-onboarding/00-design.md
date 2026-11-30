@@ -3,7 +3,7 @@
 **Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
 sandbox, app/tauri, app/ui, e2e, docs
 
-The design the plans argue from. Written from the idea [A first-run onboarding](../../ideas/first-run-onboarding.md),
+The design the plans argue from. Written from the idea A first-run onboarding,
 the testers' feedback ([`../../deferred/tester-feedback-0.1.0.md`](../../deferred/tester-feedback-0.1.0.md)) and a
 read-only research of the code on `feat/045-uninstall-everything` (2026-11-27); each step reads its code again before
 it changes it.

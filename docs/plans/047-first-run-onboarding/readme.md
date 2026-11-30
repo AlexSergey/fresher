@@ -3,7 +3,7 @@
 **Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
 sandbox, app/tauri, app/ui, e2e, docs
 
-From the second tester's feedback on 0.1.0 (the idea [A first-run onboarding](../../ideas/first-run-onboarding.md),
+From the second tester's feedback on 0.1.0 (the idea A first-run onboarding,
 approved by the user on 2026-11-27 as the next plan). The design, with its open questions and agent's calls:
 [`00-design.md`](./00-design.md). Builds on plan [006](../006-permissions/readme.md) (the Full Disk Access check, the
 access notice, "Reopen Fresher") and takes, in its smallest form, the third screen of the draft

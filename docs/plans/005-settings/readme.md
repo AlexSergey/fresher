@@ -50,7 +50,7 @@ by each, never merged by hand.
 
 ## Ideas this touches
 
-[User settings](../../ideas/user-settings.md) and the [ignore list](../../ideas/ignore-list.md) become this plan;
+User settings and the ignore list become this plan;
 [stale project cleanup](../../ideas/stale-project-cleanup.md) brings its threshold as a module setting later.
 
 ## Conclusions

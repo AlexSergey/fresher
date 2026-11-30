@@ -33,7 +33,7 @@ go with the last one.
 3. **Data of AI coding assistants and the projects they leave behind**: a new idea,
    [AI coding assistants' data](../ideas/ai-coding-assistants-data.md).
 4. **Big projects not changed for a long time, whoever made them** (the user's addition): a new idea,
-   [Big projects left alone](../ideas/big-stale-projects.md), taken by plan
+   [Big projects left alone](../plans/044-largest-folders/readme.md), taken by plan
    [044](../plans/044-largest-folders/readme.md) (Largest's Folders, Show in Finder only).
 5. **Other accounts, more tools, many small places** (the tester's second message): new ideas
    [Other users on the Mac](../ideas/other-users-on-the-mac.md), [.NET and NuGet packages](../ideas/dotnet-nuget-packages.md)

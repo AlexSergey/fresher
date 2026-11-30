@@ -100,11 +100,11 @@ The same problem on other operating systems gives ideas that carry over to macOS
 8. **Rules as data** — declarative, versioned, each with a written safety boundary and fixture tests (rule 5 of
    [`../rules.md`](../rules.md)).
 9. **Trash only, never empty it, put back from history** —
-   [`cleanup-preview-and-safe-removal.md`](./cleanup-preview-and-safe-removal.md).
+   plan [008](../plans/008-safe-removal/readme.md).
 10. **Show the exact action** in the confirmation: every item, its size, the operation that will run.
 11. **Never pre-select** large or old files, shared files, synced or iCloud paths, virtual machine bundles.
 12. **Uninstall keeps personal data by default** — [plan 036](../plans/036-uninstall/readme.md).
-13. **Exclude with one click**, protecting the folders above it too — [`ignore-list.md`](./ignore-list.md).
+13. **Exclude with one click**, protecting the folders above it too — plan [005](../plans/005-settings/readme.md).
 14. **Purgeable space and snapshots in their own honest category** —
     [`system-data-analyzer.md`](./system-data-analyzer.md).
 15. **No double counting** of APFS clones, hard links and shared blobs.

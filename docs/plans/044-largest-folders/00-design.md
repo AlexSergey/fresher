@@ -13,7 +13,7 @@ The first tester asked where the rest of the disk went
 (translated, 2026-11-26): "A section like Large Files that shows files and folders, does not offer to remove, only
 opens the Finder." Largest gets two sections: **Files** as today (removable at High after the confirmation) and
 **Folders**: big folders nobody changed for a long time, with Show in Finder only. It takes the idea
-[Big projects left alone](../../ideas/big-stale-projects.md). Later the same day the user took every recommended
+Big projects left alone. Later the same day the user took every recommended
 decision ("further by the recommended ones") and, asked again once it was clear that nothing else in the app browses
 folders, kept today's folder tree as a third tab, **Browse**, read-only: "the same tree with no ticks, only going
 into folders and Show in Finder; only files stay removable on Largest".

@@ -82,7 +82,7 @@ Depends on plans 002, 003, 005, 006, 007 and 012.
 ## Ideas this touches
 
 The "trust contract" and the demo mode of [best practices](../../ideas/best-practices.md);
-[user settings](../../ideas/user-settings.md).
+[user settings](../005-settings/readme.md).
 
 ## Decisions
 

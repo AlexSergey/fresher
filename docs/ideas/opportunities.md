@@ -18,7 +18,7 @@
 | Cleanup simulator      | no full implementation found | **big**                   | [`cleanup-simulator.md`](./cleanup-simulator.md)               |
 | Process timeline       | not found                    | **big** — later           | [`process-storage-timeline.md`](./process-storage-timeline.md) |
 | Cleanup guardian       | partly covered               | **big**                   | [`cleanup-guardian.md`](./cleanup-guardian.md)                 |
-| Cleanup journal        | partly covered               | better recovery           | [`cleanup-journal.md`](./cleanup-journal.md)                   |
+| Cleanup journal        | partly covered               | better recovery           | plan [008](../plans/008-safe-removal/readme.md)                 |
 
 The common thread of the big opportunities: **time**. Snapshots over time (watch mode) turn a cleaner into a tool that
 explains how the disk changes — history, leaks, recurrence — which is the base architecture's job to make cheap

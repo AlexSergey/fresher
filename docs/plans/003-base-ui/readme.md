@@ -70,9 +70,9 @@ adding keys to `en.json` keep them in their own prefix, so a merge conflict ther
 
 ## Ideas this touches
 
-[Cleanup preview and safe removal](../../ideas/cleanup-preview-and-safe-removal.md) (the review screen,
-`ConfirmDialog`, `ResultSummary`, nothing pre-selected above Safe), [user settings](../../ideas/user-settings.md)
-(`SettingsRow`), the [ignore list](../../ideas/ignore-list.md) (a card's actions slot is where "Ignore" will go), the
+[Cleanup preview and safe removal](../008-safe-removal/readme.md) (the review screen,
+`ConfirmDialog`, `ResultSummary`, nothing pre-selected above Safe), [user settings](../005-settings/readme.md)
+(`SettingsRow`), the [ignore list](../005-settings/readme.md) (a card's actions slot is where "Ignore" will go), the
 [cleanup simulator](../../ideas/cleanup-simulator.md) (the selection bar's total is its first, simple form), the
 [storage explainer](../../ideas/storage-explainer.md) (every arc of the ring is a named category, no "Other"), and
 from [best practices](../../ideas/best-practices.md): honest sizes (`42 GB+`, `—`), the demo mode and automatic

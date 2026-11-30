@@ -24,7 +24,7 @@ Before deleting anything, the user wants to see the result and play with the cho
   (APFS clones, hard links and snapshots share blocks, so deleting them frees less than their size —
   [`architecture/scanning.md`](./architecture/scanning.md)).
 - Every line is a named category — no "Other candidates" line ([`../rules.md`](../rules.md), rule 3).
-- Merges naturally with the preview screen of [`cleanup-preview-and-safe-removal.md`](./cleanup-preview-and-safe-removal.md):
+- Merges naturally with the preview screen of [plan 008](../plans/008-safe-removal/readme.md):
   the simulation is the preview before the confirmation.
 
 Open questions:

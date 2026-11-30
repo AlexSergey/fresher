@@ -16,7 +16,7 @@ shots) waste even more space and are invisible to an exact-match search.
   and shown as "copy that takes no extra space".
 - **Hard links are counted once.**
 - The user picks which copy to keep (newest, oldest, in a preferred folder — rules in
-  [`user-settings.md`](./user-settings.md)); the app never picks silently. Danger level **High** (user files).
+  [the settings](../plans/005-settings/readme.md)); the app never picks silently. Danger level **High** (user files).
 - Bundles (`.app`, `.photoslibrary`, `.fcpbundle`) are treated as one unit, never deduplicated inside.
 
 Open questions:
