@@ -1,12 +1,13 @@
 import { type CSSProperties, type JSX, useId } from 'react';
 
-import type { CategoryIcon, CategoryId, Finding } from '../../ipc/bindings.generated';
+import type { CategoryIcon, CategoryId, Finding, Sizes } from '../../ipc/bindings.generated';
 import type { ReviewGroup } from './review-groups';
 
-import { SizeText } from '../../design/data/size-text/size-text';
+import { SizeText, type SizeTextProps } from '../../design/data/size-text/size-text';
 import { Check } from '../../design/icons/icons';
 import { Tile } from '../../design/layout/tile/tile';
 import { Checkbox } from '../../design/primitives/checkbox/checkbox';
+import { VisuallyHidden } from '../../design/primitives/visually-hidden/visually-hidden';
 import { t, tText } from '../../i18n';
 import { CategoryIconBadge } from '../../product/category-icon/category-icon';
 import { BY_HAND } from '../../product/danger-zone/zones';
@@ -143,6 +144,55 @@ const lineOf = (group: ReviewGroup): string => {
     : t('ui.screen.review.line', { group: name, meaning: { kind: 'text', value: levelMeaning(group.highest) } });
 };
 
+// What a size looks like on screen: its text with the plus of a lower bound, or a dash when it is not known.
+const shownText = (size: SizeTextProps): string =>
+  size.completeness === 'unknown' ? '—' : `${size.text}${size.completeness === 'partial' ? '+' : ''}`;
+
+// The tile's size: all of it when every item goes; otherwise "420 MB of 539 MB", what goes large and the whole quiet
+// beside it, in the dictionary's order of the words. A line that does not hold the ticked size as written is shown
+// plain.
+const TileSize = ({
+  all,
+  ticked,
+  whole,
+}: {
+  readonly all: boolean;
+  readonly ticked: Sizes;
+  readonly whole: Sizes;
+}): JSX.Element => {
+  if (all) {
+    return <SizeText {...honestSize(whole)} />;
+  }
+  const [goes, of] = [honestSize(ticked), honestSize(whole)];
+  const shown = shownText(goes);
+  const line = t('ui.screen.review.size-of', {
+    ticked: { kind: 'text', value: shown },
+    whole: { kind: 'text', value: shownText(of) },
+  });
+  const at = line.indexOf(shown);
+  const spoken = t('ui.screen.review.size-of', {
+    ticked: { kind: 'text', value: goes.accessibleText },
+    whole: { kind: 'text', value: of.accessibleText },
+  });
+
+  return (
+    <>
+      <span aria-hidden="true" className={styles.sizeOf}>
+        {at < 0 ? (
+          <span className={styles.whole}>{line}</span>
+        ) : (
+          <>
+            <span className={styles.whole}>{line.slice(0, at)}</span>
+            <span className={styles.ticked}>{shown}</span>
+            <span className={styles.whole}>{line.slice(at + shown.length)}</span>
+          </>
+        )}
+      </span>
+      <VisuallyHidden>{spoken}</VisuallyHidden>
+    </>
+  );
+};
+
 // One category of the selection on a tile of its group's level: its all-checkbox, icon, name and line, how many of its
 // items are checked (green when all are; picked items say how many were picked), its size, and its rows, each with
 // its own checkbox.
@@ -188,7 +238,7 @@ export const ReviewTile = ({ group, home, icon, onAll, onToggle }: ReviewTilePro
               })}
         </span>
         <span className={styles.size}>
-          <SizeText {...honestSize(group.sizes)} />
+          <TileSize all={group.unchecked === 0} ticked={group.sizes} whole={group.whole} />
         </span>
       </div>
       <div className={styles.items} data-look={look ? true : undefined}>

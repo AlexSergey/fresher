@@ -124,6 +124,13 @@ describe('ReviewTile', () => {
       expect(within(builds()).getByText('~/old-shop')).toBeInTheDocument();
     });
 
+    it('a Look tile with nothing ticked shows nothing of its whole size', async () => {
+      await showTiles(toggleCategory('demo.builds'));
+
+      expect(await within(builds()).findByText('0 bytes of 1.2 GB')).toBeInTheDocument();
+      expect(within(builds()).getByText('0 bytes')).toBeInTheDocument();
+    });
+
     it('an untick-all keeps a Look category in the list', async () => {
       const store = await showTiles(toggleCategory('demo.builds'));
 
@@ -149,6 +156,23 @@ describe('ReviewTile', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Select Example: blog-2023' }));
 
       expect(within(builds()).getByText('2 of 2 checked')).toHaveAttribute('data-all', 'true');
+    });
+
+    it('a partly ticked tile shows what is ticked of its whole size', async () => {
+      await showTiles(toggleCategory('demo.builds'));
+
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Example: old-shop' }));
+
+      expect(within(builds()).getByText('800 MB of 1.2 GB')).toBeInTheDocument();
+    });
+
+    it('a wholly ticked tile shows only its whole size', async () => {
+      await showTiles(toggleCategory('demo.builds'));
+
+      fireEvent.click(allBuilds());
+
+      expect(await within(builds()).findAllByText('1.2 GB')).not.toHaveLength(0);
+      expect(within(builds()).queryByText(/ of 1\.2 GB/u)).toBeNull();
     });
 
     it('the all-checkbox ticks the category whole', async () => {

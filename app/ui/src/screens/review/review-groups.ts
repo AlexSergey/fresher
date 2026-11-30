@@ -18,6 +18,8 @@ export type ReviewGroup = {
   readonly sizes: Sizes;
   // How many of its listed items do not go: a category to check's not ticked yet, a selected category's ticked off.
   readonly unchecked: number;
+  // All the tile stands for, ticked or not: its category's total, or what was picked.
+  readonly whole: Sizes;
 };
 
 // One danger group of the summary: what of it goes, and how many of its items do not.
@@ -43,8 +45,9 @@ const groupOf = (
 ): null | ReviewGroup => {
   const { count, highest, sizes } = summarize(part, totals);
   const unchecked = rows.kind === 'category' ? rows.excluded.size : 0;
+  const whole = rows.kind === 'category' ? (totals.find((one) => one.category === category)?.sizes ?? sizes) : sizes;
 
-  return highest === null || count === 0 ? null : { category, count, highest, part, rows, sizes, unchecked };
+  return highest === null || count === 0 ? null : { category, count, highest, part, rows, sizes, unchecked, whole };
 };
 
 const largestFirst = (a: Finding, b: Finding): number => b.sizes.allocated - a.sizes.allocated || a.id - b.id;
@@ -72,6 +75,7 @@ const toCheckGroupOf = (
     rows: { kind: 'to-check', listed: total.count, ticked },
     sizes,
     unchecked: Math.max(total.count - ticked.size, 0),
+    whole: total.sizes,
   };
 };
 

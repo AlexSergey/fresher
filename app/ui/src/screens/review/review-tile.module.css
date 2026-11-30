@@ -68,7 +68,7 @@
 
   .size {
     display: inline-flex;
-    width: 80px;
+    min-width: 80px;
     flex: none;
     justify-content: flex-end;
   }
@@ -78,6 +78,25 @@
     font-size: calc(18rem / 13);
     font-weight: 700;
     line-height: 1.2;
+  }
+
+  .sizeOf {
+    white-space: nowrap;
+  }
+
+  .ticked {
+    color: var(--text-primary);
+    font-size: calc(18rem / 13);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .whole {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--type-footnote-line);
   }
 
   .items {

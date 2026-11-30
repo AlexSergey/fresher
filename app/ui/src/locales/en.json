@@ -327,6 +327,7 @@
   "ui.screen.review.remove.none": "Tick at least one item first.",
   "ui.screen.review.review-again": "Review it again",
   "ui.screen.review.separator": "What goes",
+  "ui.screen.review.size-of": "{ticked} of {whole}",
   "ui.screen.review.summary": "What you are about to remove",
   "ui.screen.scan.described.text": "Fresher shows what these take and how you can free it yourself. It never removes any of it.",
   "ui.screen.scan.described.title": "Shown, never removed",
