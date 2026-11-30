@@ -57,6 +57,7 @@ fn listed(index: u32, name: &str, size: u64, last_used: Option<u64>, copy_of: Op
         sizes: crate::testing::bytes(size),
         parts: Vec::new(),
         last_used: last_used.map(fresher_core::Timestamp::from_secs),
+        added: None,
         summary: fresher_core::LastUse::Unknown.summary(name, fresher_core::ByteSize::new(size)),
         offer: AppOffer::Offered,
         copy_of: copy_of.map(id),
@@ -383,8 +384,8 @@ mod positive {
     use std::sync::Arc;
 
     use fresher_core::{
-        AppId, AppOffer, AppsQuery, AppsView, ByteSize, FootprintKind, InstalledApp, NodeKind, PartSizes, Sizes,
-        StateId, TextArg, Timestamp, UnusedFor,
+        AppId, AppOffer, AppsQuery, AppsView, BundleFacts, ByteSize, FootprintKind, InstalledApp, NodeKind, PartSizes,
+        Sizes, StateId, TextArg, Timestamp, UnusedFor,
     };
     use fresher_testing::FakeInstalledApps;
 
@@ -568,6 +569,19 @@ mod positive {
         let engine = scanned(state(1, &[]), Arc::new(apps));
 
         assert_eq!(names(&engine), ["Big", "Also", "Small"]);
+    }
+
+    #[test]
+    fn a_row_carries_when_its_bundle_was_added() {
+        let (added, unknown) = (app("com.example.Added", "Added"), app("com.example.Unknown", "Unknown"));
+        let apps = FakeInstalledApps::new(vec![added.clone(), unknown.clone()])
+            .with_bundle(&added.path, Ok(BundleFacts { added: Some(Timestamp::from_secs(400)), ..facts(2, None) }))
+            .with_bundle(&unknown.path, Ok(facts(1, None)));
+
+        let engine = scanned(state(1, &[]), Arc::new(apps));
+
+        let dates: Vec<_> = rows(&engine).into_iter().map(|row| (row.name, row.added)).collect();
+        assert_eq!(dates, [("Added".to_owned(), Some(Timestamp::from_secs(400))), ("Unknown".to_owned(), None)]);
     }
 
     #[test]

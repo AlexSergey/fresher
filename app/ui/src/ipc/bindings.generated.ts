@@ -1238,7 +1238,11 @@ sizes: Sizes,
 /**
  * The sizes by kind, kept parts too; while High is withheld, no High kind.
  */
-parts: Array<PartSizes>, lastUsed: Timestamp | null, summary: Text, offer: AppOffer, 
+parts: Array<PartSizes>, lastUsed: Timestamp | null, 
+/**
+ * When the bundle was added to the Mac, if the system knows.
+ */
+added: Timestamp | null, summary: Text, offer: AppOffer, 
 /**
  * The copy macOS opens, when this row is another copy of the same app: the list keeps the copies together.
  */

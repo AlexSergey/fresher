@@ -450,6 +450,7 @@
   "ui.screen.apps.filter.three-months": "3 months",
   "ui.screen.apps.filter.six-months": "6 months",
   "ui.screen.apps.filter.a-year": "A year",
+  "ui.product.app-row.added": "Added {date}",
   "ui.product.app-row.parts": "What it takes",
   "ui.product.app-row.uninstall": "Uninstall…",
   "ui.product.app-row.uninstall-label": "Uninstall {app}…",

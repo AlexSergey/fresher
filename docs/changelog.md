@@ -27,6 +27,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   from the copy macOS opens takes the other copy too, listed in the confirmation and put back together.
 - **The copies of one app stay together on the Apps list**: the copy macOS opens first, the others set in under it,
   each marked "Maybe an old version" or "Another copy".
+- **An app's row says when it was added to the Mac**, as on its page: "Added" and the date Spotlight keeps, which an
+  update that replaces the app moves.
 - **An app you own in `/Applications` is no longer said to need an administrator.** When one file of an uninstall
   cannot be removed, the confirmation now names it.
 - **The first scan after updating reads your whole disk once**, as Fresher now keeps the small settings files and

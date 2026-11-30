@@ -70,6 +70,8 @@ pub struct BundleFacts {
     pub entry: EntryFacts,
     /// When the system last saw the app used, if it knows.
     pub last_used: Option<Timestamp>,
+    /// When the bundle was added to the Mac, if the system knows: an update that replaces the bundle moves it.
+    pub added: Option<Timestamp>,
     /// The package manager that installed it, if one did.
     pub installed_by: Option<InstalledBy>,
 }
@@ -162,7 +164,8 @@ mod tests {
 
         #[test]
         fn the_removability_is_the_entry_s() {
-            let facts = |entry| BundleFacts { sizes: Sizes::ZERO, entry, last_used: None, installed_by: None };
+            let facts =
+                |entry| BundleFacts { sizes: Sizes::ZERO, entry, last_used: None, added: None, installed_by: None };
 
             assert_eq!(facts(EntryFacts::REMOVABLE).removability(), Removability::Removable);
             assert_eq!(facts(EntryFacts::default()).removability(), Removability::NeedsAdministrator);

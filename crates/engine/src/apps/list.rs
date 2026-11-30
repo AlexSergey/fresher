@@ -57,6 +57,8 @@ pub(crate) struct Listed {
     pub(crate) bundle: Sizes,
     pub(crate) parts: Vec<Part>,
     pub(crate) last_used: Option<Timestamp>,
+    /// When the bundle was added to the Mac, as the system says.
+    pub(crate) added: Option<Timestamp>,
     pub(crate) installed_by: Option<InstalledBy>,
     /// How it compares with the copy macOS opens, when it is another copy of that app.
     pub(crate) other_copy: Option<OtherCopy>,
@@ -112,7 +114,8 @@ pub(crate) fn rows(listing: &Listing<'_>) -> Vec<Listed> {
         .collect()
 }
 
-/// The row of `app`, at `index` in the installed list: its footprint, its offer (rows 4 to 8) and its last use.
+/// The row of `app`, at `index` in the installed list: its footprint, its offer (rows 4 to 8), its last use and when
+/// it was added.
 pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Listed {
     let mut parts = footprint(listing.state, listing.folders, listing.installed, index, &listing.cx);
     parts.retain(|part| !listing.gone.iter().any(|path| part.path.starts_with(path)));
@@ -149,6 +152,7 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
         bundle: bundle_sizes(facts),
         parts,
         last_used,
+        added: facts.and_then(|facts| facts.added),
         installed_by: facts.and_then(|facts| facts.installed_by.clone()),
         other_copy,
         carrier,
@@ -226,6 +230,7 @@ pub(crate) fn summary(
         sizes,
         parts,
         last_used: listed.last_used,
+        added: listed.added,
         summary: copy_summary(listed.other_copy, app).unwrap_or_else(|| last_use.summary(&app.name, sizes.allocated)),
         offer: listed.offer.clone(),
         copy_of: listed.carrier.map(|carrier| AppId::new(state, u32::try_from(carrier).unwrap_or(u32::MAX))),

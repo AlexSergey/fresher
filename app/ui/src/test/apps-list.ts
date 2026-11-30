@@ -49,6 +49,7 @@ const USED = text('core.apps.summary.used', {
 
 // An app used lately, offered.
 export const VIDEO_STUDIO: AppSummary = {
+  added: 1_704_110_400,
   app: { index: 0, state: STATE },
   badge: null,
   copyOf: null,
@@ -74,6 +75,7 @@ export const VIDEO_STUDIO: AppSummary = {
 
 // An app not used for a year, offered.
 export const OLD_EDITOR: AppSummary = {
+  added: 1_609_502_400,
   app: { index: 1, state: STATE },
   badge: null,
   copyOf: null,
@@ -95,6 +97,7 @@ export const OLD_EDITOR: AppSummary = {
 
 // An app a package manager installed: listed, not offered.
 export const MANAGED: AppSummary = {
+  added: null,
   app: { index: 2, state: STATE },
   badge: null,
   copyOf: null,
@@ -113,6 +116,7 @@ export const MANAGED: AppSummary = {
 
 // An app that is open: listed, not offered.
 export const OPEN_NOW: AppSummary = {
+  added: null,
   app: { index: 3, state: STATE },
   badge: null,
   copyOf: null,
@@ -138,6 +142,7 @@ const MANAGER_TEXT: Readonly<Record<NotOffered, Text>> = {
 
 // A small app listed, not offered for `reason`, with the core's sentence for it.
 export const notOfferedApp = (reason: NotOffered, index: number, appName: string): AppSummary => ({
+  added: null,
   app: { index, state: STATE },
   badge: null,
   copyOf: null,
@@ -156,6 +161,7 @@ export const NEEDS_ADMIN: AppSummary = notOfferedApp('needs-administrator', 4, '
 // An offered app the core cannot date: it says so and still names its size.
 export const UNDATED: AppSummary = {
   ...OLD_EDITOR,
+  added: null,
   app: { index: 5, state: STATE },
   lastUsed: null,
   name: 'Sketch Pad',
@@ -165,6 +171,7 @@ export const UNDATED: AppSummary = {
 // Two copies of one app: the copy macOS opens, in /Applications, counts the data they share; its Everything also
 // takes the other copy, whose own row is its bundle alone.
 export const TWIN_CARRIER: AppSummary = {
+  added: 1_704_110_400,
   app: { index: 6, state: STATE },
   badge: text('core.apps.badge.copies', { count: { kind: 'count', value: 2 } }),
   copyOf: null,
@@ -188,6 +195,7 @@ export const TWIN_CARRIER: AppSummary = {
 
 // The older copy of the same app, in the user's own apps folder: the core's line says so, and its size is its bundle.
 export const TWIN_OLDER: AppSummary = {
+  added: 1_641_038_400,
   app: { index: 7, state: STATE },
   badge: text('core.apps.badge.older-copy'),
   copyOf: { index: 6, state: STATE },
