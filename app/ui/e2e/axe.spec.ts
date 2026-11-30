@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
-import { details, openDetails, scanButton, scanFinished, tickItemsOf } from './support/cards';
+import { details, openDetails, scanButton, scanFinished, tickAllInReview, tickItemsOf } from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
 import { openFirstRun, toNotYet, toOn, toWaiting } from './support/first-run';
 import { nextFrames } from './support/frames';
@@ -94,6 +94,7 @@ const reviewAll = async (page: Page, script: CoreScript): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
   await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
   await go(page, /^Review/, 'Review');
+  await tickAllInReview(page);
 };
 
 // Scans `script` and opens the details of `category` from its card.
@@ -143,6 +144,7 @@ const reviewDownloads = async (page: Page): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Old installers' }).check();
   await tickItemsOf(page, 'Big unopened downloads');
   await go(page, /^Review/, 'Review');
+  await tickAllInReview(page);
 };
 
 const ollamaConfirmation = async (page: Page): Promise<Locator> => {
@@ -153,6 +155,7 @@ const ollamaConfirmation = async (page: Page): Promise<Locator> => {
   await tickItemsOf(page, 'Ollama models');
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
+  await tickAllInReview(page);
   await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -175,6 +178,7 @@ const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   await tickItemsOf(page, settings ?? '');
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
+  await tickAllInReview(page);
   await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();

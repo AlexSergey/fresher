@@ -5,7 +5,6 @@ import type { ReviewLevel } from './review-groups';
 
 import { SizeText } from '../../design/data/size-text/size-text';
 import { t, tText } from '../../i18n';
-import { BY_HAND } from '../../product/danger-zone/zones';
 import { honestSize } from '../../product/sizes';
 import styles from './review-summary.module.css';
 
@@ -33,8 +32,7 @@ const barLabel = (levels: readonly ReviewLevel[]): string =>
     },
   });
 
-// One group's chip: its colour, its name and its size; a "Look before removing" group says how many of its items are
-// not checked yet.
+// One group's chip: its colour, its name and its size, and how many of its items are not checked yet.
 const Chip = ({ level, sizes, unchecked }: ReviewLevel): JSX.Element => (
   <span className={styles.chip} data-level={level}>
     <span aria-hidden="true" className={styles.swatch} />
@@ -42,7 +40,7 @@ const Chip = ({ level, sizes, unchecked }: ReviewLevel): JSX.Element => (
     <b className={styles.chipSize}>
       <SizeText {...honestSize(sizes)} />
     </b>
-    {BY_HAND.has(level) && unchecked > 0 ? (
+    {unchecked > 0 ? (
       <span className={styles.notChecked}>
         {t('ui.screen.review.not-checked', { count: { kind: 'count', value: unchecked } })}
       </span>

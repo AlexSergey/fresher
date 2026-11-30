@@ -124,7 +124,8 @@ const renderWithHigh = async (): Promise<{ readonly high: HTMLElement; readonly 
   return { high: await screen.findByRole('region', { name: 'Only if you are sure' }), store };
 };
 
-const selectedCategories = (store: CoreStore): readonly string[] => [...store.getState().selection.categories.keys()];
+// The categories brought to Review: none of them goes until it is ticked there.
+const broughtCategories = (store: CoreStore): readonly string[] => [...store.getState().selection.toCheck];
 
 const TRASH: TrashView = {
   trashes: [
@@ -343,8 +344,8 @@ describe('ScanScreen', () => {
 
       fireEvent.click(within(high).getByRole('checkbox', { name: 'Select Example projects' }));
 
-      expect(selectedCategories(store)).toStrictEqual([]);
-      expect([...store.getState().selection.toCheck]).toStrictEqual(['demo.projects']);
+      expect(store.getState().selection.categories.size).toBe(0);
+      expect(broughtCategories(store)).toStrictEqual(['demo.projects']);
       expect(screen.getByRole('region', { name: 'Selection' })).toHaveTextContent(/^1 to check in Review/u);
     });
 
@@ -356,7 +357,7 @@ describe('ScanScreen', () => {
       );
 
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(selectedCategories(store)).toStrictEqual(['demo.caches']);
+      expect(broughtCategories(store)).toStrictEqual(['demo.caches']);
     });
 
     it("a Select all of the Safe zone leaves the other zones' cards unticked", async () => {
@@ -366,7 +367,7 @@ describe('ScanScreen', () => {
 
       fireEvent.click(within(safe).getByRole('checkbox', { name: 'Select all' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.caches']);
+      expect(broughtCategories(store)).toStrictEqual(['demo.caches']);
       expect(screen.getByRole('checkbox', { name: 'Select Example downloads' })).not.toBeChecked();
     });
 
@@ -522,7 +523,7 @@ describe('ScanScreen', () => {
 
       fireEvent.click(within(low).getByRole('checkbox', { name: 'Select all' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.downloads']);
+      expect(broughtCategories(store)).toStrictEqual(['demo.downloads']);
       expect(within(low).getByRole('checkbox', { name: 'Select all' })).toBeChecked();
       expect(
         within(screen.getByRole('region', { name: 'Safe to remove' })).getByRole('checkbox', { name: 'Select all' }),
@@ -539,7 +540,7 @@ describe('ScanScreen', () => {
 
       fireEvent.click(within(safe).getByRole('checkbox', { name: 'Select all' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.downloads']);
+      expect(broughtCategories(store)).toStrictEqual(['demo.downloads']);
     });
 
     it('the selection bar shows the count, Clear empties it and Review opens Review', async () => {
@@ -555,7 +556,7 @@ describe('ScanScreen', () => {
       expect(navigation.getScreen()).toStrictEqual({ kind: 'review' });
 
       fireEvent.click(within(bar).getByRole('button', { name: 'Clear' }));
-      expect(store.getState().selection.categories.size).toBe(0);
+      expect(store.getState().selection.toCheck.size).toBe(0);
     });
 
     it('while scanning the card holds the swoosh and the toolbar holds Stop', async () => {
@@ -640,7 +641,7 @@ describe('ScanScreen', () => {
 
       fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Example caches' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.caches']);
+      expect(broughtCategories(store)).toStrictEqual(['demo.caches']);
       expect(screen.getByRole('checkbox', { name: 'Select Example caches' })).toBeChecked();
     });
 

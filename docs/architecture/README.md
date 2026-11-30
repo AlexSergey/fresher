@@ -741,8 +741,8 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   badge (`product/category-icon/`, the core's `CategoryIcon` mapped to one `lucide-react` shape), its name and its
   `.line`, a checkbox, the size and count, Details and the `⋯` menu; the border tinted by the group. "Found, but left
   out" and "Shown, never removed" (insights) follow the groups. The selection bar (`product/selection-bar/`) floats
-  at the bottom on Scan and on a category's details; it counts what goes and, with nothing going, the categories to
-  check in Review.
+  at the bottom on Scan and on a category's details; it counts what is brought to Review (`summarizeBrought`: a Safe or
+  Low category whole, a pick as one item) and the "Look before removing" categories to check there.
 - **Lists are paged**: `state/findings.ts` keeps at most 10 pages of 100 findings per app, least recently used
   dropped, but never a page with rows on screen of a mounted list: with more lists on screen than that (Review with
   every category selected) it keeps their pages and no more. `useFindings(view)` gives a virtualised list its total
@@ -751,15 +751,16 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   for `FindingsQuery.order: largest`. The pages start again on an ignore change (`CoreState.ignoreChanges`, bumped by
   a `core.ignore.*` setting change) as on a cleanup's removal, so an ignored row leaves at once and a restore brings
   it back.
-- **Selection** (`state/selection.ts`): findings, and whole categories minus the findings ticked off in them, and
-  `toCheck`: the "Look before removing" categories (a `BY_HAND` level, Medium or High) the user brought to Review,
-  none of whose findings goes until the user ticks it there or on its details, or ticks the Review tile's
-  all-checkbox (`tick-all`); a `BY_HAND` category is never selected whole for the user, nor is one whose level the
-  overview does not tell. The action `choose { categories, within }` drops the module's own selection and selects
-  the categories of a module choice that hold a finding ("Remove everything", "Keep settings"), a `BY_HAND` one
-  only to check, touching nothing outside the module; emptied when a scan starts; nothing is pre-selected; a group's
-  Select all (Safe and Usually safe only) ticks that group only, and Review with its confirmation stays the gate. The
-  core receives only what goes. Its total is a preview summed with the core's rule; the confirmation shows only the
+- **Selection** (`state/selection.ts`): what is brought to Review and what of it the user ticked there. Scan, a
+  category's details and Largest only bring: `toCheck`, the categories brought (any level), and `brought`, the
+  findings picked one by one; none of them goes. In Review the user ticks what goes: `findings`, ticked one by one
+  (`tick-finding`, sent only by Review's rows; unticked, a row stays listed), and whole categories minus the findings
+  ticked off in them (`tick-all`, sent only by a Review tile's all-checkbox; `untick-all` keeps the category to
+  check). So Review opens with nothing ticked, at every level. The action `choose { categories, within }` drops the
+  module's own selection and brings the categories of a module choice that hold a finding ("Remove everything",
+  "Keep settings"), touching nothing outside the module; emptied when a scan starts; nothing is pre-selected; a
+  group's Select all (Safe and Usually safe only) brings that group only, and Review with its confirmation stays the
+  gate. The core receives only what is ticked in Review (`cleanupSelectionOf`). Its total is a preview summed with the core's rule; the confirmation shows only the
   core's cleanup plan (plan 008).
 - **Cleanup** (`state/cleanup.ts`): `idle`, `preparing`, `confirming { plan }`, `running`, `finished { report }`,
   `refused { refusal }`, from the review screen's button to the result; the commands are sent from
@@ -770,14 +771,15 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   `highRiskUnderstood` of the dialog (cleared at every opening); a finished cleanup empties the selection, and `findings-removed` drops the finding pages and marks the overview stale.
 - **The cleanup's screens** (plan [008/07](../plans/008-safe-removal/07-interface/readme.md), rebuilt by plan 042):
   Review (`screens/review/`) opens on **the summary card** (`review-summary.tsx`: the size that goes to the Trash and
-  its item count, "You can put them back from Cleanups", a bar split by group and a chip per group; the Look chip says
-  how many items are not checked yet), the separator "What goes", then **one tile per category**
-  (`review-tile.tsx`, grouped by `review-groups.ts`, by level then size): the all-checkbox (the only sender of
-  `tick-all`), its icon, name and line (Look: "tick each one you have checked"), a pill "<n> of <m> checked" (green
-  when all, amber when not; "<n> picked" for single picks), its size, and every item with its own checkbox, name and
+  its item count, "You can put them back from Cleanups", a bar split by group and a chip per group, which says how
+  many items are not checked yet), the separator "What goes", then **one tile per category**
+  (`review-tile.tsx`, grouped by `review-groups.ts`, by level then whole size, so a tick never moves a tile): the
+  all-checkbox (the only sender of `tick-all`; none on a tile of single picks, whose category may hold far more), its
+  icon, name and line (Look: "tick each one you have checked"), a pill "<n> of <m> checked" (green when all, amber
+  when not), its size ("<ticked> of <whole>" while not all is ticked), and every item with its own checkbox, name and
   short path (`product/paths/short-path.ts`: `shortPath(path, AppInfo.home)` shows `~` for the home at a component
-  boundary; the full path stays in the tooltip and the accessible name). A Look category brought from Scan comes
-  with nothing ticked (`Selection.toCheck`). **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Clear,
+  boundary; the full path stays in the tooltip and the accessible name). Everything brought comes with nothing
+  ticked; with nothing brought, the empty state sends to Scan. **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Clear,
   Move to the Trash, inactive while nothing is ticked. Its panel (`screens/review/cleanup-panel.tsx`) asks the core
   for a plan and shows it in the confirmation (`product/confirm-dialog/`: Cancel first, the permanent choice off and
   red when ticked, the High tick for a High plan, what will not be removed and why); then the progress with Stop

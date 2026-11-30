@@ -48,12 +48,46 @@ describe('reviewGroups', () => {
       });
     });
 
+    it('a picked finding not ticked yet is shown, summing to nothing, at its own level', () => {
+      const [group] = reviewGroups({ ...NOTHING_SELECTED, brought: new Map([[PHOTO.id, PHOTO]]) }, TOTALS);
+
+      expect(group).toMatchObject({
+        category: 'demo.photos',
+        count: 0,
+        highest: 'medium',
+        rows: { findings: [PHOTO], kind: 'picked', ticked: new Map() },
+        sizes: { allocated: 0 },
+        unchecked: 1,
+        whole: { allocated: 1_000 },
+      });
+    });
+
+    it('a category ticked whole with every item ticked off stays shown', () => {
+      const [group] = reviewGroups(
+        { ...NOTHING_SELECTED, categories: new Map([['demo.caches', new Map([[CACHE.id, CACHE]])]]) },
+        [total('demo.caches', 'safe', 1, 2_000)],
+      );
+
+      expect(group).toMatchObject({ category: 'demo.caches', count: 0, unchecked: 1 });
+    });
+
     it('a category to check the overview no longer lists is not shown', () => {
       expect(reviewGroups({ ...NOTHING_SELECTED, toCheck: new Set(['demo.photos']) }, [])).toStrictEqual([]);
     });
   });
 
   describe('positive cases', () => {
+    it('a picked finding ticked in Review goes, the others of its tile stay listed', () => {
+      const other = { ...PHOTO, id: 8, sizes: { ...PHOTO.sizes, allocated: 500 } };
+      const [group] = reviewGroups(
+        { ...NOTHING_SELECTED, brought: new Map([[other.id, other]]), findings: new Map([[PHOTO.id, PHOTO]]) },
+        TOTALS,
+      );
+
+      expect(group).toMatchObject({ count: 1, sizes: { allocated: 1_000 }, unchecked: 1, whole: { allocated: 1_500 } });
+      expect(group?.rows).toMatchObject({ findings: [PHOTO, other], kind: 'picked' });
+    });
+
     it('a category to check is listed with its ticked items', () => {
       const ticked = new Map([[PHOTO.id, PHOTO]]);
       const groups = reviewGroups({ ...NOTHING_SELECTED, findings: ticked, toCheck: new Set(['demo.photos']) }, [

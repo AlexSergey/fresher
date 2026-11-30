@@ -28,6 +28,7 @@ import {
   openDetails,
   scanButton,
   scanFinished,
+  tickAllInReview,
   tickItemsOf,
 } from './support/cards';
 import {
@@ -91,7 +92,7 @@ const notifications = (page: Page): Locator => page.getByRole('region', { name: 
 
 const QUIT = 'Stop the cleanup and quit?';
 
-// Scans, ticks both categories and opens the review: the demo plan's three findings.
+// Scans, ticks both categories, opens the review and ticks them there: the demo plan's three findings.
 const reviewAll = async (page: Page): Promise<void> => {
   await page.goto('/');
   await scanButton(page).click();
@@ -99,6 +100,7 @@ const reviewAll = async (page: Page): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
   await selectionBar(page).getByRole('button', { name: 'Review' }).click();
   await expect(heading(page, 'Review')).toBeFocused();
+  await tickAllInReview(page);
 };
 
 // The review of the demo plan's findings in a world where the agreement was never accepted.
@@ -160,8 +162,8 @@ const scanned = async (page: Page, script: CoreScript): Promise<void> => {
 // Scans the JetBrains script.
 const openJetbrains = (page: Page): Promise<void> => scanned(page, SCRIPTS.jetbrains);
 
-// Ticks WebStorm's caches and logs on their tiles, its settings (Look before removing) one by one, and opens the
-// review.
+// Ticks WebStorm's caches and logs on their tiles, its settings (Look before removing) one by one, opens the review
+// and ticks everything there.
 const reviewWebStorm = async (page: Page): Promise<void> => {
   await openJetbrains(page);
   for (const name of [JB.caches, JB.logs]) {
@@ -170,6 +172,7 @@ const reviewWebStorm = async (page: Page): Promise<void> => {
   await tickItemsOf(page, JB.settings);
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(heading(page, 'Review')).toBeFocused();
+  await tickAllInReview(page);
 };
 
 // The temporary files module's own texts, as its locale file has them.
@@ -435,22 +438,24 @@ const chooseInRow = async (list: Locator, name: string, item: string): Promise<v
   await list.page().getByRole('menuitem', { name: item }).click();
 };
 
-// Picks the disk image on Largest and opens the review.
+// Picks the disk image on Largest, opens the review and ticks it there.
 const reviewDisk = async (page: Page): Promise<void> => {
   await openLargest(page);
   await pickRow(largestRow(largestFiles(page), LARGEST.disk), LARGEST.disk);
   await selectionBar(page).getByRole('button', { name: 'Review' }).click();
   await expect(heading(page, 'Review')).toBeFocused();
+  await tickAllInReview(page);
 };
 
-// Scans the downloads, ticks the installers (Low) on their tile and the big untouched file (High) in its details, and
-// opens the review.
+// Scans the downloads, ticks the installers (Low) on their tile and the big untouched file (High) in its details,
+// opens the review and ticks everything there.
 const reviewDownloads = async (page: Page): Promise<void> => {
   await openDownloads(page);
   await page.getByRole('checkbox', { name: `Select ${DL_INSTALLERS}` }).check();
   await tickItemsOf(page, DL_LARGE);
   await selectionBar(page).getByRole('button', { name: 'Review' }).click();
   await expect(heading(page, 'Review')).toBeFocused();
+  await tickAllInReview(page);
 };
 
 test.describe('negative cases', () => {
@@ -579,6 +584,7 @@ test.describe('negative cases', () => {
     await page.getByRole('checkbox', { name: `Select ${JB.logs}` }).check();
     await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
 
+    await tickAllInReview(page);
     await removeButton(page).click();
 
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
@@ -917,6 +923,7 @@ test.describe('negative cases', () => {
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
 
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await expect(page.getByRole('list', { name: `The items of ${TEMP_CATEGORY}` })).toBeVisible();
     await page
       .getByRole('button', { name: /^Options for / })
@@ -1155,6 +1162,7 @@ test.describe('negative cases', () => {
     for (const item of await settings.getByRole('checkbox', { name: /^Select /u }).all()) {
       await expect(item).not.toBeChecked();
     }
+    await page.getByRole('checkbox', { exact: true, name: `All ${LEFTOVERS_CACHES}` }).check();
     await removeButton(page).click();
 
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
@@ -1423,6 +1431,10 @@ test.describe('positive cases', () => {
       'Example: installer.dmg',
     );
     await expect(page.getByRole('list', { name: 'The items of Example caches' })).toHaveCount(0);
+    await expect(removeButton(page)).toBeDisabled();
+
+    await page.getByRole('checkbox', { name: 'Select Example: installer.dmg' }).check();
+
     await expect(removeButton(page)).toBeEnabled();
   });
 
@@ -1453,6 +1465,7 @@ test.describe('positive cases', () => {
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
 
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await expect(page.getByRole('list', { name: 'The items of Example downloads' })).toContainText(
       'Example: installer.dmg',
     );
@@ -1479,15 +1492,36 @@ test.describe('positive cases', () => {
     await expect(summary).not.toContainText('not checked');
   });
 
-  test('unticking the last row of a tile removes the tile', async ({ page }) => {
+  test('unticking the last row of a tile keeps the tile, its row unticked', async ({ page }) => {
     await mockCore(page, SCRIPTS.demo);
     await reviewAll(page);
     await expect(page.getByRole('article', { name: 'Example downloads' })).toBeVisible();
 
     await page.getByRole('checkbox', { name: 'Select Example: installer.dmg' }).click();
 
-    await expect(page.getByRole('article', { name: 'Example downloads' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Example caches']);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Example caches', 'Example downloads']);
+    await expect(page.getByRole('checkbox', { name: 'Select Example: installer.dmg' })).not.toBeChecked();
+    await expect(page.getByRole('article', { name: 'Example downloads' })).toContainText('0 of 1 checked');
+  });
+
+  test('Review opens with nothing ticked: what Scan brought sends nothing until it is ticked here', async ({
+    page,
+  }) => {
+    await mockCore(page, SCRIPTS.demo);
+    await page.goto('/');
+    await scanButton(page).click();
+    await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
+    await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await expect(heading(page, 'Review')).toBeFocused();
+
+    await expect(page.getByRole('region', { name: 'What you are about to remove' })).toContainText(
+      'goes to the Trash · 0 items',
+    );
+    await expect(page.getByRole('article', { name: 'Example caches' })).toContainText('0 of 2 checked');
+    await expect(page.getByRole('checkbox', { name: 'All Example caches' })).not.toBeChecked();
+    await expect(removeButton(page)).toBeDisabled();
+    expect(await preparedCommands(page)).toStrictEqual([]);
   });
 
   test('unticking an item takes it out of the summary', async ({ page }) => {
@@ -1580,6 +1614,7 @@ test.describe('positive cases', () => {
     }
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
 
     const tiles = page.getByRole('article');
     await expect(tiles).toHaveCount(14);
@@ -1717,6 +1752,10 @@ test.describe('positive cases', () => {
 
     await page.keyboard.press('Escape');
     await expect(heading(page, 'Review')).toBeVisible();
+    await expect(removeButton(page)).toBeDisabled();
+    const review = page.getByRole('list', { name: 'The items of Example caches' });
+    await tabTo(page, review.getByRole('listitem').first());
+    await page.keyboard.press('Space');
     await expect(removeButton(page)).toBeEnabled();
   });
 
@@ -2046,6 +2085,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${TEMP_CATEGORY}` }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await expect(page.getByRole('list', { name: `The items of ${TEMP_CATEGORY}` })).toContainText('pip-unpack-ak3j2');
 
     await removeButton(page).click();
@@ -2107,6 +2147,7 @@ test.describe('positive cases', () => {
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
 
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await expect(page.getByRole('list', { name: `The items of ${LOGS_CATEGORY}` })).toContainText('old-tool.log');
     await removeButton(page).click();
     await expect(page.getByRole('dialog', { name: 'Move 2 items to the Trash?' })).toContainText('Safe');
@@ -2119,6 +2160,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${LOGS_CATEGORY}` }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
 
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
@@ -2244,6 +2286,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${XCODE_DATA}` }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await expect(page.getByRole('list', { name: `The items of ${NPM}` })).toContainText(dev('title.npm'));
     await expect(page.getByRole('list', { name: `The items of ${XCODE_DATA}` })).toContainText('Notes');
 
@@ -2337,11 +2380,13 @@ test.describe('positive cases', () => {
       await expect(tileOf(page, name)).toHaveAttribute('data-selected', 'true');
       await expect(tileOf(page, name).getByRole('checkbox')).toBeChecked();
     }
-    // Only the caches go: the Look categories are to check, nothing of them is ticked for the user.
+    // The caches are brought whole; the Look categories are to check. Nothing is ticked for the user in Review.
     await expect(selectionBar(page)).toContainText('2 items selected');
     await expect(selectionBar(page)).toContainText('· 2 to check in Review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await expect(page.getByRole('checkbox', { exact: true, name: `All ${LEFTOVERS_CACHES}` })).not.toBeChecked();
+    await page.getByRole('checkbox', { exact: true, name: `All ${LEFTOVERS_CACHES}` }).check();
     for (const name of [LEFTOVERS_SETTINGS, LEFTOVERS_DATA]) {
       await expect(page.getByRole('checkbox', { exact: true, name: `All ${name}` })).not.toBeChecked();
       await page.getByRole('checkbox', { exact: true, name: `All ${name}` }).check();
@@ -2387,6 +2432,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { exact: true, name: `Select ${LEFTOVERS_DATA}` }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
 
     await page.getByRole('checkbox', { exact: true, name: `All ${LEFTOVERS_DATA}` }).check();
     await removeButton(page).click();
@@ -2414,6 +2460,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('2 items selected');
     await expect(selectionBar(page)).not.toContainText('to check in Review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await expect(dialog).toContainText('Safe');
@@ -2426,6 +2473,7 @@ test.describe('positive cases', () => {
     await openDetails(page, LEFTOVERS_CACHES);
     await choice(page, 'keep-settings').click();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2487,6 +2535,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('3 items selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await expect(dialog).toContainText('High');
@@ -2498,6 +2547,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${DL_INSTALLERS}` }).check();
     await tickItemsOf(page, DL_LARGE);
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await tickHigh(dialog);
@@ -2517,6 +2567,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${DL_UNFINISHED}` }).check();
     await expect(selectionBar(page)).toContainText('2 items selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2595,6 +2646,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('2 items selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await expect(dialog).toContainText('Medium');
@@ -2606,6 +2658,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: `Select ${SP_BUILD}` }).check();
     await tickItemsOf(page, SP_PYTHON);
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2681,6 +2734,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('1 item selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await expect(dialog).toContainText('Medium');
@@ -2692,6 +2746,7 @@ test.describe('positive cases', () => {
     await openDetails(page, AI_HF_MODELS);
     await page.getByRole('checkbox', { name: /Select meta\/tiny/ }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2750,6 +2805,7 @@ test.describe('positive cases', () => {
     await scanned(page, SCRIPTS.localAiModelsOllama);
     await tickItemsOf(page, AI_OLLAMA);
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await expect(dialog).toContainText('Medium');
@@ -2771,6 +2827,7 @@ test.describe('positive cases', () => {
     await openDetails(page, AI_OLLAMA);
     await page.getByRole('checkbox', { name: /Select llama3:8b, llama3:latest/ }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2834,6 +2891,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('3 items selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await expect(dialog).toContainText('Low');
@@ -2846,6 +2904,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { exact: true, name: 'Select Editor' }).check();
     await page.getByRole('checkbox', { name: 'Select Editor: com.example.Editor.Helper' }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -2929,6 +2988,7 @@ test.describe('positive cases', () => {
 
     await expect(selectionBar(page)).toContainText('3 items selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await expect(dialog).toContainText('Low');
@@ -2941,6 +3001,7 @@ test.describe('positive cases', () => {
     await page.getByRole('checkbox', { name: 'Select Google Chrome, Default: Cache' }).check();
     await page.getByRole('checkbox', { name: 'Select Google Chrome, Default: Code Cache' }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -3018,6 +3079,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('1 item selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await expect(dialog).toContainText('High');
@@ -3031,6 +3093,7 @@ test.describe('positive cases', () => {
     }
     await tickItemsOf(page, XC_ARCHIVES);
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
     await tickHigh(dialog);
@@ -3109,6 +3172,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('1 item selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await expect(dialog).toContainText('Medium');
@@ -3120,6 +3184,7 @@ test.describe('positive cases', () => {
     await openDetails(page, UT_RUST);
     await page.getByRole('checkbox', { name: /Select Rust 1\.70\.0/ }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
@@ -3410,8 +3475,11 @@ test.describe('positive cases', () => {
     await expect(heading(page, 'Review')).toBeFocused();
     const own = page.getByRole('article', { name: 'Your own files' });
     await expect(own).toContainText(LARGEST.disk);
-    await expect(own).toContainText('Only if you are sure · May hold the only copy of your data');
-    await expect(own).toContainText('1 picked');
+    await expect(own).toContainText('Only if you are sure · tick each one you have checked');
+    await expect(own).toContainText('0 of 1 checked');
+    await expect(removeButton(page)).toBeDisabled();
+    await own.getByRole('checkbox', { name: /^Select /u }).check();
+    await expect(own).toContainText('1 of 1 checked');
 
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
@@ -3430,6 +3498,7 @@ test.describe('positive cases', () => {
     await expect(selectionBar(page)).toContainText('1 item selected');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
     const own = page.getByRole('article', { name: 'Your own files' });
     await expect(own).toContainText('old-app');
     await expect(own).toContainText(LARGEST_DICTIONARY['core.own-file.reason.project'] ?? '');
@@ -3446,6 +3515,7 @@ test.describe('positive cases', () => {
     await pickRow(largestRow(largestFolders(page), 'Archive'), 'Archive');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
 
+    await tickAllInReview(page);
     await removeButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
     await tickHigh(dialog);

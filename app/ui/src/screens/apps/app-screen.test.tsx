@@ -154,7 +154,7 @@ describe('AppScreen', () => {
       });
 
       expect(store.getState().cleanup).toMatchObject({ kind: 'finished', origin: 'uninstall' });
-      expect(store.getState().selection.categories.size).toBe(1);
+      expect(store.getState().selection.toCheck.size).toBe(1);
     });
 
     it('does not open another app’s uninstall', async () => {

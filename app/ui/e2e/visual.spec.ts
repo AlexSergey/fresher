@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { PLAN_GONE } from '../src/test/cleanup-plan';
 import { type CoreScript, firstRelease, mockCore, SCRIPTS } from './core-mock';
-import { details, navScan, openDetails, scanButton, scanFinished, tickItemsOf } from './support/cards';
+import { details, navScan, openDetails, scanButton, scanFinished, tickAllInReview, tickItemsOf } from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import {
@@ -71,6 +71,7 @@ const reviewAll = async (page: Page, script: CoreScript): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
   await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
   await go(page, /^Review/, 'Review');
+  await tickAllInReview(page);
 };
 
 // The first cleanup of a world where the agreement was never accepted: the sheet is open.
@@ -119,6 +120,7 @@ const reviewDownloads = async (page: Page): Promise<void> => {
   await page.getByRole('checkbox', { name: 'Select Old installers' }).check();
   await tickItemsOf(page, 'Big unopened downloads');
   await go(page, /^Review/, 'Review');
+  await tickAllInReview(page);
 };
 
 // The confirmation of the downloads' High plan, its High tick off.
@@ -189,6 +191,7 @@ const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   await tickItemsOf(page, settings ?? '');
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
+  await tickAllInReview(page);
   await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move 3 items to the Trash?' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -473,6 +476,7 @@ test.describe('positive cases', () => {
       await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
       await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
+      await tickAllInReview(page);
       await expect(page.getByRole('list', { name: 'The items of Example downloads' })).toContainText(
         'Example: installer.dmg',
       );
@@ -487,6 +491,7 @@ test.describe('positive cases', () => {
       await page.getByRole('checkbox', { exact: true, name: 'Select Settings of removed apps' }).check();
       await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
+      await page.getByRole('checkbox', { exact: true, name: 'All Caches of removed apps' }).check();
       const settings = page.getByRole('article', { name: 'Settings of removed apps' });
       await settings
         .getByRole('checkbox', { name: /^Select /u })

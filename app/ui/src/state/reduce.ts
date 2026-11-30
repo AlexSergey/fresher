@@ -335,15 +335,11 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     case 'choose':
     case 'clear':
     case 'tick-all':
+    case 'tick-finding':
     case 'toggle-category':
     case 'toggle-finding':
     case 'untick-all': {
-      const totals = state.overview?.totals ?? [];
-      const selection = reduceSelection(
-        state.selection,
-        action,
-        (category) => totals.find((total) => total.category === category)?.highestDanger,
-      );
+      const selection = reduceSelection(state.selection, action);
 
       return selection === state.selection ? state : { ...state, cleanup: resultDropped(state.cleanup), selection };
     }

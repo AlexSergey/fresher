@@ -31,7 +31,9 @@ export const CategoryFindings = ({ category, home, module, name }: CategoryFindi
       isSelected={(finding) => {
         const excluded = selection.categories.get(finding.category);
 
-        return excluded === undefined ? selection.findings.has(finding.id) : !excluded.has(finding.id);
+        return excluded === undefined
+          ? selection.brought.has(finding.id) || selection.findings.has(finding.id)
+          : !excluded.has(finding.id);
       }}
       label={t('ui.screen.category.items', { name: { kind: 'text', value: name } })}
       menuOf={menuOf}

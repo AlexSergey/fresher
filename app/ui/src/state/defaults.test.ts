@@ -45,6 +45,7 @@ describe('the defaults of the selection', () => {
     it('keeps what was picked and the exclusions of a category already selected', () => {
       const excluded = new Map([[5, findingOf({ category: 'demo.caches', id: 5, level: 'safe', name: 'five' })]]);
       const before: Selection = {
+        brought: new Map(),
         categories: new Map([['demo.caches', excluded]]),
         findings: new Map([
           [7, findingOf({ category: 'demo.downloads', id: 7, level: 'low', name: 'seven' })],

@@ -5,7 +5,7 @@ import { ZONE_ORDER } from '../../product/danger-zone/zones';
 import { NOTHING_SELECTED } from '../../state/selection';
 import { summarize } from '../../state/selection-summary';
 
-// One category of the selection as the review screen shows it: what of it goes, how many of its listed items are not
+// One category brought to Review as the review screen shows it: what of it goes, how many of its listed items are not
 // ticked, and where its rows come from.
 export type ReviewGroup = {
   readonly category: CategoryId;
@@ -16,7 +16,7 @@ export type ReviewGroup = {
   readonly part: Selection;
   readonly rows: ReviewRows;
   readonly sizes: Sizes;
-  // How many of its listed items do not go: a category to check's not ticked yet, a selected category's ticked off.
+  // How many of its listed items do not go: those not ticked yet, or ticked off inside a category ticked whole.
   readonly unchecked: number;
   // All the tile stands for, ticked or not: its category's total, or what was picked.
   readonly whole: Sizes;
@@ -29,25 +29,38 @@ export type ReviewLevel = {
   readonly unchecked: number;
 };
 
-// A selected category lists all its findings (the core pages them), the ones ticked off inside it unticked; findings
-// picked one by one are listed as the selection keeps them. A category to check lists all its findings too, only
-// the ones ticked one by one ticked.
+// A category ticked whole lists all its findings (the core pages them), the ones ticked off inside it unticked;
+// findings picked one by one are listed as the selection keeps them, the ones ticked in Review ticked. A category to
+// check lists all its findings too, only the ones ticked one by one ticked.
 type ReviewRows =
   | { readonly excluded: ReadonlyMap<FindingId, Picked>; readonly kind: 'category'; readonly listed: number }
-  | { readonly findings: readonly Finding[]; readonly kind: 'picked' }
+  | { readonly findings: readonly Finding[]; readonly kind: 'picked'; readonly ticked: ReadonlyMap<FindingId, Picked> }
   | { readonly kind: 'to-check'; readonly listed: number; readonly ticked: ReadonlyMap<FindingId, Picked> };
 
-const groupOf = (
+const categoryGroupOf = (
   category: CategoryId,
-  rows: Exclude<ReviewRows, { readonly kind: 'to-check' }>,
-  part: Selection,
+  excluded: ReadonlyMap<FindingId, Picked>,
   totals: readonly CategoryTotal[],
 ): null | ReviewGroup => {
-  const { count, highest, sizes } = summarize(part, totals);
-  const unchecked = rows.kind === 'category' ? rows.excluded.size : 0;
-  const whole = rows.kind === 'category' ? (totals.find((one) => one.category === category)?.sizes ?? sizes) : sizes;
+  const total = totals.find((one) => one.category === category);
 
-  return highest === null || count === 0 ? null : { category, count, highest, part, rows, sizes, unchecked, whole };
+  if (total === undefined) {
+    return null;
+  }
+  const part = { ...NOTHING_SELECTED, categories: new Map([[category, excluded]]) };
+  const { count, sizes } = summarize(part, totals);
+  const rows = { excluded, kind: 'category', listed: total.count } as const;
+
+  return {
+    category,
+    count,
+    highest: total.highestDanger,
+    part,
+    rows,
+    sizes,
+    unchecked: excluded.size,
+    whole: total.sizes,
+  };
 };
 
 const largestFirst = (a: Finding, b: Finding): number => b.sizes.allocated - a.sizes.allocated || a.id - b.id;
@@ -79,10 +92,38 @@ const toCheckGroupOf = (
   };
 };
 
+// Findings picked one by one, shown even with none of them ticked: what of them is ticked goes, summed with the
+// store's rule; the tile is at the highest level of all of them.
+const pickedGroupOf = (
+  category: CategoryId,
+  findings: readonly Finding[],
+  ticked: ReadonlyMap<FindingId, Picked>,
+  totals: readonly CategoryTotal[],
+): null | ReviewGroup => {
+  const own = new Map([...ticked].filter(([, finding]) => finding.category === category));
+  const part = { ...NOTHING_SELECTED, findings: own };
+  const { count, sizes } = summarize(part, totals);
+  const all = summarize({ ...NOTHING_SELECTED, findings: new Map(findings.map((one) => [one.id, one])) }, totals);
+
+  return all.highest === null
+    ? null
+    : {
+        category,
+        count,
+        highest: all.highest,
+        part,
+        rows: { findings: findings.toSorted(largestFirst), kind: 'picked', ticked: own },
+        sizes,
+        unchecked: findings.length - own.size,
+        whole: all.sizes,
+      };
+};
+
 const levelIndex = (level: DangerLevel): number => ZONE_ORDER.indexOf(level);
 
-// The selection by category, each summed with the store's rule (`summarize`), in the groups' order (Safe, Low,
-// Medium, High), largest first within one; a group with nothing left in it is not shown, but a category to check is.
+// What is brought to Review by category, each summed with the store's rule (`summarize`), in the groups' order (Safe,
+// Low, Medium, High), the largest whole first within one (ticking a row never moves a tile); every one is shown,
+// ticked or not, but a category the overview no longer lists.
 export const reviewGroups = (selection: Selection, totals: readonly CategoryTotal[]): readonly ReviewGroup[] => {
   const groups: (null | ReviewGroup)[] = [];
 
@@ -92,15 +133,13 @@ export const reviewGroups = (selection: Selection, totals: readonly CategoryTota
   }
 
   for (const [category, excluded] of selection.categories) {
-    const listed = totals.find((total) => total.category === category)?.count ?? 0;
-    const part = { ...NOTHING_SELECTED, categories: new Map([[category, excluded]]) };
-    groups.push(groupOf(category, { excluded, kind: 'category', listed }, part, totals));
+    groups.push(categoryGroupOf(category, excluded, totals));
   }
 
   const picked = new Map<CategoryId, Finding[]>();
 
   // The findings of a category to check are listed in its own group.
-  for (const finding of selection.findings.values()) {
+  for (const finding of [...selection.findings.values(), ...selection.brought.values()]) {
     if (selection.toCheck.has(finding.category)) {
       continue;
     }
@@ -108,8 +147,7 @@ export const reviewGroups = (selection: Selection, totals: readonly CategoryTota
   }
 
   for (const [category, findings] of picked) {
-    const part = { ...NOTHING_SELECTED, findings: new Map(findings.map((finding) => [finding.id, finding])) };
-    groups.push(groupOf(category, { findings: findings.toSorted(largestFirst), kind: 'picked' }, part, totals));
+    groups.push(pickedGroupOf(category, findings, selection.findings, totals));
   }
 
   return groups
@@ -117,13 +155,14 @@ export const reviewGroups = (selection: Selection, totals: readonly CategoryTota
     .toSorted(
       (a, b) =>
         levelIndex(a.highest) - levelIndex(b.highest) ||
-        b.sizes.allocated - a.sizes.allocated ||
+        b.whole.allocated - a.whole.allocated ||
         a.category.localeCompare(b.category),
     );
 };
 
 // The parts of some groups as one selection.
 const together = (groups: readonly ReviewGroup[]): Selection => ({
+  brought: new Map(),
   categories: new Map(groups.flatMap((group) => [...group.part.categories])),
   findings: new Map(groups.flatMap((group) => [...group.part.findings])),
   toCheck: new Set(),

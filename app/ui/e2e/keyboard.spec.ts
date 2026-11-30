@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { mockCore, SCRIPTS } from './core-mock';
-import { details, openDetails, scanButton, scanFinished } from './support/cards';
+import { details, openDetails, scanButton, scanFinished, tickAllInReview } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { ASKING, firstRunHeading, notYetNote, ON, openFirstRun, toWaiting, WAITING } from './support/first-run';
 import { nextFrames } from './support/frames';
@@ -392,6 +392,7 @@ test.describe('positive cases', () => {
       .getByRole('navigation')
       .getByRole('button', { name: /^Review/ })
       .click();
+    await tickAllInReview(page);
     const remove = page.getByRole('button', { exact: true, name: 'Move to the Trash' });
     await remove.focus();
 
@@ -482,6 +483,7 @@ test.describe('positive cases', () => {
       .getByRole('navigation')
       .getByRole('button', { name: /^Review/ })
       .click();
+    await tickAllInReview(page);
     const caches = page.getByRole('article', { name: 'Example caches' });
     await expect(caches).toContainText('2 of 2 checked');
 

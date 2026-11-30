@@ -9,7 +9,7 @@ import { NavSection } from '../design/layout/sidebar/nav-section';
 import { Sidebar } from '../design/layout/sidebar/sidebar';
 import { Badge } from '../design/primitives/badge/badge';
 import { t } from '../i18n';
-import { summarize } from '../state/selection-summary';
+import { summarizeBrought } from '../state/selection-summary';
 import { useCore } from '../state/store';
 import styles from './app-frame.module.css';
 import { useAppInfo } from './use-app-info';
@@ -25,7 +25,7 @@ export type FrameSidebarProps = {
 export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Element => {
   const overview = useCore((state) => state.overview);
   const selection = useCore((state) => state.selection);
-  const summary = summarize(selection, overview?.totals ?? []);
+  const summary = summarizeBrought(selection, overview?.totals ?? []);
   // The badge counts what goes; with nothing going, the categories to check in Review.
   const badge =
     summary.count > 0

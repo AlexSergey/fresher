@@ -15,7 +15,7 @@ import { SelectionBar } from '../../product/selection-bar/selection-bar';
 import { honestSize } from '../../product/sizes';
 import { useNavigation } from '../../state/navigation';
 import { checkedOf } from '../../state/selection';
-import { summarize } from '../../state/selection-summary';
+import { summarizeBrought } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { accessOfCategories } from '../permission/category-access';
 import { useAccessStatus } from '../permission/use-access';
@@ -169,7 +169,7 @@ export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.E
         onReview={() => {
           navigation.navigate({ kind: 'review' });
         }}
-        summary={summarize(selection, totals)}
+        summary={summarizeBrought(selection, totals)}
       />
     </>
   );

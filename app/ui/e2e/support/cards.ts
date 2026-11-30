@@ -59,3 +59,22 @@ export const tickItemsOf = async (page: Page, name: string): Promise<void> => {
   await navScan(page).click();
   await scanFinished(page);
 };
+
+// Ticks everything brought to Review, as a user does there (Review opens with nothing ticked): each tile's
+// all-checkbox, or each row of a tile of single picks, which has none.
+export const tickAllInReview = async (page: Page): Promise<void> => {
+  const tiles = page.getByRole('article');
+  await expect(tiles.first()).toBeVisible();
+  for (const tile of await tiles.all()) {
+    const all = tile.getByRole('checkbox', { name: /^All /u });
+    if ((await all.count()) > 0) {
+      await all.check();
+    } else {
+      const rows = tile.getByRole('checkbox', { name: /^Select /u });
+      await expect(rows.first()).toBeVisible();
+      for (const row of await rows.all()) {
+        await row.check();
+      }
+    }
+  }
+};

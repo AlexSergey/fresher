@@ -1,8 +1,10 @@
-import type { CategoryTotal, DangerLevel, Sizes } from '../ipc/bindings.generated';
+import type { CategoryId, CategoryTotal, DangerLevel, FindingId, Sizes } from '../ipc/bindings.generated';
 import type { Picked, Selection } from './selection';
 
-// What the selection adds up to: a preview for the selection bar. The confirmation shows only what the core's
-// cleanup plan says (plan 008).
+import { BY_HAND } from '../product/danger-zone/zones';
+
+// What the selection adds up to: what goes (Review), or what is brought to Review (the selection bar). The
+// confirmation shows only what the core's cleanup plan says (plan 008).
 export type SelectionSummary = {
   readonly count: number;
   // The highest danger level of what is selected; `null` when nothing is.
@@ -108,4 +110,35 @@ export const summarize = (selection: Selection, totals: readonly CategoryTotal[]
   }
 
   return summary;
+};
+
+// A level the overview does not tell counts as "Look before removing".
+const byHand = (totals: readonly CategoryTotal[], category: CategoryId): boolean => {
+  const level = totals.find((one) => one.category === category)?.highestDanger;
+
+  return level === undefined || BY_HAND.has(level);
+};
+
+// What is brought to Review, as the selection bar and the sidebar tell it: a Safe or Low category brought counts whole
+// (less what is ticked off in it), a finding brought one by one counts as one, and a "Look before removing" category
+// is to check, counting only what of it is ticked. Nothing of it goes until it is ticked in Review (`summarize`).
+export const summarizeBrought = (selection: Selection, totals: readonly CategoryTotal[]): SelectionSummary => {
+  const whole = [...selection.toCheck].filter((category) => !byHand(totals, category));
+  const categories = new Map([
+    ...selection.categories,
+    ...whole.map((category): [CategoryId, ReadonlyMap<FindingId, Picked>] => [category, new Map()]),
+  ]);
+  const findings = new Map(
+    [...selection.findings, ...selection.brought].filter(([, picked]) => !categories.has(picked.category)),
+  );
+
+  return summarize(
+    {
+      brought: new Map(),
+      categories,
+      findings,
+      toCheck: new Set([...selection.toCheck].filter((category) => !whole.includes(category))),
+    },
+    totals,
+  );
 };

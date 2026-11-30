@@ -312,7 +312,7 @@
   "ui.screen.review.count.one": "{count} item",
   "ui.screen.review.count.other": "{count} items",
   "ui.screen.review.empty.action": "Go to Scan",
-  "ui.screen.review.empty.text": "Tick what you want to remove on Scan, then check it here.",
+  "ui.screen.review.empty.text": "Tick what you want to remove on Scan to bring it here, then tick here what goes.",
   "ui.screen.review.empty.title": "Nothing is selected",
   "ui.screen.review.goes": "goes to the Trash · {items}",
   "ui.screen.review.items": "The items of {category}",
@@ -468,7 +468,5 @@
   "ui.product.footprint-list.goes.everything": "Only with everything",
   "ui.product.footprint-list.path": "Show the path",
   "ui.uninstall-dialog.heading": "Choose what goes, then confirm",
-  "ui.uninstall-dialog.reading": "Reading the list.",
-  "ui.screen.review.picked.one": "{count} picked",
-  "ui.screen.review.picked.other": "{count} picked"
+  "ui.uninstall-dialog.reading": "Reading the list."
 }

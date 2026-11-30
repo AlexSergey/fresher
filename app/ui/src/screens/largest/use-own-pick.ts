@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { FindingId, NodeInfo } from '../../ipc/bindings.generated';
-import type { Selection } from '../../state/selection';
 
 import { failureOf, pickOwnItem } from '../../ipc';
+import { isNothingSelected } from '../../state/selection';
 import { useCore, useCoreStore } from '../../state/store';
 
 export type OwnPick = {
-  // The row is in the selection.
+  // The row is brought to Review (ticked there or not).
   readonly ticked: (row: Pickable) => boolean;
   // Ticks the row (the core picks it first and answers the finding) or unticks it (no question to the core).
   readonly toggle: (row: Pickable) => void;
@@ -18,14 +18,13 @@ type Pickable = { readonly node: NodeInfo; readonly picked: FindingId | null };
 
 const keyOf = ({ node }: Pickable): string => `${String(node.id.state)}:${String(node.id.index)}`;
 
-const isEmpty = (selection: Selection): boolean => selection.findings.size === 0 && selection.categories.size === 0;
-
 // What the user ticks on the Largest screen. The core turns an item into a finding only when it is ticked; the finding
-// goes into the app's selection like any other. The ids of the findings picked in this session are kept by node, and
+// is brought to Review like any other, where it goes only once ticked. The ids of the findings picked in this session are kept by node, and
 // forgotten when a new scan starts (the selection is cleared then).
 export const useOwnPick = (): OwnPick => {
   const store = useCoreStore();
-  const selection = useCore((state) => state.selection.findings);
+  const findings = useCore((state) => state.selection.findings);
+  const brought = useCore((state) => state.selection.brought);
   const scan = useCore((state) => state.overview?.lastScan?.scan ?? null);
   const [kept, setKept] = useState<{ readonly ids: ReadonlyMap<string, FindingId>; readonly scan: null | number }>(
     () => ({ ids: new Map(), scan }),
@@ -39,13 +38,13 @@ export const useOwnPick = (): OwnPick => {
   const ticked = (row: Pickable): boolean => {
     const id = idOf(row);
 
-    return id !== null && selection.has(id);
+    return id !== null && (brought.has(id) || findings.has(id));
   };
 
   const toggle = useCallback(
     (row: Pickable): void => {
       const id = ids.get(keyOf(row)) ?? row.picked;
-      const held = id === null ? undefined : selection.get(id);
+      const held = id === null ? undefined : (brought.get(id) ?? findings.get(id));
 
       if (held !== undefined) {
         store.dispatch({ finding: held, type: 'toggle-finding' });
@@ -70,7 +69,7 @@ export const useOwnPick = (): OwnPick => {
             return;
           }
           // The selection was cleared while the core was picking: the user asked for nothing picked.
-          if (isEmpty(now.selection) && !isEmpty(started)) {
+          if (isNothingSelected(now.selection) && !isNothingSelected(started)) {
             return;
           }
           setKept((before) => ({
@@ -85,7 +84,7 @@ export const useOwnPick = (): OwnPick => {
         },
       );
     },
-    [ids, scan, selection, store],
+    [brought, findings, ids, scan, store],
   );
 
   return { ticked, toggle };

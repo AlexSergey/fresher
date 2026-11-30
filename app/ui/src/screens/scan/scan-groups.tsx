@@ -103,8 +103,8 @@ const Group = ({ children, onChoose, selectable, selection, zone }: GroupProps):
 };
 
 // The category tiles of a finished scan in their groups, the safest first.
-// Nothing is selected until the user ticks it; a "Look before removing" tile ticked here only brings its category to
-// Review, where its items are ticked one by one (`Selection.toCheck`): its tile reads checked, mixed once some are.
+// Nothing is selected until the user ticks it; a tile ticked here only brings its category to Review, where what goes
+// is ticked (`Selection.toCheck`): its tile reads checked, mixed once some of its items are ticked there.
 export const ScanGroups = ({ access, totals, unavailable }: ScanGroupsProps): JSX.Element => {
   const store = useCoreStore();
   const navigation = useNavigation();

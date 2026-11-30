@@ -14,6 +14,7 @@ const total = (category: CategoryId, highestDanger: DangerLevel, count = 1): Cat
 });
 
 const whole = (...categories: readonly CategoryId[]): Selection => ({
+  brought: new Map(),
   categories: new Map(categories.map((category) => [category, new Map()])),
   findings: new Map(),
   toCheck: new Set(),
@@ -93,6 +94,7 @@ describe('zoneSelectAll', () => {
 
     it('is mixed when findings are left out of a selected category', () => {
       const selection: Selection = {
+        brought: new Map(),
         categories: new Map([[PICKED.category, new Map([[PICKED.id, PICKED]])]]),
         findings: new Map(),
         toCheck: new Set(),

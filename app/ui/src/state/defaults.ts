@@ -30,7 +30,11 @@ export const selectByLevel = (
     }
   }
 
-  const findings = new Map([...selection.findings].filter(([, picked]) => !categories.has(picked.category)));
+  const outside = (findings: Selection['findings']): Selection['findings'] =>
+    new Map([...findings].filter(([, picked]) => !categories.has(picked.category)));
 
-  return { kind: 'selected', selection: { ...selection, categories, findings } };
+  return {
+    kind: 'selected',
+    selection: { ...selection, brought: outside(selection.brought), categories, findings: outside(selection.findings) },
+  };
 };

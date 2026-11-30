@@ -4,7 +4,7 @@ import type { CategoryTotal, DangerLevel, Sizes } from '../ipc/bindings.generate
 
 import { findingOf } from '../test/finding-fixtures';
 import { NOTHING_SELECTED, type Picked, type Selection } from './selection';
-import { LARGEST_SIZE, summarize } from './selection-summary';
+import { LARGEST_SIZE, summarize, summarizeBrought } from './selection-summary';
 
 const sizes = (bytes: number, completeness: Sizes['completeness'] = 'complete'): Sizes => ({
   allocated: bytes,
@@ -38,6 +38,7 @@ const selected = (
   categories: readonly (readonly [string, readonly (readonly [number, Picked])[]])[],
   findings: readonly (readonly [number, Picked])[] = [],
 ): Selection => ({
+  brought: new Map(),
   categories: new Map(categories.map(([id, excluded]) => [id, new Map(excluded)])),
   findings: new Map(findings),
   toCheck: new Set(),
@@ -174,6 +175,31 @@ describe('summarize', () => {
       );
 
       expect(summary).toEqual({ count: 5, highest: 'high', sizes: sizes(3_020), toCheck: NOTHING_TO_CHECK });
+    });
+  });
+});
+
+describe('summarizeBrought', () => {
+  describe('negative cases', () => {
+    it('a Look category brought counts nothing but what is ticked of it, and is to check', () => {
+      const summary = summarizeBrought({ ...NOTHING_SELECTED, toCheck: new Set(['demo.caches']) }, TOTALS);
+
+      expect(summary).toEqual({ count: 0, highest: null, sizes: sizes(0), toCheck: { categories: 1, unticked: 100 } });
+    });
+  });
+
+  describe('positive cases', () => {
+    it('a Low category brought counts whole, and a finding brought counts as one', () => {
+      const summary = summarizeBrought(
+        {
+          ...NOTHING_SELECTED,
+          brought: new Map([[9, pick('demo.other', 10, 'high')]]),
+          toCheck: new Set(['demo.downloads']),
+        },
+        TOTALS,
+      );
+
+      expect(summary).toEqual({ count: 4, highest: 'high', sizes: sizes(3_010), toCheck: NOTHING_TO_CHECK });
     });
   });
 });

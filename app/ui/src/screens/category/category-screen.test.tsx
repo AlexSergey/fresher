@@ -472,13 +472,13 @@ describe('CategoryScreen', () => {
       expect(item).toHaveTextContent('157.3 MB');
     });
 
-    it('Select all selects a Safe category whole', async () => {
+    it('Select all brings a Safe category whole to Review', async () => {
       core();
       const { store } = await renderDetails('demo.caches');
 
       fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all 2' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.caches']);
+      expect([...store.getState().selection.toCheck]).toStrictEqual(['demo.caches']);
       expect(screen.getByRole('checkbox', { name: 'Select all 2' })).toBeChecked();
     });
 
@@ -490,7 +490,7 @@ describe('CategoryScreen', () => {
       fireEvent.click(first as HTMLElement);
 
       expect(store.getState().selection.categories.size).toBe(0);
-      expect(store.getState().selection.findings.size).toBe(1);
+      expect(store.getState().selection.brought.size).toBe(1);
     });
 
     it('shows the selection bar once something is selected', async () => {

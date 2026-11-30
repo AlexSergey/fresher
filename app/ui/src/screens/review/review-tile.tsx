@@ -83,13 +83,18 @@ const CategoryRows = ({
   );
 };
 
-// Findings picked one by one: listed as the selection keeps them, all ticked; unticking one takes it off the list.
+// Findings picked one by one: listed as the selection keeps them, each ticked as `isSelected` says; unticking one keeps
+// it listed.
 const PickedRows = ({
   findings,
   home,
+  isSelected,
   label,
   onToggle,
-}: ListProps & { readonly findings: readonly Finding[] }): JSX.Element => {
+}: ListProps & {
+  readonly findings: readonly Finding[];
+  readonly isSelected: (finding: Finding) => boolean;
+}): JSX.Element => {
   const { menuOf, onReveal } = useRowMenu();
 
   return (
@@ -97,7 +102,7 @@ const PickedRows = ({
       <FindingList
         failure={null}
         home={home}
-        isSelected={() => true}
+        isSelected={isSelected}
         label={label}
         menuOf={menuOf}
         onRangeChange={NOTHING_TO_LOAD}
@@ -125,21 +130,18 @@ const allOf = (rows: ReviewGroup['rows']): 'mixed' | boolean | null => {
   }
 };
 
-// Which rows are ticked: a selected category's but those ticked off inside it; a category to check's only those
-// ticked one by one.
-const isSelectedOf = (
-  rows: Exclude<ReviewGroup['rows'], { readonly kind: 'picked' }>,
-): ((finding: Finding) => boolean) =>
+// Which rows are ticked: a category ticked whole's but those ticked off inside it; any other's only those ticked one
+// by one.
+const isSelectedOf = (rows: ReviewGroup['rows']): ((finding: Finding) => boolean) =>
   rows.kind === 'category'
     ? (finding: Finding): boolean => !rows.excluded.has(finding.id)
     : (finding: Finding): boolean => rows.ticked.has(finding.id);
 
-// The tile's line: its group and what the group means; a "Look before removing" tile of a category asks for each item
-// to be ticked. Picked items were ticked one by one already, so their tile only says what the group means.
+// The tile's line: its group and what the group means; a "Look before removing" tile asks for each item to be ticked.
 const lineOf = (group: ReviewGroup): string => {
   const name = { kind: 'text', value: tText({ args: {}, key: `core.danger.${group.highest}.zone` }) } as const;
 
-  return BY_HAND.has(group.highest) && group.rows.kind !== 'picked'
+  return BY_HAND.has(group.highest)
     ? t('ui.screen.review.check-each', { group: name })
     : t('ui.screen.review.line', { group: name, meaning: { kind: 'text', value: levelMeaning(group.highest) } });
 };
@@ -193,9 +195,8 @@ const TileSize = ({
   );
 };
 
-// One category of the selection on a tile of its group's level: its all-checkbox, icon, name and line, how many of its
-// items are checked (green when all are; picked items say how many were picked), its size, and its rows, each with
-// its own checkbox.
+// One category brought to Review on a tile of its group's level: its all-checkbox, icon, name and line, how many of its
+// items are checked (green when all are), its size, and its rows, each with its own checkbox.
 export const ReviewTile = ({ group, home, icon, onAll, onToggle }: ReviewTileProps): JSX.Element => {
   const nameId = useId();
   const name = tText({ args: {}, key: `${group.category}.name` });
@@ -230,12 +231,10 @@ export const ReviewTile = ({ group, home, icon, onAll, onToggle }: ReviewTilePro
         </div>
         <span className={styles.pill} data-all={allChecked ? true : undefined}>
           {allChecked ? <Check aria-hidden color="currentColor" focusable="false" size={11} strokeWidth={2.5} /> : null}
-          {rows.kind === 'picked'
-            ? t('ui.screen.review.picked', { count: { kind: 'count', value: group.count } })
-            : t('ui.screen.review.checked', {
-                checked: { kind: 'count', value: group.count },
-                count: { kind: 'count', value: group.count + group.unchecked },
-              })}
+          {t('ui.screen.review.checked', {
+            checked: { kind: 'count', value: group.count },
+            count: { kind: 'count', value: group.count + group.unchecked },
+          })}
         </span>
         <span className={styles.size}>
           <TileSize all={group.unchecked === 0} ticked={group.sizes} whole={group.whole} />
@@ -243,7 +242,13 @@ export const ReviewTile = ({ group, home, icon, onAll, onToggle }: ReviewTilePro
       </div>
       <div className={styles.items} data-look={look ? true : undefined}>
         {rows.kind === 'picked' ? (
-          <PickedRows findings={rows.findings} home={home} label={label} onToggle={onToggle} />
+          <PickedRows
+            findings={rows.findings}
+            home={home}
+            isSelected={isSelectedOf(rows)}
+            label={label}
+            onToggle={onToggle}
+          />
         ) : (
           <CategoryRows
             category={group.category}

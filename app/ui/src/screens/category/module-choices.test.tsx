@@ -142,24 +142,29 @@ describe('ModuleChoices', () => {
       expect(screen.getByText(text('choice.keep-settings.description'))).toBeVisible();
     });
 
-    it('selects exactly the categories of the clicked choice', async () => {
+    it('brings exactly the categories of the clicked choice to Review', async () => {
       const store = await showChoices(APP_LEFTOVERS, APP_LEFTOVERS_TOTALS);
 
       fireEvent.click(await screen.findByRole('button', { name: KEEP_SETTINGS }));
 
-      expect([...store.getState().selection.categories.keys()]).toEqual(['app-leftovers.caches']);
+      expect(store.getState().selection.categories.size).toBe(0);
+      expect([...store.getState().selection.toCheck]).toEqual(['app-leftovers.caches']);
     });
 
-    it('Remove everything selects the Safe category and brings the two others to Review to check', async () => {
+    it('Remove everything brings the three categories to Review to check', async () => {
       const store = await showChoices(APP_LEFTOVERS, APP_LEFTOVERS_TOTALS);
 
       fireEvent.click(await screen.findByRole('button', { name: EVERYTHING }));
 
-      expect([...store.getState().selection.categories.keys()]).toEqual(['app-leftovers.caches']);
-      expect([...store.getState().selection.toCheck]).toEqual(['app-leftovers.settings', 'app-leftovers.data']);
+      expect(store.getState().selection.categories.size).toBe(0);
+      expect([...store.getState().selection.toCheck]).toEqual([
+        'app-leftovers.caches',
+        'app-leftovers.settings',
+        'app-leftovers.data',
+      ]);
     });
 
-    it('selects only the categories of the choice that hold a finding', async () => {
+    it('brings only the categories of the choice that hold a finding', async () => {
       const store = await showChoices(
         APP_LEFTOVERS,
         APP_LEFTOVERS_TOTALS.map((total) => (total.category === 'app-leftovers.data' ? { ...total, count: 0 } : total)),
@@ -167,8 +172,7 @@ describe('ModuleChoices', () => {
 
       fireEvent.click(await screen.findByRole('button', { name: EVERYTHING }));
 
-      expect([...store.getState().selection.categories.keys()]).toEqual(['app-leftovers.caches']);
-      expect([...store.getState().selection.toCheck]).toEqual(['app-leftovers.settings']);
+      expect([...store.getState().selection.toCheck]).toEqual(['app-leftovers.caches', 'app-leftovers.settings']);
     });
   });
 });

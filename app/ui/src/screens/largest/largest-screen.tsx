@@ -13,7 +13,7 @@ import { formatBytes } from '../../i18n/format-size';
 import { OwnItemRow, ownItemRowsClass } from '../../product/own-item-row/own-item-row';
 import { SelectionBar } from '../../product/selection-bar/selection-bar';
 import { useNavigation } from '../../state/navigation';
-import { summarize } from '../../state/selection-summary';
+import { summarizeBrought } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { CoverageNotices } from '../permission/coverage-notices';
 import { useLargestRowMenu } from '../use-largest-row-menu';
@@ -256,7 +256,7 @@ export const LargestScreen = (): JSX.Element => {
         onReview={() => {
           navigation.navigate({ kind: 'review' });
         }}
-        summary={summarize(selection, totals ?? [])}
+        summary={summarizeBrought(selection, totals ?? [])}
       />
     </>
   );

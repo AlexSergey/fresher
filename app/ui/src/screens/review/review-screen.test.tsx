@@ -7,7 +7,7 @@ import type { CommandKey } from '../../ipc/index';
 import { type CoreAnswers, mockCore, refuse, sampleAgreementAnswers, sampleStorageAnswers } from '../../ipc/mock';
 import { SelectionBar } from '../../product/selection-bar/selection-bar';
 import { createNavigation, type Navigation } from '../../state/navigation';
-import { summarize } from '../../state/selection-summary';
+import { summarizeBrought } from '../../state/selection-summary';
 import { type CoreStore, createCoreStore, useCore } from '../../state/store';
 import { setMotion } from '../../test/animation';
 import {
@@ -67,12 +67,14 @@ type Rendered = {
   readonly store: CoreStore;
 };
 
-// The selection bar beside the screen, fed by the same store: what the overview shows for the same selection.
+// The selection bar beside the screen, fed by the same store: what the overview shows is brought to Review.
 const Bar = (): React.JSX.Element => {
   const selection = useCore((state) => state.selection);
   const overview = useCore((state) => state.overview);
 
-  return <SelectionBar onClear={vi.fn()} onReview={vi.fn()} summary={summarize(selection, overview?.totals ?? [])} />;
+  return (
+    <SelectionBar onClear={vi.fn()} onReview={vi.fn()} summary={summarizeBrought(selection, overview?.totals ?? [])} />
+  );
 };
 
 // The screen, once the core's dictionary and overview have arrived, with what `select` picks.
@@ -147,6 +149,7 @@ const openConfirmation = async (): Promise<HTMLElement> => {
   return screen.findByRole('dialog');
 };
 
+// Findings brought to Review one by one (on Largest or a category's details), not ticked.
 const pickFinding =
   (...findings: readonly Finding[]) =>
   (store: CoreStore): void => {
@@ -155,11 +158,32 @@ const pickFinding =
     }
   };
 
+// Findings brought to Review one by one, then ticked there.
+const tickFinding =
+  (...findings: readonly Finding[]) =>
+  (store: CoreStore): void => {
+    for (const finding of findings) {
+      store.dispatch({ finding, type: 'toggle-finding' });
+      store.dispatch({ finding, type: 'tick-finding' });
+    }
+  };
+
+// Categories brought to Review on Scan, not ticked.
 const pickCategory =
   (...categories: readonly string[]) =>
   (store: CoreStore): void => {
     for (const category of categories) {
       store.dispatch({ category, type: 'toggle-category' });
+    }
+  };
+
+// Categories brought to Review on Scan, then ticked whole there with their all-checkbox.
+const tickCategory =
+  (...categories: readonly string[]) =>
+  (store: CoreStore): void => {
+    for (const category of categories) {
+      store.dispatch({ category, type: 'toggle-category' });
+      store.dispatch({ category, type: 'tick-all' });
     }
   };
 
@@ -201,11 +225,61 @@ describe('ReviewScreen', () => {
       expect(navigation.getScreen()).toStrictEqual({ kind: 'scan' });
     });
 
-    it('has no Select all: a tile has its own all-checkbox', async () => {
+    it('has no Select all: a tile has its own all-checkbox, not ticked at first', async () => {
       await renderReview(pickCategory('demo.downloads'));
 
       expect(screen.queryByRole('checkbox', { name: 'Select all' })).toBeNull();
-      expect(within(tile('Example downloads')).getByRole('checkbox', { name: 'All Example downloads' })).toBeChecked();
+      expect(
+        within(tile('Example downloads')).getByRole('checkbox', { name: 'All Example downloads' }),
+      ).not.toBeChecked();
+    });
+
+    it('opens with nothing ticked at any level: nothing goes until it is ticked here', async () => {
+      const { changes } = await renderReview(
+        (store) => {
+          pickCategory('demo.caches')(store);
+          pickFinding(INSTALLER, HIGH_FINDING, IMAGE)(store);
+        },
+        false,
+        CLEANUP,
+      );
+
+      expect(tileNames()).toStrictEqual(['Example caches', 'Example downloads', 'Example images', 'Example projects']);
+      for (const each of await screen.findAllByRole('checkbox', { name: /^Select Example: / })) {
+        expect(each).not.toBeChecked();
+      }
+      expect(within(tile('Example caches')).getByText('0 of 2 checked')).toBeInTheDocument();
+      expect(within(tile('Example downloads')).getByText('0 of 1 checked')).toBeInTheDocument();
+      expect(within(tile('Example projects')).getByText('0 of 1 checked')).toBeInTheDocument();
+      expect(within(summaryRegion()).getByText('goes to the Trash · 0 items')).toBeInTheDocument();
+      expect(screen.queryByText('Nothing is selected')).toBeNull();
+      expect(removeButton()).toBeDisabled();
+
+      fireEvent.click(removeButton());
+
+      expect(changes).toStrictEqual([]);
+    });
+
+    it('a picked High item is not in the plan until it is ticked here', async () => {
+      const { store } = await renderReview(pickFinding(HIGH_FINDING, INSTALLER));
+
+      expect(store.getState().selection.findings.size).toBe(0);
+      expect(within(tile('Example projects')).getByText(/^0 bytes of /u)).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Select Example: old-project' })).not.toBeChecked();
+    });
+
+    it('a picked Medium item starts unticked', async () => {
+      await renderReview(pickFinding(IMAGE));
+
+      expect(within(tile('Example images')).getByText('0 of 1 checked')).toBeInTheDocument();
+      expect(screen.getAllByRole('checkbox', { name: /^Select / })[0]).not.toBeChecked();
+    });
+
+    it('a picked Low item starts unticked too', async () => {
+      await renderReview(pickFinding(INSTALLER));
+
+      expect(screen.getByRole('checkbox', { name: 'Select Example: installer.dmg' })).not.toBeChecked();
+      expect(within(reviewBar()).getByText('Tick at least one item first.')).toBeVisible();
     });
 
     it('Move to the Trash stays inactive while only categories to check are selected', async () => {
@@ -230,7 +304,7 @@ describe('ReviewScreen', () => {
     });
 
     it('cancel discards the plan', async () => {
-      const { changes } = await renderReview(pickCategory('demo.downloads'), false, CLEANUP);
+      const { changes } = await renderReview(tickCategory('demo.downloads'), false, CLEANUP);
       await openConfirmation();
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -247,7 +321,7 @@ describe('ReviewScreen', () => {
     });
 
     it('no key confirms', async () => {
-      const { changes, store } = await renderReview(pickCategory('demo.downloads'), false, CLEANUP);
+      const { changes, store } = await renderReview(tickCategory('demo.downloads'), false, CLEANUP);
       const dialog = await openConfirmation();
 
       fireEvent.keyDown(dialog, { key: 'Enter' });
@@ -258,7 +332,7 @@ describe('ReviewScreen', () => {
     });
 
     it('the permanent choice is off at every opening', async () => {
-      await renderReview(pickCategory('demo.downloads'), false, CLEANUP);
+      await renderReview(tickCategory('demo.downloads'), false, CLEANUP);
       await openConfirmation();
       fireEvent.click(screen.getByRole('checkbox', { name: /^Delete permanently instead/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -273,7 +347,7 @@ describe('ReviewScreen', () => {
       ['an expired plan', PLAN_GONE],
       ['a refused echo', PLAN_MISMATCH],
     ])('%s shows the core’s text and the way to review it again', async (_, refusal) => {
-      const { store } = await renderReview(pickCategory('demo.downloads'), false, {
+      const { store } = await renderReview(tickCategory('demo.downloads'), false, {
         ...CLEANUP,
         confirmCleanup: refuse(refusal),
       });
@@ -292,37 +366,32 @@ describe('ReviewScreen', () => {
       expect(removeButton()).toBeEnabled();
     });
 
-    it('unticking the last item of a picked group removes its tile', async () => {
-      await renderReview((store) => {
-        pickFinding(HIGH_FINDING)(store);
-        pickCategory('demo.downloads')(store);
+    it('unticking the last ticked item of a picked group keeps its tile, its row unticked', async () => {
+      const { store } = await renderReview((core) => {
+        tickFinding(HIGH_FINDING)(core);
+        tickCategory('demo.downloads')(core);
       });
       expect(tileNames()).toStrictEqual(['Example downloads', 'Example projects']);
 
       await untick('old-project');
 
-      expect(tileNames()).toStrictEqual(['Example downloads']);
+      expect(tileNames()).toStrictEqual(['Example downloads', 'Example projects']);
+      expect(screen.getByRole('checkbox', { name: 'Select Example: old-project' })).not.toBeChecked();
+      expect(store.getState().selection.findings.size).toBe(0);
     });
 
-    it('unticking the last item of a selected category removes its tile', async () => {
-      await renderReview(pickCategory('demo.downloads'));
+    it('unticking the last item of a category ticked whole keeps its tile, nothing going', async () => {
+      await renderReview(tickCategory('demo.downloads'));
 
       await untick('installer.dmg');
 
-      expect(tileNames()).toStrictEqual([]);
-      expect(screen.getByText('Nothing is selected')).toBeInTheDocument();
-    });
-
-    it('a Safe and Low selection has no chip that counts what is not checked', async () => {
-      await renderReview(pickCategory('demo.caches', 'demo.downloads'));
-
-      await untick('browser-cache');
-
-      expect(within(summaryRegion()).queryByText(/not checked/u)).toBeNull();
+      expect(tileNames()).toStrictEqual(['Example downloads']);
+      expect(screen.queryByText('Nothing is selected')).toBeNull();
+      expect(removeButton()).toBeDisabled();
     });
 
     it("a demo writes every path of the review and its confirmation from the home's ~", async () => {
-      const { store } = await renderReview(pickCategory('demo.caches'), false, {
+      const { store } = await renderReview(tickCategory('demo.caches'), false, {
         ...CLEANUP,
         appInfo: () => ({
           build: sandboxBuild(),
@@ -341,7 +410,7 @@ describe('ReviewScreen', () => {
     });
 
     it("a demo's finished Trash cleanup in a sandbox build does not say where the sandbox's Trash is", async () => {
-      const { store } = await renderReview(pickCategory('demo.caches'), false, {
+      const { store } = await renderReview(tickCategory('demo.caches'), false, {
         ...CLEANUP,
         appInfo: () => ({
           build: sandboxBuild(),
@@ -384,8 +453,9 @@ describe('ReviewScreen', () => {
 
     it("the summary's chips list each group with its size, Look with its not checked count", async () => {
       await renderReview((store) => {
-        pickCategory('demo.caches', 'demo.projects')(store);
-        pickFinding(IMAGE)(store);
+        tickCategory('demo.caches')(store);
+        pickCategory('demo.projects')(store);
+        tickFinding(IMAGE)(store);
       });
       const summary = summaryRegion();
 
@@ -400,20 +470,32 @@ describe('ReviewScreen', () => {
       expect(within(summary).getByText('· 1 not checked').parentElement).toHaveAttribute('data-level', 'high');
     });
 
-    it('a picked own file is a tile of its own in the High group, with no all-checkbox', async () => {
+    it('a picked own file is a tile of its own in the High group, with no all-checkbox, ticked one by one', async () => {
       await renderReview(pickFinding(ownFindingOf(LARGEST_ROWS[0] as (typeof LARGEST_ROWS)[number], 101)));
 
       const own = tile('Your own files');
 
-      expect(within(own).getByText('Only if you are sure · May hold the only copy of your data')).toBeInTheDocument();
-      expect(within(own).getByText('1 picked')).toBeInTheDocument();
-      expect(within(own).queryByText(/checked/u)).toBeNull();
+      expect(within(own).getByText('Only if you are sure · tick each one you have checked')).toBeInTheDocument();
+      expect(within(own).getByText('0 of 1 checked')).toBeInTheDocument();
       expect(within(own).queryByRole('checkbox', { name: /^All / })).toBeNull();
+    });
+
+    it('ticking a picked High item here adds it to the summary and the plan', async () => {
+      const { changes } = await renderReview(pickFinding(HIGH_FINDING), false, CLEANUP);
+
+      await untick('old-project');
+
+      expect(within(tile('Example projects')).getByText('1 of 1 checked')).toBeInTheDocument();
+      expect(within(summaryRegion()).getByText('goes to the Trash · 1 item')).toBeInTheDocument();
+      await openConfirmation();
+      expect(changes).toStrictEqual([
+        ['prepareCleanup', { selection: { categories: [], findings: [HIGH_FINDING.id] } }],
+      ]);
     });
 
     it('tiles follow the groups, then size order, each with its line and its pill', async () => {
       await renderReview((store) => {
-        pickCategory('demo.downloads', 'demo.caches')(store);
+        tickCategory('demo.downloads', 'demo.caches')(store);
         pickFinding(HIGH_FINDING)(store);
       });
 
@@ -422,7 +504,7 @@ describe('ReviewScreen', () => {
       expect(within(caches).getByText('Safe to remove · Apps make these again on their own')).toBeInTheDocument();
       expect(within(caches).getByText('2 of 2 checked')).toBeInTheDocument();
       expect(
-        within(tile('Example projects')).getByText('Only if you are sure · May hold the only copy of your data'),
+        within(tile('Example projects')).getByText('Only if you are sure · tick each one you have checked'),
       ).toBeInTheDocument();
       expect(await within(caches).findByRole('list', { name: 'The items of Example caches' })).toBeInTheDocument();
       expect(await within(caches).findAllByRole('listitem')).toHaveLength(2);
@@ -441,8 +523,8 @@ describe('ReviewScreen', () => {
 
     it("the summary matches the selection bar's", async () => {
       await renderReview((store) => {
-        pickCategory('demo.caches')(store);
-        pickFinding(HIGH_FINDING, INSTALLER)(store);
+        tickCategory('demo.caches')(store);
+        tickFinding(HIGH_FINDING, INSTALLER)(store);
       }, true);
       const selectionBar = screen.getByRole('region', { name: 'Selection' });
 
@@ -455,7 +537,7 @@ describe('ReviewScreen', () => {
     });
 
     it('unticking an item takes it out of the summary and keeps the row, unticked', async () => {
-      const { store } = await renderReview(pickCategory('demo.caches'));
+      const { store } = await renderReview(tickCategory('demo.caches'));
 
       await untick('browser-cache');
 
@@ -492,7 +574,7 @@ describe('ReviewScreen', () => {
 
     it('the bar removes through the confirmation: the core checks each item, then opens its plan', async () => {
       let answer: (plan: typeof DEMO_PLAN) => void = () => undefined;
-      await renderReview(pickCategory('demo.caches'), false, {
+      await renderReview(tickCategory('demo.caches'), false, {
         prepareCleanup: () =>
           new Promise((resolve) => {
             answer = resolve;
@@ -515,7 +597,7 @@ describe('ReviewScreen', () => {
     });
 
     it('confirm sends the echo of the shown plan', async () => {
-      const { changes, store } = await renderReview(pickCategory('demo.caches'), false, CLEANUP);
+      const { changes, store } = await renderReview(tickCategory('demo.caches'), false, CLEANUP);
       await openConfirmation();
 
       fireEvent.click(screen.getByRole('button', { name: 'Yes, move to the Trash' }));
@@ -539,7 +621,7 @@ describe('ReviewScreen', () => {
     });
 
     it('the permanent choice turns the button red and sends permanent', async () => {
-      const { changes } = await renderReview(pickCategory('demo.caches'), false, CLEANUP);
+      const { changes } = await renderReview(tickCategory('demo.caches'), false, CLEANUP);
       await openConfirmation();
 
       fireEvent.click(screen.getByRole('checkbox', { name: /^Delete permanently instead/ }));
@@ -556,7 +638,7 @@ describe('ReviewScreen', () => {
     it('the progress follows the cleanup, then the result; Done returns to the overview', async () => {
       const cancelCleanup = vi.fn(() => null);
       const revealInTrash = vi.fn(() => null);
-      const { navigation, store } = await renderReview(pickCategory('demo.caches'), false, {
+      const { navigation, store } = await renderReview(tickCategory('demo.caches'), false, {
         ...CLEANUP,
         cancelCleanup,
         revealInTrash,
@@ -594,7 +676,7 @@ describe('ReviewScreen', () => {
     });
 
     it("a sandbox build's finished Trash cleanup says where the sandbox's Trash is", async () => {
-      const { store } = await renderReview(pickCategory('demo.caches'), false, {
+      const { store } = await renderReview(tickCategory('demo.caches'), false, {
         ...CLEANUP,
         appInfo: () => ({
           build: sandboxBuild(),
@@ -621,7 +703,7 @@ describe('ReviewScreen', () => {
     });
 
     it("the bar's Clear empties the selection", async () => {
-      const { store } = await renderReview(pickCategory('demo.caches'));
+      const { store } = await renderReview(tickCategory('demo.caches'));
 
       fireEvent.click(within(reviewBar()).getByRole('button', { name: 'Clear' }));
 

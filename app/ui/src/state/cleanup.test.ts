@@ -44,7 +44,7 @@ const RUNNING: readonly CoreAction[] = [
   { cleanup: 1, type: 'cleanup-confirmed' },
 ];
 
-const PICK_CACHES: CoreAction = { category: 'demo.caches', type: 'toggle-category' };
+const PICK_CACHES: CoreAction = { category: 'demo.caches', type: 'tick-all' };
 
 const APP = VIDEO_STUDIO_DETAIL.summary.app;
 
@@ -105,7 +105,7 @@ describe('the cleanup state', () => {
       const store = createCoreStore();
       store.dispatch({ type: 'agreement-loaded', view: AGREEMENT_ACCEPTED });
       store.dispatch(TOTALS_LOADED);
-      store.dispatch({ category: 'demo.caches', type: 'toggle-category' });
+      store.dispatch({ category: 'demo.caches', type: 'tick-all' });
 
       prepare(store);
       expect(store.getState().cleanup).toStrictEqual({
@@ -328,7 +328,7 @@ describe('the cleanup state', () => {
     it('a finished uninstall does not empty the selection', () => {
       const selected = run([
         TOTALS_LOADED,
-        { category: 'demo.caches', type: 'toggle-category' },
+        { category: 'demo.caches', type: 'tick-all' },
         ...UNINSTALLING,
         EVENTS.started,
       ]);
@@ -449,9 +449,9 @@ describe('the cleanup state', () => {
       });
       const store = createCoreStore();
       store.dispatch(TOTALS_LOADED);
-      store.dispatch({ category: 'demo.caches', type: 'toggle-category' });
-      store.dispatch({ finding: EDITOR_CACHE, type: 'toggle-finding' });
-      store.dispatch({ finding: INSTALLER, type: 'toggle-finding' });
+      store.dispatch({ category: 'demo.caches', type: 'tick-all' });
+      store.dispatch({ finding: EDITOR_CACHE, type: 'tick-finding' });
+      store.dispatch({ finding: INSTALLER, type: 'tick-finding' });
 
       prepare(store);
       await settle();
@@ -533,12 +533,7 @@ describe('the cleanup state', () => {
     });
 
     it('a finished cleanup empties the selection', () => {
-      const selected = run([
-        TOTALS_LOADED,
-        { category: 'demo.caches', type: 'toggle-category' },
-        ...RUNNING,
-        EVENTS.started,
-      ]);
+      const selected = run([TOTALS_LOADED, { category: 'demo.caches', type: 'tick-all' }, ...RUNNING, EVENTS.started]);
 
       const state = run([EVENTS.finished], selected);
 

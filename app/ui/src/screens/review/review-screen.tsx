@@ -12,6 +12,7 @@ import { iconOf } from '../../product/category-icon/icon-of';
 import { ConfirmDialog } from '../../product/confirm-dialog/confirm-dialog';
 import { confirm, discard, prepare } from '../../state/cleanup-actions';
 import { useNavigation } from '../../state/navigation';
+import { isNothingSelected } from '../../state/selection';
 import { summarize } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
@@ -29,9 +30,9 @@ const Title = (): JSX.Element => (
   <Toolbar title={<h1 className={styles.title}>{t('ui.screen.frame.nav.review')}</h1>} />
 );
 
-// "What exactly am I about to remove?": what goes to the Trash and its groups, then one tile per category in the
-// groups' order (the safest first), largest first, each with its items, every one of which can be ticked or unticked
-// here; a "Look before removing" category's items go only when ticked. The bar removes through the core's check and
+// "What exactly am I about to remove?": what goes to the Trash and its groups, then one tile per category brought here
+// in the groups' order (the safest first), largest first, each with its items, every one of which can be ticked or
+// unticked here; it opens with nothing ticked, and only what is ticked goes. The bar removes through the core's check and
 // the confirmation. With nothing selected, the way back to Scan.
 export const ReviewScreen = (): JSX.Element => {
   const store = useCoreStore();
@@ -47,7 +48,7 @@ export const ReviewScreen = (): JSX.Element => {
   const cleanup = useCore((state) => state.cleanup);
 
   const toggle = (finding: Finding): void => {
-    store.dispatch({ finding, type: 'toggle-finding' });
+    store.dispatch({ finding, type: 'tick-finding' });
   };
   // The user's own tick of all of a category, on its tile.
   const all = (category: CategoryId, ticked: boolean): void => {
@@ -77,8 +78,8 @@ export const ReviewScreen = (): JSX.Element => {
     return <CleanupPanel cleanup={cleanup} />;
   }
 
-  // Empty only when nothing goes and nothing is to check.
-  if (summary.count === 0 && summary.toCheck.categories === 0) {
+  // Empty only when nothing is brought to Review: with something listed and nothing ticked yet, the bar says to tick.
+  if (isNothingSelected(selection)) {
     return (
       <>
         <Title />

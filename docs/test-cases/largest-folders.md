@@ -40,8 +40,9 @@ old-app") and choose **Show in Finder**: a Finder window opens on `Code` in the 
 Nothing is ticked, no selection bar shows, and the folder is still on disk.
 
 Then tick `old-app`: the row is selected and the selection bar says "1 item selected". On **Files**, tick a file of
-another folder too. **Review** shows both under "Your own files" as "Only if you are sure"; `old-app`'s line says it
-is a project folder that may hold work you have not committed or pushed. Press **Move to the Trash**: the confirmation
+another folder too. **Review** shows both under "Your own files" as "Only if you are sure", both unticked ("0 of 2
+checked"); `old-app`'s line says it is a project folder that may hold work you have not committed or pushed. Tick
+both rows; untick one and see it stay listed, then tick it again. Press **Move to the Trash**: the confirmation
 asks the High tick, disabled until ticked; the Trash is chosen, not a permanent delete. Confirm: `old-app` is whole in
 the sandbox's `home/.Trash`, it leaves Folders (the tiles count one folder less) and Files. **Cleanups**: **Put back**
 returns `old-app` whole to `~/Code`. A folder whose row cannot be chosen (one holding what Scan explains, or one

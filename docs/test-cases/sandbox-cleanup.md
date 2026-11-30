@@ -43,7 +43,7 @@ Scan. Offered: the four caches and `Old sample downloads`. Never offered: `look-
 
 ### SC-02 A folder in use is left out, naming the program
 
-Pick every cache but the 105 MB one and Review, then remove. The confirmation leaves out the 8 MB cache as in use and
+Pick every cache but the 105 MB one and Review, tick them there (Review opens with nothing ticked), then remove. The confirmation leaves out the 8 MB cache as in use and
 names the program holding it (`tail`). It is not in the plan; it is still on disk afterwards.
 
 ### SC-03 Move to the system's Trash, same names side by side
@@ -65,7 +65,7 @@ nothing new in the Trash.
 
 ### SC-06 Empty a folder and keep it
 
-Rescan, pick `Old sample downloads` and the 42 MB cache, move to the Trash. `keep/Old sample downloads/` stays and is
+Rescan, pick `Old sample downloads` and the 42 MB cache, tick them in Review, move to the Trash. `keep/Old sample downloads/` stays and is
 empty; `entry.bin` is in the Trash; the cache is in the Trash.
 
 ### SC-07 Review after a finished cleanup shows the new pick

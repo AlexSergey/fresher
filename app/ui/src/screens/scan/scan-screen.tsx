@@ -13,7 +13,7 @@ import { useScanAnnouncements } from '../../product/scanning-card/use-scan-annou
 import { SelectionBar } from '../../product/selection-bar/selection-bar';
 import { TrashLines } from '../../product/trash-line/trash-line';
 import { useNavigation } from '../../state/navigation';
-import { summarize } from '../../state/selection-summary';
+import { summarizeBrought } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { accessOfCategories, unavailableTotals } from '../permission/category-access';
 import { CoverageNotices } from '../permission/coverage-notices';
@@ -189,7 +189,7 @@ export const ScanScreen = (): JSX.Element => {
         onReview={() => {
           navigation.navigate({ kind: 'review' });
         }}
-        summary={summarize(selection, totals)}
+        summary={summarizeBrought(selection, totals)}
       />
     </>
   );

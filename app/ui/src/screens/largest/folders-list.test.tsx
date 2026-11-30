@@ -211,7 +211,7 @@ describe('FoldersList', () => {
         expect(screen.getByRole('checkbox', { name: 'Choose old-app, 13 GB' })).toBeChecked();
       });
       expect(pickOwnItem.mock.calls[0]).toStrictEqual([{ node: { index: 202, state: 1 } }]);
-      const picked = store.getState().selection.findings.get(9_202);
+      const picked = store.getState().selection.brought.get(9_202);
       expect(picked?.reason.key).toBe('core.own-file.reason.project');
       expect(picked?.danger).toBe('high');
     });

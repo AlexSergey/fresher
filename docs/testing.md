@@ -348,8 +348,8 @@ cleanups of a hundred items through the real journal.
 - **The Scan screen's flows** (`e2e/scan.spec.ts`, `e2e/flows.spec.ts`; plan 042): the disk card's legend and arcs
   highlight each other and each "i" opens the core's description; the scanning card's percent and "Looking at";
   a group's Select all (Safe and Usually safe only) ticks only that group, and a Look before removing group has none;
-  a Look tile ticked on Scan sends nothing until its items are ticked in Review, and the bar says how many are to
-  check; one menu on tiles and rows (Show in Finder, Ignore this item, Ignore all), closing on
+  a tile ticked on Scan sends nothing until its items are ticked in Review (Review opens with nothing ticked), and
+  the bar says how many Look categories are to check; one menu on tiles and rows (Show in Finder, Ignore this item, Ignore all), closing on
   Escape and working by keyboard (an ignored row leaves and the focus goes to its neighbour; Restore in Settings
   brings it back); a tile's Details opens the category's details with every finding; the selection bar shows on Scan
   and on the details; Largest is absent from the sidebar under `withheld`; the short window's sidebar scrolls to
@@ -1117,8 +1117,8 @@ without a dictionary skipped). Every `EXEMPT` entry carries its reason.
 Plan 042 replaced 039's Review parts and Scan question. Unit tests: the gate in `state/cleanup-actions.ts` and
 `state/agreement.ts` (the sheet before a prepare, one acceptance per click, a refusal of the acceptance shown as a
 toast), the sheet, the licence dialog and About; the tick model in `state/selection.test.ts` (a Look before removing
-category ticked on Scan joins `toCheck` and selects none of its items, a module choice never selects one whole,
-`tick-all` and `untick-all`); Review's tiles (a Look item never ticked for the user, the pill of how many are checked,
+category ticked on Scan joins `toCheck` and selects none of its items, a pick joins `brought`, a module choice
+selects nothing whole, `tick-finding`, `tick-all` and `untick-all`); Review's tiles (nothing ticked for the user, the pill of how many are checked,
 the summary's chips); the High tick of the confirmation (used in 0.2.0, where High is offered; a build that withholds High never shows it). The e2e specs run against the mocked IPC: the agreement is accepted by default and a script says
 `agreement: 'not-accepted'` (`e2e/support/agreement-mock.ts`); the cleanup mock refuses a High echo without the tick
 as the core does. "A changed text asks again" is proven by the core's and the UI's unit tests; it has no

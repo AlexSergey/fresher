@@ -422,7 +422,7 @@ describe('LargestScreen', () => {
       });
       expect(pickOwnItem).toHaveBeenCalledTimes(1);
       expect(pickOwnItem.mock.calls[0]?.[0]).toStrictEqual({ node: { index: 101, state: 1 } });
-      expect([...store.getState().selection.findings.values()].map(({ category }) => category)).toStrictEqual([
+      expect([...store.getState().selection.brought.values()].map(({ category }) => category)).toStrictEqual([
         'core.own-file',
       ]);
     });
@@ -513,7 +513,7 @@ describe('LargestScreen', () => {
         expect(screen.getByRole('checkbox', { name: /old-app/u })).toBeChecked();
       });
       expect(pickOwnItem.mock.calls[0]?.[0]).toStrictEqual({ node: { index: 202, state: 1 } });
-      expect(store.getState().selection.findings.get(202)?.category).toBe('core.own-file');
+      expect(store.getState().selection.brought.get(202)?.category).toBe('core.own-file');
     });
 
     it('the selection bar shows the picked total', async () => {

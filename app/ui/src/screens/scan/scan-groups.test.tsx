@@ -111,7 +111,7 @@ describe('ScanGroups', () => {
 
       fireEvent.click(within(safe).getByRole('checkbox', { name: 'Select all' }));
 
-      expect([...store.getState().selection.categories.keys()]).toStrictEqual(['demo.caches']);
+      expect([...store.getState().selection.toCheck]).toStrictEqual(['demo.caches']);
       expect(within(safe).getByRole('checkbox', { name: 'Select Example caches' })).toBeChecked();
     });
   });

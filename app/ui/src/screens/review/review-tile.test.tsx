@@ -53,7 +53,7 @@ const Tiles = ({ store }: { readonly store: CoreStore }): React.JSX.Element => {
             store.dispatch({ category, type: ticked ? 'tick-all' : 'untick-all' });
           }}
           onToggle={(finding) => {
-            store.dispatch({ finding, type: 'toggle-finding' });
+            store.dispatch({ finding, type: 'tick-finding' });
           }}
         />
       ))}
@@ -122,6 +122,14 @@ describe('ReviewTile', () => {
       expect(allBuilds()).not.toBeChecked();
       expect(within(builds()).getByText('0 of 2 checked')).not.toHaveAttribute('data-all');
       expect(within(builds()).getByText('~/old-shop')).toBeInTheDocument();
+    });
+
+    it("a Safe tile's items start unticked too", async () => {
+      await showTiles(toggleCategory('demo.caches'));
+
+      expect(await screen.findByRole('checkbox', { name: 'Select Example: editor-cache' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'All Example caches' })).not.toBeChecked();
+      expect(within(screen.getByRole('article', { name: 'Example caches' })).getByText('0 of 2 checked')).toBeVisible();
     });
 
     it('a Look tile with nothing ticked shows nothing of its whole size', async () => {
