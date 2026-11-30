@@ -6,6 +6,12 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+The second release for testers: signed and notarized, a new identity, uninstall from the Apps list, Largest's
+folders, and Review that removes only what you tick there
+([release notes](./releases/0.2.0.md)).
+
 ### What Fresher finds
 
 - **Items at High are offered again**, in their own group, each with its own tick in the confirmation.
@@ -146,5 +152,6 @@ The first release, for testers: please try it on your Mac and tell us what it go
 - **Not signed with an Apple Developer ID yet**: macOS asks you to allow the first launch
   ([release notes](./releases/0.1.0.md)).
 
-[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.1.0

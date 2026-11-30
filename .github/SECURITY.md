@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest release, 0.1.x, and the latest `main`. A fix lands on `main` and ships in the next release.
+The latest release, 0.2.x, and the latest `main`. A fix lands on `main` and ships in the next release.
 
 ## What counts
 
