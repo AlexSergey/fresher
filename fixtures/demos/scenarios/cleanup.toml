@@ -1,5 +1,5 @@
-# A cleanup, from the scan to the space it freed: scan, tick the largest Safe category, review it (its tile, ticked
-# whole), press Review's "Move to the Trash", confirm the confirmation's "Yes, move to the Trash" (never the permanent
+# A cleanup, from the scan to the space it freed: scan, tick the largest Safe category, review it (Review opens with
+# nothing ticked: tick its tile's All), press Review's "Move to the Trash", confirm the confirmation's "Yes, move to the Trash" (never the permanent
 # choice), and rest on the result that says how much was freed. Screens: Scan, Review, the confirm dialog, the
 # cleanup's result. The world starts with the agreement accepted (`agreement = "accepted"` in its `[demo]`), so no
 # sheet comes between; the user's wish (2026-11-25): skip the sheet and end on the result. About 7 s of pauses.
@@ -22,6 +22,10 @@ pause = 600
 click = { role = "button", name = "Review" }
 [[step]]
 pause = 1200
+[[step]]
+click = { role = "checkbox", name = "All Xcode build data" }
+[[step]]
+pause = 800
 [[step]]
 click = { role = "button", name = "Move to the Trash" }
 [[step]]
