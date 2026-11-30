@@ -16,7 +16,7 @@ const MENU = [
 ];
 
 const ROWS: readonly FolderRowData[] = FOLDERS.rows;
-const [PLAIN, PROJECT, YEARS] = ROWS as readonly [FolderRowData, FolderRowData, FolderRowData];
+const [PLAIN, PROJECT, YEARS, WITHHELD] = ROWS as readonly [FolderRowData, FolderRowData, FolderRowData, FolderRowData];
 
 const LONG: FolderRowData = {
   ...PLAIN,
@@ -24,24 +24,27 @@ const LONG: FolderRowData = {
   place: '~/Movies/Projects/Clients/2022/Winter/Footage/Cameras/Raw/Takes',
 };
 
-// One row in a list's frame, as the Folders tab shows it.
-const row = (item: FolderRowData): { readonly render: () => JSX.Element; readonly width: number } => ({
+// One row in a list's frame, as the Folders tab shows it: with its checkbox, ticked or not.
+const row = (item: FolderRowData, checked = false): { readonly render: () => JSX.Element; readonly width: number } => ({
   render: function Story(): JSX.Element {
     setCoreDictionary(LARGEST_DICTIONARY);
 
     return (
       <div className={`${styles.frame ?? ''} ${folderRowsClass}`} role="list">
-        <FolderRow menu={MENU} row={item} />
+        <FolderRow checked={checked} menu={MENU} onToggle={nothing} row={item} />
       </div>
     );
   },
   width: 640,
 });
 
-// A plain folder, a project, one left a single year, a long name over a long path.
+// A plain folder, ticked, a project, one left a single year, one that cannot be chosen (it says why), a long name
+// over a long path.
 export const stories = storiesOf('FolderRow', {
   folder: row(PLAIN),
   long: row(LONG),
   project: row(PROJECT),
+  ticked: row(PLAIN, true),
+  withheld: row(WITHHELD),
   years: row({ ...YEARS, leftFor: { count: 1, unit: 'years' } }),
 });

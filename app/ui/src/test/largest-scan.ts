@@ -178,6 +178,8 @@ type FolderSpec = {
   readonly index: number;
   readonly leftFor: FolderRow['leftFor'];
   readonly name: string;
+  // Offered when not given.
+  readonly offer?: Offer;
   readonly place: string;
   readonly project: boolean;
 };
@@ -212,6 +214,7 @@ const FOLDER_SPECS: readonly FolderSpec[] = [
     index: 204,
     leftFor: { count: 18, unit: 'months' },
     name: 'datasets',
+    offer: { kind: 'withheld', reason: 'holds-explained' },
     place: '~/Work',
     project: true,
   },
@@ -229,6 +232,8 @@ const folderRowOf = (spec: FolderSpec): FolderRow => ({
   leftFor: spec.leftFor,
   newest: OLD,
   node: nodeOf({ ...spec, kind: 'folder', modified: OLD, node: 'folder', offer: OFFERED }),
+  offer: spec.offer ?? OFFERED,
+  picked: null,
   place: spec.place,
   project: spec.project,
 });
@@ -288,8 +293,9 @@ export const manyRows = (count: number): readonly LargestRow[] =>
     }),
   );
 
-// The finding the engine makes of an offered row the user ticks: the core's own category, High, to the Trash.
-export const ownFindingOf = (row: LargestRow, id: number): Finding => {
+// The finding the engine makes of an offered row the user ticks (of Files or of Folders): the core's own category,
+// High, to the Trash; a folder that is a project says it may hold work not committed or pushed.
+export const ownFindingOf = (row: FolderRow | LargestRow, id: number): Finding => {
   const inHome = `${row.place.replace(/^~\/?/, '')}/${row.node.name}`.replace(/^\//, '');
   const path = `${HOME}/${inHome}`;
   const folder = row.node.kind === 'folder' || row.node.kind === 'collapsed';
@@ -300,7 +306,15 @@ export const ownFindingOf = (row: LargestRow, id: number): Finding => {
     id,
     key: { identity: `own/${inHome}`, module: 'core' },
     module: 'core',
-    reason: { args: {}, key: folder ? 'core.own-file.reason.folder' : 'core.own-file.reason.file' },
+    reason: {
+      args: {},
+      key:
+        'project' in row && row.project
+          ? 'core.own-file.reason.project'
+          : folder
+            ? 'core.own-file.reason.folder'
+            : 'core.own-file.reason.file',
+    },
     removability: 'removable',
     removal: { kind: 'move-to-trash', value: path },
     sizes: row.node.sizes,

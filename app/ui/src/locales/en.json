@@ -275,7 +275,7 @@
   "ui.screen.largest.filter.unchanged.hint": "Lists only files that have not changed for at least this long.",
   "ui.screen.largest.folders": "Folders left alone, largest first",
   "ui.screen.largest.folders.heading": "Open these in the Finder and decide what to keep",
-  "ui.screen.largest.folders.rule": "Folders of {size} or more where nothing changed for {days} days. Fresher never removes them.",
+  "ui.screen.largest.folders.rule": "Folders of {size} or more where nothing changed for {days} days. A folder you tick goes whole, after Review.",
   "ui.screen.largest.folders.bar": "{size} of your home's {home}",
   "ui.screen.largest.folders.tile.count": "Folders",
   "ui.screen.largest.folders.tile.space": "Space",

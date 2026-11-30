@@ -526,7 +526,7 @@ the user can choose one. The core judges, the UI renders.
   Folders never list it, Browse leaves it out of the page and its total, as a removed row. It is hidden, not
   subtracted: a folder above it keeps its whole size, as the disk holds it.
 - **Folders** (plan 044; `largest/folders.rs`): the folders of the home that nothing changed in for long, so the user
-  can look at them in the Finder and decide; never removed from here. `DiskState::left_alone(root, rule, min, before)`
+  can look at them in the Finder and decide; since plan 052 a listed folder can be ticked and removed whole, as a pick. `DiskState::left_alone(root, rule, min, before)`
   answers the highest folders below a root, read in full, of at least `min` allocated bytes, whose `newest` (above) is
   older than `before` (`LeftAlone`: the folder and its newest change; largest first, ties in path order, no cap),
   entering only what the items' rule enters (no package, link, hidden name or folded subtree). `min` is the setting
@@ -545,15 +545,19 @@ the user can choose one. The core judges, the UI renders.
 
   A folder a cleanup removed is skipped. Nothing is kept beside the state: the page is computed per request
   (`FoldersQuery { offset, limit }`, answered as `FoldersPage`: `FolderRow`s with the place from `~`, `newest`, `LeftFor`
-  in months under two years and then in years, and `project`, true when the folder holds a `.git` folder; and the
-  totals, the home's sizes, `min_size` and `days`, so the UI computes none).
-- **The pick**: `pick_own_item(node)` is refused (`NotOwnItem`) unless the judgement answers offered at that moment, and
-  for a plain folder always: only a file, a package or a folded subtree from Files can be picked, never a folder and
-  nothing from Browse.
-  The answer is a finding of the core's category `core.own-file` (danger High, `Removal::MoveToTrash`), kept in
-  `Results.own` apart from the scan's findings: never in a total, a card, the map or a findings page. The plan builder
-  adds the picks still offered (judged again at prepare and at confirm); a removed pick leaves the lists until a
-  rescan.
+  in months under two years and then in years, `project`, true when the folder holds a `.git` folder, `offer` (the
+  judgement of `judge_reached`: a folder holding explained items is listed but withheld, so it has no tick and says
+  why) and `picked`; and the totals, the home's sizes, `min_size` and `days`, so the UI computes none).
+- **The pick**: `pick_own_item(node)` is refused (`NotOwnItem`) unless the judgement answers offered at that moment (below
+  the home, never the home itself, not removed since the scan), and for a plain folder unless the Folders list holds it
+  at that moment, with the settings as they are (plan 052): a file, a package or a folded subtree from Files, or a
+  folder from Folders, never a folder of Browse. The answer is a finding of the core's category `core.own-file` (danger
+  High, `Removal::MoveToTrash` of the whole item), kept in `Results.own` apart from the scan's findings: never in a
+  total, a card, the map or a findings page. A folder holding a `.git` folder takes the reason
+  `core.own-file.reason.project` (it may hold work not committed or pushed; no `git` is run). The plan builder adds the
+  picks still offered (judged again at prepare and at confirm, by the same judgement, not by the list); a pick inside
+  another picked folder is left out of the plan as `Covered` and counted once, and the UI's selection summary adds
+  nothing for it either. A removed pick leaves the lists until a rescan.
 - **The commands** are `get_largest`, `get_largest_folders`, `get_largest_place`, `pick_own_item` and `reveal_node`
   (`app/tauri/src/largest_commands.rs`). `reveal_node(node)` shows a node below the home in the Finder
   (`Engine::reveal_node`, through the system UI port): the UI names the id, the engine holds the path; it removes

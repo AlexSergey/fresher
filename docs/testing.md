@@ -202,7 +202,10 @@ cleanups of a hundred items through the real journal.
   the findings, the map's explained part), a package with a file held open is skipped in use with nothing of it moved,
   the Files list ranks the home's items by allocated size with their kinds (a package one row, an archive beside its
   folder pointed out), the Folders view opens through the home, a picked file and a picked folder go through the
-  confirmed plan at High to the Trash and leave the list, put back returns a file byte for byte, a rescan after a restart
+  confirmed plan at High to the Trash and leave the list, put back returns a file byte for byte, a folder the Folders
+  list holds (plan 052; `Flow::with_old_project` adds 520 MB and a `.git` to `home/Old projects` and takes folders of
+  500 MB) is picked as a project, a file inside it is left out of the plan as covered, the folder goes whole to the
+  Trash, leaves the list and comes back whole by put back, a folder the list does not hold is never picked, a rescan after a restart
   lists the same rows and a rescan after put back lists the file again (`fixtures/golden/largest-flow.json`, the first scan's
   Files page and the home's Folders page).
   `tests/uninstall.rs` runs the uninstall's flows (plan 036) over `fixtures/homes/uninstall-flow.toml` with the real
@@ -352,7 +355,9 @@ cleanups of a hundred items through the real journal.
   and on the details; Largest is absent from the sidebar under `withheld`; the short window's sidebar scrolls to
   Settings (`e2e/layout.spec.ts`). On Largest (plan 051) every row of Files, Folders and Browse has the menu's Show in
   Finder and Ignore this item; an ignored row leaves the three lists (an ignored folder takes its files with it in the
-  mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text.
+  mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text. Folders (plan
+  052) ticks each folder the core offers (the one holding what Scan explains says why, with no checkbox), a ticked
+  folder is reviewed under Your own files at High with the project line, and goes to the Trash and leaves the list.
 - **Review's flows** (`e2e/flows.spec.ts`): the summary card and its chips, a Look tile's items unticked and its pill
   amber, Move to the Trash inactive while nothing is ticked, ticking one item or the tile's all-checkbox, the pill
   turning green, the items the core receives (`preparedSelections` of `e2e/support/cleanup-mock.ts`).

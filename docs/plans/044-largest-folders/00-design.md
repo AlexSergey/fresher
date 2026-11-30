@@ -40,7 +40,9 @@ into folders and Show in Finder; only files stay removable on Largest".
 
 ## Non-goals
 
-- Removing a folder from Largest, in any way: the picks of plain folders go, and Browse ticks nothing.
+- Removing a folder from Largest, in any way: the picks of plain folders go, and Browse ticks nothing. Replaced by
+  plan [052](../052-largest-folder-picks/readme.md) (2026-11-30): a folder of the Folders list is ticked and removed
+  whole, at High; Browse stays read-only.
 - Running `git` (uncommitted or unpushed work): a later plan may add it as a line.
 - Places outside the home, other scan roots, other volumes.
 - A module's folder age ([`../../deferred/folder-age-from-children.md`](../../deferred/folder-age-from-children.md)):

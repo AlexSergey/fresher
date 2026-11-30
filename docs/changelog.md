@@ -12,6 +12,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Largest is back in the sidebar**: pick a large file to remove.
 - **Every row of Largest has the menu of Scan's rows**: Show in Finder, and Ignore this item, which hides the path
   on Largest and on Scan until you restore it in Settings → Ignored.
+- **A folder on Largest → Folders can be ticked** like a file: it goes whole to the Trash, at High, after Review. A
+  project folder says it may hold work you have not committed or pushed. Browse stays for looking.
 - **A category with nothing to free has no tile** after a scan.
 - **A Review tile shows what is ticked of its whole size**, such as "0 bytes of 536.9 MB", when not all of it is
   ticked.

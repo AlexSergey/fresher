@@ -169,8 +169,8 @@ const Files = ({ failed, filter, more, onFilter, outOfDate, page, pick }: FilesP
 
 // "Where did my space go, file by file?": the largest files and folders of the last scan, largest first, with what
 // the core says of each. Ticking an offered row asks the core to pick it and puts the finding in the selection;
-// nothing is ticked when the screen opens and there is no Select all. Folders lists the folders left alone, to open in
-// the Finder; Browse goes through the home's folders.
+// nothing is ticked when the screen opens and there is no Select all. Folders lists the folders left alone, ticked the
+// same way and removed whole; Browse goes through the home's folders and ticks nothing.
 export const LargestScreen = (): JSX.Element => {
   const store = useCoreStore();
   const navigation = useNavigation();
@@ -232,7 +232,7 @@ export const LargestScreen = (): JSX.Element => {
             value={view}
           >
             {view === 'folders' ? (
-              <FoldersList folders={folders} />
+              <FoldersList folders={folders} pick={pick} />
             ) : view === 'browse' ? (
               <BrowseView folder={folder} onFolder={setFolder} />
             ) : (

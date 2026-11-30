@@ -3311,7 +3311,7 @@ test.describe('positive cases', () => {
     await expect(notifications(page)).not.toContainText(STALE_NODE_TEXT);
   });
 
-  test('Folders lists the folders left alone, largest first, with no checkbox', async ({ page }) => {
+  test('Folders lists the folders left alone, largest first, a checkbox on each it offers', async ({ page }) => {
     await openLargest(page);
     await showFolders(page);
 
@@ -3323,7 +3323,9 @@ test.describe('positive cases', () => {
     await expect(largestRow(largestFolders(page), 'old-app')).toContainText(
       'Not changed for 14 months. Open it in the Finder to decide.',
     );
-    await expect(largestFolders(page).getByRole('checkbox')).toHaveCount(0);
+    await expect(largestFolders(page).getByRole('checkbox')).toHaveCount(FOLDERS.rows.length - 1);
+    await expect(tick(largestRow(largestFolders(page), 'datasets'), 'datasets')).toHaveCount(0);
+    await expect(largestRow(largestFolders(page), 'datasets')).toContainText(lgt('withheld.holds-explained'));
     await expect(page.getByRole('heading', { level: 1, name: 'Largest files and folders' })).toBeVisible();
     await expect(page.getByText('5 folders, 47 GB')).toBeVisible();
   });
@@ -3418,6 +3420,42 @@ test.describe('positive cases', () => {
     await expect(highTick(dialog)).not.toBeChecked();
     await expect(dialog.getByRole('checkbox', { name: /^Delete permanently instead/u })).not.toBeChecked();
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  });
+
+  test('a ticked folder is reviewed under Your own files at High, with the project line', async ({ page }) => {
+    await openLargest(page);
+    await showFolders(page);
+
+    await pickRow(largestRow(largestFolders(page), 'old-app'), 'old-app');
+    await expect(selectionBar(page)).toContainText('1 item selected');
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await expect(heading(page, 'Review')).toBeFocused();
+    const own = page.getByRole('article', { name: 'Your own files' });
+    await expect(own).toContainText('old-app');
+    await expect(own).toContainText(LARGEST_DICTIONARY['core.own-file.reason.project'] ?? '');
+
+    await removeButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
+    await expect(dialog).toContainText('High');
+    await expect(highTick(dialog)).not.toBeChecked();
+  });
+
+  test('a ticked folder goes to the Trash and leaves the Folders list', async ({ page }) => {
+    await openLargest(page);
+    await showFolders(page);
+    await pickRow(largestRow(largestFolders(page), 'Archive'), 'Archive');
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+
+    await removeButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Move 1 item to the Trash?' });
+    await tickHigh(dialog);
+    await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
+    await expect(page.getByRole('region', { name: 'Moved to the Trash' })).toContainText('Moved 1 item to the Trash');
+
+    await page.getByRole('navigation').getByRole('button', { name: 'Largest' }).click();
+    await showFolders(page);
+    await expect(largestFolders(page).getByRole('listitem')).toHaveCount(FOLDERS.rows.length - 1);
+    await expect(largestRow(largestFolders(page), 'Archive')).toHaveCount(0);
   });
 
   test('a picked file goes to the Trash and leaves the list', async ({ page }) => {

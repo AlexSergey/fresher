@@ -126,3 +126,13 @@ Every place where the code takes a shortcut or makes a non-obvious decision, and
   `cfg(debug_assertions)` rather than a cargo feature for dev code (its decision 6).
 - **If cleaned up:** removing the `cfg` registers made-up findings and the trial folders in the shipped app; removing
   the dependencies breaks debug builds.
+
+## A pick inside a picked folder adds no bytes to the selection's preview
+
+- **What:** `summarize` in the UI leaves out the sizes of a picked item whose path lies under another picked folder.
+- **Where:** `app/ui/src/state/selection-summary.ts` (`insideAnother`), plan [052](../plans/052-largest-folder-picks/readme.md).
+- **Why:** the selection bar and the Review tiles are summed in the UI from what the core sent, before any plan exists;
+  the core's plan leaves such an item out as covered, so without it the preview counts its bytes twice. The
+  confirmation shows the core's plan, never this sum.
+- **If cleaned up:** ticking a folder on Folders and a file inside it on Files shows a total larger than what goes.
+  Move it to the core only together with the rest of the preview's sums.

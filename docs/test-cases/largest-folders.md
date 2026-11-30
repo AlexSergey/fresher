@@ -1,9 +1,9 @@
 # Largest's folders on a Mac
 
 What only a person can see of the Largest screen's **Folders** and **Browse**: the Finder opening on a folder, the
-setting that decides which folders are listed, an ignore and its restore, and a real home's list. The autotests hold the screens with a mocked
-core; these cases run them on a real scan. Fresher never removes a folder listed here: nothing is ticked and nothing
-is cleaned in any case below; an ignore only hides.
+setting that decides which folders are listed, a folder ticked and removed whole (plan 052), an ignore and its
+restore, and a real home's list. The autotests hold the screens with a mocked core; these cases run them on a real
+scan. Only LF-02 removes a folder, the one ticked, to the sandbox's Trash, and puts it back; an ignore only hides.
 
 ## Setup
 
@@ -23,20 +23,29 @@ either).
 ### LF-01 The folders left alone
 
 `largest-folders`. Scan, open **Largest**, then the **Folders** tab. The heading says "Open these in the Finder and
-decide what to keep", and the line under it "Folders of 500 MB or more where nothing changed for 365 days. Fresher
-never removes them." The bar reads "{size} of your home's {size}", then "In this list" and three tiles: Folders 3,
+decide what to keep", and the line under it "Folders of 500 MB or more where nothing changed for 365 days. A folder
+you tick goes whole, after Review." The bar reads "{size} of your home's {size}", then "In this list" and three tiles: Folders 3,
 Space about 1.6 GB, Projects 1. The list "Folders left alone, largest first" holds three rows, each about 520 MB and `Archive` and
 `old-app` the same size, so those two come in path order: `Archive` (`~/Archive`, it holds `2019`), `old-app`
 (`~/Code/old-app`, with the **Project** label), `old-export` (`~/Public/old-export`). Each says "Not changed for 13 months.
 Open it in the Finder to decide." and ends with a ⚙ menu: **Show in Finder**, a line, **Ignore this item**. Not listed: `~/Code`, `~/Archive/2019`,
-`~/Public`, `~/Small`, the ignored `~/Old-tools` and the copied `~/Restored`. No row has a checkbox and the selection
-bar does not show.
+`~/Public`, `~/Small`, the ignored `~/Old-tools` and the copied `~/Restored`. Each row has an unticked checkbox in the
+place Files has it ("Choose old-app, 520 MB"); nothing is ticked when the tab opens and the selection bar does not
+show.
 
-### LF-02 Show in Finder
+### LF-02 Show in Finder, then tick a folder and remove it whole
 
 `largest-folders`, on **Folders**. Open the ⚙ menu of `old-app` (its name for a screen reader is "Options for
-old-app") and choose **Show in Finder**: a Finder window opens on `Code` in the sandbox's home with `old-app` selected. Nothing is ticked, no
-selection bar shows, and the folder is still on disk.
+old-app") and choose **Show in Finder**: a Finder window opens on `Code` in the sandbox's home with `old-app` selected.
+Nothing is ticked, no selection bar shows, and the folder is still on disk.
+
+Then tick `old-app`: the row is selected and the selection bar says "1 item selected". On **Files**, tick a file of
+another folder too. **Review** shows both under "Your own files" as "Only if you are sure"; `old-app`'s line says it
+is a project folder that may hold work you have not committed or pushed. Press **Move to the Trash**: the confirmation
+asks the High tick, disabled until ticked; the Trash is chosen, not a permanent delete. Confirm: `old-app` is whole in
+the sandbox's `home/.Trash`, it leaves Folders (the tiles count one folder less) and Files. **Cleanups**: **Put back**
+returns `old-app` whole to `~/Code`. A folder whose row cannot be chosen (one holding what Scan explains, or one
+holding an ignored path, which the list leaves out) has no checkbox and says why in place of its age.
 
 ### LF-03 The settings
 
@@ -48,7 +57,7 @@ tiles. Set it back to **500 MB**: the three rows come back as in LF-01, without 
 
 `large-files`. Scan, **Largest**, the **Browse** tab. The list "Folders and files, largest first" shows the home's folders
 and files under "Go into a folder, or show it in the Finder", the path line "Where you are" starting at **Home**. No row
-has a checkbox. Press **Open** on a folder: its content is listed and the path line gains the folder; **Home** in the
+has a checkbox, nor an empty place for one: only Files and Folders tick (plan 052). Press **Open** on a folder: its content is listed and the path line gains the folder; **Home** in the
 path line comes back. Choose **Show in Finder** from the ⚙ menu of a file and of a folder: Finder opens with each
 selected. `Public`
 says "A standard folder of your Mac. Open it to choose what is inside." and still has **Open**; `Library` has no

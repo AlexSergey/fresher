@@ -75,7 +75,7 @@ mod tests {
         }
 
         #[test]
-        fn a_plain_folder_is_not_picked() {
+        fn a_folder_of_browse_the_folders_list_does_not_hold_is_not_picked() {
             let home = trial_home(true);
             let project = home.root().join("Projects");
             std::fs::create_dir(&project).unwrap();

@@ -25,12 +25,13 @@ mod home_scan;
 #[path = "../support/report.rs"]
 mod report;
 
+use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use fresher_core::{
-    CleanupPlanView, CommandError, Finding, LargestPage, LargestQuery, NodeId, OwnPlace, Protection, SettingUpdate,
-    SettingValue, Unchanged,
+    CleanupPlanView, CommandError, Finding, FoldersPage, FoldersQuery, LargestPage, LargestQuery, NodeId, OwnPlace,
+    Protection, SettingUpdate, SettingValue, Unchanged,
 };
 use fresher_module_trial::TrialModule;
 use fresher_sandbox::Sandbox;
@@ -45,17 +46,36 @@ use home_rescan::journal;
 impl Flow {
     /// The sandbox holding `fixtures/homes/largest.toml`, its engine on it, the smallest size listed 10 MB.
     pub(crate) fn new() -> Self {
-        let tree = FixtureTree::from_toml(&fixtures().join("homes").join("largest.toml")).unwrap();
+        Self::of(FixtureTree::from_toml(&fixtures().join("homes").join("largest.toml")).unwrap())
+    }
+
+    /// The sandbox of `new` with `home/Old projects` grown to a folder the Folders list holds: a 520 MB file left alone
+    /// for years and a `.git` folder (a project), the Folders list taking folders of 500 MB. Only the flows that pick a
+    /// folder write its 520 MB.
+    pub(crate) fn with_old_project() -> Self {
+        let text = fs::read_to_string(fixtures().join("homes").join("largest.toml")).unwrap() + OLD_PROJECT;
+        let flow = Self::of(FixtureTree::from_toml_str(&text).unwrap());
+        flow.set("core.largest.folder-min-size", "500-mb");
+        flow
+    }
+
+    fn of(tree: FixtureTree) -> Self {
         let mut flow = Self::open(tree, parts);
         // `Flow::open` builds the engine of the default extras; the flow's own takes its place before anything runs.
         flow.restart();
-        flow.engine
-            .update_setting(SettingUpdate {
-                key: "core.largest.min-size".into(),
-                value: SettingValue::Choice("10-mb".into()),
-            })
-            .unwrap();
+        flow.set("core.largest.min-size", "10-mb");
         flow
+    }
+
+    /// Stores the choice `choice` of the setting `key` through the engine.
+    fn set(&self, key: &str, choice: &str) {
+        let update = SettingUpdate { key: key.into(), value: SettingValue::Choice(choice.into()) };
+        self.engine.update_setting(update).unwrap();
+    }
+
+    /// The first page of the Folders list.
+    pub(crate) fn folders(&self) -> FoldersPage {
+        self.engine.largest_folders(FoldersQuery { offset: 0, limit: 100 }).unwrap()
     }
 
     /// A new engine on the same files: the app started again.
@@ -114,6 +134,24 @@ impl Flow {
         report
     }
 }
+
+/// What `Flow::with_old_project` adds to the flow home: a 520 MB file and a `.git` folder in `home/Old projects`, both
+/// left alone for years.
+const OLD_PROJECT: &str = r#"
+[[file]]
+path = "home/Old projects/archive/old.bin"
+size = 520000000
+fill = "data"
+age = "1000d"
+changed = "1000d"
+
+[[file]]
+path = "home/Old projects/.git/HEAD"
+size = 41
+fill = "data"
+age = "1000d"
+changed = "1000d"
+"#;
 
 /// This Mac's protection of the sandbox's home, as sandbox mode joins it: the home and its standard folders whole. The
 /// fixture lies in the user's temporary folder (`T`, below `/private/var/folders`, which the protection refuses whole),

@@ -20,14 +20,18 @@ The category's six texts (`crates/core/locales/en.json`):
 | If removed    | `core.own-file.if-removed`  | They go to the Trash. Fresher cannot tell what they hold or whether you still need them.       |
 | Comes back    | `core.own-file.comes-back`  | No. Put them back from the Trash or from Cleanups if you need them.                            |
 
-Each item is titled by its name (`core.own-file.title`) and gives one of two reasons: "This is your own file; Fresher
-cannot tell whether you still need it." (`core.own-file.reason.file`) or "This is your own folder; Fresher cannot tell
-whether you still need what is in it." (`core.own-file.reason.folder`).
+Each item is titled by its name (`core.own-file.title`) and gives one of three reasons: "This is your own file; Fresher
+cannot tell whether you still need it." (`core.own-file.reason.file`), "This is your own folder; Fresher cannot tell
+whether you still need what is in it." (`core.own-file.reason.folder`), or, for a folder holding a `.git` folder,
+"This is a project folder: it may hold work you have not committed or pushed. Fresher does not check."
+(`core.own-file.reason.project`; no `git` is run).
 
 ## Where it lives
 
-Anywhere below the home folder that the Largest screen offers, as a file, a package or a folded subtree from Files:
-never a plain folder, and never anything from Browse or Folders, which are for looking (plan 044). Never the home itself, `~/Library`, the Trash, a hidden
+Anywhere below the home folder that the Largest screen offers, as a file, a package or a folded subtree from Files, or
+a folder of the Folders list, removed whole (plan 052); never anything from Browse, which is for looking, nor a plain
+folder the Folders list does not hold at the pick. A file inside a picked folder goes with the folder and is counted
+once. Never the home itself, `~/Library`, the Trash, a hidden
 name or anything inside one, an app, a package's inside, a link, a place not scanned, a standard folder, a protected
 place, a folder holding what a module claims, a place read in part, or a path of the ignore list.
 

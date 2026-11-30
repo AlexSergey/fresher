@@ -108,7 +108,7 @@ pub use known_folder::{KnownFolder, KnownFolders, expand_home};
 pub use largest::{
     FolderRow, FoldersPage, FoldersQuery, ItemKind, KindCount, LargestPage, LargestQuery, LargestRow, LeftFor,
     MAX_ITEMS, MAX_PAGE, OWN_FILE_ID, Offer, OwnPlace, OwnRow, PlaceCount, Unchanged, Withheld, archive_stem,
-    is_app_bundle, is_package, kind_of, own_file, own_file_reason, own_file_title,
+    is_app_bundle, is_package, kind_of, own_file, own_file_reason, own_file_title, own_project_reason,
 };
 pub use left_out::{LEFT_OUT_SHOWN, LeftOutCount, LeftOutEntry, LeftOutItem, LeftOutKind};
 pub use module::{

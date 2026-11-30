@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Coverage,
   Finding,
+  FolderRow,
   LargestPage,
   LargestQuery,
   LargestRow,
@@ -160,14 +161,15 @@ describe('LargestScreen', () => {
       expect(screen.queryByRole('tab', { name: 'Folders' })).not.toBeInTheDocument();
     });
 
-    it('the Folders tab has no checkbox', async () => {
+    it('the Folders tab ticks only the folders the core offers', async () => {
       await show();
       await screen.findByText('ubuntu-24.04.dmg');
 
       tab('Folders');
 
       expect(await screen.findByRole('list', { name: 'Folders left alone, largest first' })).toBeInTheDocument();
-      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+      expect(screen.queryByRole('checkbox', { name: /datasets/u })).not.toBeInTheDocument();
     });
 
     it('while a scan runs it says the list comes back', async () => {
@@ -492,6 +494,26 @@ describe('LargestScreen', () => {
           .getAllByRole('option')
           .map((option) => option.textContent),
       ).toContain('Not changed for a year');
+    });
+
+    it('ticking a folder on the Folders tab picks it by its id into the selection', async () => {
+      const pickOwnItem = vi.fn((args: unknown): Finding => {
+        const { node } = args as { readonly node: { readonly index: number } };
+        const row = FOLDERS.rows.find((one) => one.node.id.index === node.index) as FolderRow;
+
+        return ownFindingOf(row, node.index);
+      });
+      const store = await show({ pickOwnItem });
+      await screen.findByText('ubuntu-24.04.dmg');
+      tab('Folders');
+
+      fireEvent.click(await screen.findByRole('checkbox', { name: /old-app/u }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('checkbox', { name: /old-app/u })).toBeChecked();
+      });
+      expect(pickOwnItem.mock.calls[0]?.[0]).toStrictEqual({ node: { index: 202, state: 1 } });
+      expect(store.getState().selection.findings.get(202)?.category).toBe('core.own-file');
     });
 
     it('the selection bar shows the picked total', async () => {

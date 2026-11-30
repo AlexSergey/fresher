@@ -332,8 +332,12 @@ test.describe('negative cases', () => {
     expect(placeAnswerOf({ index: 999, state: 1 }, 0, 100)).toBe('stale-node');
   });
 
-  test('a plain folder is refused', () => {
+  test('a plain folder of Browse is refused', () => {
     expect(pickAnswerOf({ index: 11, state: 1 })).toBeNull();
+  });
+
+  test('a folder of the Folders list that holds what Scan explains is refused', () => {
+    expect(pickAnswerOf({ index: 204, state: 1 })).toBeNull();
   });
 
   test('a file that is not offered has no pick', () => {
@@ -598,5 +602,22 @@ test.describe('positive cases', () => {
     expect(first).toMatchObject({ category: 'core.own-file', danger: 'high' });
     expect(second).toStrictEqual(first);
     expect(listed.rows.map((row) => row.picked)).toStrictEqual([first.id, null, null, null, null]);
+  });
+
+  test('a folder of the Folders list is picked whole at High, and the list tells it was picked', async ({ page }) => {
+    await mockCore(page, SCRIPTS.largest);
+    await page.goto('/');
+    await call(page, COMMANDS.startScan, {});
+
+    const folder = await call<Finding>(page, COMMANDS.pickOwnItem, { node: { index: 202, state: 1 } });
+    const listed = await call<FoldersPage>(page, COMMANDS.getLargestFolders, { query: { limit: 100, offset: 0 } });
+
+    expect(folder).toMatchObject({
+      category: 'core.own-file',
+      danger: 'high',
+      reason: { key: 'core.own-file.reason.project' },
+      removal: { kind: 'move-to-trash' },
+    });
+    expect(listed.rows.map((row) => row.picked)).toStrictEqual([null, folder.id, null, null, null]);
   });
 });

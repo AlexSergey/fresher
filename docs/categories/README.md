@@ -11,8 +11,9 @@ picks by hand on the Largest screen ([`core-own-file.md`](./core-own-file.md), p
 and its page, never on Scan ([`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md),
 [`core-uninstall-everything.md`](./core-uninstall-everything.md), plans [036](../plans/036-uninstall/readme.md) and
 [045](../plans/045-uninstall-everything/readme.md)). Beside `core.own-file`, Largest's Folders and Browse are
-information views, not categories (plan [044](../plans/044-largest-folders/readme.md)): nothing on them is removed,
-counted in a total or sent to a plan; they only show a folder and open it in the Finder. How a module is written:
+views, not categories (plan [044](../plans/044-largest-folders/readme.md)): nothing on them is counted in a total; a
+folder ticked on Folders becomes a `core.own-file` pick, removed whole (plan
+[052](../plans/052-largest-folder-picks/readme.md)), and Browse only shows a folder and opens it in the Finder. How a module is written:
 [`../architecture/modules.md`](../architecture/modules.md).
 
 There is no "Other", "Miscellaneous" or "System data" category. Space no rule recognizes is shown as its real folders.

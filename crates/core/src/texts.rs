@@ -209,12 +209,12 @@ mod tests {
             .collect()
     }
 
-    /// The own-file category's six texts, the title of a picked item and the two reasons.
+    /// The own-file category's six texts, the title of a picked item and the three reasons.
     fn own_file_keys() -> Vec<TextKey> {
         let category = crate::own_file();
         let texts = CategoryText::ALL.map(|text| category.text_key(text));
-        let others =
-            ["title", "reason.file", "reason.folder"].map(|name| TextKey::new(format!("core.own-file.{name}")));
+        let others = ["title", "reason.file", "reason.folder", "reason.project"]
+            .map(|name| TextKey::new(format!("core.own-file.{name}")));
         texts.into_iter().chain(others.into_iter().map(Result::unwrap)).collect()
     }
 

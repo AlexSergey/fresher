@@ -17,6 +17,12 @@ pub fn own_file_title(name: &str) -> Text {
     Text::new(TextKey::from_valid("core.own-file.title".to_owned())).with("name", TextArg::Text(name.to_owned()))
 }
 
+/// Why a picked folder that holds a `.git` folder is offered: it may hold work not committed or not pushed. No `git`
+/// is run to tell.
+pub fn own_project_reason() -> Text {
+    Text::new(TextKey::from_valid("core.own-file.reason.project".to_owned()))
+}
+
 /// Why a picked item of `kind` is offered: a folder (a collapsed one too) reads as a folder, anything else as a file.
 pub fn own_file_reason(kind: NodeKind) -> Text {
     let segment = match kind {
@@ -29,7 +35,7 @@ pub fn own_file_reason(kind: NodeKind) -> Text {
 #[cfg(test)]
 mod tests {
     mod positive {
-        use super::super::{OWN_FILE_ID, own_file, own_file_reason, own_file_title};
+        use super::super::{OWN_FILE_ID, own_file, own_file_reason, own_file_title, own_project_reason};
         use crate::{CategoryIcon, DangerLevel, ModuleId, NodeKind, TextArg};
 
         #[test]
@@ -47,6 +53,11 @@ mod tests {
             assert_eq!(reason(NodeKind::Folder), "core.own-file.reason.folder");
             assert_eq!(reason(NodeKind::Collapsed), "core.own-file.reason.folder");
             assert_eq!(reason(NodeKind::File), "core.own-file.reason.file");
+        }
+
+        #[test]
+        fn a_project_reads_as_a_project() {
+            assert_eq!(own_project_reason().key().as_str(), "core.own-file.reason.project");
         }
 
         #[test]

@@ -64,8 +64,15 @@ const toCheckOf = (selection: Selection, totals: readonly CategoryTotal[]): Sele
   return toCheck;
 };
 
+const pathOf = ({ subject }: Picked): readonly string[] => (subject.kind === 'path' ? [subject.value] : []);
+
+// The picked item lies inside another picked folder: it goes with that folder, so its bytes are the folder's (the
+// core's plan leaves it out the same way).
+const insideAnother = (picked: Picked, paths: readonly string[]): boolean =>
+  pathOf(picked).some((path) => paths.some((folder) => path.startsWith(`${folder}/`)));
+
 // The selection summed from the overview's totals: a selected category counts its total minus its exclusions, a
-// finding its own sizes. The highest level of a category is its total's (an exclusion does not lower it: the total
+// finding its own sizes (none for one inside another picked finding's folder). The highest level of a category is its total's (an exclusion does not lower it: the total
 // does not say which finding holds that level). A category the overview no longer lists counts nothing. Only what
 // goes is counted: a category to check adds nothing but its findings ticked one by one.
 export const summarize = (selection: Selection, totals: readonly CategoryTotal[]): SelectionSummary => {
@@ -89,12 +96,14 @@ export const summarize = (selection: Selection, totals: readonly CategoryTotal[]
     }
   }
 
+  const paths = [...selection.findings.values()].flatMap(pathOf);
+
   for (const picked of selection.findings.values()) {
     summary = {
       ...summary,
       count: summary.count + 1,
       highest: higher(summary.highest, picked.danger),
-      sizes: add(summary.sizes, picked.sizes),
+      sizes: insideAnother(picked, paths) ? summary.sizes : add(summary.sizes, picked.sizes),
     };
   }
 

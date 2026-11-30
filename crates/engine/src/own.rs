@@ -5,20 +5,22 @@
 use std::path::Path;
 
 use fresher_core::{
-    CommandError, Finding, FindingId, NewFinding, NodeId, NodeInfo, PlanItem, Removability, Removal, Subject, own_file,
-    own_file_reason, own_file_title,
+    CommandError, DiskState, Finding, FindingId, NewFinding, NodeId, NodeInfo, NodeKind, PlanItem, Removability,
+    Removal, Subject, Text, own_file, own_file_reason, own_file_title, own_project_reason,
 };
 
 use crate::Engine;
 use crate::engine::Shared;
 use crate::error::{EngineError, lock};
-use crate::largest::pickable;
+use crate::largest::folders::holds_git;
+use crate::largest::{is_plain_folder, pickable};
 use crate::results::Committed;
 
 impl Engine {
     /// Makes the row `node` of the last state a finding the user can review and remove: refused `Busy` while a scan or
     /// a cleanup runs, `NoScan` before any scan, `StaleNode` for a node of another state, and `NotOwnItem` unless the
-    /// row is offered now (as Files and Browse judge it, so a plain folder is refused, with the ignore list and the removed picks as they are now).
+    /// row is offered now (as Files and Browse judge it, with the ignore list and the removed picks as they are now)
+    /// and, for a plain folder, unless the Folders list holds it now (Browse's folders are never picked).
     /// While High is withheld every pick is refused with `HighWithheld` (a pick is always High).
     /// The same row answers the same finding; a new one takes the session's next free id.
     pub fn pick_own_item(&self, node: NodeId) -> Result<Finding, CommandError> {
@@ -36,6 +38,10 @@ impl Engine {
         let info = state.node(node).ok_or(CommandError::StaleNode)?;
         let path = state.path(node).ok_or(CommandError::StaleNode)?;
         let home = pickable(&self.shared, &committed, &info, &path).ok_or(CommandError::NotOwnItem)?;
+        if is_plain_folder(&info) && !self.folders_list_holds(&committed, &path)? {
+            return Err(CommandError::NotOwnItem);
+        }
+        let reason = own_reason(state, &path, &info);
         let mut results = lock(&self.shared.results)?;
         if results.state().is_none_or(|kept| kept.id() != state.id()) {
             return Err(CommandError::StaleNode);
@@ -44,7 +50,7 @@ impl Engine {
             return Ok(picked.clone());
         }
         let id = results.take_id().ok_or(EngineError::FindingIdsExhausted)?;
-        let finding = own_finding(id, &home, &path, &info);
+        let finding = own_finding(id, &home, &path, &info, reason);
         results.pick(finding.clone());
         Ok(finding)
     }
@@ -75,9 +81,19 @@ fn still_offered(shared: &Shared, committed: &Committed, finding: &Finding) -> b
     pickable(shared, committed, &node, path).is_some()
 }
 
-/// The finding of the row `node` at `path`, picked as `id`: the core's own category, keyed by its path from `home`,
-/// moved to the Trash, `Removable` (the cleaner's rehearsal reads the disk and refuses what it must).
-fn own_finding(id: FindingId, home: &Path, path: &Path, node: &NodeInfo) -> Finding {
+/// Why the row `node` at `path` of `state` is offered: a folder holding `.git` reads as a project, which may hold work
+/// not committed or not pushed; otherwise as its kind.
+fn own_reason(state: &dyn DiskState, path: &Path, node: &NodeInfo) -> Text {
+    if node.kind == NodeKind::Folder && holds_git(state, path) {
+        own_project_reason()
+    } else {
+        own_file_reason(node.kind)
+    }
+}
+
+/// The finding of the row `node` at `path`, picked as `id` for `reason`: the core's own category, keyed by its path
+/// from `home`, moved to the Trash, `Removable` (the cleaner's rehearsal reads the disk and refuses what it must).
+fn own_finding(id: FindingId, home: &Path, path: &Path, node: &NodeInfo, reason: Text) -> Finding {
     let from_home = path.strip_prefix(home).unwrap_or(path);
     let new = NewFinding::new(
         &own_file(),
@@ -85,7 +101,7 @@ fn own_finding(id: FindingId, home: &Path, path: &Path, node: &NodeInfo) -> Find
         Subject::Path(path.to_path_buf()),
         node.sizes,
         own_file_title(&node.name),
-        own_file_reason(node.kind),
+        reason,
         Removal::MoveToTrash(path.to_path_buf()),
     );
     Finding::new(id, new, Removability::Removable)
@@ -94,3 +110,7 @@ fn own_finding(id: FindingId, home: &Path, path: &Path, node: &NodeInfo) -> Find
 #[cfg(test)]
 #[path = "own_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "own_folder_tests.rs"]
+mod folder_tests;

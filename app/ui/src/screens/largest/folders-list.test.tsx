@@ -8,13 +8,19 @@ import { mockCore, refuse, sampleAgreementAnswers } from '../../ipc/mock';
 import { type CoreStore, createCoreStore } from '../../state/store';
 import { setMotion } from '../../test/animation';
 import { DEMO_OVERVIEW } from '../../test/demo-scan';
-import { foldersPageOf, LARGEST_DICTIONARY, manyFolders } from '../../test/largest-scan';
+import { foldersPageOf, LARGEST_DICTIONARY, manyFolders, ownFindingOf } from '../../test/largest-scan';
 import { AppProviders } from '../app-providers';
-import { FoldersList } from './folders-list';
+import { FoldersList, type FoldersListProps } from './folders-list';
 import { type LargestFolders } from './use-largest-folders';
+import { useOwnPick } from './use-own-pick';
 
 // The five folders and three smaller ones, the first page of five.
 const PAGE: FoldersPage = foldersPageOf({ limit: 5, offset: 0 }, manyFolders(3));
+
+// The list with the screen's picks, as the screen gives them.
+const WithPicks = ({ folders }: Omit<FoldersListProps, 'pick'>): React.JSX.Element => (
+  <FoldersList folders={folders} pick={useOwnPick()} />
+);
 
 const STALE: Refusal = { error: { code: 'stale-node' }, text: { args: {}, key: 'core.error.stale-node' } };
 
@@ -28,7 +34,7 @@ const show = async (folders: Partial<LargestFolders>, answers: Partial<CoreAnswe
   const store = createCoreStore();
   render(
     <AppProviders store={store}>
-      <FoldersList folders={{ failed: false, more: () => undefined, page: PAGE, ...folders }} />
+      <WithPicks folders={{ failed: false, more: () => undefined, page: PAGE, ...folders }} />
     </AppProviders>,
   );
   await waitFor(() => {
@@ -96,10 +102,35 @@ describe('FoldersList', () => {
       });
     });
 
-    it('has no checkbox', async () => {
+    it('the folder holding what Scan explains has no checkbox and says why', async () => {
       await show({});
 
-      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      const list = screen.getByRole('list', { name: 'Folders left alone, largest first' });
+      const row = within(list)
+        .getAllByRole('listitem')
+        .find((item) => within(item).queryByText('datasets') !== null);
+
+      expect(row).toBeDefined();
+      expect(within(row as HTMLElement).queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(within(row as HTMLElement).getByText('Part of it is on Scan. Open it to choose the rest.')).toBeVisible();
+      expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    });
+
+    it('a refused pick ticks nothing and reports the refusal', async () => {
+      const store = await show(
+        {},
+        {
+          pickOwnItem: refuse({ error: { code: 'not-own-item' }, text: { args: {}, key: 'core.error.not-own-item' } }),
+        },
+      );
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Choose Archive, 16 GB' }));
+
+      await waitFor(() => {
+        expect(store.getState().failure?.kind).toBe('refused');
+      });
+      expect(store.getState().selection.findings.size).toBe(0);
+      expect(screen.getByRole('checkbox', { name: 'Choose Archive, 16 GB' })).not.toBeChecked();
     });
   });
 
@@ -111,7 +142,9 @@ describe('FoldersList', () => {
         screen.getByRole('heading', { level: 2, name: 'Open these in the Finder and decide what to keep' }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText('Folders of 1 GB or more where nothing changed for 365 days. Fresher never removes them.'),
+        screen.getByText(
+          'Folders of 1 GB or more where nothing changed for 365 days. A folder you tick goes whole, after Review.',
+        ),
       ).toBeInTheDocument();
       expect(screen.getByText('In this list')).toBeInTheDocument();
       expect(
@@ -150,7 +183,7 @@ describe('FoldersList', () => {
       expect(
         within(list)
           .getAllByRole('listitem')
-          .map((row) => within(row).getAllByText(/./u)[0]?.textContent),
+          .map((row) => within(row).getByText(/^(Archive|old-app|Renders|datasets|old-export)$/u).textContent),
       ).toStrictEqual(['Archive', 'old-app', 'Renders', 'datasets', 'old-export']);
       expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
     });
@@ -165,6 +198,39 @@ describe('FoldersList', () => {
         expect(revealNode).toHaveBeenCalledOnce();
       });
       expect(revealNode.mock.calls[0]).toStrictEqual([{ node: { index: 202, state: 1 } }]);
+    });
+
+    it('ticks a folder: the core picks it by its id and the selection holds it', async () => {
+      const row = PAGE.rows[1];
+      const pickOwnItem = vi.fn(() => (row === undefined ? null : ownFindingOf(row, 9_202)));
+      const store = await show({}, { pickOwnItem });
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Choose old-app, 13 GB' }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('checkbox', { name: 'Choose old-app, 13 GB' })).toBeChecked();
+      });
+      expect(pickOwnItem.mock.calls[0]).toStrictEqual([{ node: { index: 202, state: 1 } }]);
+      const picked = store.getState().selection.findings.get(9_202);
+      expect(picked?.reason.key).toBe('core.own-file.reason.project');
+      expect(picked?.danger).toBe('high');
+    });
+
+    it('unticks a ticked folder without asking the core again', async () => {
+      const row = PAGE.rows[0];
+      const pickOwnItem = vi.fn(() => (row === undefined ? null : ownFindingOf(row, 9_201)));
+      const store = await show({}, { pickOwnItem });
+      const box = (): HTMLElement => screen.getByRole('checkbox', { name: 'Choose Archive, 16 GB' });
+      fireEvent.click(box());
+      await waitFor(() => {
+        expect(box()).toBeChecked();
+      });
+
+      fireEvent.click(box());
+
+      expect(box()).not.toBeChecked();
+      expect(store.getState().selection.findings.size).toBe(0);
+      expect(pickOwnItem).toHaveBeenCalledOnce();
     });
 
     it('ignores a row by its id', async () => {

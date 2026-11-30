@@ -11,8 +11,9 @@ import { useLargestRowMenu } from '../use-largest-row-menu';
 import { FoldersSummary } from './folders-summary';
 import styles from './largest-screen.module.css';
 import { type LargestFolders } from './use-largest-folders';
+import { type OwnPick } from './use-own-pick';
 
-export type FoldersListProps = { readonly folders: LargestFolders };
+export type FoldersListProps = { readonly folders: LargestFolders; readonly pick: OwnPick };
 
 const keyOf = ({ node }: FoldersPage['rows'][number]): string => `${String(node.id.state)}:${String(node.id.index)}`;
 
@@ -23,8 +24,9 @@ const ruleArgs = ({ days, minSize }: FoldersPage): TextArgs => ({
 });
 
 // The folders of the home left alone: what to do with them and the rule that lists them, the home's bar, the list's
-// tiles, then the rows with their menu (Show in Finder, Ignore this item), and Show more while rows remain. Fresher never removes them: no row ticks.
-export const FoldersList = ({ folders: { failed, more, page } }: FoldersListProps): JSX.Element => {
+// tiles, then the rows with their checkbox and menu (Show in Finder, Ignore this item), and Show more while rows
+// remain. A ticked folder is picked as a ticked file is, and goes whole after Review.
+export const FoldersList = ({ folders: { failed, more, page }, pick }: FoldersListProps): JSX.Element => {
   const menuOf = useLargestRowMenu();
 
   if (failed) {
@@ -49,7 +51,15 @@ export const FoldersList = ({ folders: { failed, more, page } }: FoldersListProp
       <Surface elevation={1} padding="none" radius="lg">
         <ul aria-label={t('ui.screen.largest.folders')} className={`${styles.list ?? ''} ${folderRowsClass}`}>
           {page.rows.map((row) => (
-            <FolderRow key={keyOf(row)} menu={menuOf(row.node.id)} row={row} />
+            <FolderRow
+              checked={pick.ticked(row)}
+              key={keyOf(row)}
+              menu={menuOf(row.node.id)}
+              onToggle={() => {
+                pick.toggle(row);
+              }}
+              row={row}
+            />
           ))}
         </ul>
       </Surface>

@@ -28,8 +28,9 @@ import { LARGEST_ROWS, largestPageOf, ownFindingOf, FOLDERS as SCRIPTED_FOLDERS 
 import { CLEANUP_HOOKS } from './cleanup-mock';
 
 // The Largest screen's commands of the mocked core: the Files list filtered as the core filters it, the home's folders
-// and one folder's page, and the pick of a row. It states only what the core can produce together: a pick only of a row
-// it offers, always the same finding for the same row, never pre-selected; the picks a cleanup moved leave both lists.
+// and one folder's page, and the pick of a row of Files or Folders. It states only what the core can produce together: a
+// pick only of a row it offers, always the same finding for the same row, never pre-selected; the picks a cleanup moved
+// leave every list.
 
 const STATE = 1;
 
@@ -222,11 +223,17 @@ export const placeAnswerOf = (
   return pageOf([HOME, opened.node], rows, offset, limit);
 };
 
-// The finding the core makes of a node the user ticks, or `null` when it does not offer it: only a row of the Files
-// list that is offered; a plain folder of Browse is refused.
-export const pickAnswerOf = (node: NodeId, picks: Picks = NO_PICKS): Finding | null => {
+// The finding the core makes of a node the user ticks, or `null` when it does not offer it: only an offered row of the
+// Files list or of the Folders list; a plain folder of Browse is refused.
+export const pickAnswerOf = (
+  node: NodeId,
+  picks: Picks = NO_PICKS,
+  folders: FoldersPage = SCRIPTED_FOLDERS,
+): Finding | null => {
   const id = ownIdOf(node);
-  const row = LARGEST_ROWS.find((one) => keyOf(one.node.id) === keyOf(node));
+  const row =
+    LARGEST_ROWS.find((one) => keyOf(one.node.id) === keyOf(node)) ??
+    folders.rows.find((one) => keyOf(one.node.id) === keyOf(node));
 
   if (picks.gone.has(keyOf(node)) || node.state !== STATE) {
     return null;
@@ -238,14 +245,12 @@ export const pickAnswerOf = (node: NodeId, picks: Picks = NO_PICKS): Finding | n
 // The core's most rows a page holds.
 const MAX_PAGE = 100;
 
-// What `get_largest_folders` answers: the folders left alone but the ignored ones, largest first, one page of them.
-const foldersAnswerOf = (
-  folders: FoldersPage,
-  { limit, offset }: FoldersQuery,
-  ignored: ReadonlySet<number>,
-): FoldersPage => {
+// What `get_largest_folders` answers: the folders left alone but the ignored ones and the ones a cleanup moved, largest
+// first, one page of them, each with the finding it was picked as.
+const foldersAnswerOf = (folders: FoldersPage, { limit, offset }: FoldersQuery, picks: Picks): FoldersPage => {
   const rows = folders.rows
-    .filter(({ node }) => !ignored.has(keyOf(node.id)))
+    .filter(({ node }) => !picks.gone.has(keyOf(node.id)))
+    .map((row) => ({ ...row, picked: picks.ids.get(keyOf(row.node.id)) ?? null }))
     .sort((a, b) => b.node.sizes.allocated - a.node.sizes.allocated);
 
   return { ...folders, offset, rows: rows.slice(offset, offset + Math.min(limit, MAX_PAGE)), total: rows.length };
@@ -320,7 +325,7 @@ export const mockLargest = async (
         return { answer: largestAnswerOf(args.query as LargestQuery, picks()) };
       case COMMANDS.getLargestFolders:
         return scanned
-          ? { answer: foldersAnswerOf(folders, args.query as FoldersQuery, ignored) }
+          ? { answer: foldersAnswerOf(folders, args.query as FoldersQuery, picks()) }
           : { refused: NO_SCAN };
       case COMMANDS.getLargestPlace: {
         const answer = placeAnswerOf(
@@ -357,7 +362,7 @@ export const mockLargest = async (
         return revealsNode(folders, args.node as NodeId) ? { answer: null } : { refused: STALE_NODE };
       default: {
         const node = args.node as NodeId;
-        const finding = pickAnswerOf(node, picks());
+        const finding = pickAnswerOf(node, picks(), folders);
 
         if (finding === null) {
           return { refused: NOT_OWN_ITEM };

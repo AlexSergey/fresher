@@ -98,3 +98,4 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | 🔨 in progress | 0.2.0 | scripts, ci, site, docs |
 | 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | 🔨 in progress | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |
 | 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | 🔨 in progress | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
+| 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | 🔨 in progress | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |

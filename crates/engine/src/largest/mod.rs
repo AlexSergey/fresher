@@ -195,10 +195,7 @@ impl Engine {
     /// home answers an empty page. The smallest size and the days nothing changed come from the settings, the time
     /// from the scan, never the clock. The list is computed per page, nothing of it is kept.
     pub fn largest_folders(&self, query: FoldersQuery) -> Result<FoldersPage, CommandError> {
-        let (min, days) = {
-            let settings = lock(&self.shared.settings)?;
-            (settings.largest_folder_min_size(), settings.stale_days())
-        };
+        let (min, days) = self.folders_rule()?;
         let committed = self.committed_for_largest()?;
         let state = &*committed.state;
         let Some((places, home)) = home_in(&self.shared, state) else {
@@ -206,10 +203,27 @@ impl Engine {
         };
         let protection = protection(&self.shared);
         let ground = ground(&committed, &places, &protection);
-        let before = Timestamp::from_secs(state.taken().secs().saturating_sub(u64::from(days) * DAY));
-        let listed = left_alone(&ground, home, &home_rule(&places), min, before);
+        let listed = left_alone(&ground, home, &home_rule(&places), min, before(state, days));
         let home_sizes = state.node(home).map_or(Sizes::ZERO, |node| node.sizes);
         Ok(folders_page(&listed, query, &ground, home_sizes, min, days))
+    }
+
+    /// Whether the Folders list of `committed`'s state holds the folder at `path` now, with the settings, the ignore
+    /// list and the removed picks as they are now. `false` for a state without the home.
+    pub(crate) fn folders_list_holds(&self, committed: &Committed, path: &Path) -> Result<bool, CommandError> {
+        let (min, days) = self.folders_rule()?;
+        let state = &*committed.state;
+        let Some((places, home)) = home_in(&self.shared, state) else { return Ok(false) };
+        let protection = protection(&self.shared);
+        let ground = ground(committed, &places, &protection);
+        let listed = left_alone(&ground, home, &home_rule(&places), min, before(state, days));
+        Ok(listed.iter().any(|(_, listed, _)| listed == path))
+    }
+
+    /// The Folders list's smallest size and the days nothing changed, from the settings.
+    fn folders_rule(&self) -> Result<(fresher_core::ByteSize, u32), CommandError> {
+        let settings = lock(&self.shared.settings)?;
+        Ok((settings.largest_folder_min_size(), settings.stale_days()))
     }
 
     /// The last committed state: `NoScan` before any, `Busy` while a scan runs.
@@ -223,18 +237,26 @@ impl Engine {
 }
 
 /// The home of `committed`'s state when `node` at `path` may be picked now: below the home (never the home itself),
-/// judged offered as Files and Browse judge it (the ignore list taken with the state, the engine's protection), not
-/// a plain folder (only a file, a package or a folded subtree is picked) and not removed since the scan. `None`
-/// otherwise, and for a state without the home.
+/// judged offered as Files and Browse judge it (the ignore list taken with the state, the engine's protection) and
+/// not removed since the scan. `None` otherwise, and for a state without the home. A plain folder passes as any row
+/// does; only the Folders list offers one, which `pick_own_item` checks.
 pub(crate) fn pickable(shared: &Shared, committed: &Committed, node: &NodeInfo, path: &Path) -> Option<PathBuf> {
     let (places, _) = home_in(shared, &*committed.state)?;
     let protection = protection(shared);
     let ground = ground(committed, &places, &protection);
     let below_home = path != places.home && path.starts_with(&places.home);
-    let plain_folder = node.kind == NodeKind::Folder && !is_package(&node.name);
-    let offered =
-        below_home && !plain_folder && !ground.is_gone(path) && ground.judge_reached(node, path).0 == Offer::Offered;
+    let offered = below_home && !ground.is_gone(path) && ground.judge_reached(node, path).0 == Offer::Offered;
     offered.then_some(places.home)
+}
+
+/// A folder that is not a package: only the Folders list offers one as a pick.
+pub(crate) fn is_plain_folder(node: &NodeInfo) -> bool {
+    node.kind == NodeKind::Folder && !is_package(&node.name)
+}
+
+/// The time before which nothing in a folder changed for `days` before `state` was taken.
+fn before(state: &dyn DiskState, days: u32) -> Timestamp {
+    Timestamp::from_secs(state.taken().secs().saturating_sub(u64::from(days) * DAY))
 }
 
 /// The home's places as the system locates them, and the home's node in `state`; `None` when either is missing.

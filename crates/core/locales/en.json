@@ -291,6 +291,7 @@
   "core.own-file.name": "Your own files",
   "core.own-file.reason.file": "This is your own file; Fresher cannot tell whether you still need it.",
   "core.own-file.reason.folder": "This is your own folder; Fresher cannot tell whether you still need what is in it.",
+  "core.own-file.reason.project": "This is a project folder: it may hold work you have not committed or pushed. Fresher does not check.",
   "core.own-file.title": "{name}",
   "core.own-file.what": "Files and folders you picked yourself on the Largest screen.",
   "core.place.shared-temp.name": "Shared temporary folder",

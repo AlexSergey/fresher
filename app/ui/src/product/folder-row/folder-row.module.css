@@ -17,6 +17,12 @@
     white-space: nowrap;
   }
 
+  /* The empty place of the checkbox (16 px) on a row that cannot be chosen. */
+  .noCheckbox {
+    display: inline-block;
+    width: var(--space-4);
+  }
+
   .value {
     display: inline-flex;
     width: var(--folder-size-width);

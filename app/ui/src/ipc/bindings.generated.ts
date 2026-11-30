@@ -936,7 +936,15 @@ newest: Timestamp, leftFor: LeftFor,
 /**
  * It holds a `.git` folder.
  */
-project: boolean, };
+project: boolean, 
+/**
+ * Whether it can be ticked, as a pick judges it: a folder holding what Scan explains is withheld.
+ */
+offer: Offer, 
+/**
+ * The finding the user already picked this folder as.
+ */
+picked: FindingId | null, };
 
 /**
  * How long nothing in a folder changed, as the row says it: months under two years, then years.

@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use fresher_core::{
-    ByteSize, FolderRow, FoldersPage, FoldersQuery, LeftFor, MAX_PAGE, NodeId, NodeInfo, NodeKind, Offer, Sizes,
-    Timestamp, Withheld,
+    ByteSize, DiskState, FolderRow, FoldersPage, FoldersQuery, LeftFor, MAX_PAGE, NodeId, NodeInfo, NodeKind, Offer,
+    Sizes, Timestamp, Withheld,
 };
 
 use crate::largest::judge::Ignored;
@@ -112,19 +112,27 @@ pub(crate) fn empty_folders(offset: u32, min_size: ByteSize, days: u32) -> Folde
     }
 }
 
+/// The row of a listed folder, judged as a pick of it is (`judge_reached`), with the finding it was picked as.
 fn row((node, path, newest): &Listed, project: bool, ground: &Ground<'_>) -> FolderRow {
     FolderRow {
         place: from_home(ground.home, path.parent().unwrap_or(path)),
         newest: *newest,
         left_for: LeftFor::between(*newest, ground.state.taken()),
         project,
+        offer: ground.judge_reached(node, path).0,
+        picked: ground.picked(path),
         node: node.clone(),
     }
 }
 
 /// It holds a `.git` folder.
 fn is_project(ground: &Ground<'_>, path: &std::path::Path) -> bool {
-    let git = ground.state.find(&path.join(".git")).and_then(|id| ground.state.node(id));
+    holds_git(ground.state, path)
+}
+
+/// The folder at `path` of `state` holds a `.git` folder (a folded one too).
+pub(crate) fn holds_git(state: &dyn DiskState, path: &std::path::Path) -> bool {
+    let git = state.find(&path.join(".git")).and_then(|id| state.node(id));
     git.is_some_and(|node| matches!(node.kind, NodeKind::Folder | NodeKind::Collapsed))
 }
 

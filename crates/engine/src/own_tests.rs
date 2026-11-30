@@ -149,7 +149,7 @@ mod negative {
     }
 
     #[test]
-    fn a_plain_folder_is_not_picked() {
+    fn a_folder_the_folders_list_does_not_hold_is_not_picked() {
         let engine = scanned();
 
         for path in ["/home/Projects", "/home/Projects/old", "/home/Photos"] {
@@ -322,7 +322,8 @@ mod positive {
             not_scanned: None,
         };
 
-        let trip = own_finding(FindingId::new(7), Path::new("/u"), Path::new("/u/Movies/Trip"), &node);
+        let reason = fresher_core::own_file_reason(node.kind);
+        let trip = own_finding(FindingId::new(7), Path::new("/u"), Path::new("/u/Movies/Trip"), &node, reason);
 
         assert_eq!(trip.id(), FindingId::new(7));
         assert_eq!(trip.finding().key().identity(), "own/Movies/Trip");

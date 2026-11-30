@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ByteSize, NodeInfo, Sizes, Timestamp};
+use crate::{ByteSize, FindingId, NodeInfo, Offer, Sizes, Timestamp};
 
 const DAY: u64 = 86_400;
 /// The age in days from which a folder is told in years.
@@ -48,6 +48,10 @@ pub struct FolderRow {
     pub left_for: LeftFor,
     /// It holds a `.git` folder.
     pub project: bool,
+    /// Whether it can be ticked, as a pick judges it: a folder holding what Scan explains is withheld.
+    pub offer: Offer,
+    /// The finding the user already picked this folder as.
+    pub picked: Option<FindingId>,
 }
 
 /// The answer to a `FoldersQuery`.

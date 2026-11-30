@@ -23,6 +23,12 @@ const total = (category: string, count: number, bytes: number, highestDanger: Da
 const pick = (category: string, bytes: number, danger: DangerLevel = 'safe'): Picked =>
   findingOf({ bytes, category, id: 0, level: danger, name: 'picked' });
 
+// A pick of the core's own category at `path`.
+const ownAt = (path: string, bytes: number): Picked => ({
+  ...pick('core.own-file', bytes, 'high'),
+  subject: { kind: 'path', value: path },
+});
+
 const TOTALS: readonly CategoryTotal[] = [
   total('demo.caches', 100, 10_000, 'medium'),
   total('demo.downloads', 3, 3_000, 'low'),
@@ -71,6 +77,40 @@ describe('summarize', () => {
       const summary = summarize(selected([['demo.caches', [[1, pick('demo.caches', 10, 'medium')]]]]), TOTALS);
 
       expect(summary.highest).toBe('medium');
+    });
+
+    it('a pick inside another picked folder adds nothing to the size', () => {
+      const folder = ownAt('/Users/me/Old', 3_000);
+      const inside = ownAt('/Users/me/Old/movie.mov', 2_000);
+
+      const summary = summarize(
+        selected(
+          [],
+          [
+            [1, folder],
+            [2, inside],
+          ],
+        ),
+        TOTALS,
+      );
+
+      expect(summary.sizes).toEqual(sizes(3_000));
+      expect(summary.count).toBe(2);
+    });
+
+    it('a pick beside a folder of a longer name is not inside it', () => {
+      const summary = summarize(
+        selected(
+          [],
+          [
+            [1, ownAt('/Users/me/Old', 3_000)],
+            [2, ownAt('/Users/me/Older/movie.mov', 2_000)],
+          ],
+        ),
+        TOTALS,
+      );
+
+      expect(summary.sizes).toEqual(sizes(5_000));
     });
 
     it('a category to check counts nothing that goes', () => {

@@ -8,7 +8,7 @@ import { FOLDERS, LARGEST_DICTIONARY } from '../../test/largest-scan';
 import { FolderRow } from './folder-row';
 
 const ROWS: readonly FolderRowData[] = FOLDERS.rows;
-const [PLAIN, PROJECT] = ROWS as readonly [FolderRowData, FolderRowData];
+const [PLAIN, PROJECT, , WITHHELD] = ROWS as readonly [FolderRowData, FolderRowData, FolderRowData, FolderRowData];
 
 const MENU = [
   { key: 'reveal', label: 'Show in Finder', onSelect: vi.fn() },
@@ -25,10 +25,25 @@ beforeEach(() => {
 
 describe('FolderRow', () => {
   describe('negative cases', () => {
-    it('shows no checkbox', () => {
+    it('shows no checkbox without a way to tick it', () => {
       inList(<FolderRow menu={MENU} row={PLAIN} />);
 
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
+
+    it('a withheld row has no checkbox and says why in place of its age', () => {
+      inList(<FolderRow menu={MENU} onToggle={vi.fn()} row={WITHHELD} />);
+
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.getByText('Part of it is on Scan. Open it to choose the rest.')).toBeVisible();
+      expect(screen.queryByText(/Not changed for/u)).not.toBeInTheDocument();
+      expect(screen.getByRole('listitem')).not.toHaveAttribute('data-selected');
+    });
+
+    it('a withheld row is never shown selected', () => {
+      inList(<FolderRow checked menu={MENU} onToggle={vi.fn()} row={WITHHELD} />);
+
+      expect(screen.getByRole('listitem')).not.toHaveAttribute('data-selected');
     });
 
     it('shows no project badge for a folder that is no project', () => {
@@ -39,6 +54,22 @@ describe('FolderRow', () => {
   });
 
   describe('positive cases', () => {
+    it('ticks an offered row from its checkbox, named after the folder and its size', () => {
+      const onToggle = vi.fn();
+      inList(<FolderRow menu={MENU} onToggle={onToggle} row={PLAIN} />);
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Choose Archive, 16 GB' }));
+
+      expect(onToggle).toHaveBeenCalledOnce();
+    });
+
+    it('shows a ticked row checked and selected', () => {
+      inList(<FolderRow checked menu={MENU} onToggle={vi.fn()} row={PLAIN} />);
+
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      expect(screen.getByRole('listitem')).toHaveAttribute('data-selected', 'true');
+    });
+
     it('shows the name, the place and the size', () => {
       inList(<FolderRow menu={MENU} row={PROJECT} />);
 
