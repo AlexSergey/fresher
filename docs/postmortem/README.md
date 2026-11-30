@@ -32,3 +32,4 @@ One file per attempt, `<topic>.md`:
 | Attempt                                                                    | Date       | Result                                      |
 | -------------------------------------------------------------------------- | ---------- | ------------------------------------------- |
 | [A Rust build cache shared by the worktrees](./shared-rust-build-cache.md) | 2026-11-15 | sccache gave no hits across `target/` paths |
+| [When an app was installed, from Spotlight's added date](./app-added-date.md) | 2026-11-30 | a system update rewrote the date of most apps |
