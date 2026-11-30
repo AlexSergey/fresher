@@ -172,9 +172,10 @@ Nothing on the site is edited by hand at a release.
   into the web root by hand is deleted by the next deploy**; only the hosting's `.htaccess`, `.user.ini`,
   `.well-known/` and `cgi-bin/` are left alone. Nothing outside the folder is touched.
 - **The environment:** the job runs in the GitHub Environment `site`, which holds the hosting's secrets and lets only
-  `main` deploy. Set it up once:
+  `main` and the release tags deploy (a published release runs on its tag). Set it up once:
   1. Settings → Environments → New environment, named `site`.
-  2. Deployment branches and tags: "Selected branches and tags" → add the rule `main`.
+  2. Deployment branches and tags: "Selected branches and tags" → add the branch rule `main` and the tag rule
+     `v*.*.*`: without the tag rule the deploy of a published release is refused before it starts (0.2.0's was).
   3. Add the environment secrets `SITE_HOST`, `SITE_USER` and `SITE_PASSWORD` there (and the optional settings below,
      as environment variables or secrets).
   4. Delete any repository-level secrets of the same names (Settings → Secrets and variables → Actions).
