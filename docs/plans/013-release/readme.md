@@ -1,6 +1,6 @@
 # 013 — Release and distribution
 
-**Status:** ✔️ done (01, signing, on hold) · **Version:** 0.1.0 · **Date:** 2026-11-25 · **Modules:** repo, ci, scripts, app, app/ui, docs
+**Status:** ✔️ done (01, signing, moved to 048) · **Version:** 0.1.0 · **Date:** 2026-11-25 · **Modules:** repo, ci, scripts, app, app/ui, docs
 
 Drafted on 2026-11-15 as one file; written as a global plan on 2026-11-25 from the user's answers of that day (see
 "Decisions"). Approved by the user for the licence notices, the version 0.1.0, the unsigned first release and the app
@@ -38,12 +38,12 @@ every Rust and npm dependency in the app."
 
 | #   | Plan                                                        | Status         | What                                                                                     |
 | --- | ----------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
-| 01  | Identity and signing                                        | ⏸ hold         | the local development identity, release signing, notarization: waits for the account     |
+| 01  | Identity and signing                                        | 🔒 closed      | moved to plan [048](../048-signed-releases/readme.md) on 2026-11-29, when the account existed |
 | 02  | [Package](./02-package/readme.md)                           | 🔨 built, awaiting the user's look | the universal build, the disk image, their check                     |
 | 03  | [Versions and notices](./03-versions-and-notices/readme.md) | 🔨 built, awaiting the user's look | the licence notices in About; one version everywhere; the changelog  |
 | 04  | [Release workflow](./04-release-workflow/readme.md)         | 🔨 built, awaiting the first tag   | the tag-driven CI job, checksums, provenance, the draft, the checklist, the release notes |
 
-Plan 01 gets its files when the user has the account. Depends on plan 001/05 (CI).
+Plan 01 was taken over by plan [048](../048-signed-releases/readme.md) once the account existed. Depends on plan 001/05 (CI).
 
 ## Ideas and deferred items this touches
 

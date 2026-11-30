@@ -56,15 +56,44 @@ background.png`); the bundler takes only a PNG, JPEG or GIF, not a multi-resolut
 
 ## Signing
 
-- **Today: ad hoc.** The app is signed as a whole with the hardened runtime and no entitlements (`signingIdentity:
-"-"`), not with an Apple Developer ID and not notarized. macOS blocks the first launch of a downloaded copy; the
-  README and the release notes tell users to open it once, then System Settings → Privacy & Security → "Open
-  Anyway". **Users are never told to remove the quarantine attribute.** An ad hoc signature ties Full Disk Access to
-  one build, so after an update the grant is turned on again; the release notes say so.
-- **Later: Developer ID and notarization**, when the user has an Apple Developer account (plan 013/01, on hold): the
-  certificate and the notarization key become CI secrets, `signingIdentity` names the Developer ID, the workflow
-  notarizes and staples, and the first-launch instructions leave the README and the notes. The app id
-  (`io.github.alexsergey.fresher`) does not change.
+From 0.2.0 (plan [048](./plans/048-signed-releases/readme.md)) a release is signed with the Developer ID and
+notarized, so a downloaded copy opens with no warning, offline too, and Full Disk Access survives an update. 0.1.0 was
+signed ad hoc and its users were told to use "Open Anyway"; **users are never told to remove the quarantine
+attribute.**
+
+- **The app id** is `app.getfresher.fresher` (`app.getfresher.fresher.dev` for `npm run dev`); 0.1.0's was
+  `io.github.alexsergey.fresher`. On the first start of the new id the app copies 0.1.0's settings and cleanup
+  journal into its new data folder, once, and leaves the old folder as it is
+  ([`architecture/README.md`](./architecture/README.md), "Data").
+- **The signature**: "Developer ID Application: Serhii Aleksandrov (9825VTN94F)", with the hardened runtime, no
+  entitlements and a secure timestamp. `signingIdentity` stays `"-"` in `app/tauri/tauri.conf.json`: the release
+  job sets `APPLE_SIGNING_IDENTITY`, which Tauri prefers over the file, so **a local build stays ad hoc**.
+- **The release job** (`.github/workflows/release.yml`, the macOS `build` job, run in the environment `release`)
+  imports the certificate into a keychain of that run only and writes the notarization key to a file of that run
+  only. Tauri signs the universal app, sends it to Apple's notary service (`notarytool`, with the App Store Connect
+  API key), waits and staples the ticket; `npm run build:release` then checks it with
+  `FRESHER_SIGNING=developer-id` (the Team ID, the hardened runtime, the timestamp, `spctl --assess` says
+  "Notarized Developer ID", `xcrun stapler validate`). The job then signs the disk image, notarizes it, staples it
+  and checks it (`xcrun stapler validate`, `spctl --assess --type open`). The dry run does all of it too, so a tag is
+  never the first signed build.
+- **`npm run check:bundle`**'s switch is `FRESHER_SIGNING`: unset or `adhoc` expects an ad hoc signature (a local
+  build), `developer-id` the Developer ID; any other value is refused.
+
+The environment `release` holds the signing secrets and lets only `main` (the dry run) and the version tags use
+them. Set it up once:
+
+1. Settings → Environments → New environment, named `release`.
+2. Deployment branches and tags: "Selected branches and tags" → add the branch rule `main` and the tag rule `v*.*.*`.
+3. Add the environment secrets below.
+
+| Name                         | Value                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `APPLE_CERTIFICATE`          | the Developer ID Application certificate with its private key, exported as a `.p12`, base64 on one line (`base64 -i certificate.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | the password the `.p12` was exported with                                                                  |
+| `APPLE_SIGNING_IDENTITY`     | `Developer ID Application: Serhii Aleksandrov (9825VTN94F)`                                                |
+| `APPLE_API_KEY`              | the App Store Connect API key's Key ID                                                                     |
+| `APPLE_API_ISSUER`           | the key's Issuer ID                                                                                        |
+| `APPLE_API_KEY_P8`           | the whole text of the key's `AuthKey_<Key ID>.p8` file, with its BEGIN and END lines                       |
 
 ## The changelog
 
@@ -97,7 +126,7 @@ background.png`); the bundler takes only a PNG, JPEG or GIF, not a multi-resolut
 9. **Check the draft.** On the Releases page: the image, `SHA256SUMS` and the text are there; download the image, run
    `shasum -a 256 -c SHA256SUMS` and `gh attestation verify <image> --repo AlexSergey/fresher`; install it as the
    notes say and open it on the oldest supported macOS (13) and the newest, on Apple silicon and on Intel where a Mac
-   is at hand: the first launch, About's version, a scan. From the second release on, open the new version over the
+   is at hand: the first launch (no warning), About's version, a scan. From the second release on, open the new version over the
    data folder of the previous one (its settings, ignore list and cleanups are kept).
 10. **Publish** the draft. Then the README's release items of
    [`deferred/readme-at-release.md`](./deferred/readme-at-release.md) are due.

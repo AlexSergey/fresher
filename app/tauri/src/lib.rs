@@ -20,6 +20,7 @@ mod dev_runs;
 mod dry_run;
 mod events;
 mod flags;
+mod former_data;
 mod identity;
 mod instance;
 mod largest_commands;
@@ -145,8 +146,13 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let data = app.path().app_data_dir()?;
     // Before anything else is read or written: a second process stops here. The folder is the identifier's, also in
     // sandbox mode, so a sandbox launch and a development one never run side by side.
+    let first_start = former_data::is_first_start(&data);
     let identity_folder = fresher_store::DataFolder::open(&data)?;
     app.manage(instance::InstanceLock::take(identity_folder.path())?);
+    // Once, on the release id's first start: the former id's settings and journal, before anything reads them.
+    if first_start {
+        former_data::carry_over_at_start(&app.config().identifier, &identity_folder);
+    }
     // The app's one home lookup: everything else gets the home injected.
     #[expect(clippy::disallowed_methods, reason = "the home folder is looked up once, in the app's setup")]
     let home = app.path().home_dir()?;

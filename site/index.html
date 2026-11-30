@@ -287,9 +287,10 @@
           <div class="first-launch">
             <h3>The first launch</h3>
             <ol>
-              <li>Open Fresher once; macOS says it cannot verify it.</li>
-              <li>System Settings → Privacy &amp; Security → "Open Anyway".</li>
-              <li>macOS asks for your password to confirm. After that it opens normally.</li>
+              <li>
+                Open Fresher from Applications: it is signed and notarized by Apple, so macOS opens it with no warning.
+              </li>
+              <li>Fresher asks for Full Disk Access once, with a way to skip.</li>
             </ol>
           </div>
         </div>
@@ -302,11 +303,12 @@
         </div>
         <div class="questions">
           <details class="question">
-            <summary>macOS will not open Fresher</summary>
+            <summary>Full Disk Access is off after updating from 0.1.0</summary>
             <p>
-              This version is not signed with an Apple Developer ID yet, so macOS blocks its first launch. Open it once,
-              then go to System Settings → Privacy &amp; Security, scroll down and click "Open Anyway" next to the line
-              about Fresher. Confirm with your password; after that it opens normally.
+              From 0.2.0 Fresher is signed and has a new identity, so macOS asks for its access once more. Turn on
+              Fresher in System Settings → Privacy &amp; Security → Full Disk Access; the old line may be removed with
+              the minus button. Your settings and the list of your cleanups come over by themselves, and from now on the
+              access stays on after an update.
             </p>
           </details>
           <details class="question">

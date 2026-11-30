@@ -10,5 +10,5 @@ prefix = "com.apple."
 why = "Apple's own apps and the system's services"
 
 [[exclude]]
-id = "io.github.alexsergey.fresher"
+id = "app.getfresher.fresher"
 why = "Fresher's own files"

@@ -52,24 +52,24 @@ mod tests {
 
         #[test]
         fn a_debug_build_with_the_release_identifier_is_refused() {
-            assert!(check("io.github.alexsergey.fresher", true, Page::DevServer).is_err());
-            assert!(check("io.github.alexsergey.fresher", true, Page::Embedded).is_err());
+            assert!(check("app.getfresher.fresher", true, Page::DevServer).is_err());
+            assert!(check("app.getfresher.fresher", true, Page::Embedded).is_err());
         }
 
         #[test]
         fn a_release_build_with_the_development_identifier_is_refused() {
-            assert!(check("io.github.alexsergey.fresher.dev", false, Page::Embedded).is_err());
+            assert!(check("app.getfresher.fresher.dev", false, Page::Embedded).is_err());
         }
 
         #[test]
         fn a_release_build_whose_page_comes_from_a_development_server_is_refused() {
-            assert!(check("io.github.alexsergey.fresher", false, Page::DevServer).is_err());
+            assert!(check("app.getfresher.fresher", false, Page::DevServer).is_err());
         }
 
         #[cfg(not(debug_assertions))]
         #[test]
         fn this_release_build_refuses_the_development_identifier() {
-            assert!(check("io.github.alexsergey.fresher.dev", cfg!(debug_assertions), Page::Embedded).is_err());
+            assert!(check("app.getfresher.fresher.dev", cfg!(debug_assertions), Page::Embedded).is_err());
         }
 
         #[cfg(not(debug_assertions))]
@@ -77,13 +77,13 @@ mod tests {
         fn this_plain_cargo_release_build_is_refused() {
             // `cargo test --release` builds without Tauri's `custom-protocol`, as `cargo build --release` does.
             assert_eq!(Page::of_this_build(), Page::DevServer);
-            assert!(check("io.github.alexsergey.fresher", cfg!(debug_assertions), Page::of_this_build()).is_err());
+            assert!(check("app.getfresher.fresher", cfg!(debug_assertions), Page::of_this_build()).is_err());
         }
 
         #[cfg(debug_assertions)]
         #[test]
         fn this_debug_build_refuses_the_release_identifier() {
-            assert!(check("io.github.alexsergey.fresher", cfg!(debug_assertions), Page::of_this_build()).is_err());
+            assert!(check("app.getfresher.fresher", cfg!(debug_assertions), Page::of_this_build()).is_err());
         }
     }
 
@@ -92,19 +92,19 @@ mod tests {
 
         #[test]
         fn the_development_identifier_is_accepted_in_a_debug_build() {
-            assert!(check("io.github.alexsergey.fresher.dev", true, Page::DevServer).is_ok());
-            assert!(check("io.github.alexsergey.fresher.dev", true, Page::Embedded).is_ok());
+            assert!(check("app.getfresher.fresher.dev", true, Page::DevServer).is_ok());
+            assert!(check("app.getfresher.fresher.dev", true, Page::Embedded).is_ok());
         }
 
         #[test]
         fn a_release_build_with_its_page_embedded_accepts_the_release_identifier() {
-            assert!(check("io.github.alexsergey.fresher", false, Page::Embedded).is_ok());
+            assert!(check("app.getfresher.fresher", false, Page::Embedded).is_ok());
         }
 
         #[cfg(debug_assertions)]
         #[test]
         fn this_debug_build_accepts_the_development_identifier() {
-            assert!(check("io.github.alexsergey.fresher.dev", cfg!(debug_assertions), Page::of_this_build()).is_ok());
+            assert!(check("app.getfresher.fresher.dev", cfg!(debug_assertions), Page::of_this_build()).is_ok());
         }
     }
 }

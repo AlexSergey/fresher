@@ -7,13 +7,16 @@ import {
   bundleProblems,
   defaultBundle,
   dmgProblems,
+  gatekeeperProblems,
   homeProblems,
+  identityProblems,
   networkImports,
   networkProblems,
   releaseBundle,
   releaseImage,
   type Run,
   signatureFlags,
+  signingOf,
   type Tools,
 } from './check-bundle.ts';
 
@@ -27,6 +30,17 @@ const SIGNED = [
   'Executable Segment flags=0x1',
   'Signature=adhoc',
 ].join('\n');
+const DEVELOPER_ID = [
+  'Executable=/x/Fresher.app/Contents/MacOS/fresher-app',
+  'CodeDirectory v=20500 size=21085 flags=0x10000(runtime) hashes=652+7 location=embedded',
+  'Authority=Developer ID Application: Serhii Aleksandrov (9825VTN94F)',
+  'Authority=Developer ID Certification Authority',
+  'Authority=Apple Root CA',
+  'Timestamp=30 Nov 2026 at 10:00:00',
+  'TeamIdentifier=9825VTN94F',
+].join('\n');
+const NOTARIZED =
+  'Fresher.app: accepted\nsource=Notarized Developer ID\norigin=Developer ID Application: x (9825VTN94F)\n';
 const LINKER_SIGNED = [
   'Executable=/x/fresher-app',
   'CodeDirectory v=20400 size=21085 flags=0x20002(adhoc,linker-signed) hashes=652+0 location=embedded',
@@ -59,7 +73,16 @@ const hdiutil =
     return answer ?? ok();
   };
 
-const TOOLS: Tools = { codesign: codesign({}), lipo: lipoSaying('x86_64 arm64'), nm: () => ok('', '_open\n') };
+const TOOLS: Tools = {
+  codesign: codesign({}),
+  lipo: lipoSaying('x86_64 arm64'),
+  nm: () => ok('', '_open\n'),
+  spctl: () => ok(NOTARIZED),
+  xcrun: () => ok('', 'The validate action worked!\n'),
+};
+const NEVER: Run = () => {
+  throw new Error('not to be called');
+};
 const EXECUTABLE = (): Buffer => Buffer.from('\0~/.cargo/registry/src/x.rs\0');
 const ALL_FILES = (): boolean => true;
 
@@ -71,13 +94,13 @@ describe('check-bundle', () => {
         stderr: 'code has no resources but signature indicates they must be present',
         stdout: '',
       };
-      const problems = bundleProblems(codesign({ verify: failing }), '/x/Fresher.app');
+      const problems = bundleProblems(codesign({ verify: failing }), '/x/Fresher.app', 'adhoc');
       assert.equal(problems.length, 1);
       assert.match(problems[0] ?? '', /does not verify.*no resources/u);
     });
 
     it('a_signature_without_the_hardened_runtime_is_refused', () => {
-      const problems = bundleProblems(codesign({ display: ok(LINKER_SIGNED) }), '/x/Fresher.app');
+      const problems = bundleProblems(codesign({ display: ok(LINKER_SIGNED) }), '/x/Fresher.app', 'adhoc');
       assert.deepEqual(problems, [
         'the signature has no hardened runtime (codesign --display shows no `runtime` flag)',
       ]);
@@ -85,14 +108,14 @@ describe('check-bundle', () => {
 
     it('an_unsigned_bundle_is_refused', () => {
       const unsigned = { status: 1, stderr: 'code object is not signed at all', stdout: '' };
-      const problems = bundleProblems(codesign({ display: unsigned, verify: unsigned }), '/x/Fresher.app');
+      const problems = bundleProblems(codesign({ display: unsigned, verify: unsigned }), '/x/Fresher.app', 'adhoc');
       assert.equal(problems.length, 2);
     });
 
     it('entitlements_are_refused', () => {
       const plist =
         '<?xml version="1.0"?><plist><dict><key>com.apple.security.cs.allow-jit</key><true/></dict></plist>';
-      const problems = bundleProblems(codesign({ entitlements: ok('', plist) }), '/x/Fresher.app');
+      const problems = bundleProblems(codesign({ entitlements: ok('', plist) }), '/x/Fresher.app', 'adhoc');
       assert.equal(problems.length, 1);
       assert.match(problems[0] ?? '', /entitlements/u);
     });
@@ -129,12 +152,15 @@ describe('check-bundle', () => {
 
     it('a_release_app_is_held_to_both_architectures_and_every_other_check', () => {
       const tools = { ...TOOLS, lipo: lipoSaying('arm64') };
-      assert.equal(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true).length, 1);
-      assert.deepEqual(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', false), []);
+      assert.equal(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true, 'adhoc').length, 1);
+      assert.deepEqual(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', false, 'adhoc'), []);
       const unreadable = (): Buffer => {
         throw new Error('ENOENT');
       };
-      assert.match(appProblems(TOOLS, '/x/Fresher.app', unreadable, '/u', true)[0] ?? '', /could not be read/u);
+      assert.match(
+        appProblems(TOOLS, '/x/Fresher.app', unreadable, '/u', true, 'adhoc')[0] ?? '',
+        /could not be read/u,
+      );
     });
 
     it('a_disk_image_that_does_not_verify_is_refused_and_not_opened', () => {
@@ -209,6 +235,49 @@ describe('check-bundle', () => {
       assert.equal(releaseImage(['Fresher_0.1.0_universal.dmg', 'Fresher_0.2.0_universal.dmg']), undefined);
     });
 
+    it('an_unknown_signing_is_refused', () => {
+      assert.equal(signingOf({ FRESHER_SIGNING: 'developer' }), undefined);
+      assert.equal(signingOf({ FRESHER_SIGNING: 'Developer-ID' }), undefined);
+    });
+
+    it('a_developer_id_signature_is_refused_by_the_ad_hoc_check', () => {
+      assert.deepEqual(identityProblems(DEVELOPER_ID, 'adhoc'), [
+        'the signature is not ad hoc; a Developer ID build is checked with FRESHER_SIGNING=developer-id',
+      ]);
+    });
+
+    it('an_ad_hoc_signature_is_refused_by_the_developer_id_check', () => {
+      assert.deepEqual(identityProblems(SIGNED, 'developer-id'), [
+        'the signature is ad hoc, not the Developer ID (FRESHER_SIGNING=developer-id)',
+        'the signature is not made by a Developer ID Application certificate',
+        'the signature is not of the team 9825VTN94F',
+        'the signature has no secure timestamp',
+      ]);
+    });
+
+    it('a_developer_id_of_another_team_or_without_a_timestamp_is_refused', () => {
+      const other = DEVELOPER_ID.replace('TeamIdentifier=9825VTN94F', 'TeamIdentifier=ABCDE12345');
+      assert.deepEqual(identityProblems(other, 'developer-id'), ['the signature is not of the team 9825VTN94F']);
+      const untimed = DEVELOPER_ID.replace(/^Timestamp=.*$/mu, '');
+      assert.deepEqual(identityProblems(untimed, 'developer-id'), ['the signature has no secure timestamp']);
+    });
+
+    it('a_developer_id_app_that_gatekeeper_refuses_or_without_a_ticket_is_refused', () => {
+      const refused = { status: 3, stderr: 'Fresher.app: rejected\nsource=Unnotarized Developer ID\n', stdout: '' };
+      const unstapled = { status: 65, stderr: '', stdout: 'Fresher.app does not have a ticket stapled to it.\n' };
+      const problems = gatekeeperProblems({ spctl: () => refused, xcrun: () => unstapled }, '/x/Fresher.app');
+      assert.equal(problems.length, 2);
+      assert.match(problems[0] ?? '', /spctl --assess.*Unnotarized/su);
+      assert.match(problems[1] ?? '', /stapler validate.*does not have a ticket/u);
+      const unnotarized = (): Answer => ok('Fresher.app: accepted\nsource=Developer ID\n');
+      assert.equal(gatekeeperProblems({ ...TOOLS, spctl: unnotarized }, '/x/Fresher.app').length, 1);
+    });
+
+    it('an_ad_hoc_check_never_asks_gatekeeper', () => {
+      const tools = { ...TOOLS, spctl: NEVER, xcrun: NEVER };
+      assert.deepEqual(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true, 'adhoc'), []);
+    });
+
     it('a_display_without_flags_has_none', () => {
       assert.deepEqual(signatureFlags('Executable=/x\nExecutable Segment flags=0x1\n'), []);
     });
@@ -216,7 +285,7 @@ describe('check-bundle', () => {
 
   describe('positive cases', () => {
     it('an_ad_hoc_bundle_with_the_hardened_runtime_passes', () => {
-      assert.deepEqual(bundleProblems(codesign({}), '/x/Fresher.app'), []);
+      assert.deepEqual(bundleProblems(codesign({}), '/x/Fresher.app', 'adhoc'), []);
     });
 
     it('an_executable_without_network_imports_passes_and_its_path_is_inside_the_bundle', () => {
@@ -237,13 +306,43 @@ describe('check-bundle', () => {
       assert.deepEqual(homeProblems(executable, undefined), []);
     });
 
+    it('the_signing_is_ad_hoc_unless_the_developer_id_is_asked_for', () => {
+      assert.equal(signingOf({}), 'adhoc');
+      assert.equal(signingOf({ FRESHER_SIGNING: '' }), 'adhoc');
+      assert.equal(signingOf({ FRESHER_SIGNING: 'adhoc' }), 'adhoc');
+      assert.equal(signingOf({ FRESHER_SIGNING: 'developer-id' }), 'developer-id');
+    });
+
+    it('a_notarized_and_stapled_developer_id_app_passes', () => {
+      const asked: string[] = [];
+      const tools: Tools = {
+        ...TOOLS,
+        codesign: codesign({ display: ok(DEVELOPER_ID) }),
+        spctl: (args) => {
+          asked.push(`spctl ${args.join(' ')}`);
+
+          return ok(NOTARIZED);
+        },
+        xcrun: (args) => {
+          asked.push(`xcrun ${args.join(' ')}`);
+
+          return ok('', 'The validate action worked!\n');
+        },
+      };
+      assert.deepEqual(appProblems(tools, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true, 'developer-id'), []);
+      assert.deepEqual(asked, [
+        'spctl --assess --type execute --verbose=2 /x/Fresher.app',
+        'xcrun stapler validate /x/Fresher.app',
+      ]);
+    });
+
     it('the_flags_are_read_from_the_display', () => {
       assert.deepEqual(signatureFlags(SIGNED), ['adhoc', 'runtime']);
     });
 
     it('a_universal_executable_passes', () => {
       assert.deepEqual(archProblems(lipoSaying('x86_64 arm64'), '/x/Fresher.app'), []);
-      assert.deepEqual(appProblems(TOOLS, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true), []);
+      assert.deepEqual(appProblems(TOOLS, '/x/Fresher.app', EXECUTABLE, '/Users/someone', true, 'adhoc'), []);
     });
 
     it('a_disk_image_that_verifies_and_holds_a_passing_app_passes', () => {

@@ -21,6 +21,7 @@ are in the table below, one column per release.
 | [`uninstall-everything.md`](./uninstall-everything.md) | Uninstall… on an Apps row, everything in the confirmation, two copies of one app counted once, in a sandbox and on the real Mac                   |
 | [`left-out-lines.md`](./left-out-lines.md)             | the left-out lines of a category's details, folded at the bottom, and a category with everything left out, on a real scan                         |
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
+| [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
 
 ## Results
 
@@ -63,3 +64,7 @@ are in the table below, one column per release.
 | FR-04 | Grant, come back, Check again                                 | —                                                                                 |       |
 | FR-05 | Already granted                                               | —                                                                                 |       |
 | FR-06 | A fresh sandbox                                               | —                                                                                 |       |
+| SR-01 | The download opens with no warning | — | |
+| SR-02 | macOS names the signer | — | |
+| SR-03 | 0.1.0's settings and cleanups come over once | — | |
+| SR-04 | Full Disk Access for the new identity | — | |

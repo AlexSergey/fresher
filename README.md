@@ -72,12 +72,9 @@ Applications. It runs on macOS 13 or later, on Apple silicon and Intel. What cha
 
 ### First launch on macOS
 
-Fresher 0.1.0 is not signed with an Apple Developer ID or notarized yet, so macOS blocks the first launch of a
-downloaded copy.
-
-1. Move Fresher.app to Applications and open it once; macOS says it cannot verify it.
-2. Open System Settings → Privacy & Security, scroll down, and click "Open Anyway" next to the line about Fresher.
-3. Confirm with your password. After that Fresher opens normally.
+Fresher is signed with an Apple Developer ID and notarized by Apple, so macOS opens it with no warning. On its first
+open it asks for Full Disk Access, with a way to skip. Coming from 0.1.0? Turn Full Disk Access on again once: the app
+has a new identity ([the 0.2.0 notes](docs/releases/0.2.0.md#coming-from-010)).
 
 <details>
 <summary><b>Build it from source</b></summary>

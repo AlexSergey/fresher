@@ -10,6 +10,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **Items at High are offered again**, in their own group, each with its own tick in the confirmation.
 - **Largest is back in the sidebar**: pick a large file to remove.
+- **A category with nothing to free has no tile** after a scan.
+- **A Review tile shows what is ticked of its whole size**, such as "0 bytes of 536.9 MB", when not all of it is
+  ticked.
 
 ### Apps
 
@@ -20,6 +23,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Two copies of one app are counted once**: the copy macOS opens carries the data they share; the older copy's row
   shows only its own size, says the settings are shared and stay, and offers "Remove this copy". Removing everything
   from the copy macOS opens takes the other copy too, listed in the confirmation and put back together.
+- **The copies of one app stay together on the Apps list**: the copy macOS opens first, the others set in under it,
+  each marked "Maybe an old version" or "Another copy".
 - **An app you own in `/Applications` is no longer said to need an administrator.** When one file of an uninstall
   cannot be removed, the confirmation now names it.
 - **The first scan after updating reads your whole disk once**, as Fresher now keeps the small settings files and
@@ -39,6 +44,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **The disk image shows how to install**: its window says "Drag Fresher to Applications", with an arrow from the app
   to the Applications folder.
+- **Fresher is signed and notarized**: macOS opens a downloaded copy with no warning and nothing to allow in System
+  Settings, and Full Disk Access stays on after an update.
+- **Fresher has a new identity, `app.getfresher.fresher`**: after updating from 0.1.0, turn Full Disk Access on again
+  for Fresher, once. Your settings and the list of your cleanups come over by themselves; the old data folder,
+  `~/Library/Application Support/io.github.alexsergey.fresher`, is left where it was and is no longer needed.
 
 ## [0.1.0] - 2026-11-26
 

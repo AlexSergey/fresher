@@ -6,7 +6,7 @@ import { UsageError } from './sandbox-dev.ts';
 
 const NOW = new Date('2026-11-27T10:15:30.123Z');
 const FACTS = { commit: '26e4cb0', dirty: false };
-const FOLDER = '/Users/me/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/x';
+const FOLDER = '/Users/me/Library/Application Support/app.getfresher.fresher.dev/fresh/x';
 
 describe('dev-fresh', () => {
   describe('negative cases', () => {
@@ -29,7 +29,7 @@ describe('dev-fresh', () => {
 
     it('a_config_without_a_development_identifier_is_refused', () => {
       assert.throws(() => developmentIdentifier('{}'), UsageError);
-      assert.throws(() => developmentIdentifier('{ "identifier": "io.github.alexsergey.fresher" }'), UsageError);
+      assert.throws(() => developmentIdentifier('{ "identifier": "app.getfresher.fresher" }'), UsageError);
       assert.throws(() => developmentIdentifier('{ "identifier": "../x.dev" }'), UsageError);
       assert.throws(() => developmentIdentifier('{ "identifier": 1 }'), UsageError);
     });
@@ -38,15 +38,15 @@ describe('dev-fresh', () => {
   describe('positive cases', () => {
     it('the_folder_is_a_new_one_in_the_development_apps_data_folder_named_by_the_time', () => {
       assert.equal(
-        freshFolder('/Users/me', 'io.github.alexsergey.fresher.dev', NOW),
-        '/Users/me/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/2026-11-27T10-15-30-123Z',
+        freshFolder('/Users/me', 'app.getfresher.fresher.dev', NOW),
+        '/Users/me/Library/Application Support/app.getfresher.fresher.dev/fresh/2026-11-27T10-15-30-123Z',
       );
     });
 
     it('the_identifier_is_the_development_configs', () => {
       assert.equal(
-        developmentIdentifier('{ "identifier": "io.github.alexsergey.fresher.dev", "app": {} }'),
-        'io.github.alexsergey.fresher.dev',
+        developmentIdentifier('{ "identifier": "app.getfresher.fresher.dev", "app": {} }'),
+        'app.getfresher.fresher.dev',
       );
     });
 

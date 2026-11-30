@@ -144,5 +144,5 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Signed ad hoc with the hardened runtime, then checked (scripts/check-bundle.ts); no notarization for 0.1.0.
+      # Signed ad hoc with the hardened runtime, then checked (scripts/check-bundle.ts); only a release is notarized.
       - run: npm run build

@@ -1064,7 +1064,7 @@ is missing (a path with a separator is used as it is) and starts the development
 and the Trash are the sandbox's, and the cleaner reaches only inside it; the walk's reader reports the facts of
 `world.toml`'s `[[entry]]` lines instead of the disk's. `--real-trash` moves items into the system's
 Trash instead of the sandbox's `home/.Trash`. A banner names the sandbox. A development build always runs as
-`io.github.alexsergey.fresher.dev` (`npm run dev` adds `app/tauri/tauri.dev.conf.json`; a debug build with the release
+`app.getfresher.fresher.dev` (`npm run dev` adds `app/tauri/tauri.dev.conf.json`; a debug build with the release
 identifier refuses to start, and so does a build without debug assertions with the development one or with its page
 served by a development server), so its data and
 permission grants are apart from the release's. `npm run dev:sandbox` and `npm run dev` share that identifier, so a launch while a development window is already
@@ -1200,7 +1200,7 @@ a dry run ([`architecture/removal.md`](./architecture/removal.md)).
 `npm run dev:fresh -- [--pretend-no-access]` (`scripts/dev-fresh.ts`) starts the development build of `npm run dev` on
 the real home as a first-time user sees it: the app's own data (settings, the agreement, the cleanup history, the scan
 cache) goes to a new folder inside the development app's own data folder,
-`~/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/<time>/`, whose path it prints at start, named by
+`~/Library/Application Support/app.getfresher.fresher.dev/fresh/<time>/`, whose path it prints at start, named by
 `FRESHER_DATA_DIR`. The app creates it: an existing path (a folder, a file, a link), a relative one and one with `..`
 stop the start, so it never writes into a folder that holds anything already. So the first-run screen, the agreement
 before the first cleanup and an empty history all show, and the development identifier's data folder keeps everything
@@ -1214,7 +1214,7 @@ handler on a mock runtime). Only `npm run dev:fresh` sets them: a plain `npm run
 environment it starts the app with (`scripts/dev.ts`). Every cleanup is still a dry run. The run's own data folder is
 the protected one: the development app's usual data folder is not, so it may show as a finding (of nothing moved). Old
 fresh folders stay until removed by hand, with the development app quit:
-`rm -rf ~/Library/Application\ Support/io.github.alexsergey.fresher.dev/fresh`.
+`rm -rf ~/Library/Application\ Support/app.getfresher.fresher.dev/fresh`.
 
 `npm run dev-runs:check -- <record.json>` (`scripts/dev-runs-check.ts`) checks every finding and every cleanup item of a
 record against the disk, read-only, and writes `<record>.check.md` beside it (never over an older report: `-2`, `-3`,

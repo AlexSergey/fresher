@@ -469,7 +469,7 @@ mod negative {
 mod positive {
     use fresher_core::Timestamp;
 
-    use super::{CACHES, DAY, GONE, NOW, SAVED_STATE, World, folder_at, gone};
+    use super::{CACHES, DAY, GONE, NOW, SAVED_STATE, SUPPORT, World, folder, folder_at, gone};
     use crate::decide::{IdVerdict, ItemVerdict, decide_item};
 
     #[test]
@@ -483,6 +483,16 @@ mod positive {
     #[test]
     fn the_leftovers_of_an_app_that_is_gone_are_offered() {
         assert_eq!(World::default().verdict(), IdVerdict::Offer);
+    }
+
+    #[test]
+    fn the_former_id_of_fresher_is_offered_like_any_app_s_once_no_app_has_it() {
+        const FORMER: &str = "io.github.alexsergey.fresher";
+        let leftovers = [folder(SAVED_STATE, FORMER), folder(SUPPORT, FORMER)];
+
+        let world = World::installed(&["app.getfresher.fresher"]);
+
+        assert_eq!(world.decide(FORMER, &leftovers).0, IdVerdict::Offer);
     }
 
     #[test]

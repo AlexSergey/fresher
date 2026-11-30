@@ -349,6 +349,16 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/app.getfresher.fresher.dev"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/app.getfresher.fresher.dev/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/com.apple.Maps"
       },
       {
@@ -405,16 +415,6 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Library/Caches/com.example/x"
-      },
-      {
-        "kind": "dir",
-        "logical_size": 0,
-        "path": "home/Library/Caches/io.github.alexsergey.fresher.dev"
-      },
-      {
-        "kind": "file",
-        "logical_size": 4096,
-        "path": "home/Library/Caches/io.github.alexsergey.fresher.dev/x"
       },
       {
         "kind": "dir",

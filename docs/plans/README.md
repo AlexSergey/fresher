@@ -61,7 +61,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 010 | [History and watch mode](./010-history/readme.md)                    | 📝 draft       | 0.6.0   | core, store, engine, app/ui                       |
 | 011 | [Problems and reasons](./011-diagnostics/readme.md)                 | ✔️ done       | 0.1.0   | core, engine, cleaner, testing, modules, app, app/ui |
 | 012 | [The storage map](./012-storage-map/readme.md)                       | ✔️ done       | 0.1.0   | core, macos, scanner, engine, testing, sandbox, app, app/ui |
-| 013 | [Release and distribution](./013-release/readme.md)                  | ✔️ done (01 on hold) | 0.1.0   | repo, ci, scripts, app, app/ui, docs              |
+| 013 | [Release and distribution](./013-release/readme.md)                  | ✔️ done (01 moved to 048) | 0.1.0   | repo, ci, scripts, app, app/ui, docs              |
 | 014 | [Onboarding and the first scan](./014-onboarding/readme.md)          | 📝 draft       | 0.5.0   | engine, store, app/ui                             |
 | 015 | [Module groups and ignoring a module](./015-module-groups/readme.md) | ✔️ done       | 0.1.0 | core, engine, modules, testing, app, app/ui |
 | 016 | [JetBrains IDE leftovers](./016-jetbrains/readme.md) | ✔️ done       | 0.1.0 | modules, core, sandbox, testing, app, app/ui, docs |
@@ -94,3 +94,6 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 045 | [Uninstall everything, and two copies of one app](./045-uninstall-everything/readme.md) | 🔨 in progress | 0.2.0 | core, macos, system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs |
 | 046 | [The website, getfresher.app](./046-website/readme.md) | 🔨 in progress | 0.2.0 | site, ci, docs |
 | 047 | [First-run onboarding](./047-first-run-onboarding/readme.md) | 🔨 in progress (awaiting the user's walk) | 0.2.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
+| 048 | [Signed releases, and the app id getfresher.app](./048-signed-releases/readme.md) | 🔨 in progress | 0.2.0 | app, app/tauri, core, engine, modules, sandbox, store, scripts, ci, site, fixtures, docs |
+| 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | ✅ approved | 0.2.0 | scripts, ci, site, docs |
+| 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | ✅ approved | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |

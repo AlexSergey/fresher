@@ -1,6 +1,6 @@
 # A home for the app-caches module where nothing under `Library/Caches` may be claimed, scanned with `com.example.Editor`
 # installed (its helper is `com.example.Editor.Helper`): `SomeTool` is not an id; `com.apple.Safari` is Apple's;
-# `io.github.alexsergey.fresher` and `.dev` are Fresher's own; `com.example.Gone` has no installed app (the leftovers
+# `app.getfresher.fresher` and `.dev` are Fresher's own; `com.example.Gone` has no installed app (the leftovers
 # module decides it); `com.example` is the vendor prefix of an installed app's id; `com.example.Editorx` is a sibling
 # id; `com.example.Editor.Linked` is a link to a folder outside; `com.example.Editor.plist` is a file;
 # `com.example.Editor.Empty` holds nothing.
@@ -14,11 +14,11 @@ path = "Library/Caches/com.apple.Safari/x"
 size = 4096
 
 [[file]]
-path = "Library/Caches/io.github.alexsergey.fresher/x"
+path = "Library/Caches/app.getfresher.fresher/x"
 size = 4096
 
 [[file]]
-path = "Library/Caches/io.github.alexsergey.fresher.dev/x"
+path = "Library/Caches/app.getfresher.fresher.dev/x"
 size = 4096
 
 [[file]]

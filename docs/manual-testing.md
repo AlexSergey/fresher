@@ -34,7 +34,7 @@ in each plan's `00-design.md`.
 
 ### Start the app
 
-- `npm run dev`: the development build on the real Mac. It always runs as `io.github.alexsergey.fresher.dev`, shows a
+- `npm run dev`: the development build on the real Mac. It always runs as `app.getfresher.fresher.dev`, shows a
   development banner, makes every cleanup a dry run (every check runs, nothing is moved: each item ends "a dry run") and
   records the run in `NO_COMMIT/dev-runs/`. It takes no argument.
 - `npm run dev:sandbox -- <name>`: the same build in sandbox mode on `sandbox/<name>/`. It generates the folder when it
@@ -43,11 +43,11 @@ in each plan's `00-design.md`.
   system's Trash instead of `sandbox/<name>/home/.Trash`. It cleans for real inside the sandbox and is recorded too
   (`..._sandbox-<name>.json`).
 - `npm run dev:fresh`: `npm run dev` with a new throwaway data folder
-  (`~/Library/Application Support/io.github.alexsergey.fresher.dev/fresh/<time>/`, printed at start), so the app starts
+  (`~/Library/Application Support/app.getfresher.fresher.dev/fresh/<time>/`, printed at start), so the app starts
   as on a first launch: the first-run screen when Full Disk Access is off, the agreement before the first cleanup, an
   empty history. `-- --pretend-no-access` shows Full Disk Access as denied until Check again is pressed, so the
   first-run screen shows on a Mac where it is granted. Old fresh folders stay: remove them with the app quit,
-  `rm -rf ~/Library/Application\ Support/io.github.alexsergey.fresher.dev/fresh`. Details:
+  `rm -rf ~/Library/Application\ Support/app.getfresher.fresher.dev/fresh`. Details:
   [`testing.md`](./testing.md#a-fresh-start).
 - The three commands share one identifier and the app is single-instance: **quit the running window before starting
   another**, or the new launch does not start and says Fresher is already running.
@@ -116,7 +116,7 @@ them in this order because the first ones teach the screens used by the rest.
   3. `npm run dev:sandbox -- trial --real-trash`: one cleanup to the real Trash; put it back (the app, then once
      with Finder's Put Back on another item).
   4. `npm run dev` (quit the sandbox window first): the development banner, no sandbox name; the data folder is the
-     development one (`ls ~/Library/Application\ Support/io.github.alexsergey.fresher.dev`).
+     development one (`ls ~/Library/Application\ Support/app.getfresher.fresher.dev`).
   5. The release-build part of this step is in section 5.
   6. On a category's details, ignore one item from its row's menu, by pointer and then by keyboard: the row leaves and
      the focus stays in the list; Settings, Ignored, Ignored items lists the path; Restore brings the row back
@@ -979,7 +979,7 @@ if a grant applies at once. Write the macOS version beside each answer.
 
 macOS ties a grant to the app's code signature: an ad-hoc rebuild loses grants, and under `npm run dev` access is
 attributed to the terminal app. For the acceptance part use a built app and reset it between runs, on a development
-Mac only: `tccutil reset All io.github.alexsergey.fresher` (built app) or `...fresher.dev` (`npm run dev`).
+Mac only: `tccutil reset All app.getfresher.fresher` (built app) or `...fresher.dev` (`npm run dev`).
 
 ### 3.1 Probes (plan 01)
 
@@ -1098,7 +1098,7 @@ plan 004's conclusions.
 
 - [ ] `npm run build`; start `target/release/bundle/macos/Fresher.app`. The first scan of `~`: time, peak memory
       (Activity Monitor), the sizes of the two cache files and the data folder's footprint (a debug log line; the file
-      sizes with `ls -l ~/Library/Application\ Support/io.github.alexsergey.fresher`), tree heap per node if logged.
+      sizes with `ls -l ~/Library/Application\ Support/app.getfresher.fresher`), tree heap per node if logged.
       Target: 10 s on a warm tree.
 - [ ] Optionally the same scan at two threads per core: time and peak memory.
 - [ ] A rescan after a minute, and again after a day of ordinary use: time, changed folders, fallback if any.

@@ -145,8 +145,8 @@ key, and `app/tauri/tests/info_plist.rs` checks it.
   grants are lost.
 - Under `npm run tauri dev` the binary runs from the terminal, and macOS attributes its access to the terminal app
   (or the editor that started it): grant Full Disk Access to that app to see a real grant.
-- A stable local signing identity for development builds is part of plan
-  [013](../plans/013-release/readme.md), step 01; until then, expect to grant again after a rebuild.
+- A release is signed with the Developer ID from 0.2.0 (plan [048](../plans/048-signed-releases/readme.md)), so its
+  grants survive an update; local and development builds stay ad hoc, so expect to grant again after a rebuild.
 - Sandbox mode never asks the Mac's access, because the sandbox's world is not the Mac's; it never raises a prompt.
   When the sandbox's `world.toml` states `[access]`, it answers from it (Full Disk Access `Unknown`, a stated guarded
   folder as stated, every other capability `NotAsked`; trying a stated folder answers `Granted` for `granted` and
@@ -163,6 +163,6 @@ key, and `app/tauri/tests/info_plist.rs` checks it.
    (records every call); the engine's availability and coverage tests run on them. No test asks macOS for anything.
 2. **A real grant by hand**, on a development Mac only: run the app, scan, and grant or deny in System Settings;
    check the notices, then reset with `tccutil reset All <bundle id>` to start again:
-   `io.github.alexsergey.fresher.dev` for `npm run dev` (it applies `app/tauri/tauri.dev.conf.json`, which sets that
-   identifier) and `io.github.alexsergey.fresher` for a built app (`app/tauri/tauri.conf.json`). The list of checks by
+   `app.getfresher.fresher.dev` for `npm run dev` (it applies `app/tauri/tauri.dev.conf.json`, which sets that
+   identifier) and `app.getfresher.fresher` for a built app (`app/tauri/tauri.conf.json`). The list of checks by
    hand is in the plan's [readme](../plans/006-permissions/readme.md), "By hand".

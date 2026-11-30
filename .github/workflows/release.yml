@@ -1,6 +1,7 @@
 # A release from a pushed version tag (docs/release.md; plan 013/04): the universal app in a disk image,
 # its checksums and its build provenance, attached to a draft release that a person publishes. Run by hand, it is a
-# dry run of the same build: the files are kept as an artifact and no release is made.
+# dry run of the same build: the files are kept as an artifact and no release is made. Both sign the app and the disk
+# image with the Developer ID and notarize them (plan 048), from the secrets of the environment `release`.
 name: Release
 
 on:
@@ -21,7 +22,9 @@ env:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    # The signing certificate and the notarization key: only main and the version tags may use them.
+    environment: release
     permissions:
       contents: read
     outputs:
@@ -58,8 +61,62 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: node scripts/release-version.ts check "$VERSION"
       - run: npm run test:scripts
+      # The Developer ID in a keychain of this run only, for Tauri's signing and the disk image's; the notarization
+      # key in a file of this run only. Nothing of either is printed.
+      - name: Set up the signing keychain and the notarization key
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 32)"
+          certificate="$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$certificate"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          rm -f "$certificate"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          key="$RUNNER_TEMP/notarization-key.p8"
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
+          chmod 600 "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
       # The universal app and its disk image, then the bundle check on both (scripts/check-bundle.ts --release).
-      - run: npm run build:release
+      # Tauri signs the app with the identity found in the keychain (hardened runtime, a secure timestamp), sends it
+      # to Apple's notary service, waits and staples the ticket; the check then expects all of it.
+      - name: Build, sign and notarize the app
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          FRESHER_SIGNING: developer-id
+        run: npm run build:release
+      # The disk image is signed, notarized and stapled too, so a browser-downloaded image passes Gatekeeper offline.
+      - name: Sign, notarize and staple the disk image
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dmg="target/universal-apple-darwin/release/bundle/dmg/Fresher_${VERSION}_universal.dmg"
+          codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp "$dmg"
+          codesign --verify --strict --verbose=2 "$dmg"
+          xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" \
+            --issuer "$APPLE_API_ISSUER" --wait --output-format json > "$RUNNER_TEMP/notarization.json" || true
+          status="$(node -p 'require(process.argv[1]).status' "$RUNNER_TEMP/notarization.json")"
+          if [ "$status" != Accepted ]; then
+            id="$(node -p 'require(process.argv[1]).id' "$RUNNER_TEMP/notarization.json")"
+            xcrun notarytool log "$id" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER"
+            echo "::error::the disk image was not notarized: $status"
+            exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
       # The release's body: docs/releases/<v>.md, the version's section of docs/changelog.md, then "This build".
       - name: Gather the release files and their checksums
         env:
@@ -77,6 +134,12 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 14
+      # The runner is thrown away anyway; the keychain and the key go first.
+      - name: Remove the signing keychain and the notarization key
+        if: ${{ always() }}
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/notarization-key.p8"
 
   release:
     needs: build

@@ -177,15 +177,20 @@ The stand-ins until a later plan are listed in [`../hacks/`](../hacks/README.md)
 
 No database: the app keeps its own state in small plain files, with nothing to install.
 
-- **The data folder** is `~/Library/Application Support/io.github.alexsergey.fresher/` — never inside a scanned root. The app
+- **The data folder** is `~/Library/Application Support/app.getfresher.fresher/` — never inside a scanned root. The app
   passes it to `fresher-store` (`DataFolder::open`); the store never looks it up itself.
+  **The former id's data:** on the first start of `app.getfresher.fresher` (its data folder not there yet), the shell
+  copies `settings.json` and `cleanups.jsonl` from 0.1.0's folder, `io.github.alexsergey.fresher/`, once the
+  single-instance lock is held: a temporary name, then a rename that never replaces a file; a failure is logged and
+  the app starts without that file (`app/tauri/src/former_data.rs`, plan 048). The scan cache is not copied and the
+  former folder is left as it is; it reads only the app's own two folders, so it is not a scan.
   **One instance:** the shell holds an advisory lock (`flock`) on the data folder itself while it runs
   (`app/tauri/src/instance.rs`), so a second process of the same identifier does not start; nothing is written for it
   and the system drops it when the process ends. Opening the bundled app again is handled by macOS, which activates
   the running copy (the shell brings its window forward on the reopen). The folder is private to the user, so no other
   account can hold the lock; a relaunch releases it before the new copy starts.
   A development build (`npm run dev`) runs with `app/tauri/tauri.dev.conf.json`: the identifier
-  `io.github.alexsergey.fresher.dev`, so its data folder, single-instance lock and permission grants are separate; a
+  `app.getfresher.fresher.dev`, so its data folder, single-instance lock and permission grants are separate; a
   debug build with the release identifier refuses to start, and so does a build without debug assertions with the
   development identifier (it would really remove and record nothing) or with its page not embedded (a plain
   `cargo build --release` or `tauri dev --release` loads it from the `devUrl`, whose port anything may serve).

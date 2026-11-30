@@ -174,12 +174,16 @@ mod tests {
         }
 
         #[test]
-        fn the_shipped_table_does_not_keep_an_app_or_a_sibling_id_of_fresher() {
+        fn the_shipped_table_does_not_keep_an_app_a_sibling_id_or_the_former_id_of_fresher() {
             let exclude = Exclude::shipped().unwrap();
 
-            for other in
-                ["com.example.App", "io.github.alexsergey.fresherx", "io.github.alexsergey", "com.applesauce.App"]
-            {
+            for other in [
+                "com.example.App",
+                "app.getfresher.fresherx",
+                "app.getfresher",
+                "com.applesauce.App",
+                "io.github.alexsergey.fresher",
+            ] {
                 assert!(!exclude.keeps(&BundleId::new(other).unwrap()), "{other}");
             }
         }
@@ -207,9 +211,7 @@ mod tests {
         fn the_shipped_table_keeps_fresher_and_every_id_under_it() {
             let exclude = Exclude::shipped().unwrap();
 
-            for own in
-                ["io.github.alexsergey.fresher", "io.github.alexsergey.fresher.dev", "IO.GITHUB.ALEXSERGEY.Fresher"]
-            {
+            for own in ["app.getfresher.fresher", "app.getfresher.fresher.dev", "APP.GETFRESHER.Fresher"] {
                 assert!(exclude.keeps(&id(own)), "{own}");
             }
         }

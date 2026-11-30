@@ -238,11 +238,11 @@ mod negative {
 
     #[test]
     fn fresher_s_own_id_is_never_listed_whatever_the_protection() {
-        let ids = ["io.github.alexsergey.fresher", "io.github.alexsergey.fresher.dev", "IO.GITHUB.ALEXSERGEY.FRESHER"];
+        let ids = ["app.getfresher.fresher", "app.getfresher.fresher.dev", "APP.GETFRESHER.FRESHER"];
         let mut installed: Vec<_> =
             ids.iter().map(|&id| at(app(id, "Fresher"), &format!("/Applications/{id}.app"))).collect();
         let mut helper = app("com.example.Wrapper", "Wrapper");
-        helper.helpers = vec![BundleId::new("io.github.alexsergey.fresher.helper").unwrap()];
+        helper.helpers = vec![BundleId::new("app.getfresher.fresher.helper").unwrap()];
         installed.push(helper);
         let apps = installed.iter().fold(FakeInstalledApps::new(installed.clone()), |apps, app| {
             apps.with_bundle(&app.path, Ok(facts(1, None)))
@@ -544,6 +544,16 @@ mod positive {
         let engine = scanned(state(1, &[]), Arc::new(apps));
 
         assert_eq!(names(&engine), ["Tool", "Mine"]);
+    }
+
+    #[test]
+    fn the_former_id_of_fresher_is_listed_like_any_app() {
+        let former = at(app("io.github.alexsergey.fresher", "Fresher"), "/Applications/Fresher.app");
+        let apps = FakeInstalledApps::new(vec![former.clone()]).with_bundle(&former.path, Ok(facts(1, None)));
+
+        let engine = scanned(state(1, &[]), Arc::new(apps));
+
+        assert_eq!(names(&engine), ["Fresher"]);
     }
 
     #[test]

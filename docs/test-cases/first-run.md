@@ -17,15 +17,15 @@ Before each case that says so, start from a first run: Full Disk Access reset fo
 moved aside, kept to be put back at the end.
 
 ```sh
-tccutil reset SystemPolicyAllFiles io.github.alexsergey.fresher
-D="$HOME/Library/Application Support/io.github.alexsergey.fresher"
+tccutil reset SystemPolicyAllFiles app.getfresher.fresher
+D="$HOME/Library/Application Support/app.getfresher.fresher"
 [ -f "$D/settings.json" ] && mv "$D/settings.json" "$D/settings.json.mine"   # once, before FR-01
 rm -f "$D/settings.json"                                                      # before each later case
 open target/release/bundle/macos/Fresher.app
 ```
 
-The bundle id `io.github.alexsergey.fresher` in these commands is today's; it is to change together with the Developer
-ID signing ([`../release.md`](../release.md), "Signing"), and then these commands take the new one.
+The bundle id is `app.getfresher.fresher` from 0.2.0 on (plan [048](../plans/048-signed-releases/readme.md)); 0.1.0
+was `io.github.alexsergey.fresher`.
 
 At the end, put the user's own file back: `mv "$D/settings.json.mine" "$D/settings.json"`; Fresher then opens as
 before the run.

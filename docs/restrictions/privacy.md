@@ -83,11 +83,11 @@
 ## No foreign code under the app's access
 
 - **Rule:** code that runs inside Fresher runs with its Full Disk Access, so the app runs only its own code. The
-  release bundle is signed as a whole with the hardened runtime and no entitlements: ad hoc (`signingIdentity: "-"`)
-  for 0.1.0, which ships without an Apple Developer ID and without notarization. The system then refuses a library
-  injected at launch (`DYLD_INSERT_LIBRARIES`), and the bundle's signature verifies (`codesign --verify --deep
-  --strict`), so a downloaded copy asks the user to allow it in System Settings (Privacy & Security, Open Anyway)
-  instead of reporting it damaged. Users are never told to remove the quarantine attribute.
+  release bundle is signed as a whole with the hardened runtime and no entitlements: with the Developer ID and
+  notarized from 0.2.0 (plan 048), ad hoc (`signingIdentity: "-"`) for 0.1.0 and for a local build. The system then
+  refuses a library injected at launch (`DYLD_INSERT_LIBRARIES`), and the bundle's signature verifies (`codesign
+  --verify --deep --strict`), so a downloaded copy opens with no warning (0.1.0's asked the user to allow it in System
+  Settings instead of reporting it damaged). Users are never told to remove the quarantine attribute.
 - **Why:** a same-user program without Full Disk Access could otherwise borrow Fresher's by starting it with a planted
   library; a bundle with a broken signature teaches users to turn off the system's checks.
 - **Enforced by:** `bundle.macOS` in `app/tauri/tauri.conf.json` (`signingIdentity`, `hardenedRuntime`, no

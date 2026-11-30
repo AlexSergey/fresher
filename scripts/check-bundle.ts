@@ -5,13 +5,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The bundle check (docs/restrictions/privacy.md, "No foreign code under the app's access" and "No network"): the built
-// `Fresher.app` is signed as a whole (ad hoc, no Apple account for 0.1.0) with the hardened runtime and no
-// entitlements, so the system refuses injected code (`DYLD_INSERT_LIBRARIES`) in a process that holds Full Disk
+// `Fresher.app` is signed as a whole with the hardened runtime and no entitlements (ad hoc for a local build, the
+// Developer ID for a release: `FRESHER_SIGNING` below), so the system refuses injected code (`DYLD_INSERT_LIBRARIES`) in a process that holds Full Disk
 // Access, and a downloaded copy is not reported as damaged; and its executable imports nothing that opens a network
 // connection or resolves a host name, nor the builder's home folder (`npm run build` remaps it to `~`). `npm run
 // build` runs it after `tauri build`. `npm run build:release` runs it with `--release` on the universal build (plan
 // 013/02): the executable holds both architectures, and the disk image verifies and holds an app that passes every
-// check above.
+// check above. `FRESHER_SIGNING=developer-id` (the release workflow, plan 048) expects the Developer ID of the team
+// below with a secure timestamp, accepted by Gatekeeper as notarized and with its ticket stapled; unset or `adhoc`, an
+// ad hoc signature. The switch is explicit: the check never guesses the kind from the signature it finds.
 
 export type Run = (args: readonly string[]) => {
   readonly status: number;
@@ -23,11 +25,27 @@ export const CODESIGN = '/usr/bin/codesign';
 export const HDIUTIL = '/usr/bin/hdiutil';
 export const LIPO = '/usr/bin/lipo';
 export const NM = '/usr/bin/nm';
+export const SPCTL = '/usr/sbin/spctl';
+export const XCRUN = '/usr/bin/xcrun';
+
+// The variable that says which signature a build must carry, and its values.
+export const SIGNING_VARIABLE = 'FRESHER_SIGNING';
+export type Signing = 'adhoc' | 'developer-id';
+const SIGNINGS: readonly Signing[] = ['adhoc', 'developer-id'];
+
+// The Apple Developer team whose Developer ID signs a release: "Developer ID Application: Serhii Aleksandrov".
+export const TEAM_ID = '9825VTN94F';
 
 // The download runs on Apple silicon and on Intel Macs.
 export const UNIVERSAL_ARCHS: readonly string[] = ['arm64', 'x86_64'];
 
-export type Tools = { readonly codesign: Run; readonly lipo: Run; readonly nm: Run };
+export type Tools = {
+  readonly codesign: Run;
+  readonly lipo: Run;
+  readonly nm: Run;
+  readonly spctl: Run;
+  readonly xcrun: Run;
+};
 
 // The app's executable inside the bundle (`mainBinaryName` defaults to the crate's binary).
 const EXECUTABLE = join('Contents', 'MacOS', 'fresher-app');
@@ -46,7 +64,17 @@ export const NETWORK_IMPORTS: ReadonlySet<string> = new Set([
   '_socket',
 ]);
 
-const USAGE = 'usage: npm run check:bundle [-- <path to Fresher.app> | --release]';
+const USAGE = `usage: [${SIGNING_VARIABLE}=adhoc|developer-id] npm run check:bundle [-- <path to Fresher.app> | --release]`;
+
+// The signature a build must carry: unset or empty is a local build's ad hoc one; any other unknown value is refused.
+export const signingOf = (env: NodeJS.ProcessEnv): Signing | undefined => {
+  const value = env[SIGNING_VARIABLE];
+  if (value === undefined || value === '') {
+    return 'adhoc';
+  }
+
+  return SIGNINGS.find((signing) => signing === value);
+};
 
 // The flags of the code directory in `codesign --display`: `CodeDirectory v=20500 … flags=0x10002(adhoc,runtime) …`.
 const FLAGS = /^CodeDirectory .*\bflags=0x[0-9a-f]+\(([^)]*)\)/mu;
@@ -56,7 +84,51 @@ export const signatureFlags = (display: string): readonly string[] =>
     ?.split(',')
     .filter((flag) => flag !== '') ?? [];
 
-export const bundleProblems = (codesign: Run, app: string): readonly string[] => {
+// What `codesign --display --verbose=2` must show for `signing`: an ad hoc signature, or the Developer ID of
+// `TEAM_ID` with a secure timestamp.
+export const identityProblems = (display: string, signing: Signing): readonly string[] => {
+  const adhoc = signatureFlags(display).includes('adhoc');
+  if (signing === 'adhoc') {
+    return adhoc
+      ? []
+      : [`the signature is not ad hoc; a Developer ID build is checked with ${SIGNING_VARIABLE}=developer-id`];
+  }
+  const lines = display.split('\n').map((line) => line.trim());
+  const problems: string[] = [];
+  if (adhoc) {
+    problems.push(`the signature is ad hoc, not the Developer ID (${SIGNING_VARIABLE}=developer-id)`);
+  }
+  if (!lines.some((line) => line.startsWith('Authority=Developer ID Application: '))) {
+    problems.push('the signature is not made by a Developer ID Application certificate');
+  }
+  if (!lines.includes(`TeamIdentifier=${TEAM_ID}`)) {
+    problems.push(`the signature is not of the team ${TEAM_ID}`);
+  }
+  if (!lines.some((line) => line.startsWith('Timestamp='))) {
+    problems.push('the signature has no secure timestamp');
+  }
+
+  return problems;
+};
+
+// A Developer ID app is accepted by Gatekeeper as notarized and carries its stapled ticket, so it opens offline.
+export const gatekeeperProblems = (tools: Pick<Tools, 'spctl' | 'xcrun'>, app: string): readonly string[] => {
+  const problems: string[] = [];
+  const assess = tools.spctl(['--assess', '--type', 'execute', '--verbose=2', app]);
+  if (assess.status !== 0 || !assess.stderr.includes('source=Notarized Developer ID')) {
+    problems.push(`Gatekeeper does not accept the app as notarized (spctl --assess): ${assess.stderr.trim()}`);
+  }
+  const stapled = tools.xcrun(['stapler', 'validate', app]);
+  if (stapled.status !== 0) {
+    problems.push(
+      `the app has no stapled ticket (xcrun stapler validate): ${(stapled.stdout + stapled.stderr).trim()}`,
+    );
+  }
+
+  return problems;
+};
+
+export const bundleProblems = (codesign: Run, app: string, signing: Signing): readonly string[] => {
   const problems: string[] = [];
   const verify = codesign(['--verify', '--deep', '--strict', '--verbose=2', app]);
   if (verify.status !== 0) {
@@ -65,8 +137,11 @@ export const bundleProblems = (codesign: Run, app: string): readonly string[] =>
   const display = codesign(['--display', '--verbose=2', app]);
   if (display.status !== 0) {
     problems.push(`the bundle is not signed: ${display.stderr.trim()}`);
-  } else if (!signatureFlags(display.stderr).includes('runtime')) {
-    problems.push('the signature has no hardened runtime (codesign --display shows no `runtime` flag)');
+  } else {
+    if (!signatureFlags(display.stderr).includes('runtime')) {
+      problems.push('the signature has no hardened runtime (codesign --display shows no `runtime` flag)');
+    }
+    problems.push(...identityProblems(display.stderr, signing));
   }
   const entitlements = codesign(['--display', '--entitlements', '-', '--xml', app]);
   if (entitlements.status === 0 && entitlements.stdout.trim() !== '') {
@@ -119,10 +194,14 @@ export const appProblems = (
   readExecutable: (path: string) => Buffer,
   home: string | undefined,
   universal: boolean,
+  signing: Signing,
 ): readonly string[] => {
-  const problems = [...bundleProblems(tools.codesign, app), ...networkProblems(tools.nm, app)];
+  const problems = [...bundleProblems(tools.codesign, app, signing), ...networkProblems(tools.nm, app)];
   if (universal) {
     problems.push(...archProblems(tools.lipo, app));
+  }
+  if (signing === 'developer-id') {
+    problems.push(...gatekeeperProblems(tools, app));
   }
   try {
     problems.push(...homeProblems(readExecutable(executableOf(app)), home));
@@ -191,12 +270,17 @@ const runner =
     return { status: result.status ?? 1, stderr: result.stderr, stdout: result.stdout };
   };
 
-const hostProblems = (tools: Tools, app: string, home: string | undefined): readonly string[] =>
-  appProblems(tools, app, readFileSync, home, false).map((problem) => `${app}: ${problem}`);
+const hostProblems = (tools: Tools, app: string, home: string | undefined, signing: Signing): readonly string[] =>
+  appProblems(tools, app, readFileSync, home, false, signing).map((problem) => `${app}: ${problem}`);
 
-const releaseProblems = (tools: Tools, bundle: string, home: string | undefined): readonly string[] => {
+const releaseProblems = (
+  tools: Tools,
+  bundle: string,
+  home: string | undefined,
+  signing: Signing,
+): readonly string[] => {
   const app = join(bundle, 'macos', 'Fresher.app');
-  const problems = appProblems(tools, app, readFileSync, home, true).map((problem) => `${app}: ${problem}`);
+  const problems = appProblems(tools, app, readFileSync, home, true, signing).map((problem) => `${app}: ${problem}`);
   const folder = join(bundle, 'dmg');
   let names: readonly string[] = [];
   try {
@@ -216,7 +300,7 @@ const releaseProblems = (tools: Tools, bundle: string, home: string | undefined)
         runner(HDIUTIL),
         dmg,
         mountpoint,
-        (inside) => appProblems(tools, inside, readFileSync, home, true),
+        (inside) => appProblems(tools, inside, readFileSync, home, true, signing),
         existsSync,
       ).map((problem) => `${dmg}: ${problem}`),
     );
@@ -235,15 +319,22 @@ const releaseProblems = (tools: Tools, bundle: string, home: string | undefined)
 if (import.meta.main) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const args = process.argv.slice(2);
-  const tools: Tools = { codesign: runner(CODESIGN), lipo: runner(LIPO), nm: runner(NM) };
-  if (args.length > 1) {
+  const tools: Tools = {
+    codesign: runner(CODESIGN),
+    lipo: runner(LIPO),
+    nm: runner(NM),
+    spctl: runner(SPCTL),
+    xcrun: runner(XCRUN),
+  };
+  const signing = signingOf(process.env);
+  if (args.length > 1 || signing === undefined) {
     process.stderr.write(`check-bundle: ${USAGE}\n`);
     process.exitCode = 2;
   } else {
     const problems =
       args[0] === '--release'
-        ? releaseProblems(tools, releaseBundle(root, process.env), process.env.HOME)
-        : hostProblems(tools, args[0] ?? defaultBundle(root, process.env), process.env.HOME);
+        ? releaseProblems(tools, releaseBundle(root, process.env), process.env.HOME, signing)
+        : hostProblems(tools, args[0] ?? defaultBundle(root, process.env), process.env.HOME, signing);
     for (const problem of problems) {
       process.stderr.write(`check-bundle: ${problem}\n`);
     }

@@ -24,7 +24,7 @@ const USAGE: &str = "usage: fresher-sandbox generate <feature|all|path.toml> [--
                      fresher-sandbox demo <scenario> [--into <dir>]";
 /// The identifiers of the release app and of the development build: both data folders are protected like the app's
 /// own.
-const APP_IDENTIFIERS: [&str; 2] = ["io.github.alexsergey.fresher", "io.github.alexsergey.fresher.dev"];
+const APP_IDENTIFIERS: [&str; 2] = ["app.getfresher.fresher", "app.getfresher.fresher.dev"];
 
 /// What to generate, read from the arguments.
 #[derive(Debug, PartialEq, Eq)]

@@ -15,7 +15,8 @@ cleans only what the user explicitly confirms.
 
 The name is **Fresher** (the user's decision of 2026-11-15; it was "Mac Fresher" before). "Mac" stays out of the name, as
 Apple's trademark guidelines ask; "Fresher — disk cleaner for Mac" is how it is described. The app id is
-`io.github.alexsergey.fresher` until the project owns a domain; it is settled before the first release (plan 013).
+`app.getfresher.fresher`, on the project's own domain, from 0.2.0 on (plan 048); 0.1.0 was
+`io.github.alexsergey.fresher`.
 
 - **macOS first.** Windows is not in the first version; the architecture does not rule it out (the user's decision of
   2026-11-15): everything that depends on the operating system lives in adapters, so another system would be new

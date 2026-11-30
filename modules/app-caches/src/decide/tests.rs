@@ -28,7 +28,7 @@ fn installed() -> Vec<InstalledApp> {
         app(EDITOR, "Editor", &[HELPER]),
         app("com.example.Viewer", "Viewer", &[]),
         app("com.apple.Safari", "Safari", &[]),
-        app("io.github.alexsergey.fresher", "Fresher", &["io.github.alexsergey.fresher.dev"]),
+        app("app.getfresher.fresher", "Fresher", &["app.getfresher.fresher.dev"]),
         app(CHROME, "Google Chrome", &[CHROME_HELPER]),
     ]
 }
@@ -130,9 +130,7 @@ mod negative {
     #[test]
     fn an_excluded_id_is_not_claimed() {
         let (apps, none) = (installed(), running(&[]));
-        for name in
-            ["com.apple.Safari", "COM.APPLE.Safari", "io.github.alexsergey.fresher", "io.github.alexsergey.fresher.dev"]
-        {
+        for name in ["com.apple.Safari", "COM.APPLE.Safari", "app.getfresher.fresher", "app.getfresher.fresher.dev"] {
             assert_eq!(verdict(&folder(name), Ok(&apps), Ok(&none)), (Verdict::NotClaimed, 0), "{name}");
         }
     }
@@ -243,7 +241,7 @@ mod negative {
     #[test]
     fn a_table_row_whose_id_is_excluded_is_not_claimed() {
         let (apps, none) = (installed(), running(&[]));
-        for id in ["com.apple.Safari", "io.github.alexsergey.fresher", "io.github.alexsergey.fresher.dev"] {
+        for id in ["com.apple.Safari", "app.getfresher.fresher", "app.getfresher.fresher.dev"] {
             assert_eq!(table_verdict(&table("Cache"), id, Ok(&apps), Ok(&none)), (Verdict::NotClaimed, 0), "{id}");
         }
     }

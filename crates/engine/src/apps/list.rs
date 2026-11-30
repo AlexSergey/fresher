@@ -23,7 +23,7 @@ const APPLE: &str = "com.apple.";
 
 /// Fresher's own bundle id, the `identifier` of the app's configuration (its development build's and its helpers'
 /// start with it and a dot): never listed, whatever the cleaner's protection says.
-pub const OWN: &str = "io.github.alexsergey.fresher";
+pub const OWN: &str = "app.getfresher.fresher";
 
 /// The kinds whose newest change tells a use of the app: it writes them while it runs.
 const USED_BY: [FootprintKind; 4] =

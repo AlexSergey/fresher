@@ -33,7 +33,7 @@ fill = "data"
 name = "Fresher's own cache is never claimed"
 kind = "negative"
 [[case.file]]
-path = "home/Library/Caches/io.github.alexsergey.fresher.dev/x"
+path = "home/Library/Caches/app.getfresher.fresher.dev/x"
 size = 4096
 fill = "data"
 
