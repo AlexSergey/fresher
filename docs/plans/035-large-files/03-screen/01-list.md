@@ -1,6 +1,6 @@
 # 035/03/01 — The entry, the Files list and the row
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 The sidebar entry **Largest**, the screen's frame and its states, the Files list paged by the core, and the row
 component. No selection yet (the row's checkbox is wired in 03/02); no filter yet. The design:

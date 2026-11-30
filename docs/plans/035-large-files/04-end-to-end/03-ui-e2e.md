@@ -1,6 +1,6 @@
 # 035/04/03 — The UI e2e
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 The Largest screen in the browser against the e2e core mock: the flows, the visual baselines and the accessibility
 checks. The mock answers only what the core can answer together (the global constraint on mocks). The design:

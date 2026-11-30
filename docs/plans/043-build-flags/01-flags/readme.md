@@ -1,6 +1,6 @@
 # 043/01 — Flags in the core and the shell
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, sandbox, app/ui
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, sandbox, app/ui
 (bindings and mocks only), docs
 
 The flags' types in the core, `flags.toml` and the build script that turns it into constants, the composition that
@@ -19,4 +19,11 @@ reads `high` from them, and `get_app_info` reporting them. Behaviour is unchange
 
 ## Conclusions
 
-To be written when step 03 is done.
+- **Built as designed**: `BuildFlags` with one enum per flag (`HighLevel`, `LargestScreen`) in the core;
+  `flags.toml` read by the shell's build script, overridden only by `FRESHER_FLAGS` at build time; the engine composed
+  from the flags; `get_app_info` reports them.
+- **Changed from the design**: the build script orders the flags by name (the TOML reader sorts tables, and turning
+  on `preserve_order` would change the feature set of the whole workspace); the guard keeps the file's order. The test
+  shell (`app/tauri/src/testing.rs`) does not manage `BuildFlags`: Tauri keeps the first managed value, so each
+  `app_info` test manages its own. Flag names must match `[a-z][a-z0-9]*` and each `type` is a PascalCase name
+  (`FlagsError::BadName`, `BadType`), added by the final review.

@@ -1,6 +1,6 @@
 # 050/01 — Build
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
 app/ui, scripts, site, docs
 
 Everything the plan builds, in five steps, each one commit with the workspace green. The design:
@@ -20,4 +20,6 @@ In order, one at a time.
 
 ## Conclusions
 
-To be written when the steps are done.
+Built in five steps, as designed: the command `open_website` (one fixed address, through the system's port), the
+Updates page in Settings (found by the search), the release date beside the version on the site (a release without a
+well-formed date is refused), the docs, and the page's baselines and axe checks.

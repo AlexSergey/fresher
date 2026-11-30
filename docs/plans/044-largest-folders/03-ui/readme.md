@@ -1,6 +1,6 @@
 # 044/03 — The Folders and Browse tabs
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** app/ui, e2e, core, engine,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** app/ui, e2e, core, engine,
 app/tauri, docs
 
 Largest's Folders lists the folders left alone, with a bar, a separator and tiles above the rows and Show in Finder on
@@ -21,4 +21,8 @@ each; the old folder tree moves to a third tab, Browse, and becomes read-only (n
 
 ## Conclusions
 
-To be written when step 05 is done.
+- **Built as designed**: the mockup (approved by the user on 2026-11-26, "the mockups look good"), the IPC and the
+  mock, `FolderRow`, the Folders tab with its bar, separator and tiles, Browse read-only, e2e, axe and baselines.
+- **Changed from the design**: a long path is cut in the middle, the first names and the last two (the user's decision
+  of 2026-11-26), with up to one letter of gap before the tail; the accessible name of Show in Finder is
+  "Show in Finder: {name}"; the bar's "N more" segment is the list's size minus the drawn rows, worked out in the UI.

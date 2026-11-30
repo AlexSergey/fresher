@@ -1,6 +1,6 @@
 # 051/01 — The core
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** engine, app/tauri, app/ui (bindings)
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** engine, app/tauri, app/ui (bindings)
 
 The design: [`../00-design.md`](../00-design.md).
 
@@ -12,4 +12,5 @@ The design: [`../00-design.md`](../00-design.md).
 
 ## Conclusions
 
-Not written yet.
+Built as designed: `IgnoreTarget::Node` resolved by the helper `reveal_node` uses, so the IPC takes an id, never a
+path, and the ignore added is the one path ignore Scan uses; Browse leaves ignored rows out of its page and its total.

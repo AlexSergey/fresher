@@ -1,6 +1,6 @@
 # 050 — Updates, by hand
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
 app/ui, scripts, site, docs
 
 The app makes no network request, so the user checks for a newer version on the website: Settings → Updates shows the
@@ -13,7 +13,7 @@ done.
 
 | #   | Plan                          | Status         | Depends on | What                                                                     |
 | --- | ----------------------------- | -------------- | ---------- | ------------------------------------------------------------------------ |
-| 01  | [Build](./01-build/readme.md) | 🔨 in progress | —          | the command, the Updates page, the site's release date, the docs, e2e    |
+| 01  | [Build](./01-build/readme.md) | ✔️ done        | —          | the command, the Updates page, the site's release date, the docs, e2e    |
 
 ## Finish
 
@@ -23,4 +23,11 @@ done.
 
 ## Conclusions
 
-To be written when plan 01 is done and the user has looked at the result.
+**Done on 2026-11-30, after the user's look.** The user's word (translated): "everything works well, let's release".
+
+**What was built** (squash-merged as `978ee140`): Settings → Updates shows the installed version, the Homebrew
+command and **Open getfresher.app**, which asks the system to open the website at its install section through the
+new command `open_website`, to one fixed address with no tracking mark; the app itself still makes no network request.
+The website shows the latest release's version and the day it was published under both download buttons. The privacy
+rules, the release guide, the changelog, the notes of 0.2.0 and the test cases say so. Every agent's call was taken as
+designed; nothing changed after the look.

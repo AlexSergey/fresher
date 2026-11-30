@@ -1,6 +1,6 @@
 # 035 — The largest files: design
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, scanner, engine, testing, sandbox, e2e, app, app/ui, docs
 
 Written on 2026-11-22 from the draft [`readme.md`](./readme.md) and from a read of the code on `main` at 33d51a6c

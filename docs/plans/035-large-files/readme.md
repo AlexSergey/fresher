@@ -1,6 +1,6 @@
 # 035 — The largest files
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 ·
 **Modules:** core, scanner, engine, testing, sandbox, e2e, app, app/ui, docs
 
 > While High is withheld (plan [042](../042-plain-interface/readme.md)), Largest leaves the sidebar and the core
@@ -50,11 +50,11 @@ plans [004](../004-fast-scan/readme.md), [006](../006-permissions/readme.md), [0
 
 | #   | Plan                                       | Status      | Depends on | What                                                                                     |
 | --- | ------------------------------------------ | ----------- | ---------- | ---------------------------------------------------------------------------------------- |
-| 01  | [The query](./01-query/readme.md)          | 🔨 in progress | —          | the core's types, kinds, texts and setting; the scanner's items query; the engine's queries |
-| 02  | [The selection](./02-selection/readme.md)  | 🔨 in progress | 01         | a picked row as a `core.own-file` finding through the existing plan and cleaner; the commands |
-| 03  | [The screen](./03-screen/readme.md)        | 🔨 in progress | 02         | the Largest screen: Files, filters, Folders, the selection                                |
-| 04  | [End to end](./04-end-to-end/readme.md)    | 🔨 in progress | 02, 03     | the core e2e and budget, the sandbox case file and `[case.largest]`, the UI e2e           |
-| 05  | [Finish](./05-finish/readme.md)            | 🔨 in progress | all        | the docs, the deferred items, the conclusions, the user's review list                     |
+| 01  | [The query](./01-query/readme.md)          | ✔️ done        | —          | the core's types, kinds, texts and setting; the scanner's items query; the engine's queries |
+| 02  | [The selection](./02-selection/readme.md)  | ✔️ done        | 01         | a picked row as a `core.own-file` finding through the existing plan and cleaner; the commands |
+| 03  | [The screen](./03-screen/readme.md)        | ✔️ done        | 02         | the Largest screen: Files, filters, Folders, the selection                                |
+| 04  | [End to end](./04-end-to-end/readme.md)    | ✔️ done        | 02, 03     | the core e2e and budget, the sandbox case file and `[case.largest]`, the UI e2e           |
+| 05  | [Finish](./05-finish/readme.md)            | ✔️ done        | all        | the docs, the deferred items, the conclusions, the user's review list                     |
 
 ### Order and parallel work
 
@@ -130,7 +130,7 @@ None.
 
 - 2026-11-22 — the user delegated: build autonomously, the recommended decisions and agent's calls taken. This design
   and its calls are approved by it; the user checks them later
-  ([`../../deferred/user-review-2026-11-22.md`](../../deferred/user-review-2026-11-22.md)).
+  (`docs/deferred/user-review-2026-11-22.md`, closed on 2026-11-30).
 - No version bump: 0.1.0.
 
 ## Agent's calls (to check)
@@ -199,3 +199,25 @@ home itself is never pickable; a collapsed subtree is one item; texts of a pick 
 
 **Facts to verify** (the user's review list, section 035): Spotlight's last-used date on another Mac, a large
 hidden-free folder an app keeps in the home, the item count on a real home, the query's time on a real home.
+
+### Done
+
+**Done on 2026-11-30, after the user's walk with 0.2.0.** Largest was hidden in 0.1.0 (plan
+[042](../042-plain-interface/readme.md)), so the 0.1.0 run by hand could not walk it; plan
+[043](../043-build-flags/readme.md) brought it back and the user walked it between 2026-11-26 and 2026-11-30 with the
+plans built on it (043, 044, 051, 052). The user's word (translated): "everything works well, let's release". The
+section of `docs/deferred/user-review-2026-11-22.md` (the last one) is closed with it, and the file with its row.
+
+What the walk changed on Largest, each in its own plan:
+
+- Folders became the home's big folders left alone, and the old tree moved to a read-only Browse tab (plan
+  [044](../044-largest-folders/readme.md)); the user then asked for ticks on Folders, so a listed folder can be
+  removed whole at High (plan [052](../052-largest-folder-picks/readme.md)).
+- Every row of Largest has Scan's row menu, Ignore and Show in Finder; Settings → Ignored cuts a long path in the
+  middle and says "Restore" (plan [051](../051-largest-ignore/readme.md), `33194341`).
+- Review opens with nothing ticked, also for a pick from Largest (`196440d2`, plan 043's conclusions).
+
+Still open: the facts not verified here (Spotlight's last-used date on another Mac, a hidden-free folder an app keeps
+in the home, the item count and the query's time on a real home) and the rest of
+[`largest-files-more.md`](../../deferred/largest-files-more.md); a folder's sizes after a cleanup stay the scan's until
+a rescan.

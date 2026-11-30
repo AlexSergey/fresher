@@ -1,6 +1,6 @@
 # 046 — The website, getfresher.app
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** site, ci, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** site, ci, docs
 
 A one-file plan with the recommended decisions taken. Asked by the user on 2026-11-27: the domain `getfresher.app` is
 bought and served over HTTPS by the hosting; the design of the landing page was approved from the mockup ("in general
@@ -55,4 +55,17 @@ the disk image's name, and the deploy in CI with the hosting's credentials in th
 
 ## Conclusions
 
-Written when the plan is done.
+**Done on 2026-11-30**: the user has looked at the live site on `https://getfresher.app` (the user's word,
+translated: "everything works well, let's release").
+
+**What was built** (squash-merged as `fb897e1d`): the landing page in `site/` from the approved mockup, its kinds of
+files generated from the catalogue; `/download`, made from the latest release, counts the visit and sends the browser
+to the disk image; visits counted by GoatCounter without cookies; a workflow that deploys the site over FTPS from
+`main`, in the environment `site`, on a push, a published release and by hand. The counter's site code and the
+hosting's credentials are the user's, in the repository's settings.
+
+**Changed after the merge**: the upload overwrites files in place, one at a time, with more retries (`dc1388fb`); the
+open-source line sits under the hero's facts (`533b7bb3`); the principles come before the kinds of files
+(`a42d7fae`); the site says it is for developers on a Mac and answers the first questions (`2bde2d1b`). Later plans
+added to it: the signed release's words (048), the Homebrew line (049), the version and the release date at both
+download buttons (050).

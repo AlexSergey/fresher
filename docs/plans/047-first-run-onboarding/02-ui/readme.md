@@ -1,6 +1,6 @@
 # 047/02 — The screen
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** app/ui, e2e, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** app/ui, e2e, docs
 
 The first-run screen: its mockup first (drawn first; approved by the user on 2026-11-27, the tiles form), then the store's state and the frame's routing, the
 screen with its four states and its texts, and its e2e, axe, keyboard and visual checks. The UI decides nothing:

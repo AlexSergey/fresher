@@ -1,6 +1,6 @@
 # 035/01/02 — The scanner's items query
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, scanner, testing, engine
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core, scanner, testing, engine
 
 One new method of the core's `DiskState` port, answered by the scanner in one pass over the committed tree: the largest
 **items** below a node, as a rule the caller gives decides. The scanner knows nothing of homes, packages or names'

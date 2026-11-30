@@ -1,6 +1,6 @@
 # 043 — Build flags, and High and Largest back on: design
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, app/ui, sandbox,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, app/ui, sandbox,
 scripts, e2e, ci, docs
 
 The design the plans argue from. Written from the approved draft of 2026-11-26 and a read of the code on

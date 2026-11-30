@@ -1,6 +1,6 @@
 # 045/02 — The core and the engine
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, system, cleaner, scanner,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, system, cleaner, scanner,
 engine, testing, sandbox, e2e, app/tauri, app/ui (bindings only)
 
 Everything the UI will render, built and tested below it: the shared rule of an entry's facts (cause 1), the user's

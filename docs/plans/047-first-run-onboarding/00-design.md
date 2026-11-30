@@ -1,6 +1,6 @@
 # 047 — A first-run onboarding: design
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
 sandbox, app/tauri, app/ui, e2e, docs
 
 The design the plans argue from. Written from the idea [A first-run onboarding](../../ideas/first-run-onboarding.md),

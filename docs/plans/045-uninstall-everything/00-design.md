@@ -1,6 +1,6 @@
 # 045 — Uninstall everything, and two copies of one app: design
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, macos,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, macos,
 system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs
 
 The design the plans argue from. Written from the one-file draft of 2026-11-26, the user's delegation of its decisions

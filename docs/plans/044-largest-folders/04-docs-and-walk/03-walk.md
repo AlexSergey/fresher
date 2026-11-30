@@ -1,6 +1,6 @@
 # 044/04/03 — The user's walk and the conclusions
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** docs
 
 The user walks the build; the agent writes what was found and the conclusions of every level. The design:
 [`../00-design.md`](../00-design.md); [`../../README.md`](../../README.md), "Format" (a plan is done when its

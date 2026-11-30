@@ -1,6 +1,6 @@
 # 050 — Updates, by hand: design
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, system, engine, app/tauri,
 app/ui, scripts, site, docs
 
 The design the steps argue from; drafted and approved as one file on 2026-11-30, moved here unchanged when the plan

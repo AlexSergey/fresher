@@ -1,6 +1,6 @@
 # 035/04/01 — The core e2e and the budget
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, engine, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** e2e, engine, fixtures, docs
 
 **The removal of a user's own file is proven here: use the strongest model.** The Largest queries and the pick through
 the real scanner, the trial module, the real settings file, scan cache and journal, and the real `DiskCleaner` reaching

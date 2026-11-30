@@ -1,6 +1,6 @@
 # 051/02 — The rows' menu
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app/ui, e2e
 
 The design: [`../00-design.md`](../00-design.md).
 
@@ -12,4 +12,6 @@ The design: [`../00-design.md`](../00-design.md).
 
 ## Conclusions
 
-Not written yet.
+Built as designed: `useLargestRowMenu` gives every Largest row (Files, Folders, Browse) Scan's ⚙ menu with Show in
+Finder and Ignore this item; the text button Show in Finder moved into it (call 1); e2e and the changed rows'
+baselines.

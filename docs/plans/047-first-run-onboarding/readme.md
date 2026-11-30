@@ -1,6 +1,6 @@
 # 047 — A first-run onboarding
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** core, engine,
 sandbox, app/tauri, app/ui, e2e, docs
 
 From the second tester's feedback on 0.1.0 (the idea [A first-run onboarding](../../ideas/first-run-onboarding.md),
@@ -31,9 +31,9 @@ onboarding."
 
 | #   | Plan                                                   | Status   | Depends on | What                                                                                    |
 | --- | ------------------------------------------------------ | -------- | ---------- | --------------------------------------------------------------------------------------- |
-| 01  | [The core and the state](./01-core-and-state/readme.md) | 🔨 in progress | —          | the first-run answer in the settings, the engine's view of it, the commands, the sandbox |
-| 02  | [The screen](./02-ui/readme.md)                         | 🔨 in progress | 01         | the mockup (approved first), the state and the routing, the screen and its texts, e2e    |
-| 03  | [Docs, test cases and the walk](./03-docs-and-walk/readme.md) | 🔨 in progress | 02   | architecture, ideas, deferred, plan 014, testing; FR-01 to FR-06; the walk on a release build |
+| 01  | [The core and the state](./01-core-and-state/readme.md) | ✔️ done        | —          | the first-run answer in the settings, the engine's view of it, the commands, the sandbox |
+| 02  | [The screen](./02-ui/readme.md)                         | ✔️ done        | 01         | the mockup (approved first), the state and the routing, the screen and its texts, e2e    |
+| 03  | [Docs, test cases and the walk](./03-docs-and-walk/readme.md) | ✔️ done        | 02   | architecture, ideas, deferred, plan 014, testing; FR-01 to FR-06; the walk on a release build |
 
 ### Order
 
@@ -50,5 +50,23 @@ touches).
 
 ## Conclusions
 
-To be written when plan 03 is done: what was built, what changed from the design, the calls taken while building, and
-the user's walk (whether macOS applied the grant at once or only after a reopen, and what its dialog said).
+**Done on 2026-11-30, after the user's walk.** The user's word (translated): "everything works well, let's release".
+
+**What was built** (squash-merged as `aea3d1f5`): on the first open, one screen asks for Full Disk Access, with three
+promise tiles, **Open System Settings** and **Skip for now** of equal weight, **Check again** (a probe of the system's
+permissions only, on a press) and **Continue** to a ready, never started Scan. Nothing scans or reads at start. The
+answer is a hidden setting, saved before macOS may quit the app, and the screen never comes back. `npm run dev:fresh`
+starts a development app on the real home with a new data folder, and `--pretend-no-access` reports Full Disk Access
+off until Check again; both are refused in release builds. The changes from the design and the calls are in the
+conclusions of plans [01](./01-core-and-state/readme.md) and [02](./02-ui/readme.md).
+
+**What the walk showed**:
+
+- The FR cases passed; those that need a real grant (FR-01 to FR-05) on a local release build with the grant reset.
+- In a development build the grant goes to Terminal (or the editor) that started it, not to Fresher: expected, and
+  written in [`first-run.md`](../../test-cases/first-run.md) and the permissions doc; the cases that need a real grant
+  run on a release build.
+- With Full Disk Access already granted, the screen is skipped and Fresher opens on Scan (FR-05).
+
+Nothing changed after the walk. **Left**: 0.1.0's users without Full Disk Access see the screen once in 0.2.0 (call 3,
+taken).

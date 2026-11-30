@@ -1,6 +1,6 @@
 # 035/01/01 — The core's types, kinds, texts and setting
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** core
 
 Everything the engine and the UI will exchange for the Largest screen, in `fresher-core`, with no IO: the kinds table,
 the query and answer types, the core's own category `core.own-file`, one setting, one refusal and their texts. Nothing

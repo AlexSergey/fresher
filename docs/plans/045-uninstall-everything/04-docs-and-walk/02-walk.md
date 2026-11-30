@@ -1,6 +1,6 @@
 # 045/04/02 — The user's walk and the conclusions
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** docs
 
 The user walks the build, the sandbox and then the two real copies of the app that started the plan; the agent
 writes what was found and the conclusions of every level. The design: [`../00-design.md`](../00-design.md), open

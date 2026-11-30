@@ -1,6 +1,6 @@
 # 052 — Remove a folder from Largest: the design
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, engine, cleaner,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** core, engine, cleaner,
 app/tauri, app/ui, e2e, docs
 
 ## Intent

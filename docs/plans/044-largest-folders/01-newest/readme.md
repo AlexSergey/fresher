@@ -1,6 +1,6 @@
 # 044/01 — The newest change in the scan tree
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** scanner, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** scanner, docs
 
 Every folder of the tree knows the newest change of anything inside it, small files included, from the walk itself,
 the cache and a rescan. Nothing reads it yet (plan 02 does). The design: [`../00-design.md`](../00-design.md),

@@ -1,6 +1,6 @@
 # 043 — Build flags, and High and Largest back on
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, app/ui, sandbox,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, app/tauri, app/ui, sandbox,
 scripts, e2e, ci, docs
 
 Written as a one-file draft on 2026-11-26 and approved by the user the same day, with every recommended decision and
@@ -42,9 +42,9 @@ it is today and improve it, as its own plan. Turn Large and the High level back 
 
 | #   | Plan                                                      | Status      | Depends on | What                                                                                     |
 | --- | --------------------------------------------------------- | ----------- | ---------- | ---------------------------------------------------------------------------------------- |
-| 01  | [Flags in the core and the shell](./01-flags/readme.md)   | ✅ approved | —          | `BuildFlags`, `flags.toml` and the build script, the composition, `get_app_info`         |
-| 02  | [The UI, the mock and the guard](./02-ui-and-guard/readme.md) | ✅ approved | 01     | Largest from its own flag, the e2e mock's flags, `check:flags` and the release text      |
-| 03  | [High and Largest on for 0.2.0](./03-turn-on/readme.md)   | ✅ approved | 02         | the values, the sandbox's line, the rule's doc, the test cases, the user's walk          |
+| 01  | [Flags in the core and the shell](./01-flags/readme.md)   | ✔️ done     | —          | `BuildFlags`, `flags.toml` and the build script, the composition, `get_app_info`         |
+| 02  | [The UI, the mock and the guard](./02-ui-and-guard/readme.md) | ✔️ done     | 01     | Largest from its own flag, the e2e mock's flags, `check:flags` and the release text      |
+| 03  | [High and Largest on for 0.2.0](./03-turn-on/readme.md)   | ✔️ done     | 02         | the values, the sandbox's line, the rule's doc, the test cases, the user's walk          |
 
 ### Order
 
@@ -58,5 +58,27 @@ tests and the e2e specs it touches). The steps run one at a time: 01/01 to 02/02
 
 ## Conclusions
 
-To be written when plan 03 is done: what was built, what changed from the design, the calls taken while building,
-and the user's walk.
+**Done on 2026-11-30, after the user's walk** (2026-11-26 to 2026-11-30, with the plans built on it). The user's word
+(translated): "everything works well, let's release".
+
+**What was built** (squash-merged as `ffb9f916`): `flags.toml` at the root names the build's flags, `high`
+(`offered` / `withheld`) and `largest` (`shown` / `hidden`); the shell's build script reads it into the core's
+`BuildFlags`, `FRESHER_FLAGS` overrides it in a local build only, `AppInfo` carries it to the UI, and the sidebar shows
+Largest from its own flag. `npm run check:flags` guards the file in the pre-push checks and CI; the release notes end
+with the build's flags. 0.2.0 ships High offered and Largest shown. Each plan's conclusions say what changed from the
+design: the flags ordered by name in the build script, the test shell managing no `BuildFlags`, the names and types
+checked by both readers, `SandboxMode::withholding_high()`.
+
+**What the walk changed after the merge**, on the screens High and Largest came back to (Scan and Review), each a
+commit on `main`:
+
+- A category with nothing to free has no tile after a scan (`2230bb42`); a category the scan could not look at and
+  that found nothing is a line under the tiles, "Not looked at", with why and its Details (`f1fedaab`).
+- A Review tile with items not ticked shows the ticked size and its whole size beside it, "X of Y" (`84e06ff6`).
+- Review opens with nothing ticked: Scan, a category's details and Largest only bring items to Review, and nothing
+  goes until it is ticked there (`196440d2`).
+- The selection bar says what goes to Review, "N items to review", not "selected" (`fa90e8b8`).
+- Ticking all on a Review tile keeps its rows in place (`ac46a6ca`).
+
+**Left**: the HL cases' column of results is the 0.2.0 release run's
+([`../../test-cases/README.md`](../../test-cases/README.md)).

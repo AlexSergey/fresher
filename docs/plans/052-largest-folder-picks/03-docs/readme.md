@@ -1,6 +1,6 @@
 # 052/03 — Docs and finish
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** docs
 
 The design: [`../00-design.md`](../00-design.md).
 
@@ -12,4 +12,5 @@ The design: [`../00-design.md`](../00-design.md).
 
 ## Conclusions
 
-Not written yet.
+The test cases, the architecture, the category `core.own-file`, the changelog and the notes of 0.2.0; `npm run
+pre-push` before the merge.

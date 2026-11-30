@@ -1,6 +1,6 @@
 # 045/03 — The Apps screen and the confirmation
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** app/ui, e2e, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** app/ui, e2e, docs
 
 The UI of goals 1 and 3: the mockup first, then the uninstall dialog with the choice at its top, the row's
 **Uninstall…** button and the older copy's row, and their e2e, axe and visual checks. The UI decides nothing: which

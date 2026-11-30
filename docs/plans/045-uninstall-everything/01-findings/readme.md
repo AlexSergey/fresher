@@ -1,6 +1,6 @@
 # 045/01 — The causes, reproduced
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** system, engine
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 · **Modules:** system, engine
 
 The findings are written into the design ([`../00-design.md`](../00-design.md), "The findings"): the parent's
 `sunlnk` read as a lock (cause 1), the cleaner's check 8 never counting a group (cause 2), and the twins' shared data
@@ -18,4 +18,6 @@ red test is the first thing step 02/02 writes, against the pure seam that step i
 
 ## Conclusions
 
-To be written when step 01 is done: the red runs' output, one line per test.
+Each cause was reproduced by a test committed ignored, run red by hand and made green by its fixing step; the red
+runs, one line per test, are in plan 02's conclusions
+([`../02-core-and-engine/readme.md`](../02-core-and-engine/readme.md)).

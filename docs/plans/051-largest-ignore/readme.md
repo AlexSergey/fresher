@@ -1,6 +1,6 @@
 # 051 — Ignore on Largest
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** engine, app/tauri, app/ui, e2e,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** engine, app/tauri, app/ui, e2e,
 docs
 
 Approved by the user on 2026-11-30; built from the same day.
@@ -16,9 +16,9 @@ into `main` once, when plan 03 is done.
 
 | #   | Plan                                       | Status         | Depends on | What                                                              |
 | --- | ------------------------------------------ | -------------- | ---------- | ----------------------------------------------------------------- |
-| 01  | [The core](./01-core/readme.md)            | 🔨 in progress | —          | `IgnoreTarget::Node`, Browse leaves ignored rows out, the bindings |
-| 02  | [The rows' menu](./02-ui/readme.md)        | 🔨 in progress | 01         | `useLargestRowMenu`, the rows take the menu, e2e, the gallery      |
-| 03  | [Docs and finish](./03-docs/readme.md)     | 🔨 in progress | 02         | test case, architecture, the checks                               |
+| 01  | [The core](./01-core/readme.md)            | ✔️ done        | —          | `IgnoreTarget::Node`, Browse leaves ignored rows out, the bindings |
+| 02  | [The rows' menu](./02-ui/readme.md)        | ✔️ done        | 01         | `useLargestRowMenu`, the rows take the menu, e2e, the gallery      |
+| 03  | [Docs and finish](./03-docs/readme.md)     | ✔️ done        | 02         | test case, architecture, the checks                               |
 
 01, then 02, then 03.
 
@@ -30,4 +30,12 @@ them leave Largest and Scan, restore them in Settings.
 
 ## Conclusions
 
-Not written yet.
+**Done on 2026-11-30, after the user's walk.** The user's word (translated): "everything works well, let's release".
+
+**What was built** (squash-merged as `b8a6094d`): every row of Largest has Scan's row menu, Show in Finder and Ignore
+this item. Ignoring a row adds the one path ignore Scan uses, by the node's id: the path leaves Largest and its
+findings leave Scan, and Settings → Ignored restores it on both. A parent's size still counts an ignored child, and a
+folder holding one stays withheld (calls 1 to 3 taken as designed).
+
+**What the walk changed**: Settings → Ignored cuts a long path in the middle, as Largest does, and its button says
+"Restore" (`33194341`).

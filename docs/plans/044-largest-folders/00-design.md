@@ -1,6 +1,6 @@
 # 044 — Big folders left alone, on the Largest screen: design
 
-**Status:** ✅ approved · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, scanner,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** core, scanner,
 engine, modules, testing, sandbox, e2e, app/tauri, app/ui, docs
 
 The design the plans argue from. Written from the draft of 2026-11-26, the user's answers of the same day and a read

@@ -1,6 +1,6 @@
 # 035/04/02 — The sandbox case file
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, app, fixtures, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** sandbox, app, fixtures, docs
 
 Rule 8 of [`../../../rules.md`](../../../rules.md): the screen ships its case file, negatives first, with its golden
 report, and the autotest checks what Largest lists, withholds and does not see. A new optional table on a case,

@@ -1,6 +1,6 @@
 # 035/05/01 — Docs and conclusions
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** docs
 
 Every doc the change affects, updated as built; the deferred item of the place queries closed and the new one written;
 the automated checks run on the branch's last code commit; the conclusions of every level written as built, the

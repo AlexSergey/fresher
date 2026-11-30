@@ -3,6 +3,8 @@
 **Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app, app/tauri, core, engine, modules,
 sandbox, store, scripts, ci, site, fixtures, docs
 
+> Built and merged into `main` (`3fd91b94`); closes after the first signed release.
+
 A one-file draft with the recommended decisions taken. It takes over plan 01 of
 [013](../013-release/readme.md) ("Identity and signing", on hold until an Apple Developer account existed).
 

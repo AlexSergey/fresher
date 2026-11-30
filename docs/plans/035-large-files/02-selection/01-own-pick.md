@@ -1,6 +1,6 @@
 # 035/02/01 — The pick, the plan and the commands
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine, app, docs
 
 **Deletion safety lives here: use the strongest model and review twice.** A row the user ticks on the Largest screen is
 turned by the engine into a finding of the core's category `core.own-file` (High), held apart from the scan's

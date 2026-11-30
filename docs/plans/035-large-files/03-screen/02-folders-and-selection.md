@@ -1,6 +1,6 @@
 # 035/03/02 — Filters, Folders and the selection
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** app/ui
 
 The rest of the screen: the three filters of Files, the Folders view with its breadcrumb and drill-down, and the rows'
 checkboxes wired to the app's selection through the core's pick, with the selection bar on this screen. Nothing is

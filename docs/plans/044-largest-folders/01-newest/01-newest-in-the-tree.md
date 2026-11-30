@@ -1,6 +1,6 @@
 # 044/01/01 — `newest` from the fold and `freeze`
 
-**Status:** ✔️ done (the LARGE timing is pending: taken once after steps 01 and 02, in plan 01's conclusions) · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** scanner
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-26 · **Modules:** scanner
 
 Each folder's newest change: its listing's newest file during the walk, its subtree's at `freeze`; a change is the
 later of a file's `modified` and `changed` (ctime), settled here so the tree format changes once (01/02). The design:

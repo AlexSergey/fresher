@@ -2,6 +2,8 @@
 
 **Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** scripts, ci, site, docs
 
+> Built and merged into `main` (`456a8284`); closes after the tap's first run (step 04).
+
 Install Fresher with `brew install --cask alexsergey/tap/fresher`, and remove every trace of it with
 `brew uninstall --zap --cask fresher`. The tap updates itself when a release is published. The design, its decisions
 and the agent's calls: [`00-design.md`](./00-design.md). Built after [048](../048-signed-releases/readme.md) (a

@@ -861,7 +861,7 @@ du -sh ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img
 - [ ] With the runtime open but its engine stopped: no numbers, no error.
 - [ ] Quit and start the app: no card and no runtime asked until you press Scan.
 - [ ] The facts to verify, corrected in `runtimes.toml`, the texts and the category docs where they differ: see the
-      plan's list in [`deferred/user-review-2026-11-22.md`](./deferred/user-review-2026-11-22.md), "Plan 032".
+      plan's conclusions in [`plans/032-docker/readme.md`](./plans/032-docker/readme.md#conclusions).
 
 ### 2.18 The largest files ([035/05/01](./plans/035-large-files/05-finish/01-docs-and-conclusions.md))
 

@@ -1,6 +1,6 @@
 # 047/01 — The core and the state
 
-**Status:** 🔨 in progress (awaiting the user's walk) · **Version:** 0.2.0 · **Date:** 2026-11-27 ·
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-27 ·
 **Modules:** core, engine, sandbox, app/tauri
 
 The first-run answer and the engine's view of it, the three commands the screen calls, and the sandbox and demo
@@ -21,9 +21,9 @@ worlds that state it. Nothing here shows anything; plan 02 builds the screen ove
 
 Built in three steps, each one commit, the workspace green after each; the user's walk is plan 03's.
 
-The plan stays in progress until that walk: a plan is done when the user has looked at its result, and this plan's
-result (the screen shown once, the answer kept, no screen when access is granted) shows only in the walk's FR-01,
-FR-02 and FR-05 ([the deferred walk](../../../deferred/user-review-2026-11-27-onboarding.md)).
+The plan stayed in progress until that walk, since its result (the screen shown once, the answer kept, no screen
+when access is granted) shows only in the walk's FR-01, FR-02 and FR-05; the walk passed and the plan is done on
+2026-11-30 (the global plan's conclusions).
 
 - **The answer**: `core.onboarding.answered` (a switch, default off) in the hidden group `SettingGroup::FirstRun`,
   refused by `update_setting` as unknown, kept by a reset, written only by `Engine::answer_onboarding` in one save

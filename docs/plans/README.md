@@ -81,7 +81,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 032 | [Docker](./032-docker/readme.md)                                   | ✔️ done                                         | 0.1.0   | core, engine, testing, sandbox, modules, e2e, app, app/ui, docs |
 | 033 | [Logs and crash reports](./033-logs/readme.md)                     | ✔️ done       | 0.1.0   | modules, testing, sandbox, e2e, app, app/ui, docs |
 | 034 | [Browser and web-engine caches](./034-browser-caches/readme.md)    | ✔️ done       | 0.1.0   | modules, testing, sandbox, e2e, app, app/ui, docs |
-| 035 | [The largest files](./035-large-files/readme.md)                   | 🔨 in progress (Largest was hidden in 0.1.0: walked with 0.2.0) | 0.1.0   | core, scanner, engine, testing, sandbox, e2e, app, app/ui, docs |
+| 035 | [The largest files](./035-large-files/readme.md)                   | ✔️ done                                                        | 0.1.0   | core, scanner, engine, testing, sandbox, e2e, app, app/ui, docs |
 | 036 | [Uninstall an app](./036-uninstall/readme.md)                      | ✔️ done                                  | 0.1.0   | core, macos, system, engine, testing, sandbox, e2e, app, app/ui, docs |
 | 037 | [The Trash holds the freed space](./037-trash/readme.md)           | ✔️ done                                  | 0.1.0   | core, macos, system, engine, testing, sandbox, e2e, app, app/tauri, app/ui, docs |
 | 038 | [Demo recordings](./038-demo-recordings/readme.md)                 | ✔️ done                                  | 0.1.0   | sandbox, testing, app, app/tauri, app/ui, scripts, fixtures, docs |
@@ -89,13 +89,13 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 040 | [The README](./040-readme/readme.md) | ✔️ done | 0.1.0 | repo, scripts, ci, docs |
 | 042 | [A plain interface](./042-plain-interface/readme.md) | ✔️ done | 0.1.0 | core, engine, modules, testing, sandbox, e2e, app, app/tauri, app/ui, scripts, docs |
 | 041 | [The security audit](./041-security-audit/readme.md) | ✔️ done | 0.1.0 | every crate and module, app, scripts, repo, docs |
-| 043 | [Build flags, and High and Largest back on](./043-build-flags/readme.md) | 🔨 in progress | 0.2.0 | core, app/tauri, app/ui, sandbox, scripts, e2e, ci, docs |
-| 044 | [Big folders left alone, on the Largest screen](./044-largest-folders/readme.md) | 🔨 in progress | 0.2.0 | core, scanner, engine, modules, testing, sandbox, e2e, app/tauri, app/ui, docs |
-| 045 | [Uninstall everything, and two copies of one app](./045-uninstall-everything/readme.md) | 🔨 in progress | 0.2.0 | core, macos, system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs |
-| 046 | [The website, getfresher.app](./046-website/readme.md) | 🔨 in progress | 0.2.0 | site, ci, docs |
-| 047 | [First-run onboarding](./047-first-run-onboarding/readme.md) | 🔨 in progress (awaiting the user's walk) | 0.2.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
-| 048 | [Signed releases, and the app id getfresher.app](./048-signed-releases/readme.md) | 🔨 in progress | 0.2.0 | app, app/tauri, core, engine, modules, sandbox, store, scripts, ci, site, fixtures, docs |
-| 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | 🔨 in progress | 0.2.0 | scripts, ci, site, docs |
-| 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | 🔨 in progress | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |
-| 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | 🔨 in progress | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
-| 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | 🔨 in progress | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |
+| 043 | [Build flags, and High and Largest back on](./043-build-flags/readme.md) | ✔️ done | 0.2.0 | core, app/tauri, app/ui, sandbox, scripts, e2e, ci, docs |
+| 044 | [Big folders left alone, on the Largest screen](./044-largest-folders/readme.md) | ✔️ done | 0.2.0 | core, scanner, engine, modules, testing, sandbox, e2e, app/tauri, app/ui, docs |
+| 045 | [Uninstall everything, and two copies of one app](./045-uninstall-everything/readme.md) | ✔️ done | 0.2.0 | core, macos, system, cleaner, scanner, engine, testing, sandbox, e2e, app/tauri, app/ui, docs |
+| 046 | [The website, getfresher.app](./046-website/readme.md) | ✔️ done | 0.2.0 | site, ci, docs |
+| 047 | [First-run onboarding](./047-first-run-onboarding/readme.md) | ✔️ done | 0.2.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
+| 048 | [Signed releases, and the app id getfresher.app](./048-signed-releases/readme.md) | 🔨 in progress (built and merged; closes after the first signed release) | 0.2.0 | app, app/tauri, core, engine, modules, sandbox, store, scripts, ci, site, fixtures, docs |
+| 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | 🔨 in progress (built and merged; closes after the tap's first run) | 0.2.0 | scripts, ci, site, docs |
+| 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | ✔️ done | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |
+| 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | ✔️ done | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
+| 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | ✔️ done | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |

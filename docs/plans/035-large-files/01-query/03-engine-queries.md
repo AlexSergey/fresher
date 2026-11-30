@@ -1,6 +1,6 @@
 # 035/01/03 — The engine's queries
 
-**Status:** 🔨 in progress · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-11-22 · **Modules:** engine
 
 The two queries of the Largest screen over the last committed state, and the one judgement of whether a row can be
 chosen: `Engine::largest` (Files) and `Engine::largest_place` (Folders). Pure reads, never blocking a scan; nothing is
