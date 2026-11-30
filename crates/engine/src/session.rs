@@ -585,6 +585,23 @@ mod tests {
         }
 
         #[test]
+        fn a_category_whose_only_finding_is_empty_has_no_total() {
+            let caches = category("alpha.caches", DangerLevel::Safe);
+            let module =
+                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+                    out.push(finding(&caches, "/demo/empty", bytes(0)));
+                    Ok(())
+                });
+            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+            scan(&engine);
+
+            let overview = engine.overview().unwrap();
+
+            assert_eq!(overview.totals.len(), 0);
+            assert_eq!(engine.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 10)).unwrap().total, 1);
+        }
+
+        #[test]
         fn the_fallback_of_an_earlier_scan_is_not_answered() {
             let walk = ScriptedWalk::new().falling_back(fresher_core::FullScanReason::NoCache);
             let engine = Fixture::new(walk).engine();
@@ -1399,6 +1416,41 @@ mod tests {
                 totals,
                 [("alpha.caches", 2, bytes(300), DangerLevel::High), ("alpha.logs", 1, bytes(5), DangerLevel::Safe)]
             );
+        }
+
+        #[test]
+        fn an_empty_finding_beside_a_sized_one_keeps_its_category() {
+            let caches = category("alpha.caches", DangerLevel::Safe);
+            let module =
+                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+                    out.push(finding(&caches, "/demo/empty", bytes(0)));
+                    out.push(finding(&caches, "/demo/a", bytes(10)));
+                    Ok(())
+                });
+            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+            scan(&engine);
+
+            let totals = engine.overview().unwrap().totals;
+
+            assert_eq!(totals.len(), 1);
+            assert_eq!((totals[0].count, totals[0].sizes), (2, bytes(10)));
+        }
+
+        #[test]
+        fn an_empty_category_of_partial_size_keeps_its_total() {
+            let caches = category("alpha.caches", DangerLevel::Safe);
+            let module =
+                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+                    out.push(finding(&caches, "/demo/a", Sizes { completeness: Completeness::Partial, ..bytes(0) }));
+                    Ok(())
+                });
+            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+            scan(&engine);
+
+            let totals = engine.overview().unwrap().totals;
+
+            assert_eq!(totals.len(), 1);
+            assert_eq!(totals[0].sizes.completeness, Completeness::Partial);
         }
 
         #[test]

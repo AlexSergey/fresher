@@ -461,9 +461,10 @@ impl Results {
         FindingsPage { findings, offset: filter.offset, total }
     }
 
-    /// One total per category that has findings, in the order of `categories`, and every finding summed. Once the
-    /// claims are resolved, a finding adds its counted size, so a path claimed twice or nested in another finding is
-    /// counted once. A category the scan's access limited is partial, and so is the sum.
+    /// One total per category that has something to show, in the order of `categories`, and every finding summed. Once
+    /// the claims are resolved, a finding adds its counted size, so a path claimed twice or nested in another finding is
+    /// counted once. A category the scan's access limited is partial, and so is the sum. A category whose findings add
+    /// up to nothing, every size zero and completely known, has no total: its findings are still there by id.
     pub(crate) fn totals<'a>(
         &self,
         categories: impl Iterator<Item = &'a CategoryDescriptor>,
@@ -490,6 +491,7 @@ impl Results {
                 found.completeness = found.completeness.max(Completeness::Partial);
             }
         }
+        totals.retain(|_, total| total.sizes != Sizes::ZERO);
         (categories.filter_map(|category| totals.remove(&category.id())).collect(), found)
     }
 

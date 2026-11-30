@@ -329,6 +329,22 @@ mod tests {
         use crate::testing::{Fixture, ScriptedWalk, TestModule, scan};
 
         #[test]
+        fn an_empty_limited_category_keeps_its_partial_total() {
+            let module = TestModule::builder("alpha")
+                .needing("alpha.caches", DangerLevel::Safe, vec![Need::sees_more(Capability::AllFiles)])
+                .folder("Caches");
+            let walk = ScriptedWalk::new().folder("Caches", "/home/Caches", crate::testing::bytes(0));
+            let access = FakeAccess::with(&[(Capability::AllFiles, Access::Denied)]);
+            let engine = Fixture::new(walk).module(module).access(access).engine();
+
+            scan(&engine);
+
+            let totals = engine.overview().unwrap().totals;
+            assert_eq!(totals.len(), 1);
+            assert_eq!(totals[0].sizes.completeness, Completeness::Partial);
+        }
+
+        #[test]
         fn refresh_after_a_grant_sends_access_changed() {
             let fixture =
                 Fixture::new(ScriptedWalk::new()).access(FakeAccess::with(&[(Capability::AllFiles, Access::Denied)]));

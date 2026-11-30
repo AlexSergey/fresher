@@ -165,7 +165,8 @@ mod positive {
 
         assert!(explained(&home).logical < before.2.logical, "the storage map still explains what is ignored");
         assert_eq!(categories(&home), ["build.folders"]);
-        assert_eq!(totals(&home), ["build.folders"]);
+        // The build folder's bytes are the trial cache's: with nothing of its own, its category has no total.
+        assert_eq!(totals(&home), Vec::<String>::new());
         assert_eq!(hidden_modules(&home), [("trial".to_owned(), HiddenBy::Module)]);
         assert_eq!(home.engine.overview().unwrap().ignored.modules, 1);
         let file = std::fs::read_to_string(home.data.path().join("settings.json")).unwrap();

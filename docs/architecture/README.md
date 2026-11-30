@@ -690,8 +690,9 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
 ### State
 
 - **The store keeps totals, not findings**: the engine status, progress, module outcomes, the overview (totals per
-  category and `Overview.found`), the settings, the access status, the dictionary, the last failure. A batch of
-  findings only marks the overview stale; `state/refresh.ts` asks `get_overview` at most 4 times a second during a
+  category and `Overview.found`), the settings, the access status, the dictionary, the last failure. A category whose
+  findings add up to nothing (every size zero and completely known) has no total, so no tile. A batch of findings only
+  marks the overview stale; `state/refresh.ts` asks `get_overview` at most 4 times a second during a
   scan and once more at its end; progress reaches React at most 10 times a second.
 - **The storage map** (`state/connect.ts`, `state/reduce.ts`): the store keeps the core's `StorageMap`, asked with the
   overview and again when a scan starts or ends; the UI draws only each volume's five-part summary
