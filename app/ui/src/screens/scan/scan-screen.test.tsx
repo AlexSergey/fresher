@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Access, Coverage, Overview, TrashView } from '../../ipc/bindings.generated';
+import type { Access, Coverage, ModuleInfo, Overview, TrashView } from '../../ipc/bindings.generated';
 import type { CoreAnswers } from '../../ipc/mock';
 
 import { mockCore, pushEvents, refuse, sampleAgreementAnswers } from '../../ipc/mock';
@@ -77,6 +77,24 @@ const SCANNING: Overview = {
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   totals: DEMO_OVERVIEW.totals.filter(({ category }) => category === 'demo.downloads'),
+};
+
+// The demo modules with the downloads needing a folder: `unavailable` when it is required, `limited` when it only
+// sees more.
+const downloadsWithout = (kind: 'limited' | 'unavailable'): readonly ModuleInfo[] =>
+  DEMO_MODULES.map((module) => ({
+    ...module,
+    categories: module.categories.map((category) =>
+      category.descriptor.id === 'demo.downloads'
+        ? { ...category, availability: { kind, missing: [{ kind: 'folder', value: 'desktop' }] } }
+        : category,
+    ),
+  }));
+
+// The demo scan with only the caches counted: the downloads found nothing.
+const CACHES_ONLY: Overview = {
+  ...DEMO_OVERVIEW,
+  totals: DEMO_OVERVIEW.totals.filter(({ category }) => category === 'demo.caches'),
 };
 
 const core = (answers: Partial<CoreAnswers> = {}, access: Access = 'granted'): void => {
@@ -326,6 +344,29 @@ describe('ScanScreen', () => {
       expect(screen.queryByRole('button', { name: /Look inside/u })).toBeNull();
     });
 
+    it('an unavailable category that found nothing has no tile, only its line under the tiles', async () => {
+      core({ getModules: () => downloadsWithout('unavailable'), getOverview: () => CACHES_ONLY });
+
+      await renderOverview();
+
+      await screen.findByRole('region', { name: 'Safe to remove' });
+      expect(cardNames('Safe to remove')).toStrictEqual(['Example caches']);
+      expect(screen.queryByRole('region', { name: 'Usually safe' })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 2 }).map(({ textContent }) => textContent)).toStrictEqual([
+        'Safe to remove',
+        'Not looked at',
+      ]);
+    });
+
+    it('nothing is said to be not looked at when every category was looked at', async () => {
+      core({ getOverview: () => DEMO_OVERVIEW });
+
+      await renderOverview();
+
+      await screen.findByRole('region', { name: 'Safe to remove' });
+      expect(screen.queryByRole('region', { name: 'Not looked at' })).not.toBeInTheDocument();
+    });
+
     it('shows no selection bar while nothing is selected', async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
 
@@ -500,6 +541,33 @@ describe('ScanScreen', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('an unavailable category that found nothing is a line that says why, and its Details opens it', async () => {
+      core({ getModules: () => downloadsWithout('unavailable'), getOverview: () => CACHES_ONLY });
+
+      const { navigation } = await renderOverview();
+
+      const unseen = await screen.findByRole('region', { name: 'Not looked at' });
+      const [line] = within(unseen).getAllByRole('listitem', { name: 'Example downloads' });
+      expect(line).toHaveTextContent('Example downloads Your Desktop was not looked at.');
+      expect(within(unseen).getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.queryByRole('checkbox', { name: 'Select Example downloads' })).not.toBeInTheDocument();
+      fireEvent.click(within(unseen).getByRole('button', { name: 'Details' }));
+      expect(navigation.getScreen()).toStrictEqual({ category: 'demo.downloads', kind: 'category' });
+    });
+
+    it('a limited category that found items keeps its tile and says what could not be seen', async () => {
+      core({ getModules: () => downloadsWithout('limited'), getOverview: () => DEMO_OVERVIEW });
+
+      await renderOverview();
+
+      await screen.findByRole('region', { name: 'Usually safe' });
+      expect(cardNames('Usually safe')).toStrictEqual(['Example downloads']);
+      expect(cardOf('Example downloads', 'Usually safe')).toHaveTextContent(
+        'Some of it could not be seen: Desktop folder.',
+      );
+      expect(screen.queryByRole('region', { name: 'Not looked at' })).not.toBeInTheDocument();
     });
 
     it('the cards sit in their danger zones, the safest first', async () => {

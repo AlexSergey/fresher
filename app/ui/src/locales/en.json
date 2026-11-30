@@ -336,6 +336,8 @@
   "ui.screen.scan.intro": "A scan looks through your home folder and shows what you can remove and how safe it is. It changes nothing on your disk.",
   "ui.screen.scan.left-out.text": "The scan found these, but left every item out. Each line says why.",
   "ui.screen.scan.left-out.title": "Found, but left out",
+  "ui.screen.scan.not-looked-at.text": "The scan could not look for these. Each line says what it needs.",
+  "ui.screen.scan.not-looked-at.title": "Not looked at",
   "ui.screen.scan.scan-again": "Scan again",
   "ui.screen.scan.scanned": "{when}",
   "ui.screen.scan.separator": "What you can remove",

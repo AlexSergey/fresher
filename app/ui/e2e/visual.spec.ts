@@ -444,6 +444,19 @@ test.describe('positive cases', () => {
       await looksTheSame(page, 'scan-left-out.png');
     });
 
+    test('the Scan screen with categories the scan could not look at', async ({ page }) => {
+      await mockCore(page, SCRIPTS.unusedToolchainsNoDocuments);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      const unseen = page.getByRole('region', { name: 'Not looked at' });
+      await expect(unseen).toContainText('Your Documents folder was not looked at.');
+      await expect(page.locator('[data-card]').filter({ hasText: 'Unused Rust versions' })).toHaveCount(0);
+      await unseen.scrollIntoViewIfNeeded();
+
+      await looksTheSame(page, 'scan-not-looked-at.png');
+    });
+
     test('of a downloads category before Downloads is allowed', async ({ page }) => {
       await detailsAfter(page, SCRIPTS.downloadsUnavailable, 'Unfinished downloads');
       await expect(page.getByRole('button', { name: 'Let Fresher look there' })).toBeVisible();

@@ -89,26 +89,24 @@ export const accessOfCategories = (
   return all;
 };
 
-// A zero total for each unavailable category that has no total of its own (it found nothing, so the core has none),
-// so it is never silently absent.
-export const unavailableTotals = (
+// An unavailable category that found nothing (the core has no total for it) and the sentence of why it was not
+// looked at: a line under the tiles, never a tile of its own.
+export type NotLookedAt = { readonly category: CategoryId; readonly text: string };
+
+// Every unavailable category without a total of its own, so it is never silently absent.
+export const notLookedAt = (
   modules: null | readonly ModuleInfo[],
   totals: readonly CategoryTotal[],
   access: ReadonlyMap<CategoryId, CategoryAccess>,
-): readonly CategoryTotal[] =>
+): readonly NotLookedAt[] =>
   (modules ?? []).flatMap(({ categories }) =>
-    categories.flatMap(({ descriptor }) =>
-      access.get(descriptor.id)?.kind === 'unavailable' && !totals.some(({ category }) => category === descriptor.id)
-        ? [
-            {
-              category: descriptor.id,
-              count: 0,
-              highestDanger: descriptor.danger,
-              sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
-            } satisfies CategoryTotal,
-          ]
-        : [],
-    ),
+    categories.flatMap(({ descriptor }) => {
+      const found = access.get(descriptor.id);
+
+      return found?.kind === 'unavailable' && !totals.some(({ category }) => category === descriptor.id)
+        ? [{ category: descriptor.id, text: found.text }]
+        : [];
+    }),
   );
 
 // Whether the state of the capability is not worth showing: it does not exist on this Mac.

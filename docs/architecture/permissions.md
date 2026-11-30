@@ -37,7 +37,9 @@ All of it is in `fresher-core` (`access.rs`, `removability.rs`) and knows nothin
 The engine resolves the model: `AccessView` merges the probe's status with the state of each tool, `modules()` carries
 each category's availability, a module whose every category is `Unavailable` is not called, and a scan's coverage is
 sent as an event. The UI renders what the core says (notices, limited and unavailable sections, the Permissions group
-of the settings screen) and holds no rule of its own.
+of the settings screen) and holds no rule of its own. On Scan a limited category with findings keeps its tile and says
+what could not be seen; an unavailable category that found nothing is no tile but one line under the tiles, "Not looked
+at", with the sentence of why and its Details.
 
 The places that offer Full Disk Access are the access notice after a scan, the Permissions group of the settings
 screen and, since plan [047](../plans/047-first-run-onboarding/readme.md), the first-run screen before the first scan

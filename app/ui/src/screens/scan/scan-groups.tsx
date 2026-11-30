@@ -21,10 +21,8 @@ import { type Zone, zoneSelectAll, zonesOf } from './zones';
 export type ScanGroupsProps = {
   // The categories that are limited or unavailable and what that says; a category not in it is ready.
   readonly access: ReadonlyMap<CategoryId, CardAccess>;
-  // The categories the core counted.
+  // The categories the core counted; a category that found nothing has no total, so no tile.
   readonly totals: readonly CategoryTotal[];
-  // Zero totals of the unavailable categories that found nothing: they are tiles too, never absent.
-  readonly unavailable: readonly CategoryTotal[];
 };
 
 type SelectAllProps = {
@@ -105,7 +103,7 @@ const Group = ({ children, onChoose, selectable, selection, zone }: GroupProps):
 // The category tiles of a finished scan in their groups, the safest first.
 // Nothing is selected until the user ticks it; a tile ticked here only brings its category to Review, where what goes
 // is ticked (`Selection.toCheck`): its tile reads checked, mixed once some of its items are ticked there.
-export const ScanGroups = ({ access, totals, unavailable }: ScanGroupsProps): JSX.Element => {
+export const ScanGroups = ({ access, totals }: ScanGroupsProps): JSX.Element => {
   const store = useCoreStore();
   const navigation = useNavigation();
   const modules = useModules();
@@ -116,15 +114,11 @@ export const ScanGroups = ({ access, totals, unavailable }: ScanGroupsProps): JS
     store.dispatch({ categories, type: 'choose', within });
   };
 
-  const tiles = [
-    ...totals,
-    ...unavailable.filter(({ category }) => !totals.some((total) => total.category === category)),
-  ];
   const selectable = (category: CategoryId): boolean => access.get(category)?.kind !== 'unavailable';
 
   return (
     <>
-      {zonesOf(tiles).map((zone) => (
+      {zonesOf(totals).map((zone) => (
         <Group key={zone.level} onChoose={choose} selectable={selectable} selection={selection} zone={zone}>
           <CategoryGrid
             access={access}

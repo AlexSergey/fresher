@@ -4,7 +4,7 @@ import type { AccessStatus, Capability, ModuleInfo } from '../../ipc/bindings.ge
 
 import { setCoreDictionary } from '../../i18n';
 import { ACCESS_DICTIONARY, DEMO_MODULES, readyCategory } from '../../test/demo-scan';
-import { accessOfCategories, categoryAccess, missingText, unavailableTotals } from './category-access';
+import { accessOfCategories, categoryAccess, missingText, notLookedAt } from './category-access';
 
 const DOCKER: Capability = { kind: 'tool', value: 'docker' };
 const ALL_FILES: Capability = { kind: 'all-files' };
@@ -44,7 +44,7 @@ describe('categoryAccess', () => {
       });
     });
 
-    it('lists_a_zero_total_only_for_an_unavailable_category_without_one', () => {
+    it('lists_only_an_unavailable_category_without_a_total_with_why_it_was_not_looked_at', () => {
       const [demo] = DEMO_MODULES;
       const modules: ModuleInfo[] = [
         {
@@ -59,10 +59,17 @@ describe('categoryAccess', () => {
         },
       ];
       const access = accessOfCategories(modules, STATUS);
-      const zero = unavailableTotals(modules, [], access);
+      const total = {
+        category: 'demo.downloads',
+        count: 1,
+        highestDanger: 'low',
+        sizes: { allocated: 1, completeness: 'complete', logical: 1, reclaimable: 1 },
+      } as const;
 
-      expect(zero.map(({ category, count }) => [category, count])).toStrictEqual([['demo.downloads', 0]]);
-      expect(unavailableTotals(modules, zero, access)).toStrictEqual([]);
+      expect(notLookedAt(modules, [], access)).toStrictEqual([
+        { category: 'demo.downloads', text: 'Docker is installed but not running.' },
+      ]);
+      expect(notLookedAt(modules, [total], access)).toStrictEqual([]);
     });
   });
 });
