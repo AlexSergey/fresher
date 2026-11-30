@@ -85,7 +85,16 @@ them. Set it up once:
 
 1. Settings → Environments → New environment, named `release`.
 2. Deployment branches and tags: "Selected branches and tags" → add the branch rule `main` and the tag rule `v*.*.*`.
-3. Add the environment secrets below.
+3. Required reviewers: the maintainer, self-review allowed. Every signing run waits until the maintainer approves it
+   in Actions ("Review deployments"), so a tag pushed with a leaked token signs nothing on its own.
+4. Add the environment secrets below.
+
+The repository's rulesets (Settings → Rules → Rulesets, made 2026-11-30) keep the release refs as they were made:
+
+- **release tags are never changed**: a tag `v*` is never updated, moved or deleted, with no bypass. A broken release
+  is not re-tagged: the next patch version is.
+- **release tags only by the admin**: only the repository's admin creates a tag `v*`.
+- **main is never rewritten or deleted**: no force push to `main`, and it is never deleted.
 
 | Name                         | Value                                                                                                     |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
