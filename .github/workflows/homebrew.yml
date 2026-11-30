@@ -1,0 +1,151 @@
+# The Homebrew tap (plan 049): when a full release is published, the cask AlexSergey/homebrew-tap's Casks/fresher.rb
+# is written by scripts/homebrew-cask.ts from the release's version and its own SHA256SUMS, checked by `brew style` and
+# `brew audit`, and pushed to the tap. Run by hand from main with a version, it repeats that for a published release.
+# The tap's deploy key lives in the environment `homebrew` (docs/release.md, "Homebrew").
+name: Homebrew
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The published release, such as 0.2.0'
+        required: true
+        type: string
+
+permissions: {}
+
+# One push to the tap at a time.
+concurrency:
+  group: homebrew
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+
+jobs:
+  cask:
+    # A pre-release never reaches brew; a run by hand starts from main only.
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_ENV_HINTS: 1
+    steps:
+      # The script comes from main, not from the tag's older tree; the whole history, to check that the tag is on main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Read the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT" = release ]; then
+            version="${TAG#v}"
+          else
+            version="${INPUT#v}"
+          fi
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+            || { echo "::error::the version must be MAJOR.MINOR.PATCH"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # A release is cut from main only (docs/release.md); the tap follows only such a release.
+      - name: Check that the tag is on main
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: git merge-base --is-ancestor "refs/tags/v$VERSION" origin/main
+      # The checksum is the release's own, never one computed from a second download.
+      - name: Read the release's checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          state="$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            --jq '"\(.isDraft) \(.isPrerelease)"')"
+          [ "$state" = 'false false' ] || { echo "::error::v$VERSION is a draft or a pre-release"; exit 1; }
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP/release"
+          cat "$RUNNER_TEMP/release/SHA256SUMS"
+      - run: node --test scripts/homebrew-cask.test.ts
+      - name: Write the cask
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/cask"
+          node scripts/homebrew-cask.ts "$VERSION" "$RUNNER_TEMP/release/SHA256SUMS" > "$RUNNER_TEMP/cask/fresher.rb"
+          cat "$RUNNER_TEMP/cask/fresher.rb"
+      # Homebrew audits a cask only inside a tap: a throwaway local one, trusted by name, removed with the runner.
+      - name: Check the cask with brew style and brew audit
+        run: |
+          brew tap-new --no-git fresher-check/check
+          tap="$(brew --repository fresher-check/check)"
+          mkdir -p "$tap/Casks"
+          cp "$RUNNER_TEMP/cask/fresher.rb" "$tap/Casks/fresher.rb"
+          # A Homebrew that asks for trust before it loads a non-official tap's cask.
+          if brew trust --help > /dev/null 2>&1; then brew trust --tap fresher-check/check; fi
+          brew style "$tap/Casks/fresher.rb"
+          brew audit --cask --online fresher-check/check/fresher
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cask
+          path: ${{ runner.temp }}/cask/fresher.rb
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: cask
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The tap's deploy key lives in this environment, limited to main and the tags v*.*.*
+    # (a published release runs on its tag; docs/release.md, "Homebrew"). The job needs no token of this repository.
+    environment: homebrew
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cask
+          path: ${{ runner.temp }}/cask
+      - name: Push the cask to the tap
+        env:
+          VERSION: ${{ needs.cask.outputs.version }}
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$TAP_KEY" ] || { echo "::error::the environment homebrew has no secret HOMEBREW_TAP_KEY"; exit 1; }
+
+          key="$RUNNER_TEMP/tap_key"
+          known_hosts="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key" "$known_hosts"' EXIT
+          printf '%s\n' "$TAP_KEY" > "$key"
+          chmod 600 "$key"
+          # GitHub's published host key (https://api.github.com/meta), never accepted blindly.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
+
+          git clone --depth 1 git@github.com:AlexSergey/homebrew-tap.git "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          mkdir -p Casks
+          cp "$RUNNER_TEMP/cask/fresher.rb" Casks/fresher.rb
+          git add Casks/fresher.rb
+          if git diff --cached --quiet; then
+            echo "The tap already holds fresher $VERSION."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "fresher $VERSION"
+          git push origin HEAD

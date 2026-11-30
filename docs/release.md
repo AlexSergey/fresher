@@ -6,9 +6,10 @@ release follows this document. The design and its decisions: plan [013](./plans/
 ## Principles
 
 - **One official place to download**: the repository's GitHub Releases page. No mirrors, no installers hosted
-  elsewhere, no package manager until one is set up on purpose (then this document names it). The website's
-  `https://getfresher.app/download` is a link to it, not a copy: it sends the browser on to the latest release's
-  disk image on GitHub ("The website" below).
+  elsewhere. The website's `https://getfresher.app/download` is a link to it, not a copy: it sends the browser on to
+  the latest release's disk image on GitHub ("The website" below). The one package manager is Homebrew, through the
+  project's own tap `AlexSergey/homebrew-tap`, whose cask installs that same image, checked against its checksum
+  ("Homebrew" below).
 - **A person publishes.** CI builds, checks and drafts the release; the user checks the draft and publishes it. Nothing
   reaches users without the user's look (rule 10, [`rules.md`](./rules.md)).
 - **No update check, no network.** The app never asks the internet whether a new version exists; users download new
@@ -128,12 +129,12 @@ them. Set it up once:
    notes say and open it on the oldest supported macOS (13) and the newest, on Apple silicon and on Intel where a Mac
    is at hand: the first launch (no warning), About's version, a scan. From the second release on, open the new version over the
    data folder of the previous one (its settings, ignore list and cleanups are kept).
-10. **Publish** the draft. Then the README's release items of
-   [`deferred/readme-at-release.md`](./deferred/readme-at-release.md) are due.
+10. **Publish** the draft.
 
 Publishing the release starts the website's deploy (`.github/workflows/site.yml`), which writes
 `https://getfresher.app/download` for the new disk image; check that a click on Download gets
-`Fresher_X.Y.Z_universal.dmg`.
+`Fresher_X.Y.Z_universal.dmg`. It also starts the tap's update (`.github/workflows/homebrew.yml`); check that
+`brew upgrade --cask fresher` (or `brew info --cask alexsergey/tap/fresher`) shows X.Y.Z.
 
 A broken draft is deleted with its tag (`git push --delete origin vX.Y.Z`), fixed on `main` and tagged again.
 
@@ -174,3 +175,43 @@ Nothing on the site is edited by hand at a release.
 | `SITE_PATH`        | variable (or secret) | optional: the site's folder as the upload user sees it, absolute; `/` by default                                                        |
 | `SITE_HOST_KEY`    | secret               | SFTP only: the host key as a `known_hosts` line (`ssh-keyscan -p <port> <host>`, checked against the fingerprint the hosting publishes) |
 | `GOATCOUNTER_CODE` | variable             | optional: stands in for `site/config.json`'s code                                                                                       |
+
+## Homebrew
+
+`brew install --cask alexsergey/tap/fresher` installs Fresher from the tap `AlexSergey/homebrew-tap` (plan
+[049](./plans/049-homebrew-tap/readme.md)), a public repository with one cask, `Casks/fresher.rb`, its README and
+its licence. `brew upgrade --cask fresher` takes a new version; `brew uninstall --cask fresher` removes the app, and
+`brew uninstall --zap --cask fresher` also every folder Fresher or macOS keeps for it under `~/Library`, for the app
+id and for 0.1.0's `io.github.alexsergey.fresher`. Nobody is ever told to install with `--no-quarantine`.
+
+- **The cask is made here**, by `scripts/homebrew-cask.ts` from the version and the release's `SHA256SUMS`; its test
+  pins the whole text, so a change to the cask is a change in this repository. The tap is never edited by hand except
+  to repair it (below).
+- **The job:** `.github/workflows/homebrew.yml` runs when a full release is published (a pre-release is skipped), and
+  by hand from `main` (Actions → Homebrew → "Run workflow", with the version) for a release already published. Its
+  `cask` job (macOS) checks that the tag is on `main` and that the release is published, downloads `SHA256SUMS`,
+  writes the cask and runs `brew style` and `brew audit --cask --online` on it; its `publish` job pushes one commit
+  `fresher X.Y.Z` to the tap. A tap that already holds the version is left alone.
+- **The environment:** `publish` runs in the GitHub Environment `homebrew`, which holds the tap's deploy key and lets
+  only `main` and the release tags deploy. Set it up once:
+  1. Create the public repository `AlexSergey/homebrew-tap` with its README and licence.
+  2. Make a key pair for it alone: `ssh-keygen -t ed25519 -N '' -C 'fresher release -> homebrew-tap' -f
+     homebrew-tap-key`.
+  3. In the tap: Settings → Deploy keys → Add deploy key, the public half `homebrew-tap-key.pub`, with "Allow write
+     access".
+  4. Here: Settings → Environments → New environment `homebrew`; deployment branches and tags: "Selected branches
+     and tags" → the branch `main` and the tag pattern `v*.*.*` (a published release runs on its tag); the environment secret `HOMEBREW_TAP_KEY`, the whole private half `homebrew-tap-key`. Then
+     delete both files from the disk.
+  5. Actions → Homebrew → "Run workflow" on `main` with the published version.
+- **When the job fails:** read its log. A failed check (the tag, the release, `brew style`, `brew audit`) is fixed
+  here and the job run again by hand with the version. When the push itself fails, or the tap must be repaired by
+  hand, write the cask locally from the release's own checksums and push it as the job would:
+
+  ```bash
+  gh release download vX.Y.Z --repo AlexSergey/fresher --pattern SHA256SUMS --dir /tmp/fresher-X.Y.Z
+  git clone git@github.com:AlexSergey/homebrew-tap.git /tmp/homebrew-tap
+  node scripts/homebrew-cask.ts X.Y.Z /tmp/fresher-X.Y.Z/SHA256SUMS > /tmp/homebrew-tap/Casks/fresher.rb
+  cd /tmp/homebrew-tap && git commit -am "fresher X.Y.Z" && git push
+  ```
+
+  A lost or leaked deploy key is deleted from the tap's deploy keys and replaced as in steps 2 to 4.

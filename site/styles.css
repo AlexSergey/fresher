@@ -626,14 +626,6 @@ h1 {
   color: var(--text-quiet);
 }
 
-.soon {
-  margin-left: 6px;
-  padding: 1px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  font-size: 12px;
-}
-
 .command {
   display: block;
   padding: 12px 14px;

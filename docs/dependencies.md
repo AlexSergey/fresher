@@ -204,3 +204,15 @@ What the website, getfresher.app, uses (plan [046](./plans/046-website/readme.md
 
 The site uses the system's fonts: no font file is downloaded or committed. `scripts/site.ts` needs Node alone (no
 npm package).
+
+## The Homebrew tap
+
+What the tap `AlexSergey/homebrew-tap` uses (plan [049](./plans/049-homebrew-tap/readme.md)). None of it is part of
+the app.
+
+| Dependency   | Version                          | Licence                           | What for                                                                                                                                     |
+| ------------ | -------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homebrew     | the macOS runner's own, unpinned | BSD-2-Clause                      | `brew style` and `brew audit --cask --online` on the cask in `.github/workflows/homebrew.yml`; it installs nothing the app or the build uses |
+| `ssh`, `git` | the Ubuntu runner's own          | BSD (OpenSSH), GPL-2.0-only (git) | push the cask to the tap with its deploy key, GitHub's host key pinned in the workflow                                                       |
+
+`scripts/homebrew-cask.ts` needs Node alone (no npm package).

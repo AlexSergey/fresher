@@ -49,6 +49,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Fresher has a new identity, `app.getfresher.fresher`**: after updating from 0.1.0, turn Full Disk Access on again
   for Fresher, once. Your settings and the list of your cleanups come over by themselves; the old data folder,
   `~/Library/Application Support/io.github.alexsergey.fresher`, is left where it was and is no longer needed.
+- **Install with Homebrew**: `brew install --cask alexsergey/tap/fresher`, from the project's own tap;
+  `brew uninstall --zap --cask fresher` removes Fresher and everything it keeps under `~/Library`.
 
 ## [0.1.0] - 2026-11-26
 
