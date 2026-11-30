@@ -54,7 +54,7 @@ mod tests {
     }
 
     mod negative {
-        use fresher_core::{CommandError, LargestQuery, NodeId, Offer, Refusal, StateId};
+        use fresher_core::{CommandError, IgnoreTarget, LargestQuery, NodeId, Offer, Refusal, StateId};
 
         use super::{folders_query, query};
         use crate::largest_commands::{
@@ -103,11 +103,13 @@ mod tests {
             assert_eq!(get_largest_place(shell.engine(), Some(older), 0, 10).unwrap_err(), stale);
             assert_eq!(pick_own_item(shell.engine(), older).unwrap_err(), stale);
             assert_eq!(reveal_node(shell.engine(), older).unwrap_err(), stale);
+            let ignore = crate::commands::ignore(shell.engine(), IgnoreTarget::Node { node: older });
+            assert_eq!(ignore.unwrap_err(), stale);
         }
     }
 
     mod positive {
-        use fresher_core::{ByteSize, DangerLevel, OWN_FILE_ID, Offer};
+        use fresher_core::{ByteSize, DangerLevel, IgnoreTarget, IgnoredEntry, OWN_FILE_ID, Offer};
 
         use super::{folders_query, query};
         use crate::largest_commands::{get_largest, get_largest_folders, get_largest_place, pick_own_item};
@@ -168,6 +170,29 @@ mod tests {
 
             assert_eq!(finding.finding().category().as_str(), OWN_FILE_ID);
             assert_eq!(finding.finding().danger(), DangerLevel::High);
+        }
+
+        #[test]
+        fn an_ignored_row_leaves_the_folders_view_and_a_restore_brings_it_back() {
+            let home = trial_home(true);
+            let projects = home.root().join("Projects");
+            std::fs::create_dir(&projects).unwrap();
+            std::fs::write(projects.join("clip.mov"), [1_u8; 4_096]).unwrap();
+            let shell = Shell::cleaning(home.root());
+            scan(&shell);
+            let names = || -> Vec<String> {
+                let rows = get_largest_place(shell.engine(), None, 0, 10).unwrap().rows;
+                rows.into_iter().map(|row| row.node.name).collect()
+            };
+            let rows = get_largest_place(shell.engine(), None, 0, 10).unwrap().rows;
+            let row = rows.iter().find(|row| row.node.name == "Projects").unwrap();
+
+            crate::commands::ignore(shell.engine(), IgnoreTarget::Node { node: row.node.id }).unwrap();
+            let ignored = names();
+            crate::commands::restore_ignored(shell.engine(), IgnoredEntry::Path { path: projects.clone() }).unwrap();
+
+            assert!(!ignored.contains(&"Projects".to_owned()));
+            assert!(names().contains(&"Projects".to_owned()));
         }
     }
 }

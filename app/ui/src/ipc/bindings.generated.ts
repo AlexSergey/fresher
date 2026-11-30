@@ -136,9 +136,10 @@ export type HiddenModule = { module: ModuleId, by: HiddenBy, };
 export type HiddenBy = "module" | "group";
 
 /**
- * What the user asks to ignore: a category, one finding by its path, a module, or a group of modules.
+ * What the user asks to ignore: a category, one finding by its path, one row of the Largest screen by its path, a
+ * module, or a group of modules.
  */
-export type IgnoreTarget = { "kind": "category", category: string, } | { "kind": "finding", finding: FindingId, } | { "kind": "module", module: string, } | { "kind": "group", group: ModuleGroup, };
+export type IgnoreTarget = { "kind": "category", category: string, } | { "kind": "finding", finding: FindingId, } | { "kind": "node", node: NodeId, } | { "kind": "module", module: string, } | { "kind": "group", group: ModuleGroup, };
 
 /**
  * An entry of the ignore lists, as the settings hold it.

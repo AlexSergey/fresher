@@ -9,8 +9,9 @@ use ts_rs::TS;
 use crate::settings::schema::ENABLED;
 use crate::{
     AccessStatus, Availability, ByteSize, CategoryDescriptor, CategoryId, CleanupId, CommandError, Coverage,
-    DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, ResolvedSettings, ScanId, ScanKind,
-    ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes, Timestamp,
+    DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, NodeId, ResolvedSettings, ScanId,
+    ScanKind, ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes,
+    Timestamp,
 };
 
 /// A long operation of the engine; only one runs at a time.
@@ -87,12 +88,14 @@ pub struct OwnData {
     pub budget: ByteSize,
 }
 
-/// What the user asks to ignore: a category, one finding by its path, a module, or a group of modules.
+/// What the user asks to ignore: a category, one finding by its path, one row of the Largest screen by its path, a
+/// module, or a group of modules.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum IgnoreTarget {
     Category { category: String },
     Finding { finding: FindingId },
+    Node { node: NodeId },
     Module { module: String },
     Group { group: ModuleGroup },
 }
@@ -492,6 +495,13 @@ mod tests {
             assert_eq!(
                 serde_json::from_value::<crate::IgnoreTarget>(json!({ "kind": "finding", "finding": 3 })).unwrap(),
                 crate::IgnoreTarget::Finding { finding: crate::FindingId::new(3) }
+            );
+            assert_eq!(
+                serde_json::from_value::<crate::IgnoreTarget>(
+                    json!({ "kind": "node", "node": { "state": 2, "index": 5 } })
+                )
+                .unwrap(),
+                crate::IgnoreTarget::Node { node: crate::NodeId::new(crate::StateId::new(2), 5) }
             );
             assert_eq!(
                 serde_json::to_value(crate::IgnoredEntry::Path { path: "/a".into() }).unwrap(),

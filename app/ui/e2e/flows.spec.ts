@@ -429,6 +429,12 @@ const showBrowse = async (page: Page): Promise<void> => {
   await expect(largestBrowse(page)).toBeVisible();
 };
 
+// Opens the menu of the row `name` in `list` and chooses `item`.
+const chooseInRow = async (list: Locator, name: string, item: string): Promise<void> => {
+  await list.getByRole('button', { name: `Options for ${name}` }).click();
+  await list.page().getByRole('menuitem', { name: item }).click();
+};
+
 // Picks the disk image on Largest and opens the review.
 const reviewDisk = async (page: Page): Promise<void> => {
   await openLargest(page);
@@ -3300,7 +3306,7 @@ test.describe('positive cases', () => {
     await openLargest(page);
     await showBrowse(page);
 
-    await largestBrowse(page).getByRole('button', { name: 'Show in Finder: Movies' }).click();
+    await chooseInRow(largestBrowse(page), 'Movies', 'Show in Finder');
     await expect.poll(() => revealed(page)).toStrictEqual([15]);
     await expect(notifications(page)).not.toContainText(STALE_NODE_TEXT);
   });
@@ -3326,8 +3332,8 @@ test.describe('positive cases', () => {
     await openLargest(page);
     await showFolders(page);
 
-    await largestFolders(page).getByRole('button', { name: 'Show in Finder: old-app' }).click();
-    await largestFolders(page).getByRole('button', { name: 'Show in Finder: Archive' }).click();
+    await chooseInRow(largestFolders(page), 'old-app', 'Show in Finder');
+    await chooseInRow(largestFolders(page), 'Archive', 'Show in Finder');
 
     await expect.poll(() => revealed(page)).toStrictEqual([202, 201]);
     await expect(notifications(page)).not.toContainText(STALE_NODE_TEXT);
@@ -3341,10 +3347,56 @@ test.describe('positive cases', () => {
     await page.getByRole('navigation').getByRole('button', { name: 'Largest' }).click();
     await showFolders(page);
 
-    await largestFolders(page).getByRole('button', { name: 'Show in Finder: Archive' }).click();
+    await chooseInRow(largestFolders(page), 'Archive', 'Show in Finder');
 
     await expect(notifications(page)).toContainText(STALE_NODE_TEXT);
     await expect.poll(() => revealed(page)).toStrictEqual([]);
+  });
+
+  test('a refused ignore shows the core’s text and keeps the row', async ({ page }) => {
+    // The first folder is of an older scan: the core refuses to ignore it.
+    const archive = FOLDERS.rows[0] as FolderRow;
+    const rows = FOLDERS.rows.with(0, { ...archive, node: { ...archive.node, id: { index: 201, state: 2 } } });
+    await scanned(page, { ...SCRIPTS.largest, folders: { ...FOLDERS, rows } });
+    await page.getByRole('navigation').getByRole('button', { name: 'Largest' }).click();
+    await showFolders(page);
+
+    await chooseInRow(largestFolders(page), 'Archive', 'Ignore this item');
+
+    await expect(notifications(page)).toContainText(STALE_NODE_TEXT);
+    await expect(largestFolders(page).getByRole('listitem')).toHaveCount(FOLDERS.rows.length);
+  });
+
+  test('every Largest row has the menu of Scan’s rows', async ({ page }) => {
+    await openLargest(page);
+
+    await largestFiles(page)
+      .getByRole('button', { name: `Options for ${LARGEST.disk}` })
+      .click();
+
+    await expect(page.getByRole('menuitem')).toHaveText(['Show in Finder', 'Ignore this item']);
+    await page.keyboard.press('Escape');
+    await showFolders(page);
+    await expect(largestFolders(page).getByRole('button', { name: /^Options for /u })).toHaveCount(FOLDERS.rows.length);
+    await showBrowse(page);
+    await expect(largestBrowse(page).getByRole('button', { name: /^Options for /u })).toHaveCount(6);
+  });
+
+  test('an ignored row leaves Files, Folders and Browse', async ({ page }) => {
+    await openLargest(page);
+
+    await chooseInRow(largestFiles(page), LARGEST.disk, 'Ignore this item');
+    await expect(largestRow(largestFiles(page), LARGEST.disk)).toHaveCount(0);
+    await showFolders(page);
+    await chooseInRow(largestFolders(page), 'old-app', 'Ignore this item');
+    await expect(largestFolders(page).getByRole('listitem')).toHaveCount(FOLDERS.rows.length - 1);
+    await expect(largestRow(largestFolders(page), 'old-app')).toHaveCount(0);
+    await showBrowse(page);
+    await chooseInRow(largestBrowse(page), 'Parallels', 'Ignore this item');
+    await expect(largestBrowse(page).getByRole('listitem')).toHaveCount(5);
+    await page.getByRole('tab', { name: 'Files' }).click();
+    await expect(largestRow(largestFiles(page), LARGEST.vm)).toHaveCount(0);
+    await expect(notifications(page)).not.toContainText(STALE_NODE_TEXT);
   });
 
   test('a ticked file is reviewed under Your own files at High', async ({ page }) => {

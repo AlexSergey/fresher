@@ -1,5 +1,7 @@
 //! Showing a finding in Finder: the way the user removes, by hand, an item the app may not remove.
 
+use std::path::PathBuf;
+
 use fresher_core::{CommandError, FindingId, NodeId, Subject};
 
 use crate::Engine;
@@ -19,10 +21,17 @@ impl Engine {
     }
 
     /// Shows the row `node` of the last state in Finder, selected (Show in Finder of a Largest row): the UI names the
-    /// id, the engine holds the path. `NoScan` before any scan, `Busy` while one runs, `StaleNode` for a node of
-    /// another state or none, `NotOwnItem` for the home, a path outside it or one a cleanup removed since the scan; a
-    /// system that cannot show it is an internal error.
+    /// id, the engine holds the path. Refused as [`Engine::own_node_path`] refuses; a system that cannot show it is an
+    /// internal error.
     pub fn reveal_node(&self, node: NodeId) -> Result<(), CommandError> {
+        let path = self.own_node_path(node)?;
+        self.shared.ports.system_ui.reveal(&path).map_err(|error| EngineError::SystemUi(error).into())
+    }
+
+    /// The path of the row `node` of the last state, for Show in Finder and Ignore of a Largest row. `NoScan` before
+    /// any scan, `Busy` while one runs, `StaleNode` for a node of another state or none, `NotOwnItem` for the home, a
+    /// path outside it or one a cleanup removed since the scan.
+    pub(crate) fn own_node_path(&self, node: NodeId) -> Result<PathBuf, CommandError> {
         let committed = self.committed_for_largest()?;
         let state = &*committed.state;
         if node.state() != state.id() {
@@ -32,7 +41,7 @@ impl Engine {
         if !revealable(&self.shared, &committed, &path) {
             return Err(CommandError::NotOwnItem);
         }
-        self.shared.ports.system_ui.reveal(&path).map_err(|error| EngineError::SystemUi(error).into())
+        Ok(path)
     }
 }
 

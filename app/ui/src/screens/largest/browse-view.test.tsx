@@ -89,6 +89,12 @@ const show = async (
   return store;
 };
 
+// Opens the menu of the row `name` and chooses `item`.
+const choose = async (name: string, item: string): Promise<void> => {
+  fireEvent.click(await screen.findByRole('button', { name: `Options for ${name}` }));
+  fireEvent.click(screen.getByRole('menuitem', { name: item }));
+};
+
 beforeEach(async () => {
   asked.length = 0;
   await setMotion('off');
@@ -104,7 +110,17 @@ describe('BrowseView', () => {
     it('reports a refused reveal', async () => {
       const store = await show(answer, { revealNode: refuse(STALE) });
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Show in Finder: Movies' }));
+      await choose('Movies', 'Show in Finder');
+
+      await waitFor(() => {
+        expect(store.getState().failure?.kind).toBe('refused');
+      });
+    });
+
+    it('reports a refused ignore', async () => {
+      const store = await show(answer, { ignore: refuse(STALE) });
+
+      await choose('Movies', 'Ignore this item');
 
       await waitFor(() => {
         expect(store.getState().failure?.kind).toBe('refused');
@@ -143,12 +159,32 @@ describe('BrowseView', () => {
       const revealNode = vi.fn(() => null);
       await show(answer, { revealNode });
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Show in Finder: Movies' }));
+      await choose('Movies', 'Show in Finder');
 
       await waitFor(() => {
         expect(revealNode).toHaveBeenCalledOnce();
       });
       expect(revealNode.mock.calls[0]).toStrictEqual([{ node: MOVIES.id }]);
+    });
+
+    it('ignores a row by its id and asks the folder again when the ignore list changed', async () => {
+      const ignore = vi.fn(() => null);
+      const store = await show(answer, { ignore });
+
+      await choose('Movies', 'Ignore this item');
+      await waitFor(() => {
+        expect(ignore).toHaveBeenCalledOnce();
+      });
+      const before = asked.length;
+      act(() => {
+        store.dispatch({ key: 'core.ignore.paths', type: 'setting-changed', value: { kind: 'paths', value: ['/m'] } });
+      });
+
+      expect(ignore.mock.calls[0]).toStrictEqual([{ target: { kind: 'node', node: MOVIES.id } }]);
+      await waitFor(() => {
+        expect(asked).toHaveLength(before + 1);
+      });
+      expect(asked.at(-1)).toStrictEqual({ folder: null, offset: 0 });
     });
 
     it('opens a folder', async () => {

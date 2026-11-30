@@ -6,9 +6,8 @@ import type { FoldersPage } from '../../ipc/bindings.generated';
 import { Surface } from '../../design/layout/surface/surface';
 import { Button } from '../../design/primitives/button/button';
 import { t } from '../../i18n';
-import { failureOf, revealNode } from '../../ipc';
 import { FolderRow, folderRowsClass } from '../../product/folder-row/folder-row';
-import { useCoreStore } from '../../state/store';
+import { useLargestRowMenu } from '../use-largest-row-menu';
 import { FoldersSummary } from './folders-summary';
 import styles from './largest-screen.module.css';
 import { type LargestFolders } from './use-largest-folders';
@@ -24,9 +23,9 @@ const ruleArgs = ({ days, minSize }: FoldersPage): TextArgs => ({
 });
 
 // The folders of the home left alone: what to do with them and the rule that lists them, the home's bar, the list's
-// tiles, then the rows with Show in Finder, and Show more while rows remain. Fresher never removes them: no row ticks.
+// tiles, then the rows with their menu (Show in Finder, Ignore this item), and Show more while rows remain. Fresher never removes them: no row ticks.
 export const FoldersList = ({ folders: { failed, more, page } }: FoldersListProps): JSX.Element => {
-  const store = useCoreStore();
+  const menuOf = useLargestRowMenu();
 
   if (failed) {
     return <p className={styles.state}>{t('ui.screen.largest.unavailable')}</p>;
@@ -50,15 +49,7 @@ export const FoldersList = ({ folders: { failed, more, page } }: FoldersListProp
       <Surface elevation={1} padding="none" radius="lg">
         <ul aria-label={t('ui.screen.largest.folders')} className={`${styles.list ?? ''} ${folderRowsClass}`}>
           {page.rows.map((row) => (
-            <FolderRow
-              key={keyOf(row)}
-              onReveal={() => {
-                revealNode(row.node.id).catch((error: unknown) => {
-                  store.dispatch({ failure: failureOf(error), type: 'command-failed' });
-                });
-              }}
-              row={row}
-            />
+            <FolderRow key={keyOf(row)} menu={menuOf(row.node.id)} row={row} />
           ))}
         </ul>
       </Surface>

@@ -10,6 +10,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **Items at High are offered again**, in their own group, each with its own tick in the confirmation.
 - **Largest is back in the sidebar**: pick a large file to remove.
+- **Every row of Largest has the menu of Scan's rows**: Show in Finder, and Ignore this item, which hides the path
+  on Largest and on Scan until you restore it in Settings → Ignored.
 - **A category with nothing to free has no tile** after a scan.
 - **A Review tile shows what is ticked of its whole size**, such as "0 bytes of 536.9 MB", when not all of it is
   ticked.

@@ -26,6 +26,8 @@ mod ignore;
 #[cfg(test)]
 mod ignore_module_tests;
 #[cfg(test)]
+mod ignore_node_tests;
+#[cfg(test)]
 mod insight_tests;
 mod largest;
 #[cfg(test)]

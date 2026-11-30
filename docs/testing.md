@@ -350,7 +350,9 @@ cleanups of a hundred items through the real journal.
   Escape and working by keyboard (an ignored row leaves and the focus goes to its neighbour; Restore in Settings
   brings it back); a tile's Details opens the category's details with every finding; the selection bar shows on Scan
   and on the details; Largest is absent from the sidebar under `withheld`; the short window's sidebar scrolls to
-  Settings (`e2e/layout.spec.ts`).
+  Settings (`e2e/layout.spec.ts`). On Largest (plan 051) every row of Files, Folders and Browse has the menu's Show in
+  Finder and Ignore this item; an ignored row leaves the three lists (an ignored folder takes its files with it in the
+  mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text.
 - **Review's flows** (`e2e/flows.spec.ts`): the summary card and its chips, a Look tile's items unticked and its pill
   amber, Move to the Trash inactive while nothing is ticked, ticking one item or the tile's all-checkbox, the pill
   turning green, the items the core receives (`preparedSelections` of `e2e/support/cleanup-mock.ts`).

@@ -57,6 +57,12 @@ describe('OwnItemRow', () => {
       expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
     });
 
+    it('a row without a menu has no options button', () => {
+      inList(<OwnItemRow checked={false} row={IMAGE} />);
+
+      expect(screen.queryByRole('button', { name: 'Options for ubuntu-24.04.dmg' })).not.toBeInTheDocument();
+    });
+
     it('a row without a toggle has no checkbox', () => {
       inList(<OwnItemRow checked={false} row={IMAGE} />);
 
@@ -64,13 +70,13 @@ describe('OwnItemRow', () => {
     });
 
     it('a Browse row has no checkbox', () => {
-      inList(<OwnItemRow onReveal={vi.fn()} row={FOLDER} />);
+      inList(<OwnItemRow menu={[]} row={FOLDER} />);
 
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
     it('a Browse row has no empty checkbox place', () => {
-      inList(<OwnItemRow onReveal={vi.fn()} row={FOLDER} />);
+      inList(<OwnItemRow menu={[]} row={FOLDER} />);
 
       expect(keepsCheckboxPlace()).toBe(false);
     });
@@ -125,25 +131,20 @@ describe('OwnItemRow', () => {
     });
 
     it('a Browse row shows why it does not open', () => {
-      inList(
-        <OwnItemRow
-          onReveal={vi.fn()}
-          row={{ ...FOLDER, offer: { kind: 'withheld', reason: 'trash' }, opens: false }}
-        />,
-      );
+      inList(<OwnItemRow menu={[]} row={{ ...FOLDER, offer: { kind: 'withheld', reason: 'trash' }, opens: false }} />);
 
       expect(screen.getByText(/Trash/u)).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
     });
 
-    it('a Browse row calls onReveal from Show in Finder', () => {
-      const onReveal = vi.fn();
-      inList(<OwnItemRow onReveal={onReveal} row={FOLDER} />);
+    it('a row opens its menu from the options button, named after the row', () => {
+      const onSelect = vi.fn();
+      inList(<OwnItemRow menu={[{ key: 'ignore', label: 'Ignore this item', onSelect }]} row={FOLDER} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Show in Finder: Developer' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Options for Developer' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Ignore this item' }));
 
-      expect(onReveal).toHaveBeenCalledOnce();
-      expect(screen.getByText('Show in Finder')).toBeVisible();
+      expect(onSelect).toHaveBeenCalledOnce();
     });
 
     it('a withheld Files row keeps the empty checkbox place', () => {

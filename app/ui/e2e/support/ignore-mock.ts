@@ -136,7 +136,7 @@ export const mockIgnore = async (page: Page, findings: readonly Finding[]): Prom
           toggle(lists.modules, 'core.ignore.modules', entry.module, on);
         } else if (entry.kind === 'path') {
           toggle(lists.paths, 'core.ignore.paths', entry.path, on, 'paths');
-        } else {
+        } else if (entry.kind === 'finding') {
           const path = setup.findingPaths[entry.finding];
 
           if (path !== undefined) {
@@ -158,6 +158,10 @@ export const mockIgnore = async (page: Page, findings: readonly Finding[]): Prom
           case setup.commands.getSettings:
             return Promise.resolve(settingsOf(answers[command] as SettingsView));
           case setup.commands.ignore:
+            // A Largest row's ignore is the Largest mock's: it knows the row.
+            if ((args.target as IgnoreTarget).kind === 'node') {
+              return undefined;
+            }
             change(args.target as IgnoreTarget, true);
 
             return Promise.resolve(null);

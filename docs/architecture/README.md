@@ -510,8 +510,8 @@ the user can choose one. The core judges, the UI renders.
 - **Three views** (the engine's `largest/`), each its own query: **Files** (`largest`: items below the home, ranked by
   allocated size, ties in path order, filtered by kind, place and `Unchanged`, paged by `MAX_PAGE` = 100; a plain
   folder is never one of them), **Folders** (`largest_folders`, plan 044, below) and **Browse** (`largest_place`: a
-  folder's children, the home first, a folder opened through the breadcrumb; read-only: no pick, only going in and
-  Show in Finder). The items come from
+  folder's children, the home first, a folder opened through the breadcrumb; read-only: no pick, only going in, Show
+  in Finder and Ignore). The items come from
   `DiskState::items` (one depth-first pass over the committed tree, never entering owned nodes, links, hidden names,
   `Library`, `.Trash` or `.app` bundles), at the minimum of the setting `core.largest.min-size` (10, 50, 100, 500 MB or
   1 GB, default 100 MB), at most `MAX_ITEMS` = 10 000 kept, computed once per state and minimum and kept beside the
@@ -522,6 +522,9 @@ the user can choose one. The core judges, the UI renders.
   folder above the row whether it opens, so a row inside a package, a claimed folder or a protected place is never
   offered. A folder holding an ignored path is withheld but still opens; a folder holding any claimed node is
   withheld.
+- **Ignored paths** (plan 051): a path on the ignore list, and everything under it, leaves every view: Files and
+  Folders never list it, Browse leaves it out of the page and its total, as a removed row. It is hidden, not
+  subtracted: a folder above it keeps its whole size, as the disk holds it.
 - **Folders** (plan 044; `largest/folders.rs`): the folders of the home that nothing changed in for long, so the user
   can look at them in the Finder and decide; never removed from here. `DiskState::left_alone(root, rule, min, before)`
   answers the highest folders below a root, read in full, of at least `min` allocated bytes, whose `newest` (above) is
@@ -554,12 +557,17 @@ the user can choose one. The core judges, the UI renders.
 - **The commands** are `get_largest`, `get_largest_folders`, `get_largest_place`, `pick_own_item` and `reveal_node`
   (`app/tauri/src/largest_commands.rs`). `reveal_node(node)` shows a node below the home in the Finder
   (`Engine::reveal_node`, through the system UI port): the UI names the id, the engine holds the path; it removes
-  nothing.
+  nothing. `ignore` takes a row too, `IgnoreTarget::Node { node }` (plan 051): the engine resolves the node as
+  `reveal_node` does (`NoScan`, `Busy`, `StaleNode`, `NotOwnItem` for the home, a path outside it or one removed) and
+  adds `IgnoredEntry::Path`, the entry Scan's "Ignore this item" adds; its findings leave Scan, and Settings → Ignored
+  restores it on both screens.
 - **UI**: the screen `screens/largest/` (`Screen` `largest`; Files, Folders and Browse as tabs; the filters and a
   selection bar for Files' picks; `folders-list.tsx` with the usage bar and the three tiles, `browse-view.tsx` with no
-  tick, only Open and Show in Finder named "Show in Finder: {name}") and the components `product/own-item-row/`,
+  tick, only Open) and the components `product/own-item-row/`,
   `product/folder-row/` (`FolderRow`) and `product/middle-path/` (a long place is cut in the middle, the last two
-  segments whole); the sidebar lists Scan, Largest, Apps (plan 036), Review, Cleanups and Settings.
+  segments whole); the sidebar lists Scan, Largest, Apps (plan 036), Review, Cleanups and Settings. Every row of
+  Files, Folders and Browse ends with the ⚙ menu of Scan's rows (`screens/use-largest-row-menu.ts`, plan 051): Show in
+  Finder, a separator, Ignore this item, both by the row's node; the lists are asked again on an ignore change.
 - **Shown while the build's `largest` flag is `shown`** (plan 043): the sidebar and the navigation leave Largest out
   otherwise. Largest is shown in 0.2.0 (hidden in 0.1.0). A pick is High, so its files are removable only while the
   build offers High: the core refuses `pick_own_item` (`HighWithheld`) while High is withheld. The two queries are
@@ -804,7 +812,7 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   Ignore this item (rows with a path), a separator, Ignore all <category>; the pointed item
   fills with the accent colour; an item carries only its label, no hint, and no menu turns a module off (Settings
   does). A tool's object has only the category item. The same menu is on the details' rows,
-  Review's rows and Scan's tiles.
+  Review's rows and Scan's tiles; Largest's rows have its first two items (`screens/use-largest-row-menu.ts`).
 - **Settings** (`screens/settings/`, plan 042): a second sidebar (`settings-sidebar.tsx`): the search, then General,
   Scan, Ignored, Permissions, About, then "What it looks for", the module groups as a tree that opens and closes
   (`product/module-groups.ts`, texts `core.group.<group>.name`; a group holding the current page stays open), each

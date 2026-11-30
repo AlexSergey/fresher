@@ -2,12 +2,15 @@ import type { JSX } from 'react';
 
 import type { VirtualRowProps } from '../../design/data/virtual-list/virtual-list';
 import type { Forced } from '../../design/primitives/forced';
+import type { MenuItem } from '../../design/primitives/menu/menu';
 import type { LargestRow, OwnRow } from '../../ipc/bindings.generated';
 
 import { ListRow } from '../../design/data/list-row/list-row';
 import { SizeText } from '../../design/data/size-text/size-text';
+import { Settings } from '../../design/icons/icons';
 import { Button } from '../../design/primitives/button/button';
 import { Checkbox } from '../../design/primitives/checkbox/checkbox';
+import { Menu } from '../../design/primitives/menu/menu';
 import { t, tText } from '../../i18n';
 import { MiddlePath } from '../middle-path/middle-path';
 import { honestSize } from '../sizes';
@@ -17,10 +20,10 @@ export type OwnItemRowProps = Forced &
   Partial<VirtualRowProps> & {
     // Whether a row of Files is ticked; a Browse row is never ticked.
     readonly checked?: boolean;
+    // The row's menu (Show in Finder, Ignore this item); without it the row has no menu.
+    readonly menu?: readonly MenuItem[];
     // "Open" on a folder that opens; without it the row has no button.
     readonly onOpen?: () => void;
-    // "Show in Finder"; without it the row has no button.
-    readonly onReveal?: () => void;
     // Ticks or unticks an offered row of Files; without it the row has no checkbox.
     readonly onToggle?: () => void;
     // A row of Files (`LargestRow`) or a read-only row of Browse (`OwnRow`).
@@ -43,8 +46,8 @@ const text = (key: string, args: Readonly<Record<string, string>> = {}): string 
 // stands only on a row of Files the core offers; a row of Browse has none, nor a place for one. The size ends the row.
 export const OwnItemRow = ({
   checked = false,
+  menu,
   onOpen,
-  onReveal,
   onToggle,
   row,
   ...forced
@@ -111,19 +114,16 @@ export const OwnItemRow = ({
               {t('ui.own-item-row.open')}
             </Button>
           )}
-          {onReveal === undefined ? null : (
-            <Button
-              aria-label={t('ui.folder-row.reveal-label', { name: { kind: 'text', value: node.name } })}
-              onClick={onReveal}
-              size="small"
-              variant="secondary"
-            >
-              {t('ui.folder-row.reveal')}
-            </Button>
-          )}
           <span className={styles.value}>
             <SizeText {...size} />
           </span>
+          {menu === undefined ? null : (
+            <Menu
+              icon={Settings}
+              items={menu}
+              label={t('ui.finding-list.options', { title: { kind: 'text', value: node.name } })}
+            />
+          )}
         </>
       }
     />

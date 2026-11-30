@@ -10,6 +10,11 @@ import styles from './folder-row.stories.module.css';
 
 const nothing = (): void => undefined;
 
+const MENU = [
+  { key: 'reveal', label: 'Show in Finder', onSelect: nothing },
+  { key: 'ignore', label: 'Ignore this item', onSelect: nothing },
+];
+
 const ROWS: readonly FolderRowData[] = FOLDERS.rows;
 const [PLAIN, PROJECT, YEARS] = ROWS as readonly [FolderRowData, FolderRowData, FolderRowData];
 
@@ -26,7 +31,7 @@ const row = (item: FolderRowData): { readonly render: () => JSX.Element; readonl
 
     return (
       <div className={`${styles.frame ?? ''} ${folderRowsClass}`} role="list">
-        <FolderRow onReveal={nothing} row={item} />
+        <FolderRow menu={MENU} row={item} />
       </div>
     );
   },

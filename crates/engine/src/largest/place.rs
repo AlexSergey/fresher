@@ -9,7 +9,7 @@ use crate::largest::Ground;
 use crate::storage::place::place_view;
 
 /// The page of `limit` rows from `offset` of `folder`, a folder of the home that opens (the home itself always does),
-/// without the rows a cleanup removed. `StaleNode` for a node not in the state, `NotOwnItem` for a folder outside the
+/// without the rows a cleanup removed or the ignore list holds. `StaleNode` for a node not in the state, `NotOwnItem` for a folder outside the
 /// home, one that does not open or one a cleanup removed.
 pub(crate) fn own_place(
     ground: &Ground<'_>,
@@ -26,8 +26,8 @@ pub(crate) fn own_place(
     if ground.is_gone(&path) || (path != ground.home && !ground.judge_reached(&node, &path).1) {
         return Err(CommandError::NotOwnItem);
     }
-    let gone = ground.gone_children(&path);
-    // Removed rows leave the list before it is paged, so the offsets the screen asks for stay consistent.
+    let gone = ground.hidden_children(&path);
+    // Removed and ignored rows leave the list before it is paged, so the offsets the screen asks for stay consistent.
     let (from, take) = if gone == 0 { (offset, limit) } else { (0, offset.saturating_add(limit).saturating_add(gone)) };
     let view = place_view(state, ground.shares, folder, Descent::Stay, from, take).ok_or(CommandError::StaleNode)?;
     let skip = if gone == 0 { 0 } else { usize::try_from(offset).unwrap_or(usize::MAX) };
@@ -35,7 +35,7 @@ pub(crate) fn own_place(
         .rows
         .into_iter()
         .filter_map(|row| {
-            let path = state.path(row.node.id).filter(|path| !ground.is_gone(path))?;
+            let path = state.path(row.node.id).filter(|path| !ground.is_gone(path) && !ground.is_ignored(path))?;
             let (offer, opens) = ground.judge(&row.node, &path);
             let folder = matches!(row.node.kind, NodeKind::Folder | NodeKind::Collapsed);
             Some(OwnRow {

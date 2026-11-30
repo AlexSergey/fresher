@@ -10,6 +10,11 @@ import styles from './own-item-row.stories.module.css';
 
 const nothing = (): void => undefined;
 
+const MENU = [
+  { key: 'reveal', label: 'Show in Finder', onSelect: nothing },
+  { key: 'ignore', label: 'Ignore this item', onSelect: nothing },
+];
+
 const [IMAGE, PACKAGE, PART, , ARCHIVE] = LARGEST_ROWS as readonly [
   LargestRow,
   LargestRow,
@@ -39,7 +44,8 @@ const row = (
       <div className={`${styles.frame ?? ''} ${ownItemRowsClass}`} role="list">
         <OwnItemRow
           checked={false}
-          {...('place' in item ? { onToggle: nothing } : { onReveal: nothing })}
+          {...('place' in item ? { onToggle: nothing } : {})}
+          menu={MENU}
           row={item}
           {...props}
         />

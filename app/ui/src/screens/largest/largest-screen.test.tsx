@@ -263,7 +263,7 @@ describe('LargestScreen', () => {
       const list = await screen.findByRole('list', { name: 'Folders left alone, largest first' });
 
       expect(within(list).getAllByRole('listitem')).toHaveLength(FOLDERS.rows.length);
-      expect(within(list).getByRole('button', { name: 'Show in Finder: Archive' })).toBeInTheDocument();
+      expect(within(list).getByRole('button', { name: 'Options for Archive' })).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { level: 2, name: 'Open these in the Finder and decide what to keep' }),
       ).toBeInTheDocument();
@@ -375,6 +375,33 @@ describe('LargestScreen', () => {
 
       act(() => {
         pushEvents({ findings: [1], scan: 1, type: 'findings-removed' });
+      });
+
+      await waitFor(() => {
+        expect(getLargest).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('a row of Files is ignored by its id from its menu', async () => {
+      const ignore = vi.fn(() => null);
+      await show({ ignore });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Options for ubuntu-24.04.dmg' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Ignore this item' }));
+
+      await waitFor(() => {
+        expect(ignore).toHaveBeenCalledOnce();
+      });
+      expect(ignore.mock.calls[0]).toStrictEqual([{ target: { kind: 'node', node: { index: 101, state: 1 } } }]);
+    });
+
+    it('the list is asked again when an ignore list changed', async () => {
+      const getLargest = vi.fn((args: unknown) => largestPageOf(queryOf(args)));
+      const store = await show({ getLargest });
+      await screen.findByText('ubuntu-24.04.dmg');
+
+      act(() => {
+        store.dispatch({ key: 'core.ignore.paths', type: 'setting-changed', value: { kind: 'paths', value: ['/a'] } });
       });
 
       await waitFor(() => {

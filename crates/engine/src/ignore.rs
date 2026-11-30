@@ -6,10 +6,11 @@ use crate::Engine;
 use crate::error::lock;
 
 impl Engine {
-    /// Adds a category, the path of a finding, a module or a group to the ignore lists; their findings leave every
-    /// answer at once. Refused for a category, a module or a group nobody registered (`UnknownCategory`,
-    /// `UnknownModule`, `UnknownGroup`), a finding of another scan or an ignored one (`UnknownFinding`), and a finding
-    /// without a path of its own (`CannotIgnore`). Ignoring what is ignored already changes nothing.
+    /// Adds a category, the path of a finding or of a Largest row, a module or a group to the ignore lists; their
+    /// findings and rows leave every answer at once. Refused for a category, a module or a group nobody registered
+    /// (`UnknownCategory`, `UnknownModule`, `UnknownGroup`), a finding of another scan or an ignored one
+    /// (`UnknownFinding`), a finding without a path of its own (`CannotIgnore`), and a row as Show in Finder refuses it
+    /// (`NoScan`, `Busy`, `StaleNode`, `NotOwnItem`). Ignoring what is ignored already changes nothing.
     pub fn ignore(&self, target: &IgnoreTarget) -> Result<(), CommandError> {
         let entry = match target {
             IgnoreTarget::Category { category } => {
@@ -25,6 +26,7 @@ impl Engine {
                     Subject::External { .. } => return Err(CommandError::CannotIgnore),
                 }
             }
+            IgnoreTarget::Node { node } => IgnoredEntry::Path { path: self.own_node_path(*node)? },
             IgnoreTarget::Module { module } => match self.shared.registry.module_id(module) {
                 Some(id) => IgnoredEntry::Module { module: id.as_str().into() },
                 None => return Err(CommandError::UnknownModule { id: module.clone() }),

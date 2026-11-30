@@ -334,7 +334,7 @@ test.describe('positive cases', () => {
     await expect(items).toBeHidden();
   });
 
-  test("Tab reaches each Show in Finder of Largest's Folders in order", async ({ page }) => {
+  test("Tab reaches each row menu of Largest's Folders in order", async ({ page }) => {
     await mockCore(page, SCRIPTS.largest);
     await page.goto('/');
     await scanButton(page).click();
@@ -343,14 +343,14 @@ test.describe('positive cases', () => {
     await page.getByRole('tab', { name: 'Folders' }).click();
     const list = page.getByRole('list', { name: 'Folders left alone, largest first' });
     await expect(list).toBeVisible();
-    const reveals = list.getByRole('button', { name: /^Show in Finder: / });
+    const reveals = list.getByRole('button', { name: /^Options for / });
     const names = await reveals.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
     expect(names).toStrictEqual([
-      'Show in Finder: Archive',
-      'Show in Finder: old-app',
-      'Show in Finder: Renders',
-      'Show in Finder: datasets',
-      'Show in Finder: old-export',
+      'Options for Archive',
+      'Options for old-app',
+      'Options for Renders',
+      'Options for datasets',
+      'Options for old-export',
     ]);
 
     // From the tab, Tab walks down to the first row's button; then each Tab is the next row's.

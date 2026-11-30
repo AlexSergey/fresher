@@ -9,6 +9,7 @@ mod page;
 mod place;
 mod rule;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
@@ -130,10 +131,16 @@ impl Ground<'_> {
         self.gone.iter().any(|gone| path.starts_with(gone))
     }
 
-    /// How many of `folder`'s children in the state a cleanup removed.
-    pub(crate) fn gone_children(&self, folder: &Path) -> u32 {
-        let gone = self.gone.iter().filter(|gone| gone.parent() == Some(folder) && self.state.find(gone).is_some());
-        u32::try_from(gone.count()).unwrap_or(u32::MAX)
+    /// How many of `folder`'s children in the state a cleanup removed or the ignore list holds, each counted once.
+    pub(crate) fn hidden_children(&self, folder: &Path) -> u32 {
+        let hidden: BTreeSet<&Path> = self
+            .gone
+            .iter()
+            .chain(self.ignored)
+            .map(PathBuf::as_path)
+            .filter(|hidden| hidden.parent() == Some(folder) && self.state.find(hidden).is_some())
+            .collect();
+        u32::try_from(hidden.len()).unwrap_or(u32::MAX)
     }
 
     /// The id of the pick of the row at `path`, if the user picked it.

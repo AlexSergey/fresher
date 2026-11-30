@@ -38,6 +38,12 @@ const show = async (folders: Partial<LargestFolders>, answers: Partial<CoreAnswe
   return store;
 };
 
+// Opens the menu of the row `name` and chooses `item`.
+const choose = (name: string, item: string): void => {
+  fireEvent.click(screen.getByRole('button', { name: `Options for ${name}` }));
+  fireEvent.click(screen.getByRole('menuitem', { name: item }));
+};
+
 beforeEach(async () => {
   await setMotion('off');
 });
@@ -73,7 +79,17 @@ describe('FoldersList', () => {
     it('reports a refused reveal', async () => {
       const store = await show({}, { revealNode: refuse(STALE) });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Show in Finder: Archive' }));
+      choose('Archive', 'Show in Finder');
+
+      await waitFor(() => {
+        expect(store.getState().failure?.kind).toBe('refused');
+      });
+    });
+
+    it('reports a refused ignore', async () => {
+      const store = await show({}, { ignore: refuse(STALE) });
+
+      choose('Archive', 'Ignore this item');
 
       await waitFor(() => {
         expect(store.getState().failure?.kind).toBe('refused');
@@ -143,12 +159,24 @@ describe('FoldersList', () => {
       const revealNode = vi.fn(() => null);
       await show({}, { revealNode });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Show in Finder: old-app' }));
+      choose('old-app', 'Show in Finder');
 
       await waitFor(() => {
         expect(revealNode).toHaveBeenCalledOnce();
       });
       expect(revealNode.mock.calls[0]).toStrictEqual([{ node: { index: 202, state: 1 } }]);
+    });
+
+    it('ignores a row by its id', async () => {
+      const ignore = vi.fn(() => null);
+      await show({}, { ignore });
+
+      choose('old-app', 'Ignore this item');
+
+      await waitFor(() => {
+        expect(ignore).toHaveBeenCalledOnce();
+      });
+      expect(ignore.mock.calls[0]).toStrictEqual([{ target: { kind: 'node', node: { index: 202, state: 1 } } }]);
     });
   });
 });

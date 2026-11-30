@@ -537,7 +537,7 @@ mod folders {
         use fresher_core::{CommandError, Offer, Withheld};
 
         use super::super::{
-            home, ignoring_build, ignoring_caches, node, projects, query, scanned, scanned_with, vault,
+            home, ignoring_build, ignoring_caches, mb, node, projects, query, scanned, scanned_with, vault,
         };
 
         #[test]
@@ -585,17 +585,17 @@ mod folders {
         }
 
         #[test]
-        fn a_folder_holding_an_ignored_path_is_withheld_but_opens() {
+        fn a_folder_holding_an_ignored_path_is_withheld_but_opens_without_it() {
             let engine = scanned_with(Arc::new(projects()), ignoring_build());
 
             let place = engine.largest_place(None, 0, 100).unwrap();
             let projects = place.rows.iter().find(|row| row.node.name == "Projects").unwrap();
 
             assert_eq!((projects.offer, projects.opens), (Offer::Withheld(Withheld::Ignored), true));
+            assert_eq!(projects.node.sizes, mb(300));
             let old = node(&engine, "/home/Projects/old");
-            assert_eq!(engine.largest_place(Some(old), 0, 10).map(|place| place.total), Ok(1));
-            let build = engine.largest_place(Some(old), 0, 10).unwrap().rows[0].clone();
-            assert_eq!((build.offer, build.opens), (Offer::Withheld(Withheld::Ignored), false));
+            let inside = engine.largest_place(Some(old), 0, 10).unwrap();
+            assert_eq!((inside.rows.len(), inside.total), (0, 0));
         }
 
         #[test]

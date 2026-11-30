@@ -5,10 +5,11 @@ import type { NodeId, OwnPlace } from '../../ipc/bindings.generated';
 import { Surface } from '../../design/layout/surface/surface';
 import { Button } from '../../design/primitives/button/button';
 import { t } from '../../i18n';
-import { failureOf, getLargestPlace, revealNode } from '../../ipc';
+import { failureOf, getLargestPlace } from '../../ipc';
 import { OwnItemRow, ownItemRowsClass } from '../../product/own-item-row/own-item-row';
 import { useCore, useCoreStore } from '../../state/store';
 import { focusHeading } from '../keep-focus';
+import { useLargestRowMenu } from '../use-largest-row-menu';
 import styles from './largest-screen.module.css';
 
 export type BrowseViewProps = {
@@ -32,9 +33,10 @@ const screenOf = (element: HTMLElement | null): HTMLElement | null => {
 };
 
 // The folders of the home, largest first, read-only: the way from the home to the opened folder, then its rows, each
-// with Show in Finder. A folder that opens has an Open button; the folder is the screen's, so it stays while the user looks at another tab.
+// with its menu (Show in Finder, Ignore this item). A folder that opens has an Open button; the folder is the screen's, so it stays while the user looks at another tab.
 export const BrowseView = ({ folder, onFolder }: BrowseViewProps): JSX.Element => {
   const store = useCoreStore();
+  const menuOf = useLargestRowMenu();
   const [place, setPlace] = useState<null | OwnPlace>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Answers of an older folder are dropped; the next page is on its way.
@@ -159,11 +161,7 @@ export const BrowseView = ({ folder, onFolder }: BrowseViewProps): JSX.Element =
                     },
                   }
                 : {})}
-              onReveal={() => {
-                revealNode(row.node.id).catch((error: unknown) => {
-                  store.dispatch({ failure: failureOf(error), type: 'command-failed' });
-                });
-              }}
+              menu={menuOf(row.node.id)}
               row={row}
             />
           ))}

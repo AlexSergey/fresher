@@ -6,6 +6,7 @@ import type {
   FindingId,
   FoldersPage,
   FoldersQuery,
+  IgnoreTarget,
   ItemKind,
   KindCount,
   LargestPage,
@@ -24,6 +25,7 @@ import type {
 
 import { COMMANDS } from '../../src/ipc';
 import { LARGEST_ROWS, largestPageOf, ownFindingOf, FOLDERS as SCRIPTED_FOLDERS } from '../../src/test/largest-scan';
+import { CLEANUP_HOOKS } from './cleanup-mock';
 
 // The Largest screen's commands of the mocked core: the Files list filtered as the core filters it, the home's folders
 // and one folder's page, and the pick of a row. It states only what the core can produce together: a pick only of a row
@@ -111,7 +113,8 @@ const FOLDERS: readonly Folder[] = [
 // The folder a row of the Files list is in: `~/Movies` is Movies.
 const topOf = ({ place }: LargestRow): Folder | undefined => FOLDERS.find(({ node }) => place === `~/${node.name}`);
 
-// The finding ids the user picked by node index, and the nodes a cleanup moved to the Trash.
+// The finding ids the user picked by node index, and the nodes a cleanup moved to the Trash or the user ignored: they
+// and what lies in them leave every list.
 export type Picks = {
   readonly gone: ReadonlySet<number>;
   readonly ids: ReadonlyMap<number, FindingId>;
@@ -136,7 +139,9 @@ const unchangedBefore = (unchanged: Unchanged): null | number =>
 // the other filters (the most items first, then by name), as the core counts them.
 export const largestAnswerOf = (query: LargestQuery, picks: Picks = NO_PICKS): LargestPage => {
   const before = unchangedBefore(query.unchanged);
-  const kept = LARGEST_ROWS.filter(({ node }) => !picks.gone.has(keyOf(node.id)));
+  const kept = LARGEST_ROWS.filter(
+    (row) => !picks.gone.has(keyOf(row.node.id)) && !picks.gone.has(topOf(row)?.node.id.index ?? HOME_INDEX),
+  );
   const old = ({ node }: LargestRow): boolean => before === null || (node.modified !== null && node.modified < before);
   const inKind = ({ kind }: LargestRow): boolean => query.kind === null || kind === query.kind;
   const inPlace = (row: LargestRow): boolean => {
@@ -233,9 +238,15 @@ export const pickAnswerOf = (node: NodeId, picks: Picks = NO_PICKS): Finding | n
 // The core's most rows a page holds.
 const MAX_PAGE = 100;
 
-// What `get_largest_folders` answers: the folders left alone, largest first, one page of them.
-const foldersAnswerOf = (folders: FoldersPage, { limit, offset }: FoldersQuery): FoldersPage => {
-  const rows = [...folders.rows].sort((a, b) => b.node.sizes.allocated - a.node.sizes.allocated);
+// What `get_largest_folders` answers: the folders left alone but the ignored ones, largest first, one page of them.
+const foldersAnswerOf = (
+  folders: FoldersPage,
+  { limit, offset }: FoldersQuery,
+  ignored: ReadonlySet<number>,
+): FoldersPage => {
+  const rows = folders.rows
+    .filter(({ node }) => !ignored.has(keyOf(node.id)))
+    .sort((a, b) => b.node.sizes.allocated - a.node.sizes.allocated);
 
   return { ...folders, offset, rows: rows.slice(offset, offset + Math.min(limit, MAX_PAGE)), total: rows.length };
 };
@@ -260,6 +271,7 @@ const COMMAND_NAMES = [
   COMMANDS.getLargest,
   COMMANDS.getLargestFolders,
   COMMANDS.getLargestPlace,
+  COMMANDS.ignore,
   COMMANDS.pickOwnItem,
   COMMANDS.revealNode,
 ] as const;
@@ -278,8 +290,10 @@ type Setup = {
   readonly answer: string;
   readonly commands: readonly string[];
   readonly hook: string;
+  readonly ignoreCommand: string;
   readonly revealed: string;
   readonly revealNodeCommand: string;
+  readonly send: string;
   readonly startScan: string;
 };
 
@@ -288,7 +302,8 @@ export const revealed = (page: Page): Promise<readonly number[]> =>
   page.evaluate((key) => (globalThis as unknown as Record<string, number[]>)[key] ?? [], REVEALED);
 
 // Adds the Largest commands to the mocked core of `core-mock.ts`, which calls the hook for every command. The findings
-// the user picked join `findings`, so the cleanup mock plans over them; `moved` is told what a cleanup moved.
+// the user picked join `findings`, so the cleanup mock plans over them; `moved` is told what a cleanup moved. An ignore
+// of a row (by its node) takes it out of every list and says the ignore list changed; other ignores are not its own.
 export const mockLargest = async (
   page: Page,
   findings: Finding[],
@@ -296,14 +311,17 @@ export const mockLargest = async (
 ): Promise<(plan: CleanupPlanView) => void> => {
   const ids = new Map<number, FindingId>();
   const gone = new Set<number>();
-  const picks = (): Picks => ({ gone, ids });
+  const ignored = new Set<number>();
+  const picks = (): Picks => ({ gone: new Set([...gone, ...ignored]), ids });
 
   await page.exposeFunction(ANSWER, (command: string, args: Record<string, unknown>, scanned: boolean): Answer => {
     switch (command) {
       case COMMANDS.getLargest:
         return { answer: largestAnswerOf(args.query as LargestQuery, picks()) };
       case COMMANDS.getLargestFolders:
-        return scanned ? { answer: foldersAnswerOf(folders, args.query as FoldersQuery) } : { refused: NO_SCAN };
+        return scanned
+          ? { answer: foldersAnswerOf(folders, args.query as FoldersQuery, ignored) }
+          : { refused: NO_SCAN };
       case COMMANDS.getLargestPlace: {
         const answer = placeAnswerOf(
           args.folder as NodeId | null,
@@ -317,6 +335,19 @@ export const mockLargest = async (
           : answer === 'not-own-item'
             ? { refused: NOT_OWN_ITEM }
             : { answer };
+      }
+      case COMMANDS.ignore: {
+        const { node } = args.target as Extract<IgnoreTarget, { kind: 'node' }>;
+
+        if (!scanned) {
+          return { refused: NO_SCAN };
+        }
+        if (!revealsNode(folders, node)) {
+          return { refused: STALE_NODE };
+        }
+        ignored.add(keyOf(node));
+
+        return { answer: null };
       }
       case COMMANDS.revealNode:
         if (!scanned) {
@@ -356,6 +387,9 @@ export const mockLargest = async (
         if (!setup.commands.includes(command)) {
           return undefined;
         }
+        if (command === setup.ignoreCommand && (args.target as IgnoreTarget).kind !== 'node') {
+          return undefined;
+        }
         const answer = scope[setup.answer] as (
           command: string,
           args: Record<string, unknown>,
@@ -370,6 +404,11 @@ export const mockLargest = async (
           if (command === setup.revealNodeCommand) {
             seen.push((args.node as { readonly index: number }).index);
           }
+          if (command === setup.ignoreCommand) {
+            const send = scope[setup.send] as ((events: readonly unknown[]) => void) | undefined;
+
+            send?.([{ key: 'core.ignore.paths', type: 'setting-changed', value: { kind: 'paths', value: [] } }]);
+          }
 
           return result.answer;
         });
@@ -379,8 +418,10 @@ export const mockLargest = async (
       answer: ANSWER,
       commands: COMMAND_NAMES,
       hook: LARGEST_HOOK,
+      ignoreCommand: COMMANDS.ignore,
       revealed: REVEALED,
       revealNodeCommand: COMMANDS.revealNode,
+      send: CLEANUP_HOOKS.send,
       startScan: COMMANDS.startScan,
     } satisfies Setup,
   );

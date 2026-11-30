@@ -137,8 +137,6 @@
   "ui.folder-row.months.one": "Not changed for {count} month. Open it in the Finder to decide.",
   "ui.folder-row.months.other": "Not changed for {count} months. Open it in the Finder to decide.",
   "ui.folder-row.project": "Project",
-  "ui.folder-row.reveal": "Show in Finder",
-  "ui.folder-row.reveal-label": "Show in Finder: {name}",
   "ui.folder-row.years.one": "Not changed for {count} year. Open it in the Finder to decide.",
   "ui.folder-row.years.other": "Not changed for {count} years. Open it in the Finder to decide.",
   "ui.insight-card.details": "Details",

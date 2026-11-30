@@ -16,6 +16,7 @@ import { useNavigation } from '../../state/navigation';
 import { summarize } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { CoverageNotices } from '../permission/coverage-notices';
+import { useLargestRowMenu } from '../use-largest-row-menu';
 import { useScanActions } from '../use-scan-actions';
 import { BrowseView } from './browse-view';
 import { FoldersList } from './folders-list';
@@ -116,38 +117,43 @@ const Rows = ({
   outOfDate,
   page,
   pick,
-}: Omit<FilesProps, 'failed' | 'page'> & { readonly page: LargestPage }): JSX.Element => (
-  <>
-    <Filters filter={filter} onFilter={onFilter} page={page} />
-    {outOfDate ? <p className={styles.note}>{t('ui.screen.largest.changed')}</p> : null}
-    {page.total === 0 ? (
-      <p className={styles.state}>
-        {t('ui.screen.largest.empty', { size: { kind: 'text', value: formatBytes(page.minSize) } })}
-      </p>
-    ) : (
-      <Surface elevation={1} padding="none" radius="lg">
-        <ul aria-label={t('ui.screen.largest.list')} className={`${styles.list ?? ''} ${ownItemRowsClass}`}>
-          {page.rows.map((row) => (
-            <OwnItemRow
-              checked={pick.ticked(row)}
-              key={keyOf(row.node.id)}
-              onToggle={() => {
-                pick.toggle(row);
-              }}
-              row={row}
-            />
-          ))}
-        </ul>
-      </Surface>
-    )}
-    {page.truncated ? <p className={styles.note}>{t('ui.screen.largest.truncated')}</p> : null}
-    {page.rows.length < page.total ? (
-      <div className={styles.more}>
-        <Button onClick={more}>{t('ui.screen.largest.more')}</Button>
-      </div>
-    ) : null}
-  </>
-);
+}: Omit<FilesProps, 'failed' | 'page'> & { readonly page: LargestPage }): JSX.Element => {
+  const menuOf = useLargestRowMenu();
+
+  return (
+    <>
+      <Filters filter={filter} onFilter={onFilter} page={page} />
+      {outOfDate ? <p className={styles.note}>{t('ui.screen.largest.changed')}</p> : null}
+      {page.total === 0 ? (
+        <p className={styles.state}>
+          {t('ui.screen.largest.empty', { size: { kind: 'text', value: formatBytes(page.minSize) } })}
+        </p>
+      ) : (
+        <Surface elevation={1} padding="none" radius="lg">
+          <ul aria-label={t('ui.screen.largest.list')} className={`${styles.list ?? ''} ${ownItemRowsClass}`}>
+            {page.rows.map((row) => (
+              <OwnItemRow
+                checked={pick.ticked(row)}
+                key={keyOf(row.node.id)}
+                menu={menuOf(row.node.id)}
+                onToggle={() => {
+                  pick.toggle(row);
+                }}
+                row={row}
+              />
+            ))}
+          </ul>
+        </Surface>
+      )}
+      {page.truncated ? <p className={styles.note}>{t('ui.screen.largest.truncated')}</p> : null}
+      {page.rows.length < page.total ? (
+        <div className={styles.more}>
+          <Button onClick={more}>{t('ui.screen.largest.more')}</Button>
+        </div>
+      ) : null}
+    </>
+  );
+};
 
 // The Files list: the rows as the core sent them once a page answered; until then, the filters over "Reading the
 // list." or "The list could not be read.".
