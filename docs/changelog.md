@@ -39,7 +39,7 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **What a build ships with is set in one place before the build**, and the release's text lists it.
 - **Review opens with nothing ticked: you tick what goes, each tile has All.** What you tick on Scan, on a category's
-  page or on Largest only brings it to Review; nothing goes until it is ticked there, and an unticked row stays listed.
+  page or on Largest only brings it to Review (the bar says "to review"); nothing goes until it is ticked there, and an unticked row stays listed.
 
 ### Privacy
 

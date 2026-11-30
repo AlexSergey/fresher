@@ -127,7 +127,7 @@ The repository's rulesets (Settings → Rules → Rulesets, made 2026-11-30) kee
 5. **Test cases by hand.** Every case of [`test-cases/`](./test-cases/README.md) is run on the release's commit and
    its result written in the column of the new version. A failed case is fixed (with an autotest where one can hold
    it) and run again before the tag; a case that fails because of a known issue is marked ⚠️ and the issue named.
-6. **Dry run (optional).** Actions → Release → "Run workflow" on `main` builds the same files without a release and
+6. **Dry run (needed while a signing change is new, else optional).** Actions → Release → "Run workflow" on `main` builds the same files without a release and
    keeps them as the `release` artifact for 14 days.
 7. **Push and wait.** `git push origin main`; CI passes on that commit (a tag is never the first build of its tree).
 8. **Tag.** `git tag -a vX.Y.Z -m "Fresher X.Y.Z"` on that commit, then `git push origin vX.Y.Z`. The workflow
@@ -145,7 +145,9 @@ Publishing the release starts the website's deploy (`.github/workflows/site.yml`
 `Fresher_X.Y.Z_universal.dmg`. It also starts the tap's update (`.github/workflows/homebrew.yml`); check that
 `brew upgrade --cask fresher` (or `brew info --cask alexsergey/tap/fresher`) shows X.Y.Z.
 
-A broken draft is deleted with its tag (`git push --delete origin vX.Y.Z`), fixed on `main` and tagged again.
+A broken draft is deleted, fixed on `main` and released as the next patch version: a tag `v*` is never moved or
+deleted (the rulesets of "Signing"). Both the dry run and the tag wait for the maintainer's approval of the
+environment `release` in Actions ("Review deployments") before anything is signed.
 
 ## The website
 
