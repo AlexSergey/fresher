@@ -13,7 +13,7 @@ only 5 GB, and where the rest of the space went is unclear. Let's make an analyz
 with an Analyze button in the sidebar. A more advanced scan: it scans the whole system, looks at which processes hold
 files and folders, how many users the Mac has, how much each account takes, and everything else that can help. The
 result is a big log file saved to `~/Downloads` by default. I send the tester the build, they run the scan and send us
-the log. We write a script that reads the log, and we see what is wrong on his Mac and what we miss."
+the log. We write a script that reads the log, and we see what is wrong on their Mac and what we miss."
 
 The idea: [Analyzer mode](../../ideas/analyzer-mode.md).
 
