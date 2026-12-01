@@ -82,6 +82,21 @@ describe('Sidebar', () => {
       expect(indicator()).toHaveAttribute('data-instant');
     });
 
+    it('does not slide the indicator across the space between the sections and the footer', () => {
+      placeItems();
+      const { rerender } = render(<Navigation active="Scan" />);
+
+      rerender(<Navigation active="Settings" />);
+
+      expect(indicator().style.getPropertyValue('--indicator-y')).toBe('640px');
+      expect(indicator()).toHaveAttribute('data-instant');
+
+      rerender(<Navigation active="Review" />);
+
+      expect(indicator().style.getPropertyValue('--indicator-y')).toBe('92px');
+      expect(indicator()).toHaveAttribute('data-instant');
+    });
+
     it('keeps the strip outside the scroll container, so the drag region never scrolls', () => {
       render(<Navigation active="Scan" />);
       // eslint-disable-next-line testing-library/no-node-access -- the strip is an empty region with no role to query by

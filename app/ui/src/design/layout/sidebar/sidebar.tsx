@@ -13,11 +13,13 @@ export type SidebarProps = {
 
 // The sidebar's content: the strip the traffic lights sit in (a drag region), then a scroll container with the
 // sections and a footer, so a short window never hides an item. One indicator per sidebar slides under the active
-// item; it is placed from the item's offset in the scroll container after every render.
+// item; it is placed from the item's offset in the scroll container after every render. Between the sections and the
+// footer it jumps: a slide across the empty space between them reads as a glitch.
 export const Sidebar = ({ children, footer, label }: SidebarProps): JSX.Element => {
   const navRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const placedRef = useRef(false);
+  const inFooterRef = useRef(false);
 
   // The items stagger in once, in their order.
   useLayoutEffect(() => {
@@ -43,8 +45,11 @@ export const Sidebar = ({ children, footer, label }: SidebarProps): JSX.Element 
       return;
     }
 
-    // The first placement jumps; every later one slides.
-    indicator.toggleAttribute('data-instant', !placedRef.current);
+    // The first placement jumps, and so does a move into or out of the footer; every other one slides.
+    const inFooter = active.closest('[data-sidebar-footer]') !== null;
+
+    indicator.toggleAttribute('data-instant', !placedRef.current || inFooter !== inFooterRef.current);
+    inFooterRef.current = inFooter;
     indicator.style.setProperty('--indicator-y', `${active.offsetTop}px`);
     indicator.dataset.shown = '';
     placedRef.current = true;
@@ -56,7 +61,11 @@ export const Sidebar = ({ children, footer, label }: SidebarProps): JSX.Element 
       <div className={styles.scroll}>
         <span aria-hidden="true" className={styles.indicator} data-nav-indicator ref={indicatorRef} />
         <div className={styles.sections}>{children}</div>
-        {footer === undefined ? null : <div className={styles.footer}>{footer}</div>}
+        {footer === undefined ? null : (
+          <div className={styles.footer} data-sidebar-footer>
+            {footer}
+          </div>
+        )}
       </div>
     </nav>
   );
