@@ -1,6 +1,6 @@
 # 048/02 — Signing in CI and the bundle check
 
-**Status:** 🔨 built, awaiting the user's look · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** ci, scripts
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** ci, scripts
 
 - `.github/workflows/release.yml`: the macOS build job runs in the environment `release`; Tauri signs the app with
   the Developer ID from the environment's secrets and notarizes and staples it; the job then signs, notarizes and

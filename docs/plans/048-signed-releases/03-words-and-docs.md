@@ -1,6 +1,6 @@
 # 048/03 — The words and the docs
 
-**Status:** 🔨 built, awaiting the user's look · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** site, docs, repo
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** site, docs, repo
 
 - The "Open Anyway" first-launch steps leave `README.md` and `site/index.html`.
 - `docs/releases/0.2.0.md` (from 0.1.0's): signed and notarized; the new identity, so Full Disk Access is turned on

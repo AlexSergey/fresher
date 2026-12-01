@@ -1,9 +1,9 @@
 # 048 — Signed releases, and the app id getfresher.app
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app, app/tauri, core, engine, modules,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-12-01 · **Modules:** app, app/tauri, core, engine, modules,
 sandbox, store, scripts, ci, site, fixtures, docs
 
-> Built and merged into `main` (`3fd91b94`); closes after the first signed release.
+> Built and merged into `main` (`3fd91b94`); done after the first signed release, 0.2.0.
 
 A one-file draft with the recommended decisions taken. It takes over plan 01 of
 [013](../013-release/readme.md) ("Identity and signing", on hold until an Apple Developer account existed).
@@ -45,9 +45,9 @@ One file per step, one commit each, on `feat/048-signed-releases`. The design: [
 
 | #   | Step                                                   | Status         | What                                                                     |
 | --- | ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------ |
-| 01  | [The new id and the carry-over](./01-ids-and-carry-over.md) | 🔨 built      | the configs, the own id, the fixtures, the one-time carry-over       |
-| 02  | [Signing in CI and the bundle check](./02-signing-and-check.md) | 🔨 built      | the release workflow, the environment `release`, `check:bundle` |
-| 03  | [The words and the docs](./03-words-and-docs.md)        | 🔨 built      | README, site, release notes, changelog, the docs that name the id        |
+| 01  | [The new id and the carry-over](./01-ids-and-carry-over.md) | ✔️ done       | the configs, the own id, the fixtures, the one-time carry-over       |
+| 02  | [Signing in CI and the bundle check](./02-signing-and-check.md) | ✔️ done       | the release workflow, the environment `release`, `check:bundle` |
+| 03  | [The words and the docs](./03-words-and-docs.md)        | ✔️ done       | README, site, release notes, changelog, the docs that name the id        |
 
 ## Non-goals
 
@@ -124,3 +124,28 @@ the agent's calls included.
 6. **The disk image is notarized and stapled as well as the app**, so a browser-downloaded image passes Gatekeeper
    offline.
 7. **The Homebrew tap is the next plan (049)**, not part of this one.
+
+## Conclusions
+
+**Done on 2026-12-01, proven by the first signed release.** Fresher 0.2.0 was published on 2026-11-30 (tag `v0.2.0`
+on `16bdde0c`), signed "Developer ID Application: Serhii Aleksandrov (9825VTN94F)", notarized and stapled, the app and
+the disk image both. Every agent's call was taken as designed.
+
+**What was checked:**
+
+- `spctl`, `stapler validate`, the build attestation and the checksum on the published image.
+- The user downloaded the image in a browser and installed it over 0.1.0: it opened with no warning.
+- The carry-over on the user's Mac: on the first start of `app.getfresher.fresher` the cleanup journal was copied
+  byte for byte from `io.github.alexsergey.fresher` and later cleanups were appended to it; the settings came over
+  whole; the scan cache was made again by the next scan; the old folder was left in place.
+- The user turned Full Disk Access on again for the new id, as the 0.2.0 notes say.
+
+**Learned:**
+
+- The first notarization with the new account was slow: the dry run on `main` took 1 h 9 min, most of it waiting for
+  Apple. The tag's run took 25 min. The dry run before the tag was worth it: the tag was not the first try.
+- The `site` environment allowed only `main`, so the release tag's site deploy was refused; it now allows the tags
+  `v*.*.*` too (`05350571`). All three environments (`release`, `homebrew`, `site`) allow `main` and the release tags.
+- The `release` environment has a required reviewer: each signing run waits for the user's approval in Actions.
+- A release tag can never be moved or deleted (a ruleset): a broken release takes the next patch version.
+

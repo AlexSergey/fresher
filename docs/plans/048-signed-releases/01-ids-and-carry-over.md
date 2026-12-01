@@ -1,6 +1,6 @@
 # 048/01 — The new id and the carry-over
 
-**Status:** 🔨 built, awaiting the user's look · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app/tauri, engine, modules,
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** app/tauri, engine, modules,
 sandbox, store, scripts, fixtures
 
 - `app/tauri/tauri.conf.json` and `tauri.dev.conf.json`: `app.getfresher.fresher` and `app.getfresher.fresher.dev`.
