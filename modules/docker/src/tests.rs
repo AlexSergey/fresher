@@ -128,7 +128,7 @@ fn desktop_disk() -> Match {
 }
 
 fn orbstack_disk() -> Match {
-    let place = "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img";
+    let place = "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw";
     entry(ORBSTACK_DISK, place, EntryKind::File, disk_sizes())
 }
 

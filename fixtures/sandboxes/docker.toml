@@ -31,7 +31,7 @@ running = true
 path = "home/.orbstack/run/docker.sock"
 kind = "socket"
 [[case.file]]
-path = "home/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img"
+path = "home/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw"
 size = 8589934592
 written = 4194304
 [[case.tool]]

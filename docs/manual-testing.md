@@ -850,8 +850,8 @@ run by you, by hand:
 
 ```sh
 docker --context orbstack system df      # or --context desktop-linux
-ls -l ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img
-du -sh ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img
+ls -l ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img.raw
+du -sh ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img.raw
 ```
 
 - [ ] Each part's unused size matches `Reclaimable` of its line (images, containers, volumes, build cache); the disk

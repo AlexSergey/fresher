@@ -153,7 +153,7 @@ mod positive {
         assert_eq!(orbstack.cli, PathBuf::from("Contents/MacOS/xbin/docker"));
         assert_eq!(orbstack.context, "orbstack");
         assert_eq!(orbstack.socket, place(KnownFolder::Home, ".orbstack/run/docker.sock"));
-        assert_eq!(orbstack.disk, place(KnownFolder::GroupContainers, "HUAQ24HBR6.dev.orbstack/data/data.img"));
+        assert_eq!(orbstack.disk, place(KnownFolder::GroupContainers, "HUAQ24HBR6.dev.orbstack/data/data.img.raw"));
         assert_eq!(orbstack.maximum, Maximum::Hidden);
     }
 

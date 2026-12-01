@@ -40,7 +40,7 @@ use home_engine::{Extras, Parts, engine_with, no_installs, unknown_access};
 pub(crate) const MODULE: &str = "docker";
 /// `OrbStack`'s socket and disk file, as the fixture makes them.
 pub(crate) const SOCKET: &str = "home/.orbstack/run/docker.sock";
-pub(crate) const DISK: &str = "home/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img";
+pub(crate) const DISK: &str = "home/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw";
 /// npm's cache, `dev-caches`' to offer.
 pub(crate) const NPM: (&str, &str) = ("dev-caches.npm", "home/.npm/_cacache");
 

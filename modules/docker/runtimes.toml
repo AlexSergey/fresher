@@ -29,5 +29,5 @@ team = "HUAQ24HBR6"
 cli = "Contents/MacOS/xbin/docker"
 context = "orbstack"
 socket = { folder = "home", path = ".orbstack/run/docker.sock" }
-disk = { folder = "group-containers", path = "HUAQ24HBR6.dev.orbstack/data/data.img" }
+disk = { folder = "group-containers", path = "HUAQ24HBR6.dev.orbstack/data/data.img.raw" }
 maximum = "hidden"

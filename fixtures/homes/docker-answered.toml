@@ -6,6 +6,6 @@ path = ".orbstack/run/docker.sock"
 kind = "socket"
 
 [[file]]
-path = "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img"
+path = "Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw"
 size = 8589934592
 written = 1048576
