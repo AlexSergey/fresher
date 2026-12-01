@@ -15,7 +15,8 @@ waste in every home (caches, old `node_modules`, logs, downloads), and the space
   each and run Fresher there, or ask whoever manages this Mac"). Their sizes cannot be told without root, so the line
   never splits the remainder by account. A tester's report (2026-12-01, plan [057](../plans/057-analyzer/readme.md)):
   143 GB of 437 GB unexplained, all of it in other accounts' closed folders — the biggest part of the disk, invisible
-  to the map today.
+  to the map today. Confirmed by the tester: the other account's home was about 140 GB, its `Library` 104 GB. Taken
+  by draft plan [058](../plans/058-other-accounts/readme.md) for 0.3.0.
 - A later step: an administrator's scan of the other homes, each home a separate root with its own owner shown on
   every row. **It conflicts with plan [006](../plans/006-permissions/readme.md)**: the app never runs as administrator
   (no privileged helper, no password prompt); it would need the user's decision to revisit that.
