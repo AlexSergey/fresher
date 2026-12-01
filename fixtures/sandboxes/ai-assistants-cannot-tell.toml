@@ -1,0 +1,27 @@
+# The ai-assistants module when it cannot be told what an assistant works on: a process named like the assistant
+# whose working folder is unread (`claude.exe` with no folder), so every old session is kept (`cannot-tell`). A world
+# of its own, since a process is shared by every case of a file. Nothing is offered.
+feature = "ai-assistants-cannot-tell"
+module = "ai-assistants"
+
+[[case]]
+name = "every old session is kept when the assistant's working folder cannot be read"
+kind = "negative"
+[[case.process]]
+name = "claude.exe"
+[[case.file]]
+path = "home/.claude/projects/-Users-unknown-proj/1e2f3a4b-5c6d-4e7f-8a8b-9c0d1e2f3a4b.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/projects/-Users-unknown-proj/2f3a4b5c-6d7e-4f8a-9b9c-0d1e2f3a4b5c.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.left-out]]
+category = "ai-assistants.sessions"
+reason = "ai-assistants.left-out.cannot-tell"
+items = 2

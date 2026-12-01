@@ -9,6 +9,7 @@ use fresher_core::{
 use fresher_testing::{AppBundle, Stated, StatedFlag, StatedKind, StatedOwner};
 
 use crate::generate::LeftOutFile;
+use crate::stated_process::StatedProcess;
 use crate::world::folder_name;
 use crate::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, InsightExpectation, LargestExpectation, LeftOutExpectation,
@@ -76,9 +77,7 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
                 let open = case.running_apps().any(|running| running.path == app.path);
                 let _ = writeln!(text, "  - {}{}.", installed(app), if open { " (open)" } else { "" });
             }
-            for app in case.running_elsewhere() {
-                let _ = writeln!(text, "  - Open, not installed: {}.", app.name);
-            }
+            write_running(&mut text, case);
             for (name, _) in case.elsewhere() {
                 let _ = writeln!(text, "  - Found by Spotlight outside the apps folders: {name}.");
             }
@@ -143,6 +142,27 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     text
 }
 
+/// One line for each app open from no apps folder and each process the case states.
+fn write_running(text: &mut String, case: &Case) {
+    for app in case.running_elsewhere() {
+        let _ = writeln!(text, "  - Open, not installed: {}.", app.name);
+    }
+    for process in case.processes() {
+        let _ = writeln!(text, "  - Processes: {}.", process_sentence(process));
+    }
+}
+
+/// A stated process: its name, its id when it states one, and where it works.
+fn process_sentence(process: &StatedProcess) -> String {
+    let pid = process.pid.map_or_else(String::new, |pid| format!(" (pid {pid})"));
+    let place = match (&process.folder, process.other_user) {
+        (_, true) => " of another user".to_owned(),
+        (Some(folder), false) => format!(" in {}", folder.display()),
+        (None, false) => " with no working folder to read".to_owned(),
+    };
+    format!("{}{pid}{place}", process.name)
+}
+
 /// Whether a case of the file installs or opens an app, turns Spotlight off or sets an access: what joins the world
 /// every file of one sandbox shares.
 fn sets_the_world(file: &CaseFile) -> bool {
@@ -150,6 +170,7 @@ fn sets_the_world(file: &CaseFile) -> bool {
         !case.tree().apps().is_empty()
             || case.running_apps().next().is_some()
             || !case.running_elsewhere().is_empty()
+            || !case.processes().is_empty()
             || !case.elsewhere().is_empty()
             || case.spotlight_off()
             || !case.access().is_empty()
@@ -435,6 +456,7 @@ const fn code_name(code: SkipCode) -> &'static str {
         SkipCode::MissingCapability => "missing-capability",
         SkipCode::InUse => "in-use",
         SkipCode::Grown => "grown",
+        SkipCode::Changed => "changed",
         SkipCode::NoTrash => "no-trash",
         SkipCode::Covered => "covered",
         SkipCode::NotTheSubject => "not-the-subject",
@@ -597,6 +619,7 @@ reason = "in-use"
                 SkipCode::MissingCapability,
                 SkipCode::InUse,
                 SkipCode::Grown,
+                SkipCode::Changed,
                 SkipCode::NoTrash,
                 SkipCode::Covered,
                 SkipCode::NotTheSubject,
@@ -849,6 +872,23 @@ reason = "in-use"
                     "  - Installed: Plain.",
                     "  - Open, not installed: CLion."
                 ]
+            );
+        }
+
+        #[test]
+        fn the_checklist_lists_a_cases_processes() {
+            let cases = CASES.replace(
+                "path = \"home/other.bin\"\n",
+                "path = \"home/other.bin\"\n[[case.process]]\nname = \"claude.exe\"\npid = 4242\n\
+                 folder = \"home/work/shop\"\n[[case.process]]\nname = \"codex\"\nother-user = true\n",
+            );
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - Processes")).collect();
+            assert_eq!(
+                lines,
+                ["  - Processes: claude.exe (pid 4242) in home/work/shop.", "  - Processes: codex of another user."]
             );
         }
 

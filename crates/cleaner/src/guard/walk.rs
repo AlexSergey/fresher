@@ -1,13 +1,13 @@
-//! Check 11's walk: what a folder holds now, measured beneath its held handle — each folder opened below the one
-//! above it through no link and checked against its listing, no link followed (a link counts as itself), a hard link
-//! counted once, and never past its root's volume.
+//! Checks 11 and 12's walk: what a folder holds now and its newest modification, measured beneath its held handle —
+//! each folder opened below the one above it through no link and checked against its listing, no link followed (a
+//! link counts as itself), a hard link counted once, and never past its root's volume.
 
 use std::collections::HashSet;
 use std::fmt;
 use std::fs::{File, Metadata};
 use std::os::unix::fs::MetadataExt as _;
 
-use fresher_core::{CancelToken, EntryKind, SkipReason};
+use fresher_core::{CancelToken, EntryKind, SkipReason, Timestamp};
 
 use crate::beneath::{Listed, descend, entries};
 
@@ -26,11 +26,44 @@ impl From<SkipReason> for WalkStop {
     }
 }
 
-/// Measures what an item allocates on the disk now.
+/// What a walk read of an item and everything inside it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Measured {
+    /// The bytes they allocate on the disk now.
+    pub(crate) allocated: u64,
+    /// The newest modification of any of them; `None` when none had one.
+    pub(crate) newest_modified: Option<Timestamp>,
+    /// One of them had no modification time the walk could read.
+    pub(crate) unknown_modified: bool,
+}
+
+impl Measured {
+    /// What an item allocating `allocated` bytes, last modified at `modified`, measures before its walk.
+    fn of(allocated: u64, modified: Option<Timestamp>) -> Self {
+        Self { allocated, newest_modified: modified, unknown_modified: modified.is_none() }
+    }
+
+    fn add(&mut self, allocated: u64) {
+        self.allocated = self.allocated.saturating_add(allocated);
+    }
+
+    fn saw(&mut self, modified: Option<Timestamp>) {
+        self.newest_modified = self.newest_modified.max(modified);
+        self.unknown_modified |= modified.is_none();
+    }
+}
+
+/// Measures what an item allocates on the disk now and when anything in it was last modified.
 pub(crate) trait SizeWalk: fmt::Debug + Send + Sync {
-    /// The allocated bytes of the item held open as `item`, whose metadata is `metadata`, and of everything inside
-    /// it; an entry not on `device` stops the walk.
-    fn measure(&self, item: &File, metadata: &Metadata, device: u64, cancel: &CancelToken) -> Result<u64, WalkStop>;
+    /// What the item held open as `item`, whose metadata is `metadata`, and everything inside it allocate, and their
+    /// newest modification; an entry not on `device` stops the walk.
+    fn measure(
+        &self,
+        item: &File,
+        metadata: &Metadata,
+        device: u64,
+        cancel: &CancelToken,
+    ) -> Result<Measured, WalkStop>;
 }
 
 /// The walk of the app: depth first beneath the item's handle, one open folder per level, with the bulk read.
@@ -38,9 +71,15 @@ pub(crate) trait SizeWalk: fmt::Debug + Send + Sync {
 pub(crate) struct HeldWalk;
 
 impl SizeWalk for HeldWalk {
-    fn measure(&self, item: &File, metadata: &Metadata, device: u64, cancel: &CancelToken) -> Result<u64, WalkStop> {
+    fn measure(
+        &self,
+        item: &File,
+        metadata: &Metadata,
+        device: u64,
+        cancel: &CancelToken,
+    ) -> Result<Measured, WalkStop> {
         let mut seen = HashSet::new();
-        let mut total = blocks(metadata);
+        let mut total = Measured::of(blocks(metadata), modified(metadata));
         if !metadata.is_dir() {
             return Ok(total);
         }
@@ -54,7 +93,9 @@ impl SizeWalk for HeldWalk {
             };
             let identity = next.identity.ok_or(SkipReason::CheckFailed)?;
             let child = descend(folder, &next.name, identity, device)?;
-            total = total.saturating_add(blocks(&child.metadata().map_err(|_| SkipReason::CheckFailed)?));
+            let held = child.metadata().map_err(|_| SkipReason::CheckFailed)?;
+            total.add(blocks(&held));
+            total.saw(modified(&held));
             let pending = read(&child, device, cancel, &mut total, &mut seen)?;
             levels.push((child, pending));
         }
@@ -62,13 +103,13 @@ impl SizeWalk for HeldWalk {
     }
 }
 
-/// Reads the held folder `folder`, adds what its files and links allocate to `total`, and gives its folders, still to
-/// be read.
+/// Reads the held folder `folder`, adds what its files and links allocate and every entry's modification to `total`,
+/// and gives its folders, still to be read.
 fn read(
     folder: &File,
     device: u64,
     cancel: &CancelToken,
-    total: &mut u64,
+    total: &mut Measured,
     seen: &mut HashSet<(u64, u64)>,
 ) -> Result<std::vec::IntoIter<Listed>, WalkStop> {
     if cancel.is_cancelled() {
@@ -80,10 +121,11 @@ fn read(
         if identity.device() != device {
             return Err(SkipReason::OtherVolume.into());
         }
+        total.saw(entry.modified);
         if identity.kind() == EntryKind::Folder {
             folders.push(entry);
         } else if entry.links <= 1 || seen.insert((identity.device(), identity.file())) {
-            *total = total.saturating_add(entry.allocated);
+            total.add(entry.allocated);
         }
     }
     Ok(folders.into_iter())
@@ -92,6 +134,11 @@ fn read(
 /// The bytes the item itself allocates, read from its handle.
 fn blocks(metadata: &Metadata) -> u64 {
     metadata.blocks().saturating_mul(512)
+}
+
+/// The item's last modification in whole seconds, read from its handle; `None` before the epoch.
+pub(crate) fn modified(metadata: &Metadata) -> Option<Timestamp> {
+    u64::try_from(metadata.mtime()).ok().map(Timestamp::from_secs)
 }
 
 #[cfg(test)]
@@ -103,14 +150,14 @@ mod tests {
     use fresher_core::CancelToken;
     use fresher_testing::FixtureTree;
 
-    use super::{HeldWalk, SizeWalk as _, WalkStop};
+    use super::{HeldWalk, Measured, SizeWalk as _, WalkStop};
     use crate::paths::{LastLink, open_no_link};
 
     fn tree() -> FixtureTree {
         FixtureTree::from_toml_str("[[dir]]\npath = \"cache/inner\"\n\n[[dir]]\npath = \"outside\"\n").unwrap()
     }
 
-    fn measure(item: &Path, cancel: &CancelToken) -> Result<u64, WalkStop> {
+    fn measure(item: &Path, cancel: &CancelToken) -> Result<Measured, WalkStop> {
         let handle = open_no_link(&fs::canonicalize(item).unwrap(), LastLink::AsItself).unwrap();
         let metadata = handle.metadata().unwrap();
         HeldWalk.measure(&handle, &metadata, metadata.dev(), cancel)
@@ -162,10 +209,11 @@ mod tests {
     }
 
     mod positive {
-        use std::fs;
+        use std::fs::{self, File};
         use std::os::unix::fs::symlink;
+        use std::time::{Duration, SystemTime};
 
-        use fresher_core::CancelToken;
+        use fresher_core::{CancelToken, Timestamp};
 
         use super::{blocks, measure, tree};
 
@@ -176,7 +224,7 @@ mod tests {
             fs::write(cache.join("data.bin"), vec![7; 64 * 1024]).unwrap();
             fs::hard_link(cache.join("data.bin"), cache.join("inner/same.bin")).unwrap();
 
-            let measured = measure(&cache, &CancelToken::new()).unwrap();
+            let measured = measure(&cache, &CancelToken::new()).unwrap().allocated;
 
             let once = blocks(&cache) + blocks(&cache.join("inner")) + blocks(&cache.join("data.bin"));
             assert_eq!(measured, once);
@@ -191,7 +239,7 @@ mod tests {
             symlink(tree.root().join("outside"), cache.join("inner/to-outside")).unwrap();
             symlink(tree.root().join("outside/big.bin"), cache.join("to-big")).unwrap();
 
-            let measured = measure(&cache, &CancelToken::new()).unwrap();
+            let measured = measure(&cache, &CancelToken::new()).unwrap().allocated;
 
             assert!(measured < 1024 * 1024, "{measured}");
             assert_eq!(
@@ -209,7 +257,23 @@ mod tests {
             let file = tree.root().join("cache/data.bin");
             fs::write(&file, vec![7; 8192]).unwrap();
 
-            assert_eq!(measure(&file, &CancelToken::new()).unwrap(), blocks(&file));
+            assert_eq!(measure(&file, &CancelToken::new()).unwrap().allocated, blocks(&file));
+        }
+
+        #[test]
+        fn the_newest_modification_inside_is_read() {
+            let tree = tree();
+            let cache = tree.root().join("cache");
+            let at = |secs| SystemTime::UNIX_EPOCH + Duration::from_secs(secs);
+            fs::write(cache.join("inner/new.bin"), b"new").unwrap();
+            File::options().write(true).open(cache.join("inner/new.bin")).unwrap().set_modified(at(2_000)).unwrap();
+            for folder in [cache.join("inner"), cache.clone()] {
+                File::open(folder).unwrap().set_modified(at(1_000)).unwrap();
+            }
+
+            let measured = measure(&cache, &CancelToken::new()).unwrap();
+
+            assert_eq!(measured.newest_modified, Some(Timestamp::from_secs(2_000)));
         }
     }
 }

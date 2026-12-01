@@ -22,6 +22,14 @@ import coreTexts from '../../../crates/core/locales/en.json' with { type: 'json'
 import { type CommandKey, COMMANDS } from '../src/ipc';
 import { AGREEMENT_DICTIONARY } from '../src/test/agreement';
 import {
+  AI_ASSISTANTS_DICTIONARY,
+  AI_ASSISTANTS_FINDINGS,
+  AI_ASSISTANTS_MODULES,
+  AI_ASSISTANTS_OVERVIEW,
+  AI_ASSISTANTS_SCAN,
+  AI_ASSISTANTS_SETTINGS,
+} from '../src/test/ai-assistants-scan';
+import {
   APP_CACHES_BROWSERS_DICTIONARY,
   APP_CACHES_BROWSERS_FINDINGS,
   APP_CACHES_BROWSERS_OVERVIEW,
@@ -1237,6 +1245,36 @@ const LOGS_CLEANUP: CleanupScript = {
   history: { blocked: null, cleanups: [LOGS_CLEANUP_DETAIL.summary], offset: 0, total: 1, waiting: 44_000_000 },
 };
 
+// The cleanup of the two sessions: the second was written to after the scan, so the cleaner skips it and only the first
+// is in the history; the second stays offered.
+const AI_ASSISTANTS_CLEANUP_DETAIL = movedDetailOf(planOf(AI_ASSISTANTS_FINDINGS.slice(0, 1)), 3, 1_735_819_200);
+
+const AI_ASSISTANTS_CLEANUP: CleanupScript = {
+  after: {
+    ...AI_ASSISTANTS_OVERVIEW,
+    found: sizedOf(3_000_000),
+    totals: AI_ASSISTANTS_OVERVIEW.totals.map((total) => ({ ...total, count: 1, sizes: sizedOf(3_000_000) })),
+  },
+  details: [AI_ASSISTANTS_CLEANUP_DETAIL],
+  history: {
+    blocked: null,
+    cleanups: [AI_ASSISTANTS_CLEANUP_DETAIL.summary],
+    offset: 0,
+    total: 1,
+    waiting: 220_000_000,
+  },
+  outcomes: [{ kind: 'moved' }, { kind: 'skipped', reason: { kind: 'changed' } }],
+};
+
+// What the AI assistants script answers before a scan: the module, its texts and settings.
+const AI_ASSISTANTS_ANSWERS = {
+  ...ANSWERS,
+  getDictionary: { ...AI_ASSISTANTS_DICTIONARY, ...STORAGE_DICTIONARY, ...CLEANUP_DICTIONARY },
+  getModules: AI_ASSISTANTS_MODULES,
+  getSettings: AI_ASSISTANTS_SETTINGS,
+  updateSetting: null,
+} as const;
+
 // What the logs scripts answer before a scan: the module, its texts and settings.
 const LOGS_ANSWERS = {
   ...ANSWERS,
@@ -1264,6 +1302,14 @@ const DENIED_ANSWERS = {
 
 // The scripts the flows and the screenshots play.
 export const SCRIPTS = {
+  // The AI assistants module's scan, streamed at once, with a cleanup that skips the session written to meanwhile.
+  aiAssistants: {
+    answers: AI_ASSISTANTS_ANSWERS,
+    cleanup: AI_ASSISTANTS_CLEANUP,
+    ignoring: true,
+    scan: AI_ASSISTANTS_SCAN,
+    scanned: AI_ASSISTANTS_OVERVIEW,
+  },
   // The installed app caches scan, streamed at once; the cleanup empties Editor's two folders.
   appCaches: {
     answers: APP_CACHES_ANSWERS,

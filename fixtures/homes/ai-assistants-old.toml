@@ -1,0 +1,64 @@
+# A home for the AI assistants module with two old sessions, all 30 days old. The first is of the project
+# `home/work/shop` (it exists, with a package.json), and holds a session folder with a subagent's transcript, a
+# folder of file snapshots and an empty environment folder; the second is of a project that is gone,
+# `-Users-gone-proj`, and is only a transcript. Every folder a session owns is a dated `[[dir]]`.
+
+[[file]]
+path = "home/work/shop/package.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = "home/work/shop"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 8192
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "30d"
+changed = "30d"
+
+[[dir]]
+path = ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/subagents"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/subagents/agent-a.jsonl"
+size = 2048
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = ".claude/file-history/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/file-history/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/a@v1"
+size = 1024
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = ".claude/session-env/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"

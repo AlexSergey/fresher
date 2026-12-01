@@ -17,6 +17,9 @@ pub enum CaseError {
     /// Two cases have one name.
     #[error("case \"{case}\": another case has the same name")]
     DuplicateName { case: String },
+    /// A `[[case.process]]` with an empty name.
+    #[error("case \"{case}\": a process needs a `name`, not an empty one")]
+    ProcessWithoutName { case: String },
     /// A negative case follows a positive one.
     #[error("case \"{case}\": a negative case comes after a positive one; negatives go first")]
     PositiveBeforeNegative { case: String },
@@ -300,6 +303,9 @@ pub enum SandboxError {
     /// Two cases state different macOS versions: one sandbox has one.
     #[error("the cases state two macOS versions, {first} and {second}; a sandbox has one")]
     MacosVersions { first: String, second: String },
+    /// Two processes of the world's cases have one process id.
+    #[error("two processes of the cases have the process id {pid}")]
+    ProcessTwice { pid: u32 },
     /// Two cases state one call of a program (the same program and arguments) with different answers.
     #[error("the tool {program} is stated twice with the same arguments and different answers")]
     ToolTwice { program: PathBuf },

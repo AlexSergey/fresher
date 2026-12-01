@@ -596,6 +596,16 @@ mod negative {
         assert_eq!(ports.running.list(), Ok(Vec::new()));
     }
 
+    /// A world without processes states that nothing runs: the list is empty, not the Mac's.
+    #[test]
+    fn a_sandbox_never_lists_the_macs_processes() {
+        let world = World::new();
+
+        let ports = crate::sandbox::SandboxPorts::real(&world.sandbox()).unwrap();
+
+        assert_eq!(ports.running.processes(), Ok(Vec::new()));
+    }
+
     /// A program the world does not state is never run, even one that would harm nothing: it answers not installed.
     #[test]
     fn the_real_ports_run_no_program_of_the_mac_but_open() {

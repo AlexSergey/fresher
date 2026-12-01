@@ -873,6 +873,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "ai-assistants",
                     "demo",
                     "trial"
                 ]

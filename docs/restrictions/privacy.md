@@ -66,6 +66,19 @@
   engine keeps the names only in `Results`; `get_storage_map` is a read the development record never keeps
   (`app/tauri/src/dev_runs/commands.rs`, `READS`); the warn line of a failed read names no account; review.
 
+## AI assistants' sessions
+
+- **Rule:** the `ai-assistants` module reads names, sizes and times. It never opens a transcript (`*.jsonl`), a session
+  folder's files, the prompt history, the pasted texts, settings or memory. Of a running session's file it reads only
+  `sessionId` and `cwd`; of a process only its id, its short name and, for the assistant's names only, its working
+  folder. The paths go into findings and left-out lines like every module's; nothing is logged with a path or a session
+  id at `info` or above, and nothing is sent.
+- **Why:** a transcript holds what the user wrote and what the assistant answered; a session's name and place are all
+  Fresher needs to say where the space went.
+- **Enforced by:** `modules/ai-assistants/src/registry.rs` (a struct of two fields, `sessionId` and `cwd`, and its
+  tests), `live.rs` (the processes and their folders, only for the row's names), the details and the review, which show
+  names, sizes and dates only; review.
+
 ## Local data only
 
 - **Rule:** scan results, the scan cache, history and settings are stored only in the app's own folder in

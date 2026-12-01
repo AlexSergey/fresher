@@ -1,0 +1,29 @@
+# A home for the AI assistants module with two old sessions kept for their own reason, whatever runs: the first holds a
+# socket in its environment folder (stated: a socket's path is too long to make here); the transcript of the second
+# carries the user's lock (stated).
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = ".claude/session-env/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/session-env/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/x.sock"
+kind = "socket"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+flags = ["user-lock"]

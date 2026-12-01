@@ -260,7 +260,7 @@ impl SandboxPorts {
             clock,
             volumes,
             open_files: Arc::new(MacOpenFiles::new()),
-            running: Arc::new(world.running_apps()),
+            running: Arc::new(world.running_apps(sandbox.path())),
             commands: Arc::new(SandboxCommands {
                 world: Arc::new(world.commands(sandbox.path())),
                 open: Arc::new(ProcessCommandRunner::new(COMMAND_TIMEOUT)),

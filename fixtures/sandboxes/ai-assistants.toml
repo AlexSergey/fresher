@@ -1,0 +1,139 @@
+# The ai-assistants module: the old sessions of Claude Code under `home/.claude/projects`, each offered as one finding
+# with its own folder, file snapshots and environment folder (High, the user's decision). The assistant's settings,
+# instructions, history, memory and pasted text, and a file that is not a session's transcript, are never claimed; a
+# session written to lately is left out (`recent`). No process runs in this world, so nothing is open. A session of
+# `home/work/shop` is titled by its project, one of a project that is not found by the name of its folder. Every
+# path is used by one case only and every name is apart from every other case file's (the working and cannot-tell
+# worlds are files of their own, since a process is shared by every case of a file).
+feature = "ai-assistants"
+module = "ai-assistants"
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "the assistant's settings, memory and history are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.claude/settings.json"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/CLAUDE.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/history.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/projects/-Users-never-proj/memory/notes.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/paste-cache/9f.txt"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[case]]
+name = "a transcript not named by a session id is never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.claude/projects/-Users-other-proj/notes.jsonl"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[case]]
+name = "a session written to lately is kept"
+kind = "negative"
+[[case.file]]
+path = "home/.claude/projects/-Users-recent-proj/5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b.jsonl"
+size = 4096
+age = "2d"
+changed = "2d"
+fill = "data"
+[[case.left-out]]
+category = "ai-assistants.sessions"
+reason = "ai-assistants.left-out.recent"
+items = 1
+
+# Then the positive cases: each session goes to the Trash with its own folders.
+
+[[case]]
+name = "an old session of a project that exists goes to the Trash with its folders"
+kind = "positive"
+[[case.file]]
+path = "home/work/shop/package.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.dir]]
+path = "home/work/shop"
+age = "30d"
+changed = "30d"
+[[case.file]]
+path = "home/.claude/projects/{dashed:home/work/shop}/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c.jsonl"
+size = 8192
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.dir]]
+path = "home/.claude/projects/{dashed:home/work/shop}/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c"
+age = "30d"
+changed = "30d"
+[[case.dir]]
+path = "home/.claude/projects/{dashed:home/work/shop}/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c/subagents"
+age = "30d"
+changed = "30d"
+[[case.file]]
+path = "home/.claude/projects/{dashed:home/work/shop}/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c/subagents/agent-a.jsonl"
+size = 2048
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.dir]]
+path = "home/.claude/file-history/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c"
+age = "30d"
+changed = "30d"
+[[case.file]]
+path = "home/.claude/file-history/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c/a@v1"
+size = 1024
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.dir]]
+path = "home/.claude/session-env/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c"
+age = "30d"
+changed = "30d"
+[case.expect]
+item = "home/.claude/projects/{dashed:home/work/shop}/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c.jsonl"
+category = "ai-assistants.sessions"
+danger = "high"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old session of a project that is not found goes to the Trash"
+kind = "positive"
+[[case.file]]
+path = "home/.claude/projects/-Users-someone-gone/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[case.expect]
+item = "home/.claude/projects/-Users-someone-gone/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d.jsonl"
+category = "ai-assistants.sessions"
+danger = "high"
+after-cleanup = "in-trash"

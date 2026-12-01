@@ -495,6 +495,24 @@ every build: nothing at High shows anywhere.
 - [ ] Read every screen once for the voice of [`writing.md`](./writing.md).
 - [ ] The real Mac, `npm run dev`: no High anywhere (no data folders, no "Only if you are sure" group), no Largest.
 
+### 1.25 Old AI assistant sessions ([053/03/04](./plans/053-ai-assistants-data/03-end-to-end/04-docs.md))
+
+Cases: [`test-cases/ai-assistants.md`](./test-cases/ai-assistants.md).
+
+- [ ] `rm -rf sandbox/ai-assistants && npm run dev:sandbox -- ai-assistants`. Scan; walk `EXPECTED.md`, negatives first:
+      nothing never-offered is claimed; the two old sessions are offered at High with their projects; confirm to the
+      Trash, the never-offered files stay; put back (AA-01).
+- [ ] The same sandbox: scan once, write to one offered session (append a line to its file), then select it and
+      confirm: the cleanup skips it, "written to after the scan", and it is not in the Trash (AA-05).
+- [ ] `npm run dev:sandbox -- ai-assistants-working`: the busy project's sessions and the open session are left out with
+      their reasons (AA-02).
+- [ ] `npm run dev:sandbox -- ai-assistants-cannot-tell`: nothing of the assistant is offered, one reason on each (AA-03).
+- [ ] The real Mac, Claude Code running, `npm run dev`, a dry run: the running sessions' projects are left out; nothing
+      under `memory/`; the titles name the real projects; no "could not tell" line (AA-04).
+- [ ] The same Mac, read-only, counts only:
+      `cargo nextest run -p fresher-e2e --test ai_assistants_this_mac --run-ignored only --no-capture` prints
+      `live=Known` and passes (AA-04).
+
 ## 2. The real Mac: one recorded run
 
 `npm run dev` records everything you do in one file; the agent checks the file against the disk with

@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use fresher_core::{
     Access, AccessStatus, Action, ByteSize, CancelToken, Capability, CapabilityState, CategoryDescriptor, CategoryId,
     DangerLevel, Finding, FindingId, GuardedPlace, ModuleId, NewFinding, OpenSet, PlanItem, Protection, Removability,
-    Removal, RunningApps, RunningSet, Sizes, Subject, Text, TextKey,
+    Removal, RunningApps, RunningSet, Sizes, Subject, Text, TextKey, Timestamp,
 };
 use fresher_core::{
     Cleaner as _, CleanupContext, Clock, CommandRunner, Ended, ItemDone, Landed, OpenFiles, Trash, TrashError,
@@ -21,7 +21,7 @@ use tempfile::TempDir;
 
 use crate::{CleanerPorts, DiskCleaner};
 
-use crate::guard::walk::{HeldWalk, SizeWalk, WalkStop};
+use crate::guard::walk::{HeldWalk, Measured, SizeWalk, WalkStop};
 use crate::guard::{GuardContext, Purpose};
 use crate::paths::Roots;
 use crate::reach::Reach;
@@ -33,6 +33,16 @@ pub(crate) fn user_of(path: &Path) -> u32 {
 
 /// A plan item of finding `id` with `action`, allocating `allocated` bytes.
 pub(crate) fn plan_item(id: u32, action: Action, allocated: u64) -> PlanItem {
+    PlanItem::new(&Finding::new(FindingId::new(id), new_finding(id, action, allocated), Removability::Removable))
+}
+
+/// The plan item of `plan_item` whose finding was unchanged since `newest`.
+pub(crate) fn plan_item_unchanged_since(id: u32, action: Action, allocated: u64, newest: Timestamp) -> PlanItem {
+    let finding = new_finding(id, action, allocated).unchanged_since(newest);
+    PlanItem::new(&Finding::new(FindingId::new(id), finding, Removability::Removable))
+}
+
+fn new_finding(id: u32, action: Action, allocated: u64) -> NewFinding {
     let module = ModuleId::new("demo").unwrap();
     let category = CategoryDescriptor::new(CategoryId::new(module, "demo.caches").unwrap(), DangerLevel::Low);
     let text = |key: &str| Text::new(TextKey::new(key).unwrap());
@@ -45,7 +55,7 @@ pub(crate) fn plan_item(id: u32, action: Action, allocated: u64) -> PlanItem {
         }
     };
     let sizes = Sizes::complete(ByteSize::new(allocated), ByteSize::new(allocated));
-    let finding = NewFinding::new(
+    NewFinding::new(
         &category,
         format!("item-{id}"),
         subject,
@@ -53,8 +63,7 @@ pub(crate) fn plan_item(id: u32, action: Action, allocated: u64) -> PlanItem {
         text("demo.finding.title"),
         text("demo.finding.reason"),
         removal,
-    );
-    PlanItem::new(&Finding::new(FindingId::new(id), finding, Removability::Removable))
+    )
 }
 
 /// A fixture tree that is a sandbox and the only scan root, with what the guard checks against; each part can be
@@ -377,16 +386,22 @@ pub(crate) fn physical_of(rig: &Rig, action: &Action) -> PathBuf {
     rig.setup.physical(&relative.to_string_lossy())
 }
 
-/// A walk that answers what the test says, and counts its calls.
+/// A walk that answers the allocated bytes the test says, with no modification, and counts its calls.
 #[derive(Debug)]
 pub(crate) struct FixedWalk {
-    answer: Result<u64, WalkStop>,
+    answer: Result<Measured, WalkStop>,
     calls: Mutex<u32>,
 }
 
 impl FixedWalk {
     pub(crate) fn answering(answer: Result<u64, WalkStop>) -> Self {
+        let answer = answer.map(|allocated| Measured { allocated, newest_modified: None, unknown_modified: false });
         Self { answer, calls: Mutex::new(0) }
+    }
+
+    /// A walk that answers `measured` for every item.
+    pub(crate) fn measuring(measured: Measured) -> Self {
+        Self { answer: Ok(measured), calls: Mutex::new(0) }
     }
 
     pub(crate) fn calls(&self) -> u32 {
@@ -401,7 +416,7 @@ impl SizeWalk for FixedWalk {
         _metadata: &fs::Metadata,
         _device: u64,
         _cancel: &CancelToken,
-    ) -> Result<u64, WalkStop> {
+    ) -> Result<Measured, WalkStop> {
         *self.calls.lock().unwrap() += 1;
         self.answer.clone()
     }
@@ -414,7 +429,7 @@ impl SizeWalk for Arc<FixedWalk> {
         metadata: &fs::Metadata,
         device: u64,
         cancel: &CancelToken,
-    ) -> Result<u64, WalkStop> {
+    ) -> Result<Measured, WalkStop> {
         (**self).measure(item, metadata, device, cancel)
     }
 }

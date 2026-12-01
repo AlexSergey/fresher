@@ -178,6 +178,18 @@ const logsSettings = async (page: Page): Promise<void> => {
   await days.scrollIntoViewIfNeeded();
 };
 
+// Settings, with the AI assistants module's days field in view.
+const aiAssistantsSettings = async (page: Page): Promise<void> => {
+  await mockCore(page, SCRIPTS.aiAssistants);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeFocused();
+  await settingsPage(page, 'AI coding assistants', 'Development', 'AI coding assistants');
+  const days = page.getByRole('spinbutton', { name: 'Offer sessions untouched for' });
+  await expect(days).toHaveValue('14');
+  await days.scrollIntoViewIfNeeded();
+};
+
 // WebStorm's three categories ticked (its settings, Look before removing, one by one), the review open and the confirmation (it names Medium) asked for.
 const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   await mockCore(page, SCRIPTS.jetbrains);
@@ -354,6 +366,7 @@ test.describe('positive cases', () => {
       ['jetbrains', 'Old JetBrains IDE settings', '2 items left out (600 MB)', 'category-details-jetbrains.png'],
       ['temp', 'Old temporary files', '3 items kept (12 MB)', 'category-details-temp.png'],
       ['logs', 'Old app logs', '1 item left out (3 MB)', 'category-details-logs.png'],
+      ['aiAssistants', 'Old AI assistant sessions', '1 item left out (2 MB)', 'category-details-ai-assistants.png'],
       ['devCachesXcodeOpen', "Gradle's caches", '1 item kept (35 MB)', 'category-details-dev-caches.png'],
       ['appCaches', 'App caches', '1 item left out (90 MB)', 'category-details-app-caches.png'],
       ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)', 'category-details-app-caches-browsers.png'],
@@ -929,6 +942,13 @@ test.describe('positive cases', () => {
       await expect(page.getByText('From 7 to 90 days')).toBeVisible();
 
       await looksTheSame(page, 'settings-logs.png');
+    });
+
+    test('the days field of AI coding assistants', async ({ page }) => {
+      await aiAssistantsSettings(page);
+      await expect(page.getByText('From 7 to 3,650 days')).toBeVisible();
+
+      await looksTheSame(page, 'settings-ai-assistants.png');
     });
 
     test('the number field of Temporary files', async ({ page }) => {

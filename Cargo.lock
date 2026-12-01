@@ -1032,6 +1032,7 @@ dependencies = [
  "fresher-core",
  "fresher-engine",
  "fresher-macos",
+ "fresher-module-ai-assistants",
  "fresher-module-app-caches",
  "fresher-module-app-leftovers",
  "fresher-module-demo",
@@ -1097,6 +1098,7 @@ dependencies = [
  "fresher-core",
  "fresher-engine",
  "fresher-macos",
+ "fresher-module-ai-assistants",
  "fresher-module-app-caches",
  "fresher-module-app-leftovers",
  "fresher-module-demo",
@@ -1145,6 +1147,18 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+]
+
+[[package]]
+name = "fresher-module-ai-assistants"
+version = "0.2.0"
+dependencies = [
+ "fresher-core",
+ "fresher-testing",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml 1.2.1+spec-1.1.0",
 ]
 
 [[package]]

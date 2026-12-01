@@ -2,7 +2,9 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0, taken up by the user
 
-**Plan:** draft [053](../plans/053-ai-assistants-data/readme.md), for 0.3.0 (the user, 2026-11-30).
+**Plan:** [053](../plans/053-ai-assistants-data/readme.md), for 0.3.0 (the user, 2026-11-30), approved on 2026-12-01 and built for Claude Code
+(awaiting the user's walk). Codex and the other assistants are deferred:
+[More of the assistants' places](../deferred/ai-assistants-more-places.md).
 
 ## Problem
 

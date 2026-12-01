@@ -488,6 +488,9 @@ mod positive {
     use crate::harness::{case_file_names, read_case_file, registered_modules, run};
 
     case_files! {
+        ai_assistants => "ai-assistants",
+        ai_assistants_cannot_tell => "ai-assistants-cannot-tell",
+        ai_assistants_working => "ai-assistants-working",
         app_caches => "app-caches",
         app_caches_app_open => "app-caches-app-open",
         app_caches_browsers => "app-caches-browsers",

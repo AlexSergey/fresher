@@ -1,0 +1,214 @@
+{
+  "cleanup": {
+    "items": [],
+    "leftOut": []
+  },
+  "findings": [],
+  "leftOut": [
+    {
+      "category": "ai-assistants.sessions",
+      "items": 2,
+      "kind": "for-now",
+      "reason": {
+        "args": {},
+        "key": "ai-assistants.left-out.cannot-tell"
+      },
+      "shown": [
+        {
+          "path": "home/.claude/projects/-Users-unknown-proj/1e2f3a4b-5c6d-4e7f-8a8b-9c0d1e2f3a4b.jsonl",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "assistant": {
+                "kind": "text",
+                "value": "Claude Code"
+              },
+              "date": {
+                "kind": "date",
+                "value": 1764633600
+              },
+              "project": {
+                "kind": "text",
+                "value": "-Users-unknown-proj"
+              }
+            },
+            "key": "ai-assistants.title"
+          }
+        },
+        {
+          "path": "home/.claude/projects/-Users-unknown-proj/2f3a4b5c-6d7e-4f8a-9b9c-0d1e2f3a4b5c.jsonl",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "assistant": {
+                "kind": "text",
+                "value": "Claude Code"
+              },
+              "date": {
+                "kind": "date",
+                "value": 1764633600
+              },
+              "project": {
+                "kind": "text",
+                "value": "-Users-unknown-proj"
+              }
+            },
+            "key": "ai-assistants.title"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 8192,
+        "completeness": "complete",
+        "logical": 8192,
+        "reclaimable": 8192
+      }
+    }
+  ],
+  "map": {
+    "places": [],
+    "volumes": [
+      {
+        "capacity": 1073741824,
+        "name": "Sandbox",
+        "parts": [
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "explained"
+            }
+          },
+          {
+            "allocated": 8192,
+            "part": {
+              "kind": "your-folders"
+            }
+          },
+          {
+            "allocated": 67109536,
+            "part": {
+              "kind": "remainder",
+              "outsideScan": true,
+              "reasons": [
+                {
+                  "kind": "snapshots-and-bookkeeping"
+                },
+                {
+                  "kind": "changed-during-scan"
+                }
+              ]
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "mac-os"
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "swap-and-sleep"
+            }
+          },
+          {
+            "allocated": 738188640,
+            "part": {
+              "kind": "disk-own"
+            }
+          },
+          {
+            "allocated": 268435456,
+            "part": {
+              "kind": "free"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "trash": {
+    "after": [],
+    "before": []
+  },
+  "treeAfter": {
+    "entries": [
+      {
+        "kind": "file",
+        "logical_size": 126,
+        "path": ".fresher-sandbox"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications"
+      },
+      {
+        "kind": "file",
+        "logical_size": 0,
+        "path": "EXPECTED.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System/Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects/-Users-unknown-proj"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.claude/projects/-Users-unknown-proj/1e2f3a4b-5c6d-4e7f-8a8b-9c0d1e2f3a4b.jsonl"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.claude/projects/-Users-unknown-proj/2f3a4b5c-6d7e-4f8a-9b9c-0d1e2f3a4b5c.jsonl"
+      },
+      {
+        "kind": "file",
+        "logical_size": 546,
+        "path": "world.toml"
+      }
+    ],
+    "totalLogicalSize": 8864
+  }
+}

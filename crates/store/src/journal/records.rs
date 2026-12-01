@@ -241,6 +241,7 @@ mirror!(
         MissingCapability,
         InUse,
         Grown,
+        Changed,
         NoTrash,
         Covered,
         NotTheSubject,

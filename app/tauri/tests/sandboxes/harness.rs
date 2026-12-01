@@ -22,7 +22,9 @@ use fresher_macos::{current_user, protection, user_temp_dir};
 use fresher_sandbox::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, Sandbox, StatedSpace, WorldCommands, generate,
 };
-use fresher_testing::{FIXTURE_NOW, FakeAccess, FakeClock, FakeOpenFiles, FakeVolumes, TreeEntry, TreeReport};
+use fresher_testing::{
+    FIXTURE_NOW, FakeAccess, FakeClock, FakeOpenFiles, FakeVolumes, TreeEntry, TreeReport, laid_out,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -207,7 +209,16 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
         report["apps"] = apps;
         report["uninstalls"] = uninstalls;
     }
-    Ok(report)
+    Ok(without_sandbox_dashes(report, &sandbox))
+}
+
+/// The report with the sandbox's own folder, as a `{dashed:<path>}` name holds it, written `{root}`: the name of an
+/// assistant's project folder does not change from one run to the next.
+fn without_sandbox_dashes(report: Value, sandbox: &Path) -> Value {
+    let dashed: String =
+        sandbox.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let text = report.to_string().replace(&dashed, "{root}");
+    serde_json::from_str(&text).unwrap_or(report)
 }
 
 /// A temporary folder holding the sandbox and a stand-in for the real Mac: its home, and the development build's data
@@ -339,7 +350,7 @@ fn fakes(
         clock: Arc::new(FakeClock::at(now.as_secs())),
         volumes,
         open_files: Arc::new(FakeOpenFiles::default()),
-        running: Arc::new(world.running_apps()),
+        running: Arc::new(world.running_apps(sandbox.path())),
         commands,
         access: access_of(
             world,
@@ -466,7 +477,7 @@ fn check_offered<'a>(
     sandbox: &Path,
     findings: &'a [Finding],
 ) -> Result<&'a Finding, Failure> {
-    let item = sandbox.join(expect.item());
+    let item = item_path(sandbox, expect);
     let found = findings
         .iter()
         .find(|finding| path_of(finding) == Some(item.as_path()))
@@ -593,7 +604,7 @@ fn check_after(
     view: Option<&CleanupPlanView>,
     detail: Option<&CleanupDetail>,
 ) -> Result<(), Failure> {
-    let item = sandbox.join(expect.item());
+    let item = item_path(sandbox, expect);
     let left_out = view.into_iter().flat_map(|view| &view.left_out).find(|left| {
         findings.iter().any(|finding| finding.id() == left.finding() && path_of(finding) == Some(item.as_path()))
     });
@@ -754,6 +765,11 @@ fn sandbox_entries(report: &TreeReport) -> Vec<TreeEntry> {
             TreeEntry { logical_size: if sized { entry.logical_size } else { 0 }, ..entry.clone() }
         })
         .collect()
+}
+
+/// The expected item as it is laid out in the sandbox: a `{dashed:<path>}` component is the project folder's name.
+fn item_path(sandbox: &Path, expect: &Expectation) -> PathBuf {
+    sandbox.join(laid_out(sandbox, expect.item()).unwrap_or_else(|_| expect.item().to_path_buf()))
 }
 
 #[cfg(test)]

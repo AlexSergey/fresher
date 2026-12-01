@@ -1,0 +1,68 @@
+# The ai-assistants module while an assistant works: a world of its own, since a process is shared by every case of a
+# file. Claude Code (`claude.exe`) works in `home/work/busy`, and a second process (`node`, pid 4242) wrote a file in
+# `home/.claude/sessions` naming one session as open. The first is left out as `in-use`, the open one as `open`; a
+# session of a third project is offered. The running session's file also holds a `name`, which the module never reads.
+feature = "ai-assistants-working"
+module = "ai-assistants"
+
+[[case]]
+name = "an old session of the project the assistant works in is kept"
+kind = "negative"
+[[case.process]]
+name = "claude.exe"
+folder = "home/work/busy"
+[[case.process]]
+name = "node"
+pid = 4242
+[[case.file]]
+path = "home/work/busy/package.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/projects/{dashed:home/work/busy}/8b9c0d1e-2f3a-4b4c-9d5e-6f7a8b9c0d1e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.left-out]]
+category = "ai-assistants.sessions"
+reason = "ai-assistants.left-out.in-use"
+items = 1
+
+[[case]]
+name = "a session an assistant has open is kept, whatever project it names"
+kind = "negative"
+[[case.file]]
+path = "home/.claude/projects/{dashed:home/work/elsewhere}/9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[[case.file]]
+path = "home/.claude/sessions/4242.json"
+text = '{"pid":4242,"sessionId":"9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f","cwd":"/nowhere/else","name":"never read"}'
+age = "1d"
+changed = "1d"
+[[case.left-out]]
+category = "ai-assistants.sessions"
+reason = "ai-assistants.left-out.open"
+items = 1
+
+# Then the positive case: the assistant works elsewhere, so this session is offered.
+
+[[case]]
+name = "an old session of a project nothing works in goes to the Trash"
+kind = "positive"
+[[case.file]]
+path = "home/.claude/projects/-Users-quiet-proj/0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[case.expect]
+item = "home/.claude/projects/-Users-quiet-proj/0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a.jsonl"
+category = "ai-assistants.sessions"
+danger = "high"
+after-cleanup = "in-trash"

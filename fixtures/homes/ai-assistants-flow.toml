@@ -1,0 +1,143 @@
+# The AI assistants module's flow home, the home `home/`: three sessions of Claude Code and what is never a session.
+# The session of the project `home/work/shop` (it exists) is 40 days old and holds a session folder with a subagent's
+# transcript, a folder of file snapshots and an environment folder; the project `-Users-gone-proj` is gone, with a
+# 40-day-old session and a 20-day-old one, both only a transcript. Never offered, all 30 days old: the settings, the
+# instructions, the prompt history, a memory note, a skill, the paste cache, a shell snapshot, a running session's
+# file of a process that ended, and two names that only look like a transcript. Every folder a session owns is a
+# dated `[[dir]]`.
+
+[[file]]
+path = "home/work/shop/package.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = "home/work/shop"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = "home/.claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 8192
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[dir]]
+path = "home/.claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "40d"
+changed = "40d"
+
+[[dir]]
+path = "home/.claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/subagents"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "home/.claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/subagents/agent-a.jsonl"
+size = 2048
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[dir]]
+path = "home/.claude/file-history/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "home/.claude/file-history/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/a@v1"
+size = 1024
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[dir]]
+path = "home/.claude/session-env/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "home/.claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/projects/-Users-gone-proj/2c3d4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f.jsonl"
+size = 4096
+age = "20d"
+changed = "20d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/settings.json"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/CLAUDE.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/history.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/projects/-Users-gone-proj/memory/notes.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/projects/-Users-gone-proj/notes.jsonl"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/skills/a/SKILL.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/paste-cache/0a.txt"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/shell-snapshots/snapshot-zsh-1-x.sh"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/.claude/sessions/4242.json"
+text = '{"sessionId":"1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e","cwd":"/Users/gone/proj"}'
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = "home/.claude/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"

@@ -6,7 +6,7 @@ use fresher_core::{SANDBOX_MARKER, SANDBOX_SIGNATURE};
 use tempfile::TempDir;
 
 use crate::facts_lens::StatedFacts;
-use crate::tree_description::{FIXTURE_NOW, TreeDescription, resolve};
+use crate::tree_description::{FIXTURE_NOW, TreeDescription, laid_out, resolve};
 
 /// A fake home folder built from a TOML description in a temporary folder, removed when dropped.
 ///
@@ -16,7 +16,10 @@ use crate::tree_description::{FIXTURE_NOW, TreeDescription, resolve};
 /// its canonical path.
 #[derive(Debug)]
 pub struct FixtureTree {
-    root: TempDir,
+    /// The temporary folder, removed when the tree is dropped.
+    folder: TempDir,
+    /// The temporary folder's canonical path: where the tree is built.
+    canonical: PathBuf,
     stated: StatedFacts,
 }
 
@@ -34,6 +37,8 @@ pub enum FixtureError {
     InvalidSpec { reason: &'static str },
     #[error("the fixture path {path} is written twice")]
     DuplicatePath { path: PathBuf },
+    #[error("the token `{{dashed:{path}}}` needs a relative path of plain names, not empty")]
+    InvalidDashed { path: PathBuf },
     #[error("the file {path} has both `age` and `modified`")]
     AgeWithModified { path: PathBuf },
     #[error("a time of {path} is not \"<n>d\", \"<n>h\" or \"<n>s\" (\"-\" before it: after now) within the clock")]
@@ -90,10 +95,14 @@ impl FixtureTree {
         let canonical = fs::canonicalize(root.path())
             .map_err(|source| FixtureError::Create { path: root.path().to_path_buf(), source })?;
         description.build_at(&canonical, now)?;
-        let stated = description.stated(now)?;
+        let stated = description
+            .stated(now)?
+            .into_iter()
+            .map(|(path, facts)| Ok((laid_out(&canonical, &path)?, facts)))
+            .collect::<Result<Vec<_>, FixtureError>>()?;
         let entries = || stated.iter().map(|(path, facts)| (path.as_path(), facts));
         let stated = StatedFacts::under(root.path(), entries()).joined(StatedFacts::under(&canonical, entries()));
-        Ok(Self { root, stated })
+        Ok(Self { folder: root, canonical, stated })
     }
 
     /// The tree with the sandbox marker at its root: the only kind of tree a development build or a test of the
@@ -110,9 +119,15 @@ impl FixtureTree {
         write_marker(&folder)
     }
 
-    /// The root of the tree: the only folder a test may scan or clean.
+    /// The root of the tree, as the temporary folder was created: the only folder a test may scan or clean.
     pub fn root(&self) -> &Path {
-        self.root.path()
+        self.folder.path()
+    }
+
+    /// The root at its canonical path, which a program reports for a folder of the tree (a macOS temporary folder is
+    /// reached through a system link). A test that encodes a path of the tree asks for it.
+    pub fn canonical_root(&self) -> &Path {
+        &self.canonical
     }
 
     /// The facts the tree states instead of making them; empty when it states none.
@@ -238,6 +253,18 @@ mod tests {
                 std::fs::metadata(tree.root().join("b/a")).unwrap(),
             );
             assert_eq!((a.ino(), a.nlink()), (b.ino(), 2));
+        }
+
+        #[test]
+        fn a_fact_stated_under_a_dashed_path_is_kept_at_the_laid_out_path() {
+            let tree = FixtureTree::from_toml_str(
+                "[[file]]\npath = \"home/{dashed:home/shop}/a.jsonl\"\nsize = 1\nchanged = \"30d\"\n",
+            )
+            .unwrap();
+
+            let name = std::fs::read_dir(tree.root().join("home")).unwrap().next().unwrap().unwrap().file_name();
+
+            assert!(tree.stated().get(&tree.root().join("home").join(name).join("a.jsonl")).is_some());
         }
 
         #[test]

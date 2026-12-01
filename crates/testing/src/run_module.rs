@@ -42,6 +42,9 @@ pub struct Ports {
     /// The folders the walk does not open, relative to the fixture tree's root: a place among them is not scanned.
     /// None by default.
     pub avoid: Vec<PathBuf>,
+    /// Walk the tree at its canonical root ([`FixtureTree::canonical_root`]) instead of the root as created: a module
+    /// that matches a name encoded from a path needs the path a program reports. `false` by default.
+    pub canonical_root: bool,
 }
 
 /// The order a module receives the matches of a run in: a module's answers must not depend on it.
@@ -74,6 +77,7 @@ impl Ports {
             files: None,
             order: MatchOrder::Walked,
             avoid: Vec::new(),
+            canonical_root: false,
         }
     }
 }
@@ -107,8 +111,9 @@ pub enum HarnessError {
 /// `finish`. A module's error ends its run with that outcome; a cancelled walk ends it as `Cancelled`.
 pub fn run_module(module: &dyn Module, tree: &FixtureTree, ports: &Ports) -> Result<ModuleRun, HarnessError> {
     let id = module.descriptor().id();
+    let root = if ports.canonical_root { tree.canonical_root() } else { tree.root() };
     let settings = SettingsSchema::new([module.descriptor()])?.resolve(&ports.settings).module(id);
-    let known_folders = ports.known_folders.clone().unwrap_or_else(|| FakeKnownFolders::home_layout(tree.root()));
+    let known_folders = ports.known_folders.clone().unwrap_or_else(|| FakeKnownFolders::home_layout(root));
     let system = SystemFacts::new(&SystemPorts {
         known_folders: Arc::new(known_folders.clone()),
         apps: Arc::clone(&ports.apps) as _,
@@ -147,16 +152,19 @@ pub fn run_module(module: &dyn Module, tree: &FixtureTree, ports: &Ports) -> Res
             MatchOrder::Reversed => held.push(matched),
         }
     };
-    let roots = [tree.root().to_path_buf()];
-    let avoid: Vec<PathBuf> = ports.avoid.iter().map(|path| tree.root().join(path)).collect();
+    let roots = [root.to_path_buf()];
+    let avoid: Vec<PathBuf> = ports.avoid.iter().map(|path| root.join(path)).collect();
     let request =
         WalkRequest { roots: &roots, interests: &interests, avoid: &avoid, places: &[], mode: WalkMode::Full };
-    let walk = NaiveWalk::new(tree.root()).with_known_folders(known_folders).with_stated(tree.stated().clone());
+    let walk = Arc::new(NaiveWalk::new(root).with_known_folders(known_folders).with_stated(tree.stated().clone()));
     let walked = walk.walk(&request, &ports.cancel, &mut on_match, &mut |_| {});
     for matched in held.into_iter().rev() {
         deliver(matched, &mut failure, &mut sink);
     }
-    system.set_projects(finder.finish(walked.is_ok().then_some(&walk as &dyn DiskWalk)));
+    system.set_projects(finder.finish(walked.is_ok().then_some(&*walk as &dyn DiskWalk)));
+    if walked.is_ok() {
+        system.set_walk(walk);
+    }
     let (walk_complete, places) = match walked {
         Ok(summary) => (summary.is_complete(), places_of(module, &interests, &summary)),
         Err(WalkError::Cancelled) => {
@@ -176,7 +184,7 @@ pub fn run_module(module: &dyn Module, tree: &FixtureTree, ports: &Ports) -> Res
         Some(ModuleError::Failed { reason }) => ModuleOutcome::Failed { reason },
     };
     let Recorder { findings, left_out, insights } = sink;
-    Ok(ModuleRun { findings, left_out, insights, outcome, root: tree.root().to_path_buf(), matched: matched_paths })
+    Ok(ModuleRun { findings, left_out, insights, outcome, root: root.to_path_buf(), matched: matched_paths })
 }
 
 /// What the walk saw of the place of each of the module's interests, by its own index; `Unknown` when it said

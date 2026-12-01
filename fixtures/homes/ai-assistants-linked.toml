@@ -1,0 +1,42 @@
+# A home for the AI assistants module whose project folder named after `home/work/shop` is a link to another project
+# folder, `-Users-moved-shop`, which holds an old session: an assistant working in `home/work/shop` writes through
+# the link. A project that is gone holds two old sessions; the second has a session folder that is a link, so it is not
+# claimed. The links themselves are never offered.
+
+[[dir]]
+path = "home/work/shop"
+age = "30d"
+changed = "30d"
+
+[[symlink]]
+path = ".claude/projects/{dashed:home/work/shop}"
+target = "-Users-moved-shop"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/-Users-moved-shop/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 8192
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/2c3d4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[symlink]]
+path = ".claude/projects/-Users-gone-proj/2c3d4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f"
+target = "../-Users-moved-shop"
+age = "30d"
+changed = "30d"

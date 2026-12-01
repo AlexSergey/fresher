@@ -85,6 +85,7 @@ module:
 
 | Module              | Kept for good                                            | For now                                                                                                          |
 | ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `ai-assistants`     | `special`, `not-yours`                                   | `cannot-tell`, `open`, `in-use`, `recent`                                                                        |
 | `app-caches`        | `special`, `not-yours`                                   | `no-system`, `app-open`                                                                                          |
 | `app-leftovers`     | `installed-elsewhere`, `special`, `not-yours`            | `no-system`, `apps-unread`, `running`, `scan-again`, `used-recently`, `spotlight-unread`                         |
 | `dev-caches`        | `not-yours`, `special`                                   | `app-open`, `no-system`                                                                                          |
@@ -145,6 +146,7 @@ Each reason's key is `<module>.left-out.<reason>`; each module's contract test l
 | `xcode.previews`                | Safe         | none (the module's code, `modules/xcode`)      | [`xcode-previews.md`](./xcode-previews.md)                               |
 | `xcode.simulator-caches`        | Safe         | none (the module's code, `modules/xcode`)      | [`xcode-simulator-caches.md`](./xcode-simulator-caches.md)               |
 | `xcode.archives`                | High         | none (the module's code, `modules/xcode`)      | [`xcode-archives.md`](./xcode-archives.md)                               |
+| `ai-assistants.sessions`        | High         | none (the module's code, `modules/ai-assistants`) | [`ai-assistants-sessions.md`](./ai-assistants-sessions.md)             |
 | `core.own-file`                 | High         | none (the core's code, `crates/engine/src/own.rs`; made by no module: the user picks each item on the Largest screen) | [`core-own-file.md`](./core-own-file.md) |
 | `core.uninstall-keep-data`      | Medium       | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it in an app's uninstall dialog) | [`core-uninstall-keep-data.md`](./core-uninstall-keep-data.md) |
 | `core.uninstall-everything`     | High         | none (the core's code, `crates/engine/src/apps/uninstall.rs`; made by no module: the user chooses it in an app's uninstall dialog) | [`core-uninstall-everything.md`](./core-uninstall-everything.md) |

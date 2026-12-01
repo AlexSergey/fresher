@@ -34,7 +34,9 @@ pub use privacy::{
     Guard, OPEN, Pane, Probe, classify, fda_candidates, full_disk_access, guarded_places, open_args, open_folder_args,
     pane_address, pane_of, places_that_prompt, reveal_args, try_inside, try_place, volume_guard,
 };
-pub use process::{Process, current_user, peak_memory, running_processes};
+pub use process::{
+    Process, all_processes, current_user, peak_memory, process, process_owner, running_processes, working_folder,
+};
 pub use protection::{is_user_temp, protection};
 pub use trash::MacTrash;
 pub use volume::{MacVolumes, MountedVolume, mount_point_of, mounted_volumes};

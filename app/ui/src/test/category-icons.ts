@@ -3,6 +3,7 @@ import type { CategoryIcon } from '../ipc/bindings.generated';
 // The icon each category names, as the modules' `src/lib.rs` and the core give it; a test fixture states what the
 // core sends. A category this table does not list (a made-up one of a test, or the core's own file) is generic.
 const ICONS: Readonly<Record<string, CategoryIcon>> = {
+  'ai-assistants.sessions': 'log',
   'app-caches.browsers': 'browser',
   'app-caches.library-caches': 'cache',
   'app-caches.web-engine': 'browser',

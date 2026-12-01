@@ -20,7 +20,7 @@ pub use finder::ProjectFinder;
 pub use ids::{AppIdError, BundleId, TeamId, is_bundle_id_shaped};
 pub use installs::{InstallRecords, Receipt, SystemVersion};
 pub use projects::{Artifact, LastChange, Project, ProjectKind};
-pub use running::{RunningApp, RunningApps, RunningSet};
+pub use running::{ProcessEntry, RunningApp, RunningApps, RunningSet, WorkingFolder};
 pub use small_file::{ReaderFiles, SMALL_FILE_LIMIT, SmallFile, SmallFiles};
 pub use version::{carrier, compare_versions};
 

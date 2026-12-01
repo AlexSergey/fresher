@@ -22,6 +22,7 @@ mod layout;
 mod paced_walk;
 mod scenario;
 mod stated_access;
+mod stated_process;
 mod stated_space;
 mod stated_times;
 mod uninstall;

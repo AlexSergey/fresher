@@ -1,0 +1,20 @@
+# The terminal coding assistants the AI assistants module looks for (plan 053, design), one row per assistant.
+# `id`: the row's id, kebab case.
+# `name`: the assistant's name as the texts show it.
+# `folder`: the known folder the assistant's own folder is under, as rules write it.
+# `root`: the assistant's own folder, below `folder`.
+# `processes`: the short names of the assistant's processes; at least one.
+# `registry`: the folder below `root` where a running session writes a `<pid>.json` file.
+# `projects`: the folder below `root` that holds one folder per project, and in it one transcript per session.
+# `keyed`: folders below `root` that hold one folder per session, named by the session's id.
+# Every path part is one plain name: not empty, without `/`, and not `.` or `..`.
+
+[[assistant]]
+id = "claude-code"
+name = "Claude Code"
+folder = "home"
+root = ".claude"
+processes = ["claude", "claude.exe"]
+registry = "sessions"
+projects = "projects"
+keyed = ["file-history", "session-env"]

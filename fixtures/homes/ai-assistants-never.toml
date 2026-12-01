@@ -1,0 +1,109 @@
+# A home for the AI assistants module where nothing is a session, though all of it is old: the assistant's settings,
+# instructions, history, memory, skills, plugins, agents, commands, credentials, caches and backups, and two names
+# that only look like a session's transcript (not named by an id, and an id directly in the assistant's folder).
+# Nothing here is claimed, so nothing is offered or left out.
+
+[[file]]
+path = ".claude/settings.json"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/CLAUDE.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/history.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-x/memory/notes.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-x/notes.jsonl"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/skills/a/SKILL.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/plugins/p/x"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/agents/a.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/commands/c.md"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/.credentials.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/paste-cache/0a.txt"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/shell-snapshots/snapshot-zsh-1-x.sh"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/backups/b"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/cache/c"
+size = 512
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"

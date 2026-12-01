@@ -17,6 +17,8 @@ separate blocks) is in the root [`CLAUDE.md`](../CLAUDE.md). Set up by plan
   writes outside its own temporary folders or reads another app's files: the open-files tests ask only their own child
   processes (asking another app makes the kernel check that app's open files), and a random tree makes nothing
   through a link it holds; the system calls' own tests read only the metadata of fixed system paths (`/`, `/System/Volumes/Data`).
+  The one exception is run by hand only: `crates/e2e/tests/ai_assistants_this_mac.rs` is `#[ignore]`d, reads this
+  Mac's processes and `~/.claude` without writing, and prints counts only (plan 053, test case AA-04).
 - **Nothing is ever deleted outside a temporary folder** in a test: `FakeTrash` moves items into a folder inside the
   fixture tree; every cleaner in a test is `Reach::Sandbox`, acting only below a fixture holding the sandbox marker
   (`FixtureTree::with_sandbox`), or `Reach::SandboxFolder`, acting only strictly inside a generated sandbox folder with
@@ -95,9 +97,12 @@ cleanups of a hundred items through the real journal.
     `FixtureTree` settles every file it writes, `LargeTree` every tag.
   - `run_module(&module, &tree, &Ports::at(seconds))` — one module run as the engine would, on the fixture tree as the
     home folder: walk, matches, `finish` → `ModuleRun { findings, outcome }`; `ModuleRun::golden()` is its stable JSON
-    report, paths relative to the fixture root. `Ports { order: MatchOrder::Reversed, .. }` hands it the matches last first, so a test can check that its
-    answers do not depend on the walk's order; `Ports { avoid: vec!["Library/Logs".into()], .. }` (paths relative to
-    the fixture root) leaves those folders unopened, so a place among them reaches `finish` as `PlaceSeen::NotScanned`.
+    report, paths relative to the fixture root. `Ports { order: MatchOrder::Reversed, .. }` hands it the matches last
+    first, so a test can check that its answers do not depend on the walk's order;
+    `Ports { avoid: vec!["Library/Logs".into()], .. }` (paths relative to the fixture root) leaves those folders
+    unopened, so a place among them reaches `finish` as `PlaceSeen::NotScanned`; `Ports { canonical_root: true, .. }`
+    walks the tree at `FixtureTree::canonical_root()` (the root at its canonical path, which a program reports for a
+    folder of the tree) instead of the root as created, for a module that matches a name encoded from a path.
   - `assert_module_contract(&module, &Catalogue)` — the descriptor is valid, every category names an icon (not
     `generic`) and has its six texts and every setting (`<module>.enabled` included) its label and description, every
     key is in the module's namespace;
@@ -491,6 +496,9 @@ target = "Library/Caches/com.example.editor/Cache.db"
 # it is written as the folder the tree is built in (a fixture tree's canonical path, a sandbox's folder): a launch
 # agent names a program of the tree by its absolute path. With a `size` (at most 4096) the text is followed by spaces
 # up to it, so the file's size, and a golden report, do not depend on where the tree is built.
+# A path component that is exactly `{dashed:<path>}` is laid out as the canonical absolute path of `<root>/<path>` with
+# every character that is not an ASCII letter or digit made `-`: a folder named the way an assistant names a project
+# folder after its working folder. `<path>` is relative, of plain names and not empty, else the description is refused.
 [[file]]
 path = "Library/Caches/com.example.editor/old.bin"
 size = 1048576
@@ -722,6 +730,17 @@ The case files:
   too, so in `npm run sandbox -- all` they are left out whole and named in `EXPECTED.md`; write them by name
   ([known issue](./known-issues/fixed/repo-sandbox-all-worlds-interact.md)).
 
+- `ai-assistants.toml`, `ai-assistants-working.toml` and `ai-assistants-cannot-tell.toml`: the `ai-assistants` module,
+  offered from `home/.claude/projects`. The assistant's settings, instructions, history, memory and pasted text and a
+  transcript not named by a session id are never claimed; a session written to lately is left out (`recent`). An old
+  session of a project that exists (a `package.json`, the project folder `{dashed:home/work/shop}`, with its folder,
+  file snapshots and environment folder) and one of a project that is not found go to the Trash as High. The second
+  file has an assistant working (`claude.exe` in `home/work/busy`, and `node` with pid 4242 that wrote
+  `home/.claude/sessions/4242.json`): a session of that project is left out (`in-use`), the session the file names is
+  left out (`open`), and a session of a third project goes. The third has `claude.exe` with no working folder to read:
+  every session is left out (`cannot-tell`) and nothing is offered. A process is shared by every case of a file, so the
+  last two are worlds of their own. The golden reports write the sandbox's own folder inside a dashed name as `{root}`.
+
 - `logs.toml`: the `logs` module, offered from `home/Library/Logs`. A removed app's or a JetBrains IDE's folder (other
   modules' to decide), a link, an app's state and lock files, a folder named `Logs` outside the Library are never
   claimed; a log changed yesterday or 6 days ago, a socket, the system's log and a log you locked are left out
@@ -922,6 +941,13 @@ app the real installed-apps reader sees: it lies in `Applications/`, `System/App
 directly or one folder below, and takes `running = true` when the app is open (`false` by default); a case writes
 nothing but apps into `home/Applications/`, and nothing inside a declared app. A `[[case.running]]` (`name`,
 `bundle-ids`: at least one, each a valid bundle id) is an app open from no apps folder of the sandbox. A
+`[[case.process]]` (`name`, the process's short name, required; `pid`, a number, optional; `folder`, a relative plain
+path below the sandbox, optional; `other-user`, a bool, `false` by default) is a process of the sandbox's Mac: its
+working folder is that folder made absolute (`other-user = true` makes it another user's, no `folder` leaves it unread).
+A process with no `pid` takes 4000, 4001... in order, and two with one `pid` are refused. A sandbox always states its
+processes, an empty list when no case names one, so the Mac's own never show in it. The processes are shared by every
+case of a file, like `[[case.running]]`: a file that states them is a world of its own. `world.toml` holds them as
+`[[process]]`; `EXPECTED.md` lists them under the case ("Processes: claude.exe (pid 4242) in home/work/shop."). A
 `[[case.elsewhere]]` (`name`, one plain file name; `bundle-id`, checked as a `[[case.app]]`'s) is an app Spotlight
 finds outside the apps folders: sandbox mode and the autotest answer it at `<sandbox>/Volumes/Elsewhere/<name>.app`,
 which is never written or read. `spotlight = "off"` on a case (the only value) means Spotlight cannot be asked, so no

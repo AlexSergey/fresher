@@ -140,9 +140,12 @@ gathered on the first ask and kept for the scan, a rescan gathers it anew, nothi
 | `find_apps(ids, cancel)`    | the bundles with one of the ids anywhere Spotlight knows them (a sandbox: its own apps); asked anew each call, after checking once per scan that Spotlight sees every mounted volume; an error when it cannot |
 | `installed_apps_complete()`  | the same, but an error when the listing could not read an apps folder, a folder in one or a bundle (`InstalledList::unread`) |
 | `running_apps()`             | the running apps (`RunningSet`); `owner_of(path)` names the running app a path is named after     |
+| `processes()`                | every process of the system but this one (id and short name); an error when they cannot be listed; asked once per scan |
+| `working_folder(pid)`        | where a process works: `At(path)`, `OtherUser` (another user's process, which works in that user's home) or `Unknown` (refused, ended, not given); asked at every call |
 | `receipts()`                 | the installer receipts the system keeps (package file name, when installed); an error when the folder cannot be read; asked once per scan |
 | `system_version()`           | the version of the running macOS (`SystemVersion`, major and minor); an error when it cannot be read; asked once per scan |
 | `projects()`                 | the projects the walk found: root, kinds, artifact folders and Rust caches with their sizes and last change, and the last activity; `None` during the walk |
+| `walked_folder(path)`        | whether the walk saw the path as a folder of its tree (no disk is read); `false` when the walk failed; for a module that recovers a path from a name |
 | `small_file(folder, name)`   | a text file of at most 4 KiB, read whole at every call through the walk's reader (a regular file only, never a link); `Missing`, `NotAFile`, `TooLong`, `NotText`, `Unreadable` otherwise. Only for a file the module's own matches showed: a name its anchored interest holds, the marker of its marker match, or a file it matched |
 
 - An app is identified by its bundle id and team id only (`BundleId` compares ignoring case), never by a loose name.
@@ -391,6 +394,32 @@ command shown with `--context` (`builder prune --all`, `image prune --all`, `con
 `ShownCommand` never forces and never needs quoting). The disk file's figures are its largest size, what it takes on
 the disk and what is used inside. The notes say when the disk file was not seen, how the runtime gives freed space back
 and that Fresher never runs these commands. The runtime's answer decides nothing else.
+
+**`ai-assistants` is code with a data table, and the example of a module that keeps what a running program works on**
+(plan [053](../plans/053-ai-assistants-data/readme.md)): a table, `assistants.toml`, has one row per terminal coding
+assistant (id, name, known folder and root, process names, the places of its running sessions, of its projects and of
+the folders it keeps by session id), and each row gives interests under a known folder in a fixed order: the entries of
+a project's folder (`Claim::Whole`, one per transcript and one per session folder), one `Claim::Whole` place per keyed
+folder (`file-history`, `session-env`) and the registry of running sessions (`Claim::Item`, `*.json` only). `on_match`
+only gathers; `finish` groups the matches into sessions by the id in their names (a session is a transcript
+`<uuid>.jsonl` with its own folder and the folders of the same id, joined only within its project, so settings,
+memory, history and every other name are never claimed), reads what each assistant works on once (`Live`) and decides
+each session by a pure function of nine rows, in this order: not claimed (the transcript is not a regular file, a part
+is a link, a folder was not read in full), `special`, `not-yours`, `cannot-tell`, `open`, `in-use`, `recent`, else
+offered. `Live` is the process table, the running sessions' files and the working folder of each process that can be
+the assistant (its short name is in the row, or unreadable). It fails safe: a process table that cannot be listed, a
+registry place the walk did not read in full, a running session's file that cannot be read or parsed (only `sessionId`
+and `cwd` are deserialized, never the session's name), or a working folder that cannot be read makes every session of
+the assistant `cannot-tell`; a pid of a running session's file counts whatever process now holds it; another user's
+process is ignored. The project of a session is found by encoding (every character that is not an ASCII letter or digit
+becomes `-`, which cannot be undone): a live working folder or a project the engine found whose encoding is the folder's
+name, else a decoded path the walk saw, else not found, named as the assistant named it; an assistant working in the
+project's folder or below it, or in a folder whose encoding starts with the project's name, keeps the project's
+sessions. Every offered finding is `High`, a `MoveTogether` of the transcript first and its other parts (or the
+transcript alone), and carries `unchanged_since`, the newest time the scan saw of its parts: check 12 of the cleaner's
+guard skips an item written to after the scan, so a session an assistant resumed between the scan and the confirmation
+is left alone (a write within the same second is not caught, and an assistant started after the scan is caught by the
+open-file check only).
 
 A module may mix both: its own interests come after the rules' ones, so `matched.interest` still indexes the rules
 first.

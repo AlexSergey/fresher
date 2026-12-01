@@ -9,13 +9,14 @@ use fresher_core::{
 };
 use fresher_testing::{
     FakeAccess, FakeAccounts, FakeInstallRecords, FakeRunningApps, Stated, StatedFacts, StatedFlag, StatedKind,
-    StatedOwner, installed_by_text, parse_installed_by, time_at_age,
+    StatedOwner, installed_by_text, laid_out, parse_installed_by, time_at_age,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::case::{RawAccess, is_account_name, is_bundle_name, is_pkg_name, is_plain, stated_capability};
 use crate::demo::RawVolume;
 use crate::stated_access::StatedAccess;
+use crate::stated_process::StatedProcess;
 use crate::{CaseFile, DemoSizes, DemoVolume, Sandbox, SandboxError};
 
 mod commands;
@@ -42,6 +43,8 @@ pub struct World {
     /// The generator's "now", in seconds since the Unix epoch: every age of the case files counts back from it.
     now: Option<u64>,
     running: Vec<RunningApp>,
+    /// The processes of the sandbox's Mac, each with its id, in the order of the case files.
+    processes: Vec<StatedProcess>,
     /// Whether Spotlight can be asked: on unless a case says `spotlight = "off"`.
     spotlight_on: bool,
     /// The apps Spotlight finds outside the apps folders, by name and bundle id, in the order of the case files.
@@ -74,6 +77,7 @@ impl Default for World {
         Self {
             now: None,
             running: Vec::new(),
+            processes: Vec::new(),
             spotlight_on: true,
             elsewhere: Vec::new(),
             access: Vec::new(),
@@ -102,6 +106,8 @@ struct RawWorld {
     access: BTreeMap<String, RawAccess>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     running: Vec<RawRunning>,
+    #[serde(default, rename = "process", skip_serializing_if = "Vec::is_empty")]
+    processes: Vec<RawProcess>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     elsewhere: Vec<RawElsewhere>,
     #[serde(default, rename = "receipt", skip_serializing_if = "Vec::is_empty")]
@@ -178,6 +184,19 @@ struct RawRunning {
     bundle_ids: Vec<String>,
 }
 
+/// A `[[process]]`: a process of the sandbox's Mac, its working folder relative to the sandbox.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct RawProcess {
+    name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pid: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    folder: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    other_user: bool,
+}
+
 /// An `[[elsewhere]]`: an app Spotlight finds outside the apps folders.
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
@@ -211,6 +230,7 @@ impl World {
     /// volume is one (two different ones are refused).
     pub fn of(files: &[CaseFile], now: SystemTime) -> Result<Self, SandboxError> {
         let mut running = Vec::new();
+        let mut processes = Vec::new();
         let mut entries = Vec::new();
         let mut aged = Vec::new();
         let mut elsewhere = Vec::new();
@@ -264,13 +284,16 @@ impl World {
                 Some(RunningApp { name: app.name.clone(), bundle_ids: vec![id] })
             }));
             running.extend(case.running_elsewhere().iter().cloned());
+            processes.extend(case.processes().iter().cloned());
         }
+        let processes = StatedProcess::join(processes).map_err(|pid| SandboxError::ProcessTwice { pid })?;
         let now = now.duration_since(SystemTime::UNIX_EPOCH).ok().map(|since| since.as_secs());
         let access = access.into_iter().collect();
         let accounts = accounts.into_iter().collect();
         Ok(Self {
             now,
             running,
+            processes,
             spotlight_on,
             elsewhere,
             access,
@@ -306,8 +329,9 @@ impl World {
         let text = fs::read_to_string(&path).map_err(io)?;
         let world = Self::parse(&text).map_err(|reason| SandboxError::World { path: path.clone(), reason })?;
         let stated = world.entries.iter().map(|(entry, _)| entry);
-        if let Some(entry) =
-            stated.chain(world.aged.iter().map(|(entry, _)| entry)).find(|entry| !holds(sandbox.path(), entry))
+        if let Some(entry) = stated
+            .chain(world.aged.iter().map(|(entry, _)| entry))
+            .find(|entry| !holds(sandbox.path(), &laid_out_or_as_written(sandbox.path(), entry)))
         {
             let reason = format!("it states facts of `{}`, which the sandbox does not hold", entry.display());
             return Err(SandboxError::World { path, reason });
@@ -418,15 +442,20 @@ impl World {
         self.access.iter().flat_map(|&(capability, _)| places(capability)).map(|place| home.join(place)).collect()
     }
 
-    /// The running apps as the port the app asks: the same answer at every call.
-    pub fn running_apps(&self) -> FakeRunningApps {
-        FakeRunningApps::new(self.running.clone())
+    /// The running apps as the port the app asks: the same answer at every call. The processes are always stated, an
+    /// empty list when the world has none: the sandbox says nothing runs, never the Mac's processes. Each folder is
+    /// made absolute below `sandbox` (the canonical sandbox folder).
+    pub fn running_apps(&self, sandbox: &Path) -> FakeRunningApps {
+        let processes = self.processes.iter().map(|process| process.fake(sandbox)).collect();
+        FakeRunningApps::new(self.running.clone()).with_processes(processes)
     }
 
     /// The facts the sandbox's entries state, at their paths below `sandbox` (the canonical sandbox folder): what
     /// sandbox mode's reader reports instead of the disk's.
     pub fn stated(&self, sandbox: &Path) -> StatedFacts {
-        StatedFacts::under(sandbox, self.entries.iter().map(|(path, stated)| (path.as_path(), stated)))
+        let entries: Vec<(PathBuf, &Stated)> =
+            self.entries.iter().map(|(path, stated)| (laid_out_or_as_written(sandbox, path), stated)).collect();
+        StatedFacts::under(sandbox, entries.iter().map(|(path, stated)| (path.as_path(), *stated)))
     }
 
     /// The status changes of the aged folders and files, at their paths below `sandbox` (the canonical sandbox
@@ -436,7 +465,7 @@ impl World {
             self.aged.iter().map(|(path, changed)| (path, Stated { changed: Some(*changed), ..Stated::default() }));
         let mut facts = StatedFacts::new();
         for (path, stated) in aged {
-            facts.insert(sandbox.join(path), stated);
+            facts.insert(sandbox.join(laid_out_or_as_written(sandbox, path)), stated);
         }
         facts
     }
@@ -466,6 +495,16 @@ impl World {
             .map(|app| RawRunning {
                 name: app.name.clone(),
                 bundle_ids: app.bundle_ids.iter().map(|id| id.as_str().to_owned()).collect(),
+            })
+            .collect();
+        let processes = self
+            .processes
+            .iter()
+            .map(|process| RawProcess {
+                name: process.name.clone(),
+                pid: process.pid,
+                folder: process.folder.clone(),
+                other_user: process.other_user,
             })
             .collect();
         let entries = self
@@ -519,6 +558,7 @@ impl World {
             macos,
             access,
             running,
+            processes,
             elsewhere,
             receipts,
             accounts,
@@ -690,6 +730,7 @@ impl World {
         Ok(Self {
             now: raw.now,
             running,
+            processes: stated_processes(raw.processes)?,
             spotlight_on,
             elsewhere,
             access,
@@ -702,6 +743,22 @@ impl World {
             volume,
         })
     }
+}
+
+/// The `[[process]]`es read back: each folder a plain path inside the sandbox, each id given, none twice.
+fn stated_processes(processes: Vec<RawProcess>) -> Result<Vec<StatedProcess>, String> {
+    let processes = processes
+        .into_iter()
+        .map(|process| match process.folder {
+            Some(path) if !is_plain(&path) => {
+                Err(format!("the folder `{}` of a process is not a plain path inside the sandbox", path.display()))
+            }
+            folder => {
+                Ok(StatedProcess { name: process.name, pid: process.pid, folder, other_user: process.other_user })
+            }
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    StatedProcess::join(processes).map_err(|pid| format!("two processes have the process id {pid}"))
 }
 
 /// The `[[account]]`s read back: each one plain name, sorted and without repeats.
@@ -809,6 +866,12 @@ const fn places(capability: Capability) -> &'static [&'static str] {
     }
 }
 
+/// The path a stated fact is read at: a `{dashed:<path>}` component laid out below `sandbox`, the path as written
+/// when it holds none.
+fn laid_out_or_as_written(sandbox: &Path, relative: &Path) -> PathBuf {
+    laid_out(sandbox, relative).unwrap_or_else(|_| relative.to_path_buf())
+}
+
 /// Whether the folder `sandbox` holds an entry at `relative`, reached through no link; the entry may be a link.
 fn holds(sandbox: &Path, relative: &Path) -> bool {
     let mut path = sandbox.to_path_buf();
@@ -884,6 +947,11 @@ mod tests {
         .unwrap()
     }
 
+    /// A `[[case.process]]` of `lines`.
+    fn process(lines: &str) -> String {
+        format!("[[case.process]]\n{lines}\n")
+    }
+
     const RECEIPT: &str = "[[case.receipt]]\npackage = \"Tool-3.1.pkg\"\ninstalled = \"10d\"\n";
 
     const DOCKER: &str = "Applications/OrbStack.app/Contents/MacOS/xbin/docker";
@@ -945,9 +1013,36 @@ mod tests {
         };
 
         use super::{
-            DF, DF_ARGS, DOCKER, RECEIPT, case_file, elsewhere, generated, installed, tool, with_access, with_installs,
+            DF, DF_ARGS, DOCKER, RECEIPT, case_file, elsewhere, generated, installed, process, tool, with_access,
+            with_installs,
         };
         use crate::{SandboxError, World};
+
+        #[test]
+        fn a_duplicate_pid_is_refused() {
+            let first = case_file("one", &process("name = \"claude.exe\"\npid = 4242"));
+            let second = case_file("two", &process("name = \"codex\"\npid = 4242"));
+
+            let error = World::of(&[first, second], super::now()).unwrap_err();
+
+            assert!(matches!(error, SandboxError::ProcessTwice { pid: 4242 }), "{error}");
+        }
+
+        #[test]
+        fn a_world_file_with_a_duplicate_pid_or_a_folder_outside_the_sandbox_is_refused() {
+            let (_folder, sandbox) = generated(&[case_file("plain", "")]);
+            for text in [
+                "[[process]]\nname = \"a\"\npid = 7\n[[process]]\nname = \"b\"\npid = 7\n",
+                "[[process]]\nname = \"a\"\nfolder = \"../out\"\n",
+                "[[process]]\nfolder = \"home\"\n",
+            ] {
+                fs::write(sandbox.world(), text).unwrap();
+
+                let error = World::read(&sandbox).unwrap_err();
+
+                assert!(matches!(error, SandboxError::World { .. }), "{text}: {error}");
+            }
+        }
 
         #[test]
         fn other_apps_data_not_stated_is_not_asked() {
@@ -1177,7 +1272,7 @@ mod tests {
 
             assert_eq!(world, World::default());
             assert_eq!(world.now(), None);
-            assert_eq!(world.running_apps().list(), Ok(Vec::new()));
+            assert_eq!(world.running_apps(Path::new("/box")).list(), Ok(Vec::new()));
         }
 
         #[test]
@@ -1326,7 +1421,7 @@ mod tests {
 
         use fresher_core::{
             Access, AccessProbe, Accounts, Capability, GuardedFolder, GuardedPlace, InstallRecords, Receipt,
-            RunningApps, SystemVersion, Timestamp,
+            RunningApps, SystemVersion, Timestamp, WorkingFolder,
         };
         use fresher_testing::{FIXTURE_NOW, StatedFlag, StatedKind, StatedOwner};
 
@@ -1335,10 +1430,74 @@ mod tests {
         use fresher_core::{CancelToken, CommandOutput, CommandRunner};
 
         use super::{
-            DF, DF_ARGS, DOCKER, RECEIPT, case_file, elsewhere, generated, installed, names, spotlight, spotlight_off,
-            tool, with_access, with_installs,
+            DF, DF_ARGS, DOCKER, RECEIPT, case_file, elsewhere, generated, installed, names, process, spotlight,
+            spotlight_off, tool, with_access, with_installs,
         };
         use crate::World;
+
+        #[test]
+        fn stated_processes_read_back_with_absolute_folders() {
+            let stated = [
+                "name = \"claude.exe\"\npid = 4242\nfolder = \"home/work/shop\"",
+                "name = \"claude.exe\"",
+                "name = \"codex\"\nfolder = \"home/work/api\"\nother-user = true",
+            ];
+            let files = [
+                case_file("a", &process(stated[0])),
+                case_file("b", &format!("{}{}", process(stated[1]), process(stated[2]))),
+            ];
+            let (_folder, sandbox) = generated(&files);
+
+            let world = World::read(&sandbox).unwrap();
+
+            assert_eq!(world, World::of(&files, super::now()).unwrap());
+            let box_ = Path::new("/box");
+            let listed = world.running_apps(box_);
+            let pids: Vec<u32> = listed.processes().unwrap().iter().map(|entry| entry.pid).collect();
+            assert_eq!(pids, [4242, 4000, 4001]);
+            assert_eq!(listed.working_folder(4242), WorkingFolder::At(box_.join("home/work/shop")));
+            assert_eq!(listed.working_folder(4000), WorkingFolder::Unknown);
+            assert_eq!(listed.working_folder(4001), WorkingFolder::OtherUser);
+        }
+
+        #[test]
+        fn a_dashed_path_carries_its_age_and_facts_through_world_toml() {
+            let token = "home/projects/{dashed:home/work/shop}";
+            let stated = format!(
+                "[[case.dir]]\npath = \"home/work/shop\"\n[[case.file]]\npath = \"{token}/a.bin\"\nage = \"30d\"\n\
+                 [[case.file]]\npath = \"{token}/b.bin\"\nage = \"30d\"\nchanged = \"20d\"\nowner = \"other-user\"\n"
+            );
+            let files = [case_file("dashed", &stated)];
+            let (_folder, sandbox) = generated(&files);
+
+            let world = World::read(&sandbox).unwrap();
+
+            let encoded: String = sandbox
+                .path()
+                .join("home/work/shop")
+                .to_string_lossy()
+                .chars()
+                .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+                .collect();
+            let project = sandbox.path().join("home/projects").join(encoded);
+            let aged = world.aged(sandbox.path());
+            assert_eq!(
+                aged.get(&project.join("a.bin")).unwrap().changed,
+                Some(Timestamp::from_secs(FIXTURE_NOW - 30 * 86_400))
+            );
+            let facts = world.stated(sandbox.path());
+            let b = facts.get(&project.join("b.bin")).unwrap();
+            assert_eq!(b.changed, Some(Timestamp::from_secs(FIXTURE_NOW - 20 * 86_400)));
+            assert_eq!(b.owner, Some(StatedOwner::OtherUser));
+        }
+
+        #[test]
+        fn a_world_without_processes_lists_none() {
+            let world = World::of(&[case_file("plain", "")], super::now()).unwrap();
+
+            assert_eq!(world.running_apps(Path::new("/box")).processes(), Ok(Vec::new()));
+            assert!(!world.text().unwrap().contains("process"));
+        }
 
         #[test]
         fn tools_round_trip_through_world_toml() {
@@ -1579,7 +1738,7 @@ mod tests {
 
             let world = World::read(&sandbox).unwrap();
 
-            let listed = world.running_apps().list().unwrap();
+            let listed = world.running_apps(Path::new("/box")).list().unwrap();
             assert_eq!(listed.len(), 1);
             assert_eq!(listed[0].name, "WebStorm");
             assert_eq!(listed[0].bundle_ids[0].as_str(), "com.jetbrains.WebStorm");
@@ -1808,7 +1967,7 @@ mod tests {
             let parsed = World::parse(&world.text().unwrap()).unwrap();
 
             assert_eq!(parsed, world);
-            assert_eq!(parsed.running_apps().list().unwrap().len(), 2);
+            assert_eq!(parsed.running_apps(Path::new("/box")).list().unwrap().len(), 2);
         }
     }
 }

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::demo::RawDemo;
 use crate::largest::{LargestExpectation, RawLargest};
+use crate::stated_process::StatedProcess;
 use crate::uninstall::{RawUninstall, UninstallExpectation};
 use crate::world::{StatedTool, ToolProblem};
 use crate::{CaseError, Demo};
@@ -46,6 +47,8 @@ pub struct Case {
     running: Vec<PathBuf>,
     /// The apps of `[[case.running]]`: open, from no apps folder of the sandbox.
     running_elsewhere: Vec<RunningApp>,
+    /// The processes of `[[case.process]]`: running in the case's sandbox, by name and working folder.
+    processes: Vec<StatedProcess>,
     /// The apps of `[[case.elsewhere]]`: installed outside the apps folders, known to Spotlight only.
     elsewhere: Vec<(String, BundleId)>,
     /// `spotlight = "off"`: Spotlight cannot be asked in the case's sandbox.
@@ -147,9 +150,9 @@ struct RawCaseFile {
 }
 
 // Its files are every key but `name`, `kind`, `spotlight`, `access`, `macos`, `expect`, `map`, `largest`, `uninstall`,
-// `left-out`, `running`, `elsewhere`, `receipt`, `account`, `tool` and `insight` (`[[case.running]]`,
-// `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and `[[case.insight]]`, taken out
-// first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
+// `left-out`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool` and `insight` (`[[case.running]]`,
+// `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
+// `[[case.insight]]`, taken out first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
 #[derive(Deserialize)]
 struct RawCase {
     name: String,
@@ -199,6 +202,17 @@ struct RawRunning {
     name: String,
     #[serde(default)]
     bundle_ids: Vec<String>,
+}
+
+/// A `[[case.process]]`: a process of the sandbox's Mac; its folder is checked once read.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct RawProcess {
+    name: String,
+    pid: Option<u32>,
+    folder: Option<PathBuf>,
+    #[serde(default)]
+    other_user: bool,
 }
 
 /// A `[[case.elsewhere]]`: an app Spotlight finds outside the apps folders; its bundle id is checked once read.
@@ -529,6 +543,7 @@ impl Case {
         let running = take_running(&mut raw.files)
             .map_err(|source| CaseError::Files { case: name.clone(), source: Box::new(source) })?;
         let running_elsewhere = take_running_elsewhere(&name, &mut raw.files)?;
+        let processes = take_processes(&name, &mut raw.files)?;
         let elsewhere = take_elsewhere(&name, &mut raw.files)?;
         let receipts = take_receipts(&name, &mut raw.files)?;
         let accounts = take_accounts(&name, &mut raw.files)?;
@@ -597,6 +612,7 @@ impl Case {
             tree,
             running,
             running_elsewhere,
+            processes,
             elsewhere,
             spotlight_off,
             access,
@@ -638,6 +654,11 @@ impl Case {
     /// The case's `[[case.running]]`: apps open while the app scans that are installed in no apps folder.
     pub fn running_elsewhere(&self) -> &[RunningApp] {
         &self.running_elsewhere
+    }
+
+    /// The case's `[[case.process]]`: processes running in its sandbox, in the order written.
+    pub(crate) fn processes(&self) -> &[StatedProcess] {
+        &self.processes
     }
 
     /// The case's `[[case.elsewhere]]`: apps Spotlight finds outside the apps folders, by name and bundle id.
@@ -911,6 +932,21 @@ fn take_running_elsewhere(case: &str, files: &mut toml::Table) -> Result<Vec<Run
                 .map(|id| BundleId::new(id.as_str()).map_err(|_| CaseError::RunningBundleId { case: case.into(), id }))
                 .collect::<Result<_, _>>()?;
             Ok(RunningApp { name: entry.name, bundle_ids })
+        })
+        .collect()
+}
+
+/// Removes `[[case.process]]` from the case's files and checks each: a `folder` is a plain path inside the sandbox.
+fn take_processes(case: &str, files: &mut toml::Table) -> Result<Vec<StatedProcess>, CaseError> {
+    let Some(entries) = files.remove("process") else { return Ok(Vec::new()) };
+    let entries: Vec<RawProcess> =
+        entries.try_into().map_err(|source| CaseError::Files { case: case.into(), source: Box::new(source) })?;
+    entries
+        .into_iter()
+        .map(|entry| match entry.folder {
+            _ if entry.name.trim().is_empty() => Err(CaseError::ProcessWithoutName { case: case.into() }),
+            Some(path) if !is_plain(&path) => Err(CaseError::PathOutsideSandbox { case: case.into(), path }),
+            folder => Ok(StatedProcess { name: entry.name, pid: entry.pid, folder, other_user: entry.other_user }),
         })
         .collect()
 }
@@ -1613,6 +1649,31 @@ after-cleanup = "in-trash"
                 let error = refused(&file(&[&with_app("Applications/Tool.app", extra)]));
 
                 assert!(matches!(error, CaseError::Files { .. }), "{extra}");
+            }
+        }
+
+        #[test]
+        fn a_process_without_a_name_is_refused() {
+            let text = file(&[&format!("{NEGATIVE}[[case.process]]\npid = 5\n")]);
+
+            assert!(matches!(refused(&text), CaseError::Files { .. }));
+        }
+
+        #[test]
+        fn a_process_with_an_empty_name_is_refused() {
+            for name in ["", "  "] {
+                let text = file(&[&format!("{NEGATIVE}[[case.process]]\nname = \"{name}\"\n")]);
+
+                assert!(matches!(refused(&text), CaseError::ProcessWithoutName { .. }), "{name:?}");
+            }
+        }
+
+        #[test]
+        fn a_process_folder_outside_the_sandbox_is_refused() {
+            for folder in ["../out", "/etc", ""] {
+                let text = file(&[&format!("{NEGATIVE}[[case.process]]\nname = \"a\"\nfolder = \"{folder}\"\n")]);
+
+                assert!(matches!(refused(&text), CaseError::PathOutsideSandbox { .. }), "{folder:?}");
             }
         }
 

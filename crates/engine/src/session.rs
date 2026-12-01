@@ -132,6 +132,9 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     throttle.take().into_iter().for_each(&publish_progress);
     let ended = walked.is_ok().then_some(&*shared.ports.walk);
     system.set_projects(projects.finish(ended));
+    if walked.is_ok() {
+        system.set_walk(Arc::clone(&shared.ports.walk));
+    }
     let summary = summary_of(walked);
     output.coverage = coverage::after_walk(entry.not_entered, summary.as_ref());
     if let Some(summary) = &summary {
@@ -1145,6 +1148,34 @@ mod tests {
             assert_eq!(before_commit, (1, 0), "asked once, after the walk and before the commit");
             assert_eq!(queries.lock().unwrap().len(), 1);
             assert_eq!(commits.lock().unwrap().len(), 1);
+        }
+
+        #[test]
+        fn a_module_sees_the_walked_folders_in_finish() {
+            use std::path::Path;
+            use std::sync::{Arc, Mutex};
+
+            use fresher_core::Subtree;
+
+            let tool = Subtree { sizes: bytes(1), newest: Some(Timestamp::from_secs(40)), complete: true };
+            let walk = ScriptedWalk::new()
+                .marker("Cargo.toml", "/home/tool")
+                .answering_subtrees(vec![("/home/tool".into(), tool)]);
+            let seen = Arc::new(Mutex::new(None));
+            let record = Arc::clone(&seen);
+            let module = TestModule::builder("alpha").on_finish(move |cx, _| {
+                let system = cx.system();
+                *record.lock().unwrap() = Some((
+                    system.walked_folder(Path::new("/home/tool")),
+                    system.walked_folder(Path::new("/home/other")),
+                ));
+                Ok(())
+            });
+            let engine = Fixture::new(walk).module(module).engine();
+
+            scan(&engine);
+
+            assert_eq!(seen.lock().unwrap().take(), Some((true, false)));
         }
 
         #[test]

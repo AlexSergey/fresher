@@ -1,0 +1,299 @@
+{
+  "cleanup": {
+    "items": [
+      {
+        "action": "remove",
+        "category": "ai-assistants.sessions",
+        "danger": "high",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/.claude/projects/-Users-quiet-proj/0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a.jsonl",
+        "trash": "in-trash"
+      }
+    ],
+    "leftOut": []
+  },
+  "findings": [
+    {
+      "app": null,
+      "category": "ai-assistants.sessions",
+      "danger": "high",
+      "logical": 4096,
+      "module": "ai-assistants",
+      "subject": "home/.claude/projects/-Users-quiet-proj/0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a.jsonl"
+    }
+  ],
+  "leftOut": [
+    {
+      "category": "ai-assistants.sessions",
+      "items": 1,
+      "kind": "for-now",
+      "reason": {
+        "args": {},
+        "key": "ai-assistants.left-out.in-use"
+      },
+      "shown": [
+        {
+          "path": "home/.claude/projects/{root}-home-work-busy/8b9c0d1e-2f3a-4b4c-9d5e-6f7a8b9c0d1e.jsonl",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "assistant": {
+                "kind": "text",
+                "value": "Claude Code"
+              },
+              "date": {
+                "kind": "date",
+                "value": 1764633600
+              },
+              "project": {
+                "kind": "text",
+                "value": "busy"
+              }
+            },
+            "key": "ai-assistants.title"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 4096,
+        "completeness": "complete",
+        "logical": 4096,
+        "reclaimable": 4096
+      }
+    },
+    {
+      "category": "ai-assistants.sessions",
+      "items": 1,
+      "kind": "for-now",
+      "reason": {
+        "args": {},
+        "key": "ai-assistants.left-out.open"
+      },
+      "shown": [
+        {
+          "path": "home/.claude/projects/{root}-home-work-elsewhere/9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f.jsonl",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "assistant": {
+                "kind": "text",
+                "value": "Claude Code"
+              },
+              "date": {
+                "kind": "date",
+                "value": 1764633600
+              },
+              "project": {
+                "kind": "text",
+                "value": "work-elsewhere"
+              }
+            },
+            "key": "ai-assistants.title"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 4096,
+        "completeness": "complete",
+        "logical": 4096,
+        "reclaimable": 4096
+      }
+    }
+  ],
+  "map": {
+    "places": [],
+    "volumes": [
+      {
+        "capacity": 1073741824,
+        "name": "Sandbox",
+        "parts": [
+          {
+            "allocated": 4096,
+            "part": {
+              "kind": "explained"
+            }
+          },
+          {
+            "allocated": 16384,
+            "part": {
+              "kind": "your-folders"
+            }
+          },
+          {
+            "allocated": 67102044,
+            "part": {
+              "kind": "remainder",
+              "outsideScan": true,
+              "reasons": [
+                {
+                  "kind": "snapshots-and-bookkeeping"
+                },
+                {
+                  "kind": "changed-during-scan"
+                }
+              ]
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "mac-os"
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "swap-and-sleep"
+            }
+          },
+          {
+            "allocated": 738183844,
+            "part": {
+              "kind": "disk-own"
+            }
+          },
+          {
+            "allocated": 268435456,
+            "part": {
+              "kind": "free"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "trash": {
+    "after": [
+      {
+        "fromCleanups": 4096,
+        "goneBy": null,
+        "index": 0,
+        "volume": "Sandbox",
+        "waiting": 4096
+      }
+    ],
+    "before": []
+  },
+  "treeAfter": {
+    "entries": [
+      {
+        "kind": "file",
+        "logical_size": 122,
+        "path": ".fresher-sandbox"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications"
+      },
+      {
+        "kind": "file",
+        "logical_size": 0,
+        "path": "EXPECTED.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System/Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a.jsonl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects/-Users-quiet-proj"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects/{root}-home-work-busy"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.claude/projects/{root}-home-work-busy/8b9c0d1e-2f3a-4b4c-9d5e-6f7a8b9c0d1e.jsonl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/projects/{root}-home-work-elsewhere"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.claude/projects/{root}-home-work-elsewhere/9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f.jsonl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.claude/sessions"
+      },
+      {
+        "kind": "file",
+        "logical_size": 105,
+        "path": "home/.claude/sessions/4242.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/work"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/work/busy"
+      },
+      {
+        "kind": "file",
+        "logical_size": 256,
+        "path": "home/work/busy/package.json"
+      },
+      {
+        "kind": "file",
+        "logical_size": 889,
+        "path": "world.toml"
+      }
+    ],
+    "totalLogicalSize": 13660
+  }
+}

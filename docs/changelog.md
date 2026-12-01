@@ -6,6 +6,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### What Fresher finds
+
+- **Old AI assistant sessions**: Fresher offers Claude Code's old sessions, each named by its project, and never one
+  an assistant is working on; a session written to after the scan is left alone.
+
 ### Your disk
 
 - **The disk card names the Mac's other accounts** when space Fresher could not measure is most likely theirs, and

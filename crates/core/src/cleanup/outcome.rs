@@ -38,6 +38,8 @@ pub enum SkipReason {
     InUse { app: String },
     /// A folder grew past the confirmed size by more than the margin.
     Grown,
+    /// Something in it was written to after the scan that found it.
+    Changed,
     /// Its volume has no Trash; it is never deleted instead.
     NoTrash,
     /// Inside another item of the plan: it goes with that one.
@@ -70,6 +72,7 @@ pub enum SkipCode {
     MissingCapability,
     InUse,
     Grown,
+    Changed,
     NoTrash,
     Covered,
     NotTheSubject,
@@ -95,6 +98,7 @@ impl SkipReason {
             Self::MissingCapability { .. } => SkipCode::MissingCapability,
             Self::InUse { .. } => SkipCode::InUse,
             Self::Grown => SkipCode::Grown,
+            Self::Changed => SkipCode::Changed,
             Self::NoTrash => SkipCode::NoTrash,
             Self::Covered => SkipCode::Covered,
             Self::NotTheSubject => SkipCode::NotTheSubject,
@@ -123,7 +127,7 @@ impl SkipReason {
 }
 
 impl SkipCode {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::NotInSandbox,
         Self::OutsideRoots,
         Self::Protected,
@@ -138,6 +142,7 @@ impl SkipCode {
         Self::MissingCapability,
         Self::InUse,
         Self::Grown,
+        Self::Changed,
         Self::NoTrash,
         Self::Covered,
         Self::NotTheSubject,
@@ -161,6 +166,7 @@ impl SkipCode {
                 | Self::MissingCapability
                 | Self::InUse
                 | Self::Grown
+                | Self::Changed
                 | Self::NoTrash
                 | Self::CheckFailed
         );
@@ -183,6 +189,7 @@ impl SkipCode {
             Self::MissingCapability => "missing-capability",
             Self::InUse => "in-use",
             Self::Grown => "grown",
+            Self::Changed => "changed",
             Self::NoTrash => "no-trash",
             Self::Covered => "covered",
             Self::NotTheSubject => "not-the-subject",
@@ -589,6 +596,7 @@ pub(crate) mod sample {
             | SkipReason::MissingCapability { .. }
             | SkipReason::InUse { .. }
             | SkipReason::Grown
+            | SkipReason::Changed
             | SkipReason::NoTrash
             | SkipReason::Covered
             | SkipReason::NotTheSubject
@@ -611,6 +619,7 @@ pub(crate) mod sample {
             sample(SkipReason::MissingCapability { capability: Capability::AllFiles }),
             sample(SkipReason::InUse { app: "Safari".into() }),
             sample(SkipReason::Grown),
+            sample(SkipReason::Changed),
             sample(SkipReason::NoTrash),
             sample(SkipReason::Covered),
             sample(SkipReason::NotTheSubject),

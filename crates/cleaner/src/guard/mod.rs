@@ -13,10 +13,10 @@ pub(crate) mod walk;
 
 use fresher_core::{
     AccessStatus, Action, CancelToken, Depth, EntryKind, GuardedPlace, ItemIdentity, OpenSet, PlanItem, Protection,
-    RunningSet, SkipReason, ToolCommand,
+    RunningSet, SkipReason, Timestamp, ToolCommand,
 };
 
-use crate::guard::walk::{SizeWalk, WalkStop};
+use crate::guard::walk::{Measured, SizeWalk, WalkStop};
 use crate::paths::{Handle, Placed, Roots, check_protection};
 use crate::reach::Reach;
 
@@ -52,7 +52,7 @@ pub(crate) struct GuardContext<'a> {
     /// The running apps, taken with the open files.
     pub(crate) running: &'a RunningSet,
     pub(crate) purpose: Purpose,
-    /// The walk of check 11.
+    /// The walk of checks 11 and 12.
     pub(crate) walk: &'a dyn SizeWalk,
     /// Read by the walk between folders.
     pub(crate) cancel: &'a CancelToken,
@@ -112,7 +112,7 @@ enum Shape {
 }
 
 /// The checks of a path item, in the design's order: reach, roots, protection, ignored, the open through no link,
-/// the volume, the identity, removability, capability, use, and with `Depth::Full` growth.
+/// the volume, the identity, removability, capability, use, and with `Depth::Full` growth and a change after the scan.
 pub(crate) fn verify(item: &PlanItem, cx: &GuardContext<'_>, depth: Depth) -> Result<Verified, Unverified> {
     let (path, shape) = match item.action() {
         Action::Remove(path) => (path, Shape::Any),
@@ -121,16 +121,20 @@ pub(crate) fn verify(item: &PlanItem, cx: &GuardContext<'_>, depth: Depth) -> Re
         Action::RemoveTogether(_) | Action::Tool(_) => return Err(SkipReason::CheckFailed.into()),
     };
     let (verified, measured) = verify_path(path, item.identity(), shape, cx, depth)?;
-    if measured.is_some_and(|now| grown(item.sizes().allocated.bytes(), now)) {
+    if measured.is_some_and(|now| grown(item.sizes().allocated.bytes(), now.allocated)) {
         return Err(SkipReason::Grown.into());
+    }
+    if depth == Depth::Full && changed(item.changed_after(), &verified, measured) {
+        return Err(SkipReason::Changed.into());
     }
     Ok(verified)
 }
 
 /// The checks of an item of several paths: every part through checks 1 to 10, in order, each against its own
 /// identity, and with `Depth::Full` measured; then check 11 once, on the sum of the parts against the item's size
-/// (the item's sizes are its parts' together). The first refusal refuses the whole item, naming the part it refused;
-/// on success every part is held open, in part order, the subject first.
+/// (the item's sizes are its parts' together), and check 12 on every part against the item's one bound. The first
+/// refusal refuses the whole item, naming the part it refused; on success every part is held open, in part order, the
+/// subject first.
 pub(crate) fn verify_together(
     item: &PlanItem,
     cx: &GuardContext<'_>,
@@ -145,32 +149,41 @@ pub(crate) fn verify_together(
         return Err(SkipReason::CheckFailed.into());
     }
     let mut verified = Vec::with_capacity(parts.all().len());
-    let mut measured = 0_u64;
+    let mut walked = Vec::with_capacity(parts.all().len());
     for (index, path) in parts.all().iter().enumerate() {
         let (part, now) =
             verify_path(path, identities.get(index).copied(), Shape::Any, cx, depth).map_err(|error| match error {
                 Unverified::Skipped(reason) => Unverified::Part { path: path.clone(), reason },
                 refused @ (Unverified::Part { .. } | Unverified::Cancelled) => refused,
             })?;
-        measured = measured.saturating_add(now.unwrap_or(0));
+        walked.push(now);
         verified.push(part);
     }
+    let measured = walked.iter().flatten().fold(0_u64, |sum, now| sum.saturating_add(now.allocated));
     if depth == Depth::Full && grown(item.sizes().allocated.bytes(), measured) {
         return Err(SkipReason::Grown.into());
+    }
+    if depth == Depth::Full {
+        for ((part, now), path) in verified.iter().zip(walked).zip(parts.all()) {
+            if changed(item.changed_after(), part, now) {
+                return Err(Unverified::Part { path: path.clone(), reason: SkipReason::Changed });
+            }
+        }
     }
     Ok(verified)
 }
 
 /// Checks 1 to 10 of one path against the identity the plan holds for it (`None` in a rehearsal of a new plan),
-/// and with `Depth::Full` the size it allocates now, walked for a folder (`None` when not walked: a quick check or a
-/// link). Check 11 is the caller's, against the size the item was confirmed with.
+/// and with `Depth::Full` what it allocates now and its newest modification, walked for a folder (`None` when not
+/// walked: a quick check or a link). Checks 11 and 12 are the caller's, against the size the item was confirmed with
+/// and the finding's bound.
 fn verify_path(
     path: &Path,
     planned: Option<ItemIdentity>,
     shape: Shape,
     cx: &GuardContext<'_>,
     depth: Depth,
-) -> Result<(Verified, Option<u64>), Unverified> {
+) -> Result<(Verified, Option<Measured>), Unverified> {
     let placed = cx.roots.place(path);
     let in_reach = match &placed {
         Ok(placed) => cx.reach.admits(&placed.root, &placed.relative, cx.user, cx.system),
@@ -206,6 +219,19 @@ fn verify_path(
 fn grown(confirmed: u64, now: u64) -> bool {
     let over = now.saturating_sub(confirmed);
     over > GROWTH_FLOOR && u128::from(over) * 100 > u128::from(confirmed) * u128::from(GROWTH_SHARE)
+}
+
+/// Check 12: the newest modification of the item, read from its held handle, and of everything walked inside it, is
+/// later than the finding's `bound`, or one of them has no time to tell. An item without a bound is never changed; a
+/// status change alone never counts.
+fn changed(bound: Option<Timestamp>, item: &Verified, measured: Option<Measured>) -> bool {
+    let Some(bound) = bound else { return false };
+    let Some(own) = walk::modified(item.handle.metadata()) else { return true };
+    if measured.is_some_and(|now| now.unknown_modified) {
+        return true;
+    }
+    // Whole seconds, as the scan read them: a write in the same second as the newest time seen is not caught.
+    own.max(measured.and_then(|now| now.newest_modified).unwrap_or(own)) > bound
 }
 
 /// Checks 5 to 7 of an entry of a verified folder that is being emptied: opened beneath the folder through no link,
@@ -325,6 +351,52 @@ mod tests {
     fn frozen(setup: &Setup, item: PlanItem) -> PlanItem {
         let identity = check(setup, &item, Purpose::Rehearse).unwrap().identity();
         item.with_identity(Some(identity))
+    }
+
+    /// The scan's bound of the items of check 12's tests: every entry of the tree was last modified then.
+    const SCANNED: u64 = 1_000_000;
+
+    /// The tree with `home/folder/inner/c.bin`, every item of the tests and everything inside last modified at
+    /// `SCANNED` (a folder after what it holds, so no write moves it again).
+    fn scanned() -> Setup {
+        let setup = tree();
+        std::fs::write(setup.at("home/folder/inner/c.bin"), b"c").unwrap();
+        let items =
+            ["home/cache/a.bin", "home/Desktop/b.txt", "home/folder/inner/c.bin", "home/folder/inner", "home/folder"];
+        for path in items {
+            modify_at(&setup.at(path), SCANNED);
+        }
+        setup
+    }
+
+    /// Sets the last modification of `path` to `secs` after the epoch.
+    fn modify_at(path: &std::path::Path, secs: u64) {
+        let time = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+        std::fs::File::open(path).unwrap().set_modified(time).unwrap();
+    }
+
+    /// `action` as an item whose finding was unchanged since `SCANNED`, checked at `depth`.
+    fn bounded(setup: &Setup, action: Action, depth: Depth) -> Result<Verified, Unverified> {
+        let item = crate::test_support::plan_item_unchanged_since(
+            1,
+            action,
+            4096,
+            fresher_core::Timestamp::from_secs(SCANNED),
+        );
+        verify(&item, &setup.cx(Purpose::Rehearse), depth)
+    }
+
+    /// The two files of the tree as one item whose finding was unchanged since `SCANNED`, checked at full depth.
+    fn bounded_together(setup: &Setup) -> Result<Vec<Verified>, Unverified> {
+        let parts = fresher_core::Parts::new(vec![setup.at("home/cache/a.bin"), setup.at("home/Desktop/b.txt")]);
+        let action = Action::RemoveTogether(parts.unwrap());
+        let item = crate::test_support::plan_item_unchanged_since(
+            1,
+            action,
+            4096,
+            fresher_core::Timestamp::from_secs(SCANNED),
+        );
+        crate::guard::verify_together(&item, &setup.cx(Purpose::Rehearse), Depth::Full)
     }
 
     mod negative {
@@ -591,6 +663,52 @@ mod tests {
         }
 
         #[test]
+        fn a_file_modified_after_the_scan_is_changed() {
+            let setup = super::scanned();
+            super::modify_at(&setup.at("home/cache/a.bin"), super::SCANNED + 1);
+
+            let answer = super::bounded(&setup, Action::Remove(setup.at("home/cache/a.bin")), Depth::Full);
+
+            assert_eq!(answer.unwrap_err(), Unverified::Skipped(SkipReason::Changed));
+        }
+
+        #[test]
+        fn a_folder_whose_file_was_modified_after_the_scan_is_changed() {
+            let setup = super::scanned();
+            super::modify_at(&setup.at("home/folder/inner/c.bin"), super::SCANNED + 1);
+
+            for action in [Action::Remove(setup.at("home/folder")), Action::Empty(setup.at("home/folder"))] {
+                let answer = super::bounded(&setup, action.clone(), Depth::Full);
+
+                assert_eq!(answer.unwrap_err(), Unverified::Skipped(SkipReason::Changed), "{action:?}");
+            }
+        }
+
+        #[test]
+        fn an_entry_without_a_time_under_a_bound_is_changed() {
+            let mut setup = super::scanned();
+            let newest = Some(fresher_core::Timestamp::from_secs(super::SCANNED));
+            let measured =
+                crate::guard::walk::Measured { allocated: 0, newest_modified: newest, unknown_modified: true };
+            setup.walk = Box::new(crate::test_support::FixedWalk::measuring(measured));
+
+            let answer = super::bounded(&setup, Action::Remove(setup.at("home/folder")), Depth::Full);
+
+            assert_eq!(answer.unwrap_err(), Unverified::Skipped(SkipReason::Changed));
+        }
+
+        #[test]
+        fn one_changed_part_skips_the_whole_item() {
+            let setup = super::scanned();
+            super::modify_at(&setup.at("home/Desktop/b.txt"), super::SCANNED + 1);
+
+            let answer = super::bounded_together(&setup);
+
+            let changed = Unverified::Part { path: setup.at("home/Desktop/b.txt"), reason: SkipReason::Changed };
+            assert_eq!(answer.unwrap_err(), changed);
+        }
+
+        #[test]
         fn a_tool_item_in_the_sandbox_is_refused() {
             let setup = tree();
             let command = ToolCommand::new(ToolId::new("docker").unwrap(), vec!["image".into(), "rm".into()]).unwrap();
@@ -715,6 +833,55 @@ mod tests {
             let item = crate::test_support::plan_item(1, fresher_core::Action::Remove(setup.at("home/folder")), 0);
 
             assert!(crate::guard::verify(&item, &setup.cx(Purpose::Rehearse), fresher_core::Depth::Full).is_ok());
+        }
+
+        #[test]
+        fn an_unchanged_file_and_folder_pass_check_twelve() {
+            let setup = super::scanned();
+
+            for action in [
+                fresher_core::Action::Remove(setup.at("home/cache/a.bin")),
+                fresher_core::Action::Remove(setup.at("home/folder")),
+                fresher_core::Action::Empty(setup.at("home/folder")),
+            ] {
+                assert!(super::bounded(&setup, action.clone(), fresher_core::Depth::Full).is_ok(), "{action:?}");
+            }
+            assert_eq!(super::bounded_together(&setup).unwrap().len(), 2);
+        }
+
+        #[test]
+        fn an_item_without_a_bound_is_not_checked() {
+            let setup = super::scanned();
+            super::modify_at(&setup.at("home/cache/a.bin"), super::SCANNED + 1);
+            let item = crate::test_support::plan_item(1, fresher_core::Action::Remove(setup.at("home/cache/a.bin")), 0);
+
+            assert!(crate::guard::verify(&item, &setup.cx(Purpose::Rehearse), fresher_core::Depth::Full).is_ok());
+        }
+
+        #[test]
+        fn a_quick_check_does_not_check_changes() {
+            let setup = super::scanned();
+            super::modify_at(&setup.at("home/cache/a.bin"), super::SCANNED + 1);
+            let action = fresher_core::Action::Remove(setup.at("home/cache/a.bin"));
+
+            assert!(super::bounded(&setup, action, fresher_core::Depth::Quick).is_ok());
+        }
+
+        #[test]
+        fn a_status_change_alone_does_not_change_an_item() {
+            use std::os::unix::fs::PermissionsExt as _;
+
+            let setup = super::scanned();
+            let file = setup.at("home/cache/a.bin");
+            let status = |path| {
+                let metadata = std::fs::metadata(path).unwrap();
+                (metadata.ctime(), metadata.ctime_nsec())
+            };
+            let before = status(&file);
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+            assert!(status(&file) > before);
+            assert!(super::bounded(&setup, fresher_core::Action::Remove(file), fresher_core::Depth::Full).is_ok());
         }
 
         #[test]

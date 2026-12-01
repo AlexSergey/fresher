@@ -134,6 +134,18 @@ const logsSettings = async (page: Page): Promise<void> => {
   await days.scrollIntoViewIfNeeded();
 };
 
+// Settings, with the AI assistants module's days field in view.
+const aiAssistantsSettings = async (page: Page): Promise<void> => {
+  await mockCore(page, SCRIPTS.aiAssistants);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeFocused();
+  await settingsPage(page, 'AI coding assistants', 'Development', 'AI coding assistants');
+  const days = page.getByRole('spinbutton', { name: 'Offer sessions untouched for' });
+  await expect(days).toHaveValue('14');
+  await days.scrollIntoViewIfNeeded();
+};
+
 // Ollama's models ticked, the review open and the confirmation asked for, the first model's other files listed.
 // The installers (Low) and the big untouched file (High) of the downloads ticked, and the review open: both parts.
 const reviewDownloads = async (page: Page): Promise<void> => {
@@ -308,6 +320,7 @@ test.describe('positive cases', () => {
       ['jetbrains', 'Old JetBrains IDE settings', '2 items left out (600 MB)'],
       ['temp', 'Old temporary files', '4,712 items left out (790 MB)'],
       ['logs', 'Old app logs', '1 item left out (3 MB)'],
+      ['aiAssistants', 'Old AI assistant sessions', '1 item left out (2 MB)'],
       ['devCachesXcodeOpen', "Gradle's caches", '1 item kept (35 MB)'],
       ['appCaches', 'App caches', '1 item left out (90 MB)'],
       ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)'],
@@ -325,10 +338,9 @@ test.describe('positive cases', () => {
 
         expect(await violations(page)).toStrictEqual([]);
         // Opened, the lines' items pass too.
-        for (const toggle of await details(page)
-          .locator('button[aria-expanded="false"]', { hasText: 'left out' })
-          .all()) {
-          await toggle.click();
+        const closed = details(page).locator('button[aria-expanded="false"]', { hasText: 'left out' });
+        for (let left = await closed.count(); left > 0; left -= 1) {
+          await closed.first().click();
         }
         expect(await violations(page)).toStrictEqual([]);
       });
@@ -413,6 +425,12 @@ test.describe('positive cases', () => {
 
     test('the settings with the days field of Logs and crash reports', async ({ page }) => {
       await logsSettings(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the settings with the days field of AI coding assistants', async ({ page }) => {
+      await aiAssistantsSettings(page);
 
       expect(await violations(page)).toStrictEqual([]);
     });

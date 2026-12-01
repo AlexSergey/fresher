@@ -1,82 +1,122 @@
 # 053 — AI coding assistants' data
 
-**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-11-30 · **Modules:** modules, core, testing, sandbox, e2e,
-app/ui, docs
+**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
+cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs
 
-A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
-`00-design.md` are written when the draft is approved. The headline of 0.3.0 (the user, 2026-11-30).
+> Built and squash-merged into `main` on 2026-12-01 on the user's word, before their walk; closes after the user runs
+> the test cases AA-01 to AA-05 ([`../../test-cases/ai-assistants.md`](../../test-cases/ai-assistants.md)).
+
+Drafted on 2026-11-30, the headline of 0.3.0. Approved by the user on 2026-12-01 with every agent's call of the draft,
+and a requirement that leads the design: never remove what an assistant has in progress or works with now, and show
+which project each item belongs to. Designed on 2026-12-01 from a read of the code on
+`feat/053-ai-assistants-data` (82b2fe5a) and of a real Claude Code install. The design, its decisions and the agent's
+calls: [`00-design.md`](./00-design.md).
 
 ## Intent
 
 The idea [AI coding assistants' data](../../ideas/ai-coding-assistants-data.md), from the first tester's feedback on
-0.1.0. Terminal AI assistants keep every session in the home folder and never trim it. On the developer's Mac,
-`~/.claude/projects` alone holds 6.1 GB of transcripts; the settings, skills and plugins next to it are a few
-megabytes.
+0.1.0. Terminal AI assistants keep every session in the home folder. On the developer's Mac, `~/.claude/projects`
+alone holds 6.2 GB of transcripts; the settings, skills and plugins next to it are a few megabytes.
 
-## Goals
+## Goal
 
-1. Old sessions of the assistants Fresher knows are offered, one finding per project folder of the assistant, with the
-   session count, the size and the last session's date.
-2. Everything the user wrote or configured is never offered: settings, memory, skills, plugins, commands, agents,
-   instructions files, credentials.
-3. A session of the last days, and every session while the assistant runs, is left out with its reason.
+A new module `ai-assistants` (group Development) offers each old session of Claude Code as one finding, titled by its
+project and the day it was last written, High. A session open in a running assistant, every session of a project an
+assistant works in, and every session written within the setting's days (14 by default) is left out with its reason;
+when Fresher cannot tell what the assistant works on, nothing of it is offered. The cleaner skips a session written to
+after the scan. Settings, memory, skills, plugins, the prompt history and everything else the user wrote are never
+offered, and no transcript is ever read.
 
-## Non-goals
+Branch `feat/053-ai-assistants-data`, squash-merged into `main` once, when plan 03 is done
+([`../../workflow.md`](../../workflow.md)).
 
-- Reading a transcript's content: the module looks at names, sizes and times only (privacy, goal section 7).
-- The scratch projects an assistant creates: they are projects, already covered by `stale-projects` and Largest →
-  Folders.
-- An assistant's own cleanup setting (a retention period) changed by Fresher: Fresher never writes another app's
-  settings; the category's description names the setting where the tool has one.
+## Plans
 
-## Design
+| #   | Plan                                          | Status         | Depends on | What                                                                                     |
+| --- | --------------------------------------------- | -------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| 01  | [The facts and the re-check](./01-facts/readme.md) | 🔨 in progress | —          | processes and working folders, the folders the walk saw, the cleaner's check 12, the sandbox's processes |
+| 02  | [The module](./02-module/readme.md)           | 🔨 in progress | 01         | the table, the gathering, what runs now, the project, the decision, fixtures, registration |
+| 03  | [End to end and docs](./03-end-to-end/readme.md) | 🔨 in progress | 02         | the case files, the core e2e, the UI's path, the catalogue and every doc                  |
 
-- A new module `ai-assistants` (group Development), with a table `assistants.toml`, one row per assistant: its home
-  folder, the session places under it, the places never offered, the process that means "running". A place not in
-  the row is not claimed (no "Other").
-- First rows, each checked on a real install before it is pinned in fixtures:
-  - **Claude Code** (`~/.claude/`): `projects/<project>/<session>.jsonl` and its `<session>/` folder of the session's
-    tool results; `file-history/`, `shell-snapshots/`, `paste-cache/`, `debug/`, `todos/`. Never: `settings.json`,
-    `projects/<project>/memory/`, `skills/`, `plugins/`, `agents/`, `commands/`, `CLAUDE.md`, `history.jsonl`.
-  - **Codex** (`~/.codex/`): `sessions/YYYY/MM/DD/*.jsonl`, `log/`. Never: `config.toml`, `auth.json`,
-    `AGENTS.md`, `prompts/`. Checked on a Mac that has it; if none can be checked, the row waits (deferred).
-- Categories by kind: **old sessions** (transcripts and their folders) — "Look before removing", Medium, since some
-  users keep them as a record of their work and a resumed session needs its transcript; **session leftovers** (file
-  snapshots, shell snapshots, paste cache, debug logs) — Safe.
-- Age: a session file's own time (it is appended to while used); the threshold is the stale projects' days setting
-  (default 30 days for sessions, one setting `ai-assistants.days`). A session newer than that is a left-out.
-- Running: the assistant's process is open → the whole module is left out with "Close {assistant} first", as Xcode's
-  data is while Xcode runs.
-- Case file `fixtures/sandboxes/ai-assistants.toml`, the sandbox walk, the catalogue entry in `docs/categories/`.
+01, then 02, then 03.
 
-## Plans (after approval)
+## Finish
 
-| #   | Plan                 | What                                                                       |
-| --- | -------------------- | -------------------------------------------------------------------------- |
-| 01  | The layouts, checked | each assistant's folders read on a real install; the table and fixtures    |
-| 02  | The module           | the table, the categories, the age and running rules; unit and fixture tests |
-| 03  | The screen and docs  | texts, the module's page, e2e, the catalogue, test cases, the walk         |
+The affected tests (core, macos, system, engine, cleaner, testing, sandbox, the module, e2e, app, UI), `npm run
+check:texts`, `npm run pre-push`; `npm run dev:sandbox -- ai-assistants`, `-- ai-assistants-working` and
+`-- ai-assistants-cannot-tell`, walking each `EXPECTED.md`; `npm run dev` on the developer's Mac (a dry run): the
+running sessions and their projects left out, the old ones titled by their projects.
 
-## Ideas this touches
+## Ideas and deferred items this touches
 
-[AI coding assistants' data](../../ideas/ai-coding-assistants-data.md) (becomes this plan),
-[many small places](../../ideas/many-small-places.md).
+- [AI coding assistants' data](../../ideas/ai-coding-assistants-data.md) — becomes this plan.
+- [Many small places](../../ideas/many-small-places.md) — the places this plan leaves to later.
+- Deferred [The world outside the disk in a sandbox](../../deferred/sandbox-world.md): this plan adds the processes to
+  the sandbox's world.
+- New deferred items: [Session titles](../../deferred/ai-assistant-session-titles.md),
+  [More of the assistants' places](../../deferred/ai-assistants-more-places.md),
+  [The assistant's virtual machine image](../../deferred/ai-assistant-vm-image.md).
 
 ## Decisions
 
-None yet.
+The user, 2026-12-01 (translated), in the autonomous run:
+
+1. **The draft is approved with every agent's call as written** (calls 1 to 5 of the draft).
+2. **Never delete what an assistant has in progress or works with now; ideally show which project or task each item
+   belongs to** — the most important part of this plan.
+3. **Old sessions are High** ("Only if you are sure"): a transcript is the only copy of the conversation.
 
 ## Agent's calls (to check)
 
-1. **Old transcripts are Medium, "Look before removing"**, never ticked by the tile's All above Safe; the leftovers
-   are Safe.
-2. **One finding per project folder of the assistant**, not per session: hundreds of sessions would be noise; the
-   details list the sessions.
-3. **Sessions' age has its own setting, default 30 days**, not the projects' year.
-4. **Claude Code and Codex first**; other assistants come as rows when someone can check them.
-5. **`history.jsonl` is never offered**: it is the prompt history the tool uses for recall, small, and the user's own
-   words.
+The full list with the reasons: [`00-design.md`](./00-design.md), "Agent's calls". In short:
+
+1. ~~Old transcripts are Medium (the draft's call 1)~~ — overruled: **High** (the user's decision 3).
+2. **One finding per session**, titled by its project (refines the draft's call 2: 64 parts per item at most).
+3. **14 days by default** (refines the draft's call 3: Claude Code trims at 30 days by itself).
+4. Claude Code only; Codex deferred (the draft's call 4).
+5. **A session's folder, file snapshots and environment folder leave with it**; no separate Safe category; the shell
+   snapshots, pasted texts, debug and todo places are not claimed.
+6. `history.jsonl` and `paste-cache/` are never offered (the draft's call 5).
+7. A project is named only from a path that exists; otherwise "not found", never "no longer exists".
+8. The process table and the running sessions' files both; either unreadable → nothing of the assistant is offered.
+9. The act re-checks a write after the scan (check 12), not a newly started assistant.
+10. Processes come through `RunningApps` with fail-safe defaults.
+11. A dashed path token in tree descriptions for the sandbox and fixtures.
+12. The Claude desktop app's virtual machine image is deferred.
+13. Session titles are deferred.
+14. No scan bench is due.
+
+### As built (rulings during the build; each makes the module keep more)
+
+15. A process is another user's only by its owner's uid; an owner that cannot be read means "cannot tell".
+16. A process with no name counts as a possible assistant: its folder is kept, and an unreadable folder means
+    "cannot tell".
+17. A session folder joins its transcript only within the same project folder; a session id with more than one
+    transcript is not claimed at all.
+18. A project is in use also when an assistant works in any subfolder of it (by the encoded name's prefix), even when
+    the project folder was not found.
+19. Check 12 also skips an item whose modification time, or that of anything inside it, cannot be read; times are
+    compared in whole seconds.
+20. A project folder that is a link is never followed nor offered; an assistant working in a folder of its name leaves
+    out every session of that assistant. A link inside a session, or an odd `.json` entry of the registry, keeps it.
+21. A process whose short name cannot be read is named by its executable's file name; one whose name, executable and
+    owner all cannot be read is another user's and is ignored.
 
 ## Conclusions
 
-Not written yet.
+**Built on 2026-12-01, autonomously with subagents; merged before the user's walk (the user's word).** Thirteen tasks,
+each reviewed, a whole-branch review and one fix wave; the workspace's 5685 tests and the pre-push checks pass.
+
+**Waiting on the user:** the walk of AA-01 to AA-05 (the sandboxes `ai-assistants`, `ai-assistants-working`,
+`ai-assistants-cannot-tell`; `npm run dev` on the developer's Mac with Claude Code running; a session written to after
+the scan is skipped). Then the plan is closed here.
+
+**Learned so far:**
+
+- A strict reading of "cannot tell" made the module useless on a real Mac: 173 of 455 processes belonged to other
+  users, with no readable name or owner. A process is now named by its executable when its short name cannot be read,
+  and one that shows nothing at all is another user's (call 21). The read-only diagnostic on the developer's Mac then
+  answered: open sessions 2; offered 60; left out in use 163, open 2, recent 54.
+- Each review found a way an assistant's work could still be offered: a subfolder of a project not found (call 18), a
+  project folder that is a link (call 20), a session id in two projects (call 17). The rule that closes each one keeps
+  more, never less.

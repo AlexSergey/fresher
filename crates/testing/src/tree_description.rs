@@ -353,6 +353,9 @@ impl TreeDescription {
                 return Err(FixtureError::DuplicatePath { path: path.to_path_buf() });
             }
         }
+        for path in self.paths() {
+            expand_dashed(path, |_| Ok(String::new()))?;
+        }
         for app in &self.apps {
             app.check()?;
             check_stated_times(&app.path, &[app.changed.as_deref()])?;
@@ -581,8 +584,59 @@ fn write_pattern(file: &mut File, size: u64) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The path below `folder`; it must be relative, stay inside and pass through no link.
+/// What a `{dashed:<path>}` is laid out as: the canonical absolute path of `<root>/<path>` with every character that is
+/// not an ASCII letter or digit made `-`, the way an assistant names a project folder after its working folder.
+fn dashed_name(folder: &Path, inner: &Path) -> Result<String, FixtureError> {
+    let root =
+        fs::canonicalize(folder).map_err(|source| FixtureError::Create { path: folder.to_path_buf(), source })?;
+    let absolute = root.join(inner);
+    Ok(absolute.to_string_lossy().chars().map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' }).collect())
+}
+
+/// `relative` with each component that is exactly `{dashed:<path>}` replaced by `name(<path>)`; the path must be
+/// relative, plain and not empty. A path without a token is returned as it is.
+fn expand_dashed(
+    relative: &Path,
+    name: impl Fn(&Path) -> Result<String, FixtureError>,
+) -> Result<PathBuf, FixtureError> {
+    const OPEN: &str = "{dashed:";
+    let Some(text) = relative.to_str().filter(|text| text.contains(OPEN)) else { return Ok(relative.to_path_buf()) };
+    let mut expanded = PathBuf::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let token = rest.strip_prefix(OPEN).and_then(|after| {
+            let close = after.find("}/").or_else(|| after.strip_suffix('}').map(str::len))?;
+            Some((after.get(..close)?, after.get(close + 1..)?))
+        });
+        if let Some((inner, after)) = token {
+            let inner = Path::new(inner);
+            let plain = inner.components().all(|component| matches!(component, Component::Normal(_)));
+            if !plain || inner.as_os_str().is_empty() {
+                return Err(FixtureError::InvalidDashed { path: inner.to_path_buf() });
+            }
+            expanded.push(name(inner)?);
+            rest = after;
+        } else {
+            let (part, after) = rest.split_once('/').unwrap_or((rest, ""));
+            expanded.push(part);
+            rest = after;
+        }
+        rest = rest.trim_start_matches('/');
+    }
+    Ok(expanded)
+}
+
+/// `relative` as it is laid out below `folder`: each `{dashed:<path>}` component replaced by its encoded name. What a
+/// fact or an age stated for a path of the tree is read at.
+pub fn laid_out(folder: &Path, relative: &Path) -> Result<PathBuf, FixtureError> {
+    expand_dashed(relative, |inner| dashed_name(folder, inner))
+}
+
+/// The path below `folder`; it must be relative, stay inside and pass through no link. A component `{dashed:<path>}`
+/// is laid out as the encoded absolute path of `<path>` below `folder`.
 pub(crate) fn resolve(folder: &Path, relative: &Path) -> Result<PathBuf, FixtureError> {
+    let relative = expand_dashed(relative, |inner| dashed_name(folder, inner))?;
+    let relative = relative.as_path();
     let inside = relative.components().all(|component| matches!(component, Component::Normal(_)));
     if !inside || relative.as_os_str().is_empty() {
         return Err(FixtureError::PathOutsideRoot { path: relative.to_path_buf() });
@@ -866,6 +920,17 @@ mod tests {
         }
 
         #[test]
+        fn a_dashed_token_with_an_absolute_empty_or_climbing_path_is_refused() {
+            for inner in ["/etc", "", "../out", "a/../b", "./a"] {
+                let text = format!("[[dir]]\npath = \"home/{{dashed:{inner}}}\"\n");
+
+                let error = parse(&text).unwrap_err();
+
+                assert!(matches!(error, FixtureError::InvalidDashed { .. }), "{inner:?}");
+            }
+        }
+
+        #[test]
         fn merging_two_descriptions_that_write_one_path_is_refused() {
             let first = parse("[[file]]\npath = \"a\"\n").unwrap();
             let second = parse("[[dir]]\npath = \"a\"\n").unwrap();
@@ -981,9 +1046,13 @@ mod tests {
             let mut built = 0;
             for entry in std::fs::read_dir(homes).unwrap() {
                 let path = entry.unwrap().path();
+                let text = std::fs::read_to_string(&path).unwrap();
+                // A `{dashed:...}` folder is named after the folder the tree is built in, so two builds differ.
+                if text.contains("{dashed:") {
+                    continue;
+                }
                 let tree = FixtureTree::from_toml(&path).unwrap();
                 let again = tempfile::tempdir().unwrap();
-                let text = std::fs::read_to_string(&path).unwrap();
                 TreeDescription::from_toml_str(&text).unwrap().build_at(again.path(), now()).unwrap();
 
                 assert_eq!(TreeReport::of(tree.root()).unwrap(), TreeReport::of(again.path()).unwrap());
@@ -1277,6 +1346,25 @@ mod tests {
             assert!(plist.contains("<key>CFBundleIdentifier</key>\n\t<string>com.example.Tool</string>"), "{plist}");
             assert!(plist.contains("<key>CFBundleVersion</key>\n\t<string>12</string>"), "{plist}");
             assert_eq!(std::fs::read_dir(contents.join("MacOS")).unwrap().count(), 0);
+        }
+
+        #[test]
+        fn a_dashed_token_names_the_encoded_absolute_path_under_the_root() {
+            let folder = tempfile::tempdir().unwrap();
+            let text = "[[dir]]\npath = \"home/work/my shop\"\n[[file]]\n\
+                        path = \"home/projects/{dashed:home/work/my shop}/session.bin\"\n";
+
+            TreeDescription::from_toml_str(text).unwrap().build_at(folder.path(), now()).unwrap();
+
+            let root = std::fs::canonicalize(folder.path()).unwrap();
+            let encoded: String = root
+                .join("home/work/my shop")
+                .to_string_lossy()
+                .chars()
+                .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+                .collect();
+            assert!(!encoded.contains('/') && encoded.starts_with('-'));
+            assert!(folder.path().join("home/projects").join(&encoded).join("session.bin").is_file());
         }
 
         #[test]

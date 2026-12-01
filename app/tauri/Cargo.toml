@@ -32,6 +32,7 @@ fresher-module-local-ai-models = { path = "../../modules/local-ai-models" }
 fresher-module-unused-toolchains = { path = "../../modules/unused-toolchains" }
 fresher-module-xcode = { path = "../../modules/xcode" }
 fresher-module-docker = { path = "../../modules/docker" }
+fresher-module-ai-assistants = { path = "../../modules/ai-assistants" }
 # Registered in debug builds only (`src/compose.rs`); Cargo cannot make a dependency depend on `debug_assertions`.
 fresher-module-demo = { path = "../../modules/demo" }
 fresher-module-trial = { path = "../../modules/trial" }

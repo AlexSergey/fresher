@@ -132,6 +132,8 @@
   "core.cleanup.put-back.put-back": "Put back where it was.",
   "core.cleanup.put-back.refused": "Its old place cannot be used now, so it stayed in the Trash.",
   "core.cleanup.put-back.replaced": "Something else is in its place in the Trash, so nothing was put back.",
+  "core.cleanup.skip.changed": "It was written to after the scan, so Fresher left it alone.",
+  "core.cleanup.skip.changed.how": "Scan again and review it once more.",
   "core.cleanup.skip.check-failed": "Fresher could not check it, so it left it alone.",
   "core.cleanup.skip.check-failed.how": "Try again in a moment.",
   "core.cleanup.skip.covered": "It is inside another item of this cleanup, so it goes with that one.",

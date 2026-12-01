@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { FolderRow } from '../src/ipc/bindings.generated';
 
 import { COMMANDS } from '../src/ipc';
+import { AI_ASSISTANTS_DICTIONARY } from '../src/test/ai-assistants-scan';
 import { APP_CACHES_DICTIONARY } from '../src/test/app-caches-scan';
 import { APP_LEFTOVERS_DICTIONARY } from '../src/test/app-leftovers-scan';
 import { CLEANUP_DICTIONARY, PLAN_GONE, PLAN_MISMATCH } from '../src/test/cleanup-plan';
@@ -206,6 +207,14 @@ const sentUpdates = (page: Page): Promise<number> =>
 
 // Scans the temporary files script.
 const openTemp = (page: Page): Promise<void> => scanned(page, SCRIPTS.temp);
+
+// The AI assistants module's own texts, as its locale file has them.
+const aa = (key: string): string => AI_ASSISTANTS_DICTIONARY[`ai-assistants.${key}`] ?? '';
+
+const AI_CATEGORY = aa('sessions.name');
+
+// Scans the AI assistants script.
+const openAiAssistants = (page: Page): Promise<void> => scanned(page, SCRIPTS.aiAssistants);
 
 // Scans the logs script.
 const openLogs = (page: Page): Promise<void> => scanned(page, SCRIPTS.logs);
@@ -632,6 +641,19 @@ test.describe('negative cases', () => {
     await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await category.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
+  });
+
+  test('a left-out session cannot be selected and its line names its project', async ({ page }) => {
+    await openAiAssistants(page);
+    await openDetails(page, AI_CATEGORY);
+
+    const category = details(page);
+    await expect(category).toContainText(`1 item left out (2 MB): ${aa('left-out.in-use')}`);
+    await expect(category).toContainText('busy: Claude Code session of');
+    await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(category.getByRole('checkbox', { name: /busy/ })).toHaveCount(0);
+    await category.getByRole('checkbox', { name: /^Select shop: Claude Code session of Nov 19, 2024$/ }).check();
+    await expect(selectionBar(page)).toContainText('1 item to review');
   });
 
   test('Select all of the Safe zone ticks nothing in the other zones', async ({ page }) => {
@@ -2212,6 +2234,81 @@ test.describe('positive cases', () => {
     await days.fill('6');
 
     await expect(page.getByText('Enter a whole number from 7 to 90.')).toBeVisible();
+    expect(await sentUpdates(page)).toBe(0);
+  });
+
+  test("the AI assistants' card shows High, its size and item count", async ({ page }) => {
+    await openAiAssistants(page);
+
+    await expect(cards(page)).toHaveCount(1);
+    const card = cards(page).filter({ hasText: AI_CATEGORY });
+    await expect(card).toContainText('223 MB');
+    await expect(card).toContainText('2 items');
+    await expect(card).toHaveAttribute('data-level', 'high');
+  });
+
+  test('Details lists each session by project and date', async ({ page }) => {
+    await openAiAssistants(page);
+
+    await openDetails(page, AI_CATEGORY);
+
+    const category = details(page);
+    await expect(category).toContainText(GROUP_OF.High);
+    for (const key of ['what', 'made-by', 'if-removed', 'comes-back']) {
+      await expect(category).toContainText(aa(`sessions.${key}`));
+    }
+    await expect(category).toContainText('shop: Claude Code session of Nov 19, 2024');
+    await expect(category).toContainText('Last written Nov 19, 2024. Its project is /Users/demo/work/shop.');
+    await expect(category).toContainText('gone-proj: Claude Code session of Jun 1, 2024');
+    await expect(category).toContainText(
+      'Fresher did not find its project folder, which Claude Code named -Users-gone-proj.',
+    );
+  });
+
+  test('selecting the sessions makes the review name High', async ({ page }) => {
+    await openAiAssistants(page);
+    await tickItemsOf(page, AI_CATEGORY);
+
+    await expect(selectionBar(page)).toContainText('2 items to review');
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await expect(heading(page, 'Review')).toBeFocused();
+    await tickAllInReview(page);
+    await removeButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
+    await expect(dialog).toContainText('High');
+    await expect(dialog).toContainText(aa('sessions.if-removed'));
+  });
+
+  test('a session written to after the scan is reported skipped with its reason', async ({ page }) => {
+    await openAiAssistants(page);
+    await tickItemsOf(page, AI_CATEGORY);
+    await selectionBar(page).getByRole('button', { name: 'Review' }).click();
+    await tickAllInReview(page);
+    await removeButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Move 2 items to the Trash?' });
+    await tickHigh(dialog);
+    await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
+
+    const result = page.getByRole('region', { name: 'Moved to the Trash' });
+    await expect(result).toContainText('Moved 1 item to the Trash');
+    await expect(result).toContainText('1 item was not removed');
+    await expect(result).toContainText(AI_ASSISTANTS_DICTIONARY['core.cleanup.skip.changed'] ?? '');
+  });
+
+  test('Settings shows the switch and the days field from 7', async ({ page }) => {
+    await mockCore(page, SCRIPTS.aiAssistants);
+    await page.goto('/');
+    await openModulePage(page, aa('enabled.label'));
+
+    const days = page.getByRole('spinbutton', { name: aa('older-than-days.label') });
+    await expect(days).toHaveValue('14');
+    await expect(page.getByText(aa('older-than-days.description'))).toBeVisible();
+    await expect(page.getByRole('switch', { name: `Look for ${aa('enabled.label')}` })).toBeChecked();
+    await recordUpdates(page);
+
+    await days.fill('6');
+
+    await expect(page.getByText('Enter a whole number from 7 to 3,650.')).toBeVisible();
     expect(await sentUpdates(page)).toBe(0);
   });
 

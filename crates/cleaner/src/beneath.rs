@@ -7,7 +7,7 @@ use std::fs::File;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 
-use fresher_core::{FolderListing, ItemIdentity, SkipReason};
+use fresher_core::{FolderListing, ItemIdentity, SkipReason, Timestamp};
 
 use crate::guard::identity;
 use crate::paths::open_failure;
@@ -28,6 +28,8 @@ pub(crate) struct Listed {
     pub(crate) allocated: u64,
     /// Its hard link count (meaningless for a folder).
     pub(crate) links: u32,
+    /// Its last modification; `None` when the read did not give it.
+    pub(crate) modified: Option<Timestamp>,
 }
 
 /// The entries of the held folder `folder`, sorted by name.
@@ -41,6 +43,7 @@ pub(crate) fn entries(folder: &File) -> Result<Vec<Listed>, SkipReason> {
             identity: entry.error.is_none().then(|| ItemIdentity::new(entry.device, entry.file_id, entry.kind)),
             allocated: entry.sizes.allocated.bytes(),
             links: entry.links,
+            modified: entry.modified,
         })
         .collect();
     entries.sort_by(|left, right| left.name.cmp(&right.name));

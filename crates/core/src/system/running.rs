@@ -1,6 +1,6 @@
 //! The apps running now, and whose a folder is.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::{BundleId, SystemError};
 
@@ -17,6 +17,35 @@ pub trait RunningApps: Send + Sync {
     /// Every process that runs from a bundle, as its app. A process outside any bundle is left out: it has no id to
     /// own a folder by.
     fn list(&self) -> Result<Vec<RunningApp>, SystemError>;
+
+    /// Every process of the system but this one. The default cannot list them (an error), so a port that states no
+    /// processes never reads as "none runs".
+    fn processes(&self) -> Result<Vec<ProcessEntry>, SystemError> {
+        Err(SystemError { reason: "the processes are not listed".into() })
+    }
+
+    /// The working folder of process `pid`. The default does not know it.
+    fn working_folder(&self, _pid: u32) -> WorkingFolder {
+        WorkingFolder::Unknown
+    }
+}
+
+/// One process of the system: its id and its short name, if the system gives one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProcessEntry {
+    pub pid: u32,
+    pub name: Option<String>,
+}
+
+/// Where a process works.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WorkingFolder {
+    /// Its working folder, as the system names it.
+    At(PathBuf),
+    /// Another user's process: the system does not show its folder, and it works in that user's home.
+    OtherUser,
+    /// It could not be read: refused, ended meanwhile, or not given.
+    Unknown,
 }
 
 /// The running apps of one moment, asked whose a path is.

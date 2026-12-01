@@ -1,0 +1,29 @@
+# A home for the AI assistants module with two sessions of the project `-Users-gone-proj` written to lately: one
+# whose transcript is 2 days old, and one whose transcript is 30 days old but whose file snapshot is 2 days old (the
+# newest part counts). Both are left out as recent.
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 4096
+age = "2d"
+changed = "2d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = ".claude/file-history/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e"
+age = "2d"
+changed = "2d"
+
+[[file]]
+path = ".claude/file-history/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e/a@v1"
+size = 512
+age = "2d"
+changed = "2d"
+fill = "data"

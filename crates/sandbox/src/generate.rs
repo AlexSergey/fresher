@@ -7,7 +7,7 @@ use std::time::SystemTime;
 
 use fresher_core::{Protection, SANDBOX_MARKER, SANDBOX_SIGNATURE, SettingsStore as _, StoredSettings, expand_home};
 use fresher_store::{DataFolder, FileSettingsStore};
-use fresher_testing::{FixtureError, TreeDescription};
+use fresher_testing::{FixtureError, TreeDescription, laid_out};
 
 use crate::expected::checklist;
 use crate::layout::{CHECKLIST, DATA_FOLDER, PARTS, WORLD, canonical_folder, holds_marker};
@@ -93,7 +93,7 @@ pub fn generate_leaving_out(
     settings.extend(demo_acceptance(files));
     settings.extend(demo_onboarding(files));
     let sandbox = Sandbox::at(target(into, real_protection, user)?);
-    let own = own_paths(&tree);
+    let own = own_paths(sandbox.path(), &tree);
     refuse_shared_files(sandbox.path(), &own)?;
     write_marker(&sandbox, files)?;
     for part in PARTS {
@@ -274,13 +274,15 @@ fn make_folder(root: &Path, relative: &Path) -> Result<(), SandboxError> {
     Ok(())
 }
 
-/// What the generator writes, relative to the sandbox, with every folder above it.
-fn own_paths(tree: &TreeDescription) -> HashSet<PathBuf> {
+/// What the generator writes, relative to the sandbox, with every folder above it; a `{dashed:<path>}` component as it
+/// is laid out below `root`.
+fn own_paths(root: &Path, tree: &TreeDescription) -> HashSet<PathBuf> {
     let markers = tree.markers().map(|folder| folder.join(SANDBOX_MARKER));
     let bundles = tree.apps().iter().flat_map(fresher_testing::AppBundle::written);
     let written = PARTS.iter().map(PathBuf::from).chain([SANDBOX_MARKER, CHECKLIST, WORLD].map(PathBuf::from));
     let mut own = HashSet::new();
-    for path in written.chain(tree.paths().map(Path::to_path_buf)).chain(markers).chain(bundles) {
+    let laid = tree.paths().map(|path| laid_out(root, path).unwrap_or_else(|_| path.to_path_buf()));
+    for path in written.chain(laid).chain(markers).chain(bundles) {
         own.extend(path.ancestors().filter(|path| !path.as_os_str().is_empty()).map(Path::to_path_buf));
     }
     own

@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use crate::{
-    BundleId, CancelToken, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder, KnownFolders,
-    LaunchAgent, Project, Receipt, RunningApps, RunningSet, SystemError, SystemVersion, TeamId,
+    BundleId, CancelToken, DiskWalk, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder,
+    KnownFolders, LaunchAgent, ProcessEntry, Project, Receipt, RunningApps, RunningSet, SubtreeQuery, SystemError,
+    SystemVersion, TeamId, WorkingFolder,
 };
 
 use super::small_file::{SMALL_FILE_LIMIT, SmallFile, SmallFiles, judge};
@@ -35,10 +36,12 @@ pub struct SystemFacts {
     ports: SystemPorts,
     apps: OnceLock<Result<InstalledList, SystemError>>,
     running: OnceLock<Result<RunningSet, SystemError>>,
+    processes: OnceLock<Result<Vec<ProcessEntry>, SystemError>>,
     search: OnceLock<Result<(), SystemError>>,
     receipts: OnceLock<Result<Vec<Receipt>, SystemError>>,
     version: OnceLock<Result<SystemVersion, SystemError>>,
     projects: OnceLock<Vec<Project>>,
+    walk: OnceLock<Arc<dyn DiskWalk>>,
     launch_agents: OnceLock<Vec<LaunchAgent>>,
 }
 
@@ -51,10 +54,12 @@ impl SystemFacts {
             ports: ports.clone(),
             apps: OnceLock::new(),
             running: OnceLock::new(),
+            processes: OnceLock::new(),
             search: OnceLock::new(),
             receipts: OnceLock::new(),
             version: OnceLock::new(),
             projects: OnceLock::new(),
+            walk: OnceLock::new(),
             launch_agents: OnceLock::new(),
         }
     }
@@ -125,6 +130,19 @@ impl SystemFacts {
         }
     }
 
+    /// Every process of the system but this one, listed on the first ask; an error when the system cannot list them.
+    pub fn processes(&self) -> Result<&[ProcessEntry], SystemError> {
+        match self.processes.get_or_init(|| self.ports.running.processes()) {
+            Ok(processes) => Ok(processes),
+            Err(error) => Err(error.clone()),
+        }
+    }
+
+    /// The working folder of process `pid`, asked at every call: a process may move or end meanwhile.
+    pub fn working_folder(&self, pid: u32) -> WorkingFolder {
+        self.ports.running.working_folder(pid)
+    }
+
     /// The installer receipts, read on the first ask: the packages the system installed and when.
     pub fn receipts(&self) -> Result<&[Receipt], SystemError> {
         match self.receipts.get_or_init(|| self.ports.installs.receipts()) {
@@ -156,6 +174,19 @@ impl SystemFacts {
     pub fn set_projects(&self, projects: Vec<Project>) {
         // The first set is kept: the engine sets them once per scan.
         let _ = self.projects.set(projects);
+    }
+
+    /// Sets the walk whose tree `walked_folder` asks, once; a second call changes nothing. Called by the engine after a
+    /// walk that ended well, before any module's `finish`.
+    pub fn set_walk(&self, walk: Arc<dyn DiskWalk>) {
+        let _ = self.walk.set(walk);
+    }
+
+    /// Whether the walk saw `path` as a folder of its tree; `false` while no walk is set (the walk failed or runs).
+    /// A path inside a folder claimed whole, a link or a file is not one. No disk is read.
+    pub fn walked_folder(&self, path: &Path) -> bool {
+        let query = SubtreeQuery { folder: path.to_path_buf(), skip: Vec::new() };
+        self.walk.get().is_some_and(|walk| walk.subtrees(&[query]).first().is_some_and(Option::is_some))
     }
 }
 
@@ -241,9 +272,9 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use crate::{
-        BundleId, CancelToken, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder, KnownFolders,
-        LaunchAgent, ReadError, Receipt, RunningApp, RunningApps, SmallFiles, SystemError, SystemPorts, SystemVersion,
-        Timestamp,
+        BundleId, CancelToken, DiskWalk, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder,
+        KnownFolders, LaunchAgent, ProcessEntry, ReadError, Receipt, RunningApp, RunningApps, SmallFiles, Subtree,
+        SubtreeQuery, SystemError, SystemPorts, SystemVersion, Timestamp,
     };
 
     /// Counts the asks; answers one app and one running app, or an error; with `partial`, a bundle left unread; with
@@ -252,6 +283,7 @@ mod tests {
     struct Counting {
         asked: AtomicUsize,
         searched: AtomicUsize,
+        processes: AtomicUsize,
         agents: AtomicUsize,
         fails: bool,
         partial: bool,
@@ -314,6 +346,11 @@ mod tests {
                 bundle_ids: vec![BundleId::new("com.example.App").unwrap()],
             }])
         }
+
+        fn processes(&self) -> Result<Vec<ProcessEntry>, SystemError> {
+            self.processes.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![ProcessEntry { pid: 7, name: Some("tool".into()) }])
+        }
     }
 
     impl InstallRecords for Counting {
@@ -334,6 +371,34 @@ mod tests {
         }
     }
 
+    /// A walk whose tree holds the folders `held`; it never walks.
+    struct Held(Vec<PathBuf>);
+
+    impl DiskWalk for Held {
+        fn walk(
+            &self,
+            _request: &crate::WalkRequest<'_>,
+            _cancel: &CancelToken,
+            _on_match: &mut dyn FnMut(crate::Match),
+            _on_progress: &mut dyn FnMut(crate::WalkProgress),
+        ) -> Result<crate::WalkSummary, crate::WalkError> {
+            Err(crate::WalkError::Cancelled)
+        }
+
+        fn commit(&self, _claims: &[crate::ClaimedPath]) -> Result<Arc<dyn crate::DiskState>, crate::WalkError> {
+            Err(crate::WalkError::Cancelled)
+        }
+
+        fn subtrees(&self, queries: &[SubtreeQuery]) -> Vec<Option<Subtree>> {
+            let seen = Subtree {
+                sizes: crate::Sizes::complete(crate::ByteSize::new(1), crate::ByteSize::new(1)),
+                newest: None,
+                complete: true,
+            };
+            queries.iter().map(|query| self.0.contains(&query.folder).then_some(seen)).collect()
+        }
+    }
+
     fn ports(counting: &Arc<Counting>) -> SystemPorts {
         SystemPorts {
             known_folders: Arc::clone(counting) as Arc<dyn KnownFolders>,
@@ -349,7 +414,7 @@ mod tests {
         use std::sync::Arc;
         use std::sync::atomic::Ordering;
 
-        use super::{Counting, ports};
+        use super::{Counting, Held, ports};
         use crate::{BundleId, CancelToken, KnownFolder, Project, SystemError, SystemFacts};
 
         #[test]
@@ -363,6 +428,14 @@ mod tests {
             assert_eq!(counting.asked.load(Ordering::SeqCst), 0);
             assert_eq!(counting.agents.load(Ordering::SeqCst), 0);
             assert!(format!("{facts:?}").contains("SystemFacts"));
+        }
+
+        #[test]
+        fn the_processes_of_a_port_that_lists_none_are_an_error() {
+            let facts = super::super::nothing_known();
+
+            assert_eq!(facts.processes(), Err(SystemError { reason: "the processes are not listed".into() }));
+            assert_eq!(facts.working_folder(1), crate::WorkingFolder::Unknown);
         }
 
         #[test]
@@ -420,6 +493,31 @@ mod tests {
         }
 
         #[test]
+        fn no_walk_set_answers_no_folder() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+
+            assert!(!facts.walked_folder(Path::new("/p")));
+        }
+
+        #[test]
+        fn a_path_the_walk_does_not_hold_is_no_folder() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+            facts.set_walk(Arc::new(Held(vec!["/p".into()])));
+
+            assert!(!facts.walked_folder(Path::new("/q")));
+        }
+
+        #[test]
+        fn a_second_walk_set_changes_nothing() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+            facts.set_walk(Arc::new(Held(vec!["/p".into()])));
+            facts.set_walk(Arc::new(Held(vec!["/q".into()])));
+
+            assert!(!facts.walked_folder(Path::new("/q")));
+            assert!(facts.walked_folder(Path::new("/p")));
+        }
+
+        #[test]
         fn the_projects_are_set_once() {
             let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
             let project = Project {
@@ -442,8 +540,16 @@ mod tests {
         use std::sync::Arc;
         use std::sync::atomic::Ordering;
 
-        use super::{Counting, ports};
+        use super::{Counting, Held, ports};
         use crate::{BundleId, CancelToken, KnownFolder, SystemFacts, SystemVersion};
+
+        #[test]
+        fn a_folder_of_the_walk_is_walked() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+            facts.set_walk(Arc::new(Held(vec!["/p".into()])));
+
+            assert!(facts.walked_folder(Path::new("/p")));
+        }
 
         #[test]
         fn finding_apps_checks_the_search_once_and_asks_the_port_at_every_call() {
@@ -472,6 +578,17 @@ mod tests {
                 assert_eq!(agents[0].plist, Path::new("/home/Library/LaunchAgents/agent.plist"));
             }
             assert_eq!(counting.agents.load(Ordering::SeqCst), 1);
+        }
+
+        #[test]
+        fn the_processes_are_listed_once_per_scan() {
+            let counting = Arc::new(Counting::default());
+            let facts = SystemFacts::new(&ports(&counting));
+
+            for _ in 0..3 {
+                assert_eq!(facts.processes().unwrap().len(), 1);
+            }
+            assert_eq!(counting.processes.load(Ordering::SeqCst), 1);
         }
 
         #[test]

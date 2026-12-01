@@ -23,6 +23,7 @@ are in the table below, one column per release.
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
 | [`other-accounts.md`](./other-accounts.md)             | the disk card's line naming the Mac's other accounts: a sandbox with two, a real Mac with a second account, a Mac with one account               |
+| [`ai-assistants.md`](./ai-assistants.md)               | old Claude Code sessions at High, titled by their projects: a sandbox, an assistant working, what cannot be told, a real Mac, a write after the scan |
 | [`updates.md`](./updates.md)                           | Settings → Updates: the installed version, Open getfresher.app in the real browser, the Homebrew command copied, the website's version and date   |
 
 ## Results
@@ -58,6 +59,11 @@ are in the table below, one column per release.
 | OA-01 | The disk card names the sandbox's accounts                    | —                                                                                 | — |
 | OA-02 | A real Mac with a second account                              | —                                                                                 | — |
 | OA-03 | A Mac with one account has no line                            | —                                                                                 | — |
+| AA-01 | The old sessions of a sandbox | — | — |
+| AA-02 | What an assistant works on now | — | — |
+| AA-03 | What cannot be told | — | — |
+| AA-04 | The developer's Mac, Claude Code running | — | — |
+| AA-05 | A session written to after the scan | — | — |
 | EV-01 | Uninstall from the row                                        | —                                                                                 | ✔️ |
 | EV-02 | Everything in the confirmation                                | —                                                                                 | ✔️ |
 | EV-03 | Two copies counted once                                       | —                                                                                 | ✔️ |

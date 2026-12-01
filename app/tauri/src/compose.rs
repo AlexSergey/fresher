@@ -73,6 +73,8 @@ pub(crate) enum ComposeError {
     Xcode(#[from] fresher_module_xcode::XcodeError),
     #[error("the docker module cannot be built: {0}")]
     Docker(#[from] fresher_module_docker::DockerError),
+    #[error("the ai-assistants module cannot be built: {0}")]
+    AiAssistants(#[from] fresher_module_ai_assistants::AiAssistantsError),
     /// A development build started on a sandbox that is not one: it does not start rather than run elsewhere.
     #[cfg(debug_assertions)]
     #[error("sandbox mode is refused: {0}")]
@@ -595,6 +597,7 @@ fn modules() -> Result<Vec<Box<dyn Module>>, ComposeError> {
         Box::new(fresher_module_unused_toolchains::UnusedToolchainsModule::new()?),
         Box::new(fresher_module_xcode::XcodeModule::new()?),
         Box::new(fresher_module_docker::DockerModule::new()?),
+        Box::new(fresher_module_ai_assistants::AiAssistantsModule::new()?),
     ];
     #[cfg(debug_assertions)]
     let modules = {
@@ -1061,6 +1064,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "ai-assistants",
                     "demo",
                     "trial",
                 ]
@@ -1078,6 +1082,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "ai-assistants",
                 ]
             };
 
@@ -1111,6 +1116,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "ai-assistants",
                 ]
             );
         }

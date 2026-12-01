@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::{
     BundleId, CategoryDescriptor, CategoryId, DangerLevel, FindingId, FindingKey, ModuleId, Removability, Removal,
-    Sizes, Subject, Text,
+    Sizes, Subject, Text, Timestamp,
 };
 
 /// A finding as a module produces it. It has no removability: only the engine sets that, from what the walk read, so a
@@ -29,6 +29,10 @@ pub struct NewFinding {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional, as = "Option<String>")]
     app_name: Option<String>,
+    /// The newest modification or status change the scan saw of the item; the cleaner's check 12 reads it.
+    #[serde(skip)]
+    #[ts(skip)]
+    unchanged_since: Option<Timestamp>,
 }
 
 impl NewFinding {
@@ -54,6 +58,7 @@ impl NewFinding {
             removal,
             app: None,
             app_name: None,
+            unchanged_since: None,
         }
     }
 
@@ -67,6 +72,13 @@ impl NewFinding {
     #[must_use]
     pub fn for_app_named(self, app: BundleId, name: impl Into<String>) -> Self {
         Self { app: Some(app), app_name: Some(name.into()), ..self }
+    }
+
+    /// `newest` is the newest modification or status change the scan saw of the finding's parts and everything inside
+    /// them: right before it acts, the cleaner skips the item when anything in it was modified later.
+    #[must_use]
+    pub fn unchanged_since(self, newest: Timestamp) -> Self {
+        Self { unchanged_since: Some(newest), ..self }
     }
 
     /// Raises the danger level to `level`; a lower level changes nothing, so a finding is never less dangerous than
@@ -115,6 +127,11 @@ impl NewFinding {
     /// The app's display name; `None` when the module gave none.
     pub fn app_name(&self) -> Option<&str> {
         self.app_name.as_deref()
+    }
+
+    /// The time after which a modification of anything in the item skips it; `None` when the module asked no check.
+    pub const fn changed_after(&self) -> Option<Timestamp> {
+        self.unchanged_since
     }
 }
 
@@ -207,6 +224,15 @@ mod tests {
         }
 
         #[test]
+        fn a_finding_asks_no_check_of_changes_unless_told_and_never_serializes_it() {
+            let finding = sample::finding(&sample::caches(DangerLevel::Safe));
+            let bounded = finding.clone().unchanged_since(crate::Timestamp::from_secs(1_700_000_000));
+
+            assert_eq!(finding.changed_after(), None);
+            assert_eq!(serde_json::to_value(&bounded).unwrap(), serde_json::to_value(&finding).unwrap());
+        }
+
+        #[test]
         fn never_lowers_the_category_danger_level() {
             let mut finding = sample::finding(&sample::caches(DangerLevel::Medium));
 
@@ -257,6 +283,16 @@ mod tests {
             let json = serde_json::to_value(&finding).unwrap();
             assert_eq!(json["app"], "com.example.App");
             assert_eq!(json["appName"], "Example");
+        }
+
+        #[test]
+        fn the_plan_item_of_a_bounded_finding_carries_its_bound() {
+            let since = crate::Timestamp::from_secs(1_700_000_000);
+            let new = sample::finding(&sample::caches(DangerLevel::Safe)).unchanged_since(since);
+
+            let item = crate::PlanItem::new(&Finding::new(FindingId::new(1), new, Removability::Removable));
+
+            assert_eq!(item.changed_after(), Some(since));
         }
 
         #[test]

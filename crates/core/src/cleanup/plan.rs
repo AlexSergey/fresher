@@ -205,6 +205,7 @@ pub struct PlanItem {
     action: Action,
     identity: Option<ItemIdentity>,
     part_identities: Vec<ItemIdentity>,
+    changed_after: Option<Timestamp>,
 }
 
 impl PlanItem {
@@ -222,6 +223,7 @@ impl PlanItem {
             action: Action::from_removal(inner.removal()),
             identity: None,
             part_identities: Vec::new(),
+            changed_after: inner.changed_after(),
         }
     }
 
@@ -280,6 +282,11 @@ impl PlanItem {
     /// The identity of every part, in part order, of an item of several paths; empty for every other item.
     pub fn part_identities(&self) -> &[ItemIdentity] {
         &self.part_identities
+    }
+
+    /// The finding's bound: a modification of anything in the item after it skips the item at the act.
+    pub const fn changed_after(&self) -> Option<Timestamp> {
+        self.changed_after
     }
 }
 

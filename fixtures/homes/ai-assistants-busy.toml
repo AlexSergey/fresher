@@ -1,0 +1,50 @@
+# A home for the AI assistants module with four old sessions: three of the project `home/work/shop` (one is open in
+# the assistant, by the file its running process wrote, and two are not) and one of a project that is gone. A scan
+# with an assistant working in `home/work/shop` leaves out the first as open and the next two as in use, and offers
+# the fourth. The running session's file names the shop by the absolute path of the tree.
+
+[[file]]
+path = "home/work/shop/package.json"
+size = 256
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[dir]]
+path = "home/work/shop"
+age = "30d"
+changed = "30d"
+
+[[file]]
+path = ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+size = 8192
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/{dashed:home/work/shop}/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/{dashed:home/work/shop}/2c3d4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/projects/-Users-gone-proj/3d4e5f6a-7b8c-4d9e-9f0a-2b3c4d5e6f7a.jsonl"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = ".claude/sessions/4242.json"
+text = '{"sessionId":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","cwd":"{root}/home/work/shop"}'
+age = "1d"
+changed = "1d"

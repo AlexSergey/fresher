@@ -168,20 +168,28 @@ The app deletes files from a real person's disk. These rules hold in every versi
 ## Re-check before delete
 
 - **Rule:** right before an item is deleted, the cleaner checks it is still what was confirmed (same path, same kind, not
-  replaced by a symlink, size not grown past the confirmed one by a large margin); otherwise it skips the item and
-  reports it.
+  replaced by a symlink, size not grown past the confirmed one by a large margin, not written to after the scan, for
+  an item that asks it); otherwise it skips the item and reports it.
 - **Why:** the disk can change between the scan and the confirmation.
 - **Enforced by:** the cleaner's guard (`crates/cleaner/src/guard/mod.rs`), run in the rehearsal and again right
   before each act ([`../architecture/removal.md`](../architecture/removal.md), "The guard"): the item opened beneath
   its root through no link and kept open until the act (check 5), on its root's volume (6), still the confirmed device,
-  file id and kind (7), and not grown by more than 25 % and 64 MiB, walked beneath the held handle (11); the first
-  check that fails skips the item with its reason. Tests: `paths.rs`, `guard/mod.rs`, `guard/walk.rs`, the race tests
-  of `remove/permanent.rs`, `tests/never.rs`; the core e2e
+  file id and kind (7), not grown by more than 25 % and 64 MiB, walked beneath the held handle (11), and, for a
+  finding that carries an "unchanged since" bound, nothing in it modified after the bound, read from the held handle
+  and the same walk (12, `Changed`; a time that cannot be read skips the item too; a status change alone does not
+  count, a finding without the bound is not checked); the first check that fails skips the item with its reason. Tests of check 12:
+  `a_file_modified_after_the_scan_is_changed`, `a_folder_whose_file_was_modified_after_the_scan_is_changed`,
+  `one_changed_part_skips_the_whole_item`, `an_unchanged_file_and_folder_pass_check_twelve`,
+  `an_item_without_a_bound_is_not_checked`, `a_quick_check_does_not_check_changes`,
+  `an_entry_without_a_time_under_a_bound_is_changed`, `a_status_change_alone_does_not_change_an_item` (`guard/mod.rs`),
+  `the_newest_modification_inside_is_read` (`guard/walk.rs`), `a_changed_part_moves_no_part` (`pipeline.rs`). Tests:
+  `paths.rs`, `guard/mod.rs`, `guard/walk.rs`, the race tests of `remove/permanent.rs`, `tests/never.rs`; the core e2e
   `an_item_replaced_after_prepare_is_skipped_and_the_rest_done` (`crates/e2e/tests/cleanup.rs`). An item of several
-  paths is re-checked in every part, each against its own confirmed identity and held open, and its growth on the sum
-  of the parts, all before the first part moves: one part refused skips the whole item and nothing moves. Tests:
-  `a_part_outside_the_roots_moves_no_part`, `a_protected_part_moves_no_part`, `a_replaced_part_moves_no_part`,
-  `a_grown_part_moves_no_part`, `a_part_held_open_moves_no_part`, `a_mapped_part_moves_no_part` (`pipeline.rs`),
+  paths is re-checked in every part, each against its own confirmed identity and held open, its growth on the sum
+  of the parts and check 12 in every part, all before the first part moves: one part refused skips the whole item and
+  nothing moves. Tests: `a_part_outside_the_roots_moves_no_part`, `a_protected_part_moves_no_part`,
+  `a_replaced_part_moves_no_part`, `a_grown_part_moves_no_part`, `a_changed_part_moves_no_part`,
+  `a_part_held_open_moves_no_part`, `a_mapped_part_moves_no_part` (`pipeline.rs`),
   `parts_that_grew_together_past_the_margin_are_grown` (`guard/mod.rs`), `a_together_item_goes_whole_or_not_at_all`
   (`tests/never.rs`); the core e2e `crates/e2e/tests/local_ai_models_ollama.rs`
   (`a_model_whose_layer_is_mapped_moves_nothing`, `a_layer_replaced_after_the_plan_moves_nothing`).

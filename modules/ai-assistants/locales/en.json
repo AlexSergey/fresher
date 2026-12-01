@@ -1,0 +1,21 @@
+{
+  "ai-assistants.sessions.name": "Old AI assistant sessions",
+  "ai-assistants.sessions.line": "Old sessions of terminal coding assistants",
+  "ai-assistants.sessions.what": "Transcripts of your sessions with a coding assistant such as Claude Code, with the files it kept for each session. Nothing has written to them for at least 14 days, unless you changed that in Settings.",
+  "ai-assistants.sessions.made-by": "Claude Code keeps one transcript per session in ~/.claude/projects, in a folder named after the project you worked in.",
+  "ai-assistants.sessions.if-removed": "The session goes to the Trash with its own folder and file snapshots, and can no longer be resumed. Your settings, memory, skills and prompt history stay.",
+  "ai-assistants.sessions.comes-back": "No: each new session writes its own. Claude Code also removes sessions older than its cleanupPeriodDays setting by itself, 30 days unless you changed it.",
+  "ai-assistants.enabled.label": "AI coding assistants",
+  "ai-assistants.enabled.description": "Finds old sessions of Claude Code. A session it is working on now is never offered; your settings and memory stay.",
+  "ai-assistants.older-than-days.label": "Offer sessions untouched for",
+  "ai-assistants.older-than-days.description": "A session written to more recently is kept. It cannot be set below 7 days.",
+  "ai-assistants.title": "{project}: {assistant} session of {date}",
+  "ai-assistants.reason.found": "Last written {date}. Its project is {path}.",
+  "ai-assistants.reason.not-found": "Last written {date}. Fresher did not find its project folder, which {assistant} named {name}.",
+  "ai-assistants.left-out.special": "A running program may be using it, so it is kept.",
+  "ai-assistants.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
+  "ai-assistants.left-out.cannot-tell": "Fresher could not tell what the assistant is working on now, so none of its sessions is offered. Scan again; if it stays, close the assistant first.",
+  "ai-assistants.left-out.open": "This session is open in the assistant now.",
+  "ai-assistants.left-out.in-use": "The assistant is working in this project now. Close it there to have this session offered.",
+  "ai-assistants.left-out.recent": "Written in the last days; you may come back to it."
+}

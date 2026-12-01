@@ -99,7 +99,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | ✔️ done | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |
 | 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | ✔️ done | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
 | 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | ✔️ done | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |
-| 053 | [AI coding assistants' data](./053-ai-assistants-data/readme.md) | 📝 draft | 0.3.0 | modules, core, testing, sandbox, e2e, app/ui, docs |
+| 053 | [AI coding assistants' data](./053-ai-assistants-data/readme.md) | 🔨 in progress (built and merged; closes after the user's walk) | 0.3.0 | core, macos, system, engine, cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs |
 | 054 | [More kinds of project artifacts](./054-more-project-kinds/readme.md) | 📝 draft | 0.3.0 | modules, core, testing, sandbox, e2e, app/ui, docs |
 | 055 | [More places: tools' caches, apps' caches, toolchains, runtimes](./055-more-places/readme.md) | 📝 draft | 0.3.0 | modules, core, testing, sandbox, e2e, app/ui, docs |
 | 056 | [What grew since the last scan](./056-growth-since-last-scan/readme.md) | 📝 draft | 0.3.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |

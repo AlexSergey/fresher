@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex};
 
 use fresher_core::{
     Accounts, AppIdError, AutoEmpty, BundleFacts, BundleId, ByteSize, CancelToken, EntryFacts, FinderSettings,
-    InstallRecords, InstalledApp, InstalledApps, InstalledList, LaunchAgent, Receipt, RunningApp, RunningApps, Sizes,
-    SystemError, SystemPorts, SystemVersion, TeamId, Timestamp,
+    InstallRecords, InstalledApp, InstalledApps, InstalledList, LaunchAgent, ProcessEntry, Receipt, RunningApp,
+    RunningApps, Sizes, SystemError, SystemPorts, SystemVersion, TeamId, Timestamp, WorkingFolder,
 };
 
 use crate::fakes::lock;
@@ -252,29 +252,46 @@ impl FinderSettings for FakeFinderSettings {
     }
 }
 
-/// The running apps of a script, one answer per call; the last answer repeats. Counts how often it is asked.
+/// A process a test states: its id, short name and working folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FakeProcess {
+    pub pid: u32,
+    pub name: String,
+    pub folder: WorkingFolder,
+}
+
+/// The running apps of a script, one answer per call; the last answer repeats. Counts how often it is asked. Without
+/// `with_processes` it keeps the core's defaults: the processes cannot be listed.
 #[derive(Debug)]
 pub struct FakeRunningApps {
     script: Mutex<VecDeque<Result<Vec<RunningApp>, SystemError>>>,
     calls: AtomicUsize,
+    processes: Option<Vec<FakeProcess>>,
 }
 
 impl FakeRunningApps {
     /// Answers `apps` at every call, until `then` adds another answer.
     pub fn new(apps: Vec<RunningApp>) -> Self {
-        Self { script: Mutex::new(VecDeque::from([Ok(apps)])), calls: AtomicUsize::new(0) }
+        Self { script: Mutex::new(VecDeque::from([Ok(apps)])), calls: AtomicUsize::new(0), processes: None }
     }
 
     /// Answers an error at every call.
     pub fn failing(reason: &str) -> Self {
         let error = SystemError { reason: reason.into() };
-        Self { script: Mutex::new(VecDeque::from([Err(error)])), calls: AtomicUsize::new(0) }
+        Self { script: Mutex::new(VecDeque::from([Err(error)])), calls: AtomicUsize::new(0), processes: None }
     }
 
     /// Answers `apps` once the answers before it have been given.
     #[must_use]
     pub fn then(self, apps: Vec<RunningApp>) -> Self {
         lock(&self.script).push_back(Ok(apps));
+        self
+    }
+
+    /// States the processes of the system: they are listed, and each pid answers its folder.
+    #[must_use]
+    pub fn with_processes(mut self, processes: Vec<FakeProcess>) -> Self {
+        self.processes = Some(processes);
         self
     }
 
@@ -300,6 +317,24 @@ impl RunningApps for FakeRunningApps {
         } else {
             script.front().cloned().unwrap_or_else(|| Ok(Vec::new()))
         }
+    }
+
+    fn processes(&self) -> Result<Vec<ProcessEntry>, SystemError> {
+        match &self.processes {
+            Some(processes) => Ok(processes
+                .iter()
+                .map(|process| ProcessEntry { pid: process.pid, name: Some(process.name.clone()) })
+                .collect()),
+            None => Err(SystemError { reason: "the processes are not listed".into() }),
+        }
+    }
+
+    fn working_folder(&self, pid: u32) -> WorkingFolder {
+        self.processes
+            .iter()
+            .flatten()
+            .find(|process| process.pid == pid)
+            .map_or(WorkingFolder::Unknown, |process| process.folder.clone())
     }
 }
 
@@ -424,6 +459,14 @@ mod tests {
         }
 
         #[test]
+        fn a_fake_without_processes_cannot_list_them() {
+            let running = FakeRunningApps::default();
+
+            assert_eq!(running.processes(), Err(SystemError { reason: "the processes are not listed".into() }));
+            assert_eq!(running.working_folder(1), fresher_core::WorkingFolder::Unknown);
+        }
+
+        #[test]
         fn a_fake_answers_no_bundle_it_was_not_given() {
             let app = crate::installed_app("com.example.Tool", "Tool", "1.0").unwrap();
             let other = fresher_core::InstalledApp { path: "/Applications/Other.app".into(), ..app.clone() };
@@ -502,9 +545,26 @@ mod tests {
         };
 
         use crate::{
-            FakeAccounts, FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeRunningApps, bundle_facts,
-            changed_at, installed_app, running_app, signed_by,
+            FakeAccounts, FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeProcess, FakeRunningApps,
+            bundle_facts, changed_at, installed_app, running_app, signed_by,
         };
+
+        #[test]
+        fn stated_processes_and_folders_read_back() {
+            let folder = fresher_core::WorkingFolder::At("/work/project".into());
+            let running = FakeRunningApps::default().with_processes(vec![
+                FakeProcess { pid: 10, name: "claude".into(), folder: folder.clone() },
+                FakeProcess { pid: 11, name: "other".into(), folder: fresher_core::WorkingFolder::OtherUser },
+            ]);
+
+            let processes = running.processes().unwrap();
+
+            assert_eq!(processes.iter().map(|process| process.pid).collect::<Vec<_>>(), [10, 11]);
+            assert_eq!(processes[0].name.as_deref(), Some("claude"));
+            assert_eq!(running.working_folder(10), folder);
+            assert_eq!(running.working_folder(11), fresher_core::WorkingFolder::OtherUser);
+            assert_eq!(running.working_folder(99), fresher_core::WorkingFolder::Unknown);
+        }
 
         #[test]
         fn a_fake_answers_the_bundle_it_was_given() {

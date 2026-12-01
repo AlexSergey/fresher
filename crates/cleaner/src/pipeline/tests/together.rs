@@ -48,14 +48,15 @@ mod negative {
     use std::fs;
     use std::os::unix::fs::symlink;
     use std::path::Path;
+    use std::time::{Duration, SystemTime};
 
-    use fresher_core::{CancelToken, Cleaner as _, ItemOutcome, Method, Protection, SkipReason};
+    use fresher_core::{CancelToken, Cleaner as _, ItemOutcome, Method, Protection, SkipReason, Timestamp};
     use fresher_testing::FakeRunningApps;
 
     use super::{PARTS, item, refused_whole, rig};
     use crate::guard::Purpose;
     use crate::pipeline::act_on;
-    use crate::test_support::{FixedWalk, Rig, confirmed, confirmed_over, listing};
+    use crate::test_support::{FixedWalk, Rig, confirmed, confirmed_over, listing, plan_item_unchanged_since};
 
     const MIB: u64 = 1024 * 1024;
 
@@ -139,6 +140,30 @@ mod negative {
             let removed = act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports);
 
             assert_eq!(removed.outcome, ItemOutcome::Skipped { reason: SkipReason::Grown }, "{method:?}");
+            assert_eq!(removed.trashed, Vec::new());
+        }
+        assert_eq!(listing(rig.setup.tree.root()), before);
+        assert_eq!(rig.trash.moved(), Vec::<std::path::PathBuf>::new());
+    }
+
+    #[test]
+    fn a_changed_part_moves_no_part() {
+        let rig = rig();
+        let at = |secs| SystemTime::UNIX_EPOCH + Duration::from_secs(secs);
+        for (part, secs) in PARTS.iter().zip([1_000, 1_000, 2_000]) {
+            fs::File::open(rig.at(part)).unwrap().set_modified(at(secs)).unwrap();
+        }
+        let identities = item(&rig)[0].part_identities().to_vec();
+        let action = rig.together(&PARTS);
+        let items =
+            [plan_item_unchanged_since(1, action, 4096, Timestamp::from_secs(1_000)).with_part_identities(identities)];
+        let before = listing(rig.setup.tree.root());
+
+        for method in [Method::Permanent, Method::Trash] {
+            let plan = confirmed(&rig.setup, &items, method);
+            let removed = act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports);
+
+            assert_eq!(removed.outcome, ItemOutcome::Skipped { reason: SkipReason::Changed }, "{method:?}");
             assert_eq!(removed.trashed, Vec::new());
         }
         assert_eq!(listing(rig.setup.tree.root()), before);
