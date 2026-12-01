@@ -1,6 +1,6 @@
 # 049/04 — The tap and the check
 
-**Status:** 🔨 in progress · **Version:** 0.2.0 · **Date:** 2026-11-30 · **Modules:** ci, docs
+**Status:** ✔️ done · **Version:** 0.2.0 · **Date:** 2026-12-01 · **Modules:** ci, docs
 
 By the user, once, after 048's first signed release; the commands are in [`../../release.md`](../../release.md),
 "Homebrew".

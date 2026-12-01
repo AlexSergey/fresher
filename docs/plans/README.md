@@ -95,7 +95,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 046 | [The website, getfresher.app](./046-website/readme.md) | ✔️ done | 0.2.0 | site, ci, docs |
 | 047 | [First-run onboarding](./047-first-run-onboarding/readme.md) | ✔️ done | 0.2.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
 | 048 | [Signed releases, and the app id getfresher.app](./048-signed-releases/readme.md) | ✔️ done | 0.2.0 | app, app/tauri, core, engine, modules, sandbox, store, scripts, ci, site, fixtures, docs |
-| 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | 🔨 in progress (built and merged; closes after the tap's first run) | 0.2.0 | scripts, ci, site, docs |
+| 049 | [The Homebrew tap](./049-homebrew-tap/readme.md) | ✔️ done | 0.2.0 | scripts, ci, site, docs |
 | 050 | [Updates, by hand](./050-updates-by-hand/readme.md) | ✔️ done | 0.2.0 | core, system, engine, app/tauri, app/ui, scripts, site, docs |
 | 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | ✔️ done | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
 | 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | ✔️ done | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |
