@@ -13,6 +13,7 @@
     "app/ui"
   ],
   "scripts": {
+    "analysis:read": "node tools/analyzer/read.ts",
     "bench": "cargo bench -p fresher-scanner --bench scan --locked",
     "build": "RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build -- --locked && npm run check:bundle",
     "build:release": "CI=true TAURI_BUNDLER_DMG_IGNORE_CI=true RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build --target universal-apple-darwin --bundles app,dmg -- --locked && npm run check:bundle -- --release",
@@ -63,7 +64,7 @@
     "test:e2e:core": "cargo nextest run -p fresher-e2e --locked",
     "test:e2e:ui": "npm run test:e2e --workspace app/ui",
     "test:rust": "cargo nextest run --workspace --locked",
-    "test:scripts": "node --test scripts/*.test.ts",
+    "test:scripts": "node --test scripts/*.test.ts tools/**/*.test.ts",
     "test:ui": "npm run test --workspace app/ui"
   },
   "overrides": {

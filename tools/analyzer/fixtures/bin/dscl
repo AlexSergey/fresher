@@ -1,0 +1,15 @@
+#!/bin/bash
+# Fake dscl for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+# "me" lives at FAKE_HOME (the test's HOME as the Mac sees it), "alice" is another account, the rest are system ones.
+case "$*" in
+  ". -list /Users UniqueID")
+    printf '_www 70\nalice 502\ndaemon 1\nme 501\nnobody -2\nroot 0\n'
+    ;;
+  ". -read /Users/me NFSHomeDirectory") printf 'NFSHomeDirectory: %s\n' "${FAKE_HOME:-/Users/me}" ;;
+  ". -read /Users/alice NFSHomeDirectory") printf 'NFSHomeDirectory: /Users/alice\n' ;;
+  *) exit 1 ;;
+esac

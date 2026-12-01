@@ -1,0 +1,11 @@
+#!/bin/bash
+# Fake sw_vers for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+case "$*" in
+  -productVersion) echo 26.1 ;;
+  -buildVersion) echo 25B78 ;;
+  *) exit 1 ;;
+esac

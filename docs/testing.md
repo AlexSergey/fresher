@@ -1228,6 +1228,14 @@ record against the disk, read-only, and writes `<record>.check.md` beside it (ne
 ...). The agent runs it on the record the user hands over; the list of what it answers is in
 [`manual-testing.md`](./manual-testing.md) section 2.0.
 
+### The disk analyzer
+
+The tests of the disk analyzer (plan [057](./plans/057-analyzer/readme.md)) live next to it, in `tools/analyzer/`, and
+run in `npm run test:scripts`. They run `analyze.sh` on a temporary fixture tree with fake system tools that print fixed
+outputs: the tools' folder (`ANALYZE_BIN`), the walked root (`ANALYZE_ROOT`), the home (`HOME`), the output folder
+(`ANALYZE_OUT`), the clock (`ANALYZE_NOW`) and the swap folder (`ANALYZE_VM`) are injected, so they never read the real
+home.
+
 ## Commands
 
 | Command                        | Runs                                                                                  |
@@ -1235,7 +1243,8 @@ record against the disk, read-only, and writes `<record>.check.md` beside it (ne
 | `npm test`                     | Rust tests, UI unit tests, the repository scripts' tests                              |
 | `npm run test:rust`            | `cargo nextest run --workspace --locked`                                              |
 | `npm run test:ui`              | `vitest run` in `app/ui`                                                              |
-| `npm run test:scripts`         | `node --test scripts/*.test.ts`                                                       |
+| `npm run test:scripts`         | `node --test scripts/*.test.ts tools/**/*.test.ts`                                    |
+| `npm run analysis:read -- <report>` | summarises an analyzer report (plan 057)                                         |
 | `npm run check:readme`         | the README's generated table, links, images and claims (`scripts/readme.ts`)          |
 | `npm run check:notices`        | the licence notices are up to date and every licence is allowed (`scripts/notices.ts`) |
 | `npm run test:cov`             | Rust and UI tests with coverage and the 90 % floors (reports in `coverage/`)          |

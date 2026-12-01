@@ -1,0 +1,7 @@
+#!/bin/bash
+# Fake uname for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+if [ "$*" = "-m" ]; then echo arm64; else exit 1; fi

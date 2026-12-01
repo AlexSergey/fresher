@@ -1,0 +1,84 @@
+# The places Fresher's modules look at (plan 057), kept by hand next to docs/categories/ and modules/*/*.toml.
+# One glob per line, as the analyzer's report writes paths: the home is `~`, everything else starts at `/`.
+# `*` is any part of one name, `**` any number of folders; a place inside a match counts as known too.
+# A line starting `? ` is a place a module claims only once its app is gone (app-leftovers) or the user removes the
+# app (the Apps screen): the reader marks it `if app gone`, not `Fresher knows`.
+
+# app-caches: every app's cache folder; the browsers' and web engines' caches inside their profiles
+~/Library/Caches/*
+~/Library/Application Support/RedisInsight
+
+# app-leftovers: what apps no longer installed left in the Library (their caches and logs are known above and below)
+? ~/Library/Application Support/*
+? ~/Library/Saved Application State/*
+? ~/Library/Preferences/*
+? ~/Library/HTTPStorages/*
+? ~/Library/WebKit/*
+? ~/Library/Cookies/*
+
+# dev-caches: package managers' downloads and build caches
+~/.npm/_cacache
+~/Library/Caches/Yarn
+~/Library/Caches/Homebrew/downloads
+~/.cargo/registry/cache
+~/.cargo/registry/src
+~/Library/Caches/CocoaPods
+~/.gradle/caches
+~/Library/Caches/pip
+~/Library/Caches/go-build
+~/Library/Developer/Xcode/DerivedData/*
+
+# docker: the disk image of Docker Desktop and of OrbStack (the module describes what is inside)
+~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw
+~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw
+
+# downloads: installers, unfinished downloads, old macOS installers and big untouched files, first level only
+~/Downloads/*
+
+# jetbrains: the IDEs' caches, logs and settings
+~/Library/Caches/JetBrains/*
+~/Library/Logs/JetBrains/*
+~/Library/Application Support/JetBrains/*
+
+# local-ai-models: Hugging Face, LM Studio and Ollama stores
+~/.cache/huggingface/hub/*
+~/.lmstudio/models/*/*
+~/.cache/lm-studio/models/*/*
+~/.ollama/models
+
+# logs: app logs and crash reports
+~/Library/Logs/*
+~/Library/Logs/DiagnosticReports
+
+# stale-projects: dependencies, build output and Python environments of projects anywhere
+**/node_modules
+**/target
+**/build
+**/.gradle
+**/.venv
+**/venv
+**/.build
+**/.dart_tool
+
+# temp: the user's temporary folder and the shared one
+/private/var/folders/*/*/T
+/private/tmp
+
+# unused-toolchains: Rust toolchains and Node versions
+~/.rustup/toolchains/*
+~/.nvm/versions/node/*
+
+# xcode: device support, previews, simulator caches and archives
+~/Library/Developer/Xcode/iOS DeviceSupport/*
+~/Library/Developer/Xcode/watchOS DeviceSupport/*
+~/Library/Developer/Xcode/tvOS DeviceSupport/*
+~/Library/Developer/Xcode/visionOS DeviceSupport/*
+~/Library/Developer/Xcode/UserData/Previews
+~/Library/Developer/CoreSimulator/Caches
+~/Library/Developer/Xcode/Archives/*/*
+
+# core: an installed app's page (the Apps screen) removes its bundle when the user asks
+? /Applications/*.app
+? /Applications/*/*.app
+? ~/Applications/*.app
+? ~/Applications/*/*.app

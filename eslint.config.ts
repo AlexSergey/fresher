@@ -260,7 +260,7 @@ const errorDetailConfig: Linter.Config = {
 
 // Tooling: configs and repository scripts run on Node.
 const nodeConfig: Linter.Config = {
-  files: [...configFiles, 'scripts/**/*.ts', ...jsFiles],
+  files: [...configFiles, 'scripts/**/*.ts', 'tools/**/*.ts', ...jsFiles],
   languageOptions: { globals: { ...globals.node } },
 };
 
@@ -331,7 +331,7 @@ const unitTestOverrides: Linter.Config[] = [
 
 // The repository scripts are tested with node:test, whose describe() and it() return promises the runner awaits.
 const scriptTestOverrides: Linter.Config = {
-  files: ['scripts/**/*.test.ts'],
+  files: ['scripts/**/*.test.ts', 'tools/**/*.test.ts'],
   rules: {
     '@typescript-eslint/no-floating-promises': 'off',
   },

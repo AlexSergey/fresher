@@ -40,6 +40,21 @@
 - **Enforced by:** `scripts/site-pages.ts` (the counter's tag and `/download`'s script, the only scripts the build
   writes) and its tests; review of `site/`.
 
+## The disk analyzer
+
+- **Rule:** the disk analyzer (`tools/analyzer/analyze.sh`, plan [057](../plans/057-analyzer/readme.md)) is a tool a
+  tester runs in Terminal, not part of the app: the app's rules above and below are unchanged by it. Its report holds
+  the volumes and their used space, the local snapshots, the swap, the accounts of the Mac with every other account's
+  name replaced by `account-N` (in every path too), the home written as `~`, the deleted files of 1 MB or more a
+  process still holds (path, size, the process's name) and the total of all of them, the folders and files at or above the threshold with their paths and item counts, and the
+  places it could not read. It opens no file and names nothing smaller than the threshold. It writes the one report
+  file to `~/Downloads` and nothing else, and makes no network request. The tester reads the report and sends it by
+  hand; the reports we receive are kept in `NO_COMMIT/analyses/`, never committed.
+- **Why:** a report of a whole disk reveals a lot about a person; the tester must see what leaves the Mac and send it
+  themselves.
+- **Enforced by:** the script's tests (`tools/analyzer/analyze.test.ts`): another account's name never appears in the
+  report, a small file is never named, nothing is written outside the output folder; review.
+
 ## Local data only
 
 - **Rule:** scan results, the scan cache, history and settings are stored only in the app's own folder in

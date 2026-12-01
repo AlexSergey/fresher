@@ -1,0 +1,45 @@
+#!/bin/bash
+# Fake diskutil for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+case "$*" in
+  "apfs list -plist")
+    cat <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Containers</key>
+  <array>
+    <dict>
+      <key>ContainerReference</key>
+      <string>disk3</string>
+      <key>Volumes</key>
+      <array>
+        <dict>
+          <key>Name</key>
+          <string>Data</string>
+          <key>Roles</key>
+          <array><string>Data</string></array>
+          <key>CapacityInUse</key>
+          <integer>348160000000</integer>
+        </dict>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>
+EOF
+    ;;
+  "apfs listSnapshots /")
+    printf 'Snapshot for disk3s1s1 (1 found)\n|\n+-- 6C1F2A3B-0000-0000-0000-000000000001\n'
+    printf '    Name:        com.apple.os.update-FIXTURE\n'
+    ;;
+  "apfs listSnapshots ${ANALYZE_ROOT%/}")
+    printf 'Snapshot for disk3s5 (1 found)\n|\n+-- 6C1F2A3B-0000-0000-0000-000000000002\n'
+    printf '    Name:        com.apple.TimeMachine.2026-11-30-120000.local\n'
+    ;;
+  *) exit 1 ;;
+esac

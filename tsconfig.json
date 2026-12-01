@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["eslint.config.ts", "eslint-plugin.d.ts", "scripts"]
+  "include": ["eslint.config.ts", "eslint-plugin.d.ts", "scripts", "tools"]
 }

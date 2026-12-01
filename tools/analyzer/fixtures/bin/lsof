@@ -1,0 +1,11 @@
+#!/bin/bash
+# Fake lsof for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+# lsof -F output: one deleted 2 MB log held by two processes, one small deleted file. It answers 1 when nothing is
+# held, as the real one does.
+if [ "$*" != "-nP +L1 -Fcsn" ]; then exit 1; fi
+printf 'p101\ncindexer\nf5\ns2097152\nn%s/Library/Logs/held.log\nf6\ns4096\nn%s/tiny-held.tmp\n' "$HOME" "$HOME"
+printf 'p202\ncwatcher\nf9\ns2097152\nn%s/Library/Logs/held.log\n' "$HOME"

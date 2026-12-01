@@ -8,6 +8,7 @@ module.exports = {
   '*.generated.ts': [() => 'npm run lint:ts'],
   '*.json': ['prettier --write', 'eslint --fix'],
   '*.rs': ['rustfmt --edition 2024', () => 'cargo clippy --workspace --all-targets --locked -- -D warnings'],
+  '*.sh': ['shellcheck'],
   '*.toml': ['taplo fmt'],
   '*.{js,cjs,mjs}': ['prettier --write', 'eslint --fix'],
   '*.{md,yml,yaml,css,html}': ['prettier --write'],

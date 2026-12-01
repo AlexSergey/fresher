@@ -1,0 +1,87 @@
+fresher-analysis	1	20261201-101500
+## meta
+macos	26.1
+build	25B78
+arch	arm64
+root	no
+walked	/System/Volumes/Data
+## access
+full-disk-access	no
+## df
+Filesystem     1024-blocks      Used Available Capacity   iused     ifree %iused  Mounted on
+/dev/disk3s1s1   488245288  11010048  68000000    14%    453019 680000000    0%   /
+/dev/disk3s6     488245288   2097152  68000000     3%         2 680000000    0%   /System/Volumes/VM
+/dev/disk3s2     488245288   6291456  68000000     9%      1100 680000000    0%   /System/Volumes/Preboot
+/dev/disk3s4     488245288      5120  68000000     1%        50 680000000    0%   /System/Volumes/Update
+/dev/disk3s5     488245288 402343750  68000000    86%   4800000 680000000    1%   /System/Volumes/Data
+## apfs
+{"Containers":[{"ContainerReference":"disk3","CapacityCeiling":499963174912,"CapacityFree":69632000000,"Volumes":[{"Name":"Macintosh HD","Roles":["System"],"CapacityInUse":11274289152},{"Name":"Preboot","Roles":["Preboot"],"CapacityInUse":6442450944},{"Name":"Recovery","Roles":["Recovery"],"CapacityInUse":1073741824},{"Name":"Data","Roles":["Data"],"CapacityInUse":412000000000},{"Name":"VM","Roles":["VM"],"CapacityInUse":4294967296},{"Name":"Update","Roles":["Update"],"CapacityInUse":5242880}]}]}
+
+## snapshots
+Snapshots for disk /:
+com.apple.TimeMachine.2026-11-29-221502.local
+com.apple.TimeMachine.2026-11-30-221455.local
+## apfs-snapshots
+Snapshots for disk3s5 (2 found)
+|
++-- 3A9F0C2E-0000-4000-8000-000000000001
+|   Name:        com.apple.TimeMachine.2026-11-29-221502.local
+|   XID:         1203344
+|   Purgeable:   Yes
+|
++-- 3A9F0C2E-0000-4000-8000-000000000002
+    Name:        com.apple.TimeMachine.2026-11-30-221455.local
+    XID:         1209811
+    Purgeable:   Yes
+## vm
+vm.swapusage: total = 3072.00M  used = 2210.25M  free = 861.75M  (encrypted)
+file	1073741824	sleepimage
+file	1073741824	swapfile0
+file	1073741824	swapfile1
+file	1073741824	swapfile2
+## accounts
+you	501	~	yes
+account-1	502	/Users/account-1	no
+## held
+4294967296	1	recorder	~/Movies/.capture-0001.mov
+total	4297064448	3
+## tree
+used-kb	402343750
+threshold-kb	2011718
+folder	2500000	1000	/Users/Shared
+folder	94000000	209000	~/Library/Containers/com.example.chat/Data
+folder	94000000	210000	~/Library/Containers/com.example.chat
+folder	9000000	30000	~/Library/Containers/com.example.photo-editor
+folder	110000000	400000	~/Library/Containers
+folder	52000000	2100000	~/Library/Application Support/com.example.sync
+folder	2500000	12000	~/Library/Application Support/JetBrains/WebStorm2024.1
+folder	2600000	12500	~/Library/Application Support/JetBrains
+folder	61000000	2400000	~/Library/Application Support
+folder	8000000	90000	~/Library/Caches/com.example.browser
+folder	14000000	150000	~/Library/Caches
+folder	200000000	3100000	~/Library
+file	3500000	1	~/Downloads/video-course.zip
+folder	9000000	1200	~/Downloads
+folder	2200000	90000	~/Projects/shop/node_modules
+folder	12000000	260000	~/Projects
+file	24000000	1	~/Movies/export.mov
+folder	26000000	40	~/Movies
+folder	260000000	3500000	~
+folder	262600000	3501100	/Users
+folder	12000000	140000	/Applications/Xcode.app
+folder	30000000	400000	/Applications
+folder	18000000	120000	/Library/Developer/CoreSimulator/Volumes/iOS_23B80
+folder	17000000	118000	/Library/Developer/CoreSimulator/Volumes/iOS_22F77
+folder	36000000	250000	/Library/Developer/CoreSimulator/Volumes
+folder	36500000	252000	/Library/Developer/CoreSimulator
+folder	37000000	260000	/Library/Developer
+folder	45000000	600000	/Library
+folder	3000000	200000	/private/var/db
+folder	6000000	280000	/private/var
+folder	6500000	300000	/private
+root	351562500	4800000	/
+## unreadable
+not-permitted	/Library/Application Support/com.apple.TCC
+permission	/Users/account-1
+not-permitted	~/Library/Mail
+## end

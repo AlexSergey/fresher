@@ -169,6 +169,7 @@ Installed once per machine ([`quality.md`](./quality.md), "Setting up a machine"
 | `typos-cli`      | 1.51.1   | Apache-2.0 OR MIT | spelling                                              |
 | `taplo`          | 0.10.0   | MIT               | TOML formatting                                       |
 | `actionlint`     | 1.7.12   | MIT               | GitHub Actions workflows                              |
+| `shellcheck`     | 0.11.0   | GPL-3.0-or-later  | lint for shell scripts (`*.sh`); a tool, not linked   |
 | `ffmpeg`         | 7.1.1    | GPL-2.0-or-later  | `npm run demo:record` only; never shipped             |
 | Xcode's command-line tools: `codesign`, `xcrun notarytool`, `xcrun stapler`, `spctl`, `security` | the macOS runner's | Apple's | signing, notarizing, stapling and checking a release (`.github/workflows/release.yml`, `npm run check:bundle`, plan 048); part of macOS and Xcode, installed by nothing here |
 | `rsvg-convert` (librsvg) | 2.62.2 | LGPL-2.1-or-later | renders `assets/social-preview.svg`, the app icons' source from `docs/mockups/0.1.0/logo.svg` and the disk image's background `app/tauri/dmg/background.svg`, by hand; not needed to build or test |

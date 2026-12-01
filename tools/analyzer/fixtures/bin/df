@@ -1,0 +1,14 @@
+#!/bin/bash
+# Fake df for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+if [ "$*" = "-k -l" ]; then
+  printf 'Filesystem     1024-blocks      Used Available Capacity iused ifree %%iused  Mounted on\n'
+  printf '/dev/disk3s1s1   482797652  11226468 123456789     9%%  404167 1234567890    0%%   /\n'
+  printf '/dev/disk3s5     482797652 340000000 123456789    74%% 1234567 1234567890    0%%   /System/Volumes/Data\n'
+else
+  printf 'Filesystem   1024-blocks      Used Available Capacity iused ifree %%iused  Mounted on\n'
+  printf '/dev/disk3s5   482797652 340000000 123456789    74%% 1234567 1234567890    0%%   /System/Volumes/Data\n'
+fi

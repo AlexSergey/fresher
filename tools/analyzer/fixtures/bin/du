@@ -1,0 +1,7 @@
+#!/bin/bash
+# Fake du for the analyzer tests: the real du, so the walk is real, on the fixture tree only.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+exec /usr/bin/du "$@"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Fake tmutil for the analyzer tests: fixed output, no system read.
+set -euo pipefail
+# A test makes this tool fail by naming it in FAKE_FAIL.
+if [[ " ${FAKE_FAIL:-} " == *" ${0##*/} "* ]]; then exit 3; fi
+
+# The sealed system's snapshot answers for `/`, the walked volume's own for the walked root.
+if [ "$*" = "listlocalsnapshots /" ]; then
+  printf 'Snapshots for disk /:\ncom.apple.os.update-FIXTURE\n'
+elif [ "$*" = "listlocalsnapshots ${ANALYZE_ROOT%/}" ]; then
+  printf 'Snapshots for disk %s:\ncom.apple.TimeMachine.2026-11-30-120000.local\n' "${ANALYZE_ROOT%/}"
+else
+  exit 1
+fi

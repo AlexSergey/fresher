@@ -110,6 +110,7 @@ runs only on the staged files:
 | `*.{js,cjs,mjs}`, `*.json`              | `prettier --write`, `eslint --fix`                                          |
 | `*.{md,yml,yaml,css,html}`              | `prettier --write`                                                          |
 | `*.toml`                                | `taplo fmt`                                                                 |
+| `*.sh`                                  | `shellcheck`                                                                |
 | `Cargo.toml`, `Cargo.lock`, `deny.toml` | `cargo deny check` and `cargo machete`                                      |
 
 Clippy and `tsc` are whole-project checks by nature: lint-staged runs them once when a matching file is staged, not once
@@ -195,5 +196,5 @@ versions used locally; nextest runs with its `ci` profile (`.config/nextest.toml
 1. Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`; any `cargo` command then installs the pinned
    toolchain.
 2. Cargo tools: `cargo install --locked cargo-about cargo-deny cargo-machete cargo-nextest cargo-llvm-cov`
-3. Repository tools: `brew install gitleaks typos-cli taplo actionlint`
+3. Repository tools: `brew install gitleaks typos-cli taplo actionlint shellcheck`
 4. Node (version in `.nvmrc`), then `npm install` at the root — it installs the git hooks (`prepare`).

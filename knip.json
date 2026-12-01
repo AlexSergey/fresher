@@ -3,7 +3,7 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.ts"],
-      "ignoreBinaries": ["gitleaks", "rustfmt", "taplo", "typos"]
+      "ignoreBinaries": ["gitleaks", "rustfmt", "shellcheck", "taplo", "typos"]
     },
     "app/ui": {
       "entry": ["gallery.html", "src/gallery/main.tsx", "src/**/*.stories.tsx"],

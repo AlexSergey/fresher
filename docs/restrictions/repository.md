@@ -73,6 +73,15 @@
 - **Enforced by:** the build refuses a page with a slot left or unknown, a release without its one universal disk
   image or without a well-formed publication date, or a counter code that is not one (`scripts/site.test.ts`, `scripts/site-pages.test.ts`); review.
 
+## Tools
+
+- **Rule:** `tools/` holds tools for the developers and the testers, such as the disk analyzer of plan
+  [057](../plans/057-analyzer/readme.md) (`tools/analyzer/`). They are never built into the app or shipped with it.
+  Each is read-only toward the user's files unless its plan says otherwise.
+- **Why:** a tool may need what the app must never do (run a tester's shell script, read the whole disk); kept apart,
+  it changes nothing the app promises, and it can still be tested and checked like the rest of the repository.
+- **Enforced by:** review; the tools' own tests.
+
 ## Hooks are never bypassed
 
 - **Rule:** no `--no-verify`; what a hook reports is fixed.

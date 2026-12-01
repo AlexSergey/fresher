@@ -8,7 +8,8 @@ system's facts; their designs argue every choice
 [008](../plans/008-safe-removal/00-design.md)). A crate a later plan creates keeps its row here and is described in
 detail by that plan. How to write a module: [`modules.md`](./modules.md); how anything is removed, for a developer
 about to touch it: [`removal.md`](./removal.md); what the app may see and do, and how to test it:
-[`permissions.md`](./permissions.md).
+[`permissions.md`](./permissions.md). The disk analyzer (`tools/analyzer/`, plan
+[057](../plans/057-analyzer/readme.md)) is a developer tool outside the app: it is in none of its crates or layers.
 
 ## Layers
 

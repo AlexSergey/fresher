@@ -9,7 +9,7 @@ space went. The app shows what its modules know; it does not tell us what it mis
 
 ## Direction
 
-A special build with an Analyze screen: a deeper, read-only look at the whole disk (every volume, folders outside the
+A shell script outside the app (`tools/analyzer/`): a read-only look at the whole disk (every volume, folders outside the
 home, other accounts, files held open by processes, snapshots) written to one report file in `~/Downloads`. The tester
 sends the file by hand; a script in the repository reads it and tells what Fresher misses. Taken by plan
 [057](../plans/057-analyzer/readme.md).
