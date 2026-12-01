@@ -23,7 +23,7 @@ make the Scan screen long, and nothing in those lists can be picked.
     be read, installed elsewhere, not the user's, an incomplete scan, a download running). Never tickable (rules: a
     rule that cannot tell what a path is does not claim it); each row says what to do ("Quit {app} and scan again"),
     with Show in Finder and Ignore. The system's own holders join it as lines without a path (the agent's proposal,
-    2026-12-01): a prepared macOS update ("Install or cancel it in Software Update") and swap in use ("A restart gives
+    2026-12-01): a pending macOS update ("Install or cancel it in Software Update") and swap in use ("A restart gives
     back {size}"), read without root as [Storage explainer](./storage-explainer.md) describes.
   - **Described, not cleaned**: the Docker runtimes' cards with their figures and the commands to copy, as today.
     Fresher still runs no command that changes Docker (plan 032, decision 1).
