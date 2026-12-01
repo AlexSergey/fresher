@@ -594,6 +594,24 @@ h1 {
   color: var(--text-muted);
 }
 
+/* Privacy */
+
+.privacy {
+  align-items: flex-start;
+}
+
+.privacy-text {
+  flex: 1 1 340px;
+  gap: 18px;
+  max-width: 420px;
+}
+
+.privacy-more {
+  flex: 1 1 420px;
+  gap: 14px;
+  min-width: 0;
+}
+
 /* Install */
 
 .install {

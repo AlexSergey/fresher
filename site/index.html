@@ -36,6 +36,7 @@
         <div class="nav-links quiet">
           <a href="#principles">Principles</a>
           <a href="#confirm">Safety</a>
+          <a href="#privacy">Privacy</a>
           <a href="#finds">What it finds</a>
           <a href="#install">Install</a>
           <a href="#help">Help</a>
@@ -231,6 +232,48 @@
         </figure>
       </section>
 
+      <section id="privacy" class="wrap section split privacy" aria-labelledby="privacy-title">
+        <div class="stack privacy-text">
+          <h2 id="privacy-title">Nothing leaves your Mac</h2>
+          <p class="lead">
+            Fresher sees your whole disk, so it keeps what it learns to itself. The app makes no network requests at
+            all, and it collects nothing about you or your files.
+          </p>
+          <ul class="plain-list dashes">
+            <li>No telemetry, no analytics, no crash reports, no update checks, no account.</li>
+            <li>Scan results, the list of your cleanups and your settings stay in its own folder on your Mac.</li>
+            <li>Its logs never hold the contents of your files.</li>
+          </ul>
+          <p class="source-note">
+            The full rules and how each one is checked:
+            <a href="https://github.com/AlexSergey/fresher/blob/main/docs/restrictions/privacy.md">privacy rules</a>.
+          </p>
+        </div>
+        <div class="stack privacy-more">
+          <div class="official">
+            <h3>How it is held</h3>
+            <p>
+              The app is built without any networking code, and every build is checked for it. Its window may open no
+              address but its own. The code is open, so anyone can check.
+            </p>
+          </div>
+          <div class="official">
+            <h3>Why it asks for Full Disk Access</h3>
+            <p>
+              To see the folders macOS hides from other apps, such as app containers. It only reads while scanning and
+              removes only what you confirm. You can skip it: Fresher works and says what it could not look at.
+            </p>
+          </div>
+          <div class="official">
+            <h3>This website</h3>
+            <p>
+              getfresher.app counts page views and download clicks with GoatCounter: no cookies and nothing that names
+              you. The app is not part of it.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section id="finds" class="wrap section stack finds" aria-labelledby="finds-title">
         <div class="finds-head">
           <div class="stack">
@@ -358,7 +401,7 @@
         <span class="spacer"></span>
         <a href="https://github.com/AlexSergey/fresher">Source</a>
         <a href="https://github.com/AlexSergey/fresher/blob/main/docs/changelog.md">Changelog</a>
-        <a href="https://github.com/AlexSergey/fresher/blob/main/docs/restrictions/privacy.md">Privacy</a>
+        <a href="#privacy">Privacy</a>
         <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
         <span>MIT or Apache 2.0 · no warranty</span>
       </div>
