@@ -34,3 +34,36 @@ For each part: what it is, who created it, what it is for, whether it can be rem
 - Extends [`system-data-analyzer.md`](./system-data-analyzer.md) from System Data to the whole disk.
 
 **Taken by [plan 012](../plans/012-storage-map/readme.md):** the overview's storage map: parts that add up to the volume's capacity, each with a description and a danger tone, a remainder that says why it was not measured, and no byte counted twice. **Still an idea:** the per-part confidence figure and a snapshot listing.
+
+## What the system holds, without root (a tester's report, 2026-12-01)
+
+A tester's Mac: 483 of 494 GB used, "System Data" 160 GB, "macOS" 49 GB (28 GB on a Mac with no pending update).
+The analyzer (plan [057](../plans/057-analyzer/readme.md)) found 143 GB of the Data volume it could not explain, and
+the system's own share swollen by two things the user can act on but Fresher cannot:
+
+- **A prepared macOS update**: a local snapshot named `com.apple.os.update-MSUPrepareUpdate`, the Update volume at 1 GB
+  instead of a few MB, Preboot 7 GB larger. It goes away when the update is installed or cancelled.
+- **Swap in use**: 8.4 of 9.2 GB on the VM volume; a restart gives it back.
+
+What can be shown **without root**, since the app never runs as administrator (plan
+[006](../plans/006-permissions/readme.md)):
+
+| Fact                                                         | Without root                                                    |
+| ------------------------------------------------------------ | --------------------------------------------------------------- |
+| The system's volumes (System, Preboot, Update) and VM volume | yes — already on the map (plan 012)                             |
+| Swap in use now (`vm.swapusage`)                             | yes                                                             |
+| Local snapshots: names and dates, a prepared update among them | yes                                                           |
+| The size of each snapshot                                    | **no** — needs root; only the map's remainder hints at it       |
+| Which updates are available and their sizes                  | **no** — it asks Apple's servers, and the app has no network   |
+| Other accounts' folders, `/private/var/db`                   | **no** — named as the remainder's reason                        |
+
+So the explainer names the cause and the step, never a size it cannot measure:
+
+- "A macOS update is prepared and waiting. Install it or cancel it in System Settings → General → Software Update; the
+  space it holds comes back." The remainder's line says the snapshots may hold part of it.
+- "8.4 GB of memory is swapped to the disk. A restart gives it back."
+- The snapshot listing shows names and dates, and points to Disk Utility (View → Show APFS Snapshots) for their sizes.
+
+Information only: nothing here is a finding or a file to delete. Where it is shown with a step to take, it belongs on
+the [Yours to decide](./yours-to-decide.md) screen's "Needs a step from you".
+
