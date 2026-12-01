@@ -85,5 +85,8 @@ npm-debug.log*
 # Local experiments: never committed
 NO_COMMIT/
 
+# Promotion notes and texts (they name other products and channels): kept locally, never committed
+/promotion/
+
 # Local worktrees of agents (one per plan or step), never committed
 .claude/worktrees/
