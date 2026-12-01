@@ -45,15 +45,21 @@ const LOOK: RingLook = { caps: 'butt', gap: 3 * UNIT, glow: false, minSweep: 6 *
 
 const SIZES = { card: { diameter: 180, thickness: 16 }, compact: { diameter: 96, thickness: 10 } } as const;
 
-// The size under the ring's centre: the number big, read by its honest text.
+// The size under the ring's centre: the number big, read by its honest text. Its length in characters lets the CSS
+// shrink a long one (`982.25 MB`) to the ring's inside.
 const CentreSize = ({ sizes }: { readonly sizes: Sizes }): JSX.Element => {
   const { accessibleText, completeness, text } = honestSize(sizes);
+  const shown = completeness === 'unknown' ? '—' : `${text}${completeness === 'partial' ? '+' : ''}`;
 
   return (
     <>
-      <span aria-hidden="true" className={styles.count} data-numeric>
-        {completeness === 'unknown' ? '—' : text}
-        {completeness === 'partial' ? '+' : null}
+      <span
+        aria-hidden="true"
+        className={styles.count}
+        data-numeric
+        style={{ '--count-chars': shown.length } as CSSProperties}
+      >
+        {shown}
       </span>
       <VisuallyHidden>{accessibleText}</VisuallyHidden>
     </>

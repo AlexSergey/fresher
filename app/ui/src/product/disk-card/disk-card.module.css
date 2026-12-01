@@ -25,7 +25,10 @@
     padding: var(--ring-pad);
   }
 
+  /* The ring's inside, as wide as the band leaves it: the size's font is measured against it. */
   .centre {
+    width: 100%;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -33,8 +36,14 @@
     gap: 2px;
   }
 
+  /*
+   * The size takes its full font while it fits; a longer one shrinks so it stays inside the ring: 0.58 em is a wide
+   * character of the bold tabular figures, and 90 % of the inside leaves the band clear at the text's top and bottom.
+   */
   .count {
-    font-size: calc(30rem / 13);
+    --count-font: calc(30rem / 13);
+
+    font-size: min(var(--count-font), calc(90cqi / (var(--count-chars, 1) * 0.58)));
     font-weight: 700;
     letter-spacing: -0.5px;
     line-height: 1.1;
@@ -42,7 +51,7 @@
   }
 
   .card[data-compact] .count {
-    font-size: calc(17rem / 13);
+    --count-font: calc(17rem / 13);
   }
 
   .caption {

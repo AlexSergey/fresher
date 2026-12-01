@@ -55,6 +55,11 @@ export const DISK_VOLUME_TINY: VolumeMap = volumeOf(
   PARTS.map((each) => (each.kind.kind === 'explained' ? part({ kind: 'explained' }, 0.004, 0.004) : each)),
 );
 
+// A volume whose can-be-freed size has a long text: `982.25 MB`.
+export const DISK_VOLUME_LONG_SIZE: VolumeMap = volumeOf(
+  PARTS.map((each) => (each.kind.kind === 'explained' ? part({ kind: 'explained' }, 0.982_25, 0.982_25) : each)),
+);
+
 // A volume whose disk changed during the scan.
 export const DISK_VOLUME_CHANGED: VolumeMap = { ...DISK_VOLUME, diskChanged: true };
 
