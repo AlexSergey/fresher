@@ -326,7 +326,8 @@ fn commit(shared: &Shared, claims: &[ClaimedPath], system: &SystemFacts) -> bool
             let places = AppPlaces::of(&*state, system);
             let roots: Vec<PathBuf> = state.roots().into_iter().filter_map(|root| state.path(root)).collect();
             let volumes = shared.read_volumes(&roots);
-            lock_anyway(&shared.results).keep_state(state, places, volumes);
+            let accounts = other_accounts(shared);
+            lock_anyway(&shared.results).keep_state(state, places, volumes, accounts);
             true
         }
         Err(error) => {
@@ -334,6 +335,15 @@ fn commit(shared: &Shared, claims: &[ClaimedPath], system: &SystemFacts) -> bool
             false
         }
     }
+}
+
+/// The Mac's other accounts for the map of the state being kept; none when they cannot be read (logged, without a
+/// name).
+fn other_accounts(shared: &Shared) -> Vec<String> {
+    shared.ports.accounts.others().unwrap_or_else(|error| {
+        tracing::warn!(%error, "the map names no other accounts: they could not be read");
+        Vec::new()
+    })
 }
 
 /// Calls a module; its error or its panic becomes the outcome it ends with. The panic does not reach the scan: what

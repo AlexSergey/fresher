@@ -991,6 +991,7 @@ mod tests {
                 access: fixture.access,
                 system_ui: fixture.system_ui,
                 system: fixture.system,
+                accounts: fixture.accounts,
             };
             let engine =
                 crate::Engine::new(crate::Registry::new().unwrap(), ports, fresher_core::HighLevel::Offered).unwrap();

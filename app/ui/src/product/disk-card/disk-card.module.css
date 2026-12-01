@@ -94,4 +94,22 @@
     font-size: var(--type-footnote-size);
     line-height: var(--type-footnote-line);
   }
+
+  .accounts {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .accountsIcon {
+    display: flex;
+    flex: none;
+    margin-top: calc((var(--type-footnote-line) - 16px) / 2);
+    color: var(--level-medium-fg);
+  }
+
+  .lead {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
 }

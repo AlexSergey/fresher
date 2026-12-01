@@ -231,7 +231,7 @@ impl Engine {
         match self.snapshot()? {
             Snapshot::NoScan => Err(CommandError::NoScan),
             Snapshot::Scanning { .. } => Err(CommandError::Busy { running: Operation::Scan }),
-            Snapshot::Complete(committed) => Ok(committed),
+            Snapshot::Complete(committed) => Ok(*committed),
         }
     }
 }

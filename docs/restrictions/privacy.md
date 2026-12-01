@@ -55,6 +55,17 @@
 - **Enforced by:** the script's tests (`tools/analyzer/analyze.test.ts`): another account's name never appears in the
   report, a small file is never named, nothing is written outside the output folder; review.
 
+## Other accounts' names
+
+- **Rule:** the names of the Mac's other accounts are read only from the metadata of `/Users`' entries themselves,
+  never inside a home, at a scan's commit, never at the app's start or on a query. They are kept in memory and shown
+  only on the disk card; they are never written to the cleanup journal, the scan cache, the data folder, a log, the
+  development run record or a report, and never sent.
+- **Why:** another person's account name on a shared Mac is theirs, not the user's to leak through a log or a report.
+- **Enforced by:** `MacAccounts` reads only the entries' metadata (`crates/system/src/accounts.rs` and its tests); the
+  engine keeps the names only in `Results`; `get_storage_map` is a read the development record never keeps
+  (`app/tauri/src/dev_runs/commands.rs`, `READS`); the warn line of a failed read names no account; review.
+
 ## Local data only
 
 - **Rule:** scan results, the scan cache, history and settings are stored only in the app's own folder in

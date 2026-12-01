@@ -10,16 +10,17 @@ use std::sync::Arc;
 
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
 use fresher_core::{
-    Access, AutoEmpty, ByteSize, Capability, HighLevel, InstalledApps, Module, Protection, RunningApps, SystemPorts,
-    VolumeFacts, VolumeId,
+    Access, AutoEmpty, ByteSize, Capability, DiskSpace, HighLevel, InstalledApps, Module, Protection, RunningApps,
+    SystemPorts, VolumeFacts, VolumeId,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry};
 use fresher_sandbox::Sandbox;
 use fresher_scanner::{Scanner, ScannerOptions, StdReader, known_folders_anchor};
 use fresher_store::{DataFolder, FileCleanupJournal, FileScanCache, FileSettingsStore};
 use fresher_testing::{
-    FactsLens, FakeAccess, FakeChangeJournal, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeInstallRecords,
-    FakeInstalledApps, FakeOpenFiles, FakeRunningApps, FakeSystemUi, FakeTrash, FakeVolumes, StatedFacts,
+    FactsLens, FakeAccess, FakeAccounts, FakeChangeJournal, FakeClock, FakeCommandRunner, FakeFinderSettings,
+    FakeInstallRecords, FakeInstalledApps, FakeOpenFiles, FakeRunningApps, FakeSystemUi, FakeTrash, FakeVolumes,
+    StatedFacts,
 };
 
 use super::home::user;
@@ -71,11 +72,17 @@ pub(crate) struct Extras {
     pub(crate) accept: bool,
     /// The engine's High switch.
     pub(crate) high: HighLevel,
+    /// The space of the volume `/`, which the storage map draws. `None`: the volume states none, and the map shows the
+    /// scanned parts only.
+    pub(crate) space: Option<DiskSpace>,
+    /// The Mac's other accounts; a flow keeps its handle to count the reads.
+    pub(crate) accounts: Arc<FakeAccounts>,
 }
 
 impl Default for Extras {
     /// A fresh system interface, Finder's setting unknown, the home's Trash only, no command answered, the sandbox's
-    /// places protection alone, the parts' installed and running apps, the agreement accepted, High offered.
+    /// places protection alone, the parts' installed and running apps, the agreement accepted, High offered, no space
+    /// stated for the volume, no other account.
     fn default() -> Self {
         Self {
             system_ui: Arc::new(FakeSystemUi::default()),
@@ -87,6 +94,8 @@ impl Default for Extras {
             running: None,
             accept: true,
             high: HighLevel::Offered,
+            space: None,
+            accounts: Arc::default(),
         }
     }
 }
@@ -118,7 +127,11 @@ pub(crate) fn engine_with(
     let folder = DataFolder::open(&data).unwrap();
     let clock = given.clock;
     let facts = VolumeFacts { id: VOLUME, device: 1, case_sensitive: false, used: ByteSize::new(1) };
-    let volumes = Arc::new(FakeVolumes::default().with("/", facts));
+    let volumes = FakeVolumes::default().with("/", facts);
+    let volumes = Arc::new(match extras.space {
+        Some(space) => volumes.with_space("/", space),
+        None => volumes,
+    });
     let folders = Arc::new(sandbox.known_folders());
     let options = ScannerOptions { threads: given.threads, standing_avoid: given.avoid, ..ScannerOptions::default() };
     let cache = Arc::new(FileScanCache::new(DataFolder::open(&data).unwrap()));
@@ -149,6 +162,7 @@ pub(crate) fn engine_with(
         access: given.access,
         system_ui: extras.system_ui,
         system,
+        accounts: extras.accounts,
     };
     let cleaner_ports = CleanerPorts {
         trash: Arc::new(FakeTrash::new(extras.other_trash.clone().unwrap_or_else(|| sandbox.trash()))),

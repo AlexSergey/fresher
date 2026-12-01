@@ -441,6 +441,7 @@ mod access {
             access: Arc::new(access),
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(home.path()),
+            accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         };
         let engine = Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap();
         let module = engine.modules().into_iter().next().unwrap();

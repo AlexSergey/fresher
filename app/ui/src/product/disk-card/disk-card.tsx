@@ -4,6 +4,8 @@ import type { Sizes, SummaryKind, Text, VolumeMap } from '../../ipc/bindings.gen
 
 import { type RingLook, StorageRing, type StorageRingProps } from '../../design/data/storage-ring/storage-ring';
 import { ErrorState } from '../../design/feedback/error-state/error-state';
+import { Icon } from '../../design/icons/icon';
+import { CircleAlert } from '../../design/icons/icons';
 import { Button } from '../../design/primitives/button/button';
 import { VisuallyHidden } from '../../design/primitives/visually-hidden/visually-hidden';
 import { t, tText } from '../../i18n';
@@ -12,6 +14,7 @@ import { honestSize } from '../sizes';
 import styles from './disk-card.module.css';
 import { DiskLegend } from './disk-legend';
 import { diskParts, partsText, ringSegments } from './disk-parts';
+import { otherAccountsNote } from './other-accounts-note';
 
 export type DiskCardProps = {
   // Smaller: the ring and its centre shrink, the legend stays.
@@ -81,8 +84,9 @@ const FreeLine = ({ capacity, free }: { readonly capacity: number; readonly free
 
 // The card of one volume: a ring of its five parts with what can be freed in its centre (the Scan button before the
 // first scan, on the full card only), its name and free space, and a legend of the parts, each with an "i". A compact
-// card, another volume's, is named by its volume. A row and its arc highlight
-// each other. A failed scan leaves the ring empty and shows the core's text and "Try again" in the legend's place.
+// card, another volume's, is named by its volume. A row and its arc highlight each other; the Mac's other accounts,
+// when the core named them, are told under the legend. A failed scan leaves the ring empty and shows the core's text
+// and "Try again" in the legend's place.
 export const DiskCard = ({ compact = false, failure, onScan, phase, preview, volume }: DiskCardProps): JSX.Element => {
   const parts = diskParts(volume);
   const segments = ringSegments(parts);
@@ -92,6 +96,7 @@ export const DiskCard = ({ compact = false, failure, onScan, phase, preview, vol
   const free = parts.find(({ kind }) => kind === 'free');
   const scanned = phase === 'finished' || phase === 'partial' || phase === 'stopped';
   const name = { kind: 'text', value: volume.name } as const;
+  const note = otherAccountsNote(volume);
 
   return (
     <section
@@ -155,6 +160,16 @@ export const DiskCard = ({ compact = false, failure, onScan, phase, preview, vol
             {volume.diskChanged ? (
               <p className={styles.note}>{tText({ args: {}, key: 'core.storage.changed' })}</p>
             ) : null}
+            {note === null ? null : (
+              <div className={styles.accounts}>
+                <span className={styles.accountsIcon} data-testid="other-accounts-icon">
+                  <Icon icon={CircleAlert} />
+                </span>
+                <p className={styles.note}>
+                  <strong className={styles.lead}>{tText(note.lead)}</strong> {tText(note.advice)}
+                </p>
+              </div>
+            )}
           </>
         )}
       </div>

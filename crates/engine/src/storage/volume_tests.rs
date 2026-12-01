@@ -36,7 +36,19 @@ fn neighbour(name: &str, role: NeighbourRole, used: u64) -> Neighbour {
 }
 
 fn input(space: Option<DiskSpace>, roots: Vec<RootOnVolume>, phase: MapPhase) -> VolumeInput {
-    VolumeInput { space, roots, unreadable_folders: 0, needs: None, phase }
+    VolumeInput { space, roots, unreadable_folders: 0, needs: None, other_accounts: Vec::new(), phase }
+}
+
+/// A complete map of a volume whose remainder holds `remainder` bytes, with the home's root and `accounts`.
+fn with_accounts(remainder: u64, accounts: &[&str]) -> VolumeInput {
+    let mut asked = input(Some(data(10 * GIB, remainder + 300, GIB)), vec![root("/Users/me", 300, 100)], complete());
+    asked.other_accounts = accounts.iter().map(|&name| name.to_owned()).collect();
+    asked
+}
+
+fn reasons(map: &VolumeMap) -> Vec<fresher_core::RemainderReason> {
+    let PartKind::Remainder { reasons, .. } = &remainder(map).kind else { unreachable!() };
+    reasons.clone()
 }
 
 fn size_of(map: &VolumeMap, wanted: fn(&PartKind) -> bool) -> u64 {
@@ -58,7 +70,24 @@ mod negative {
         Capability, GuardedFolder, MapPhase, MountKind, NeighbourRole, PartKind, RemainderReason, StorageMapError,
     };
 
-    use super::{complete, data, input, neighbour, remainder, root, size_of, total, volume_map};
+    use super::{
+        complete, data, input, neighbour, reasons, remainder, root, size_of, total, volume_map, with_accounts,
+    };
+
+    #[test]
+    fn no_other_accounts_add_no_reason() {
+        let map = volume_map(with_accounts(5_000_000_000, &[])).unwrap();
+
+        assert_eq!(reasons(&map), [RemainderReason::SnapshotsAndBookkeeping, RemainderReason::ChangedDuringScan]);
+    }
+
+    #[test]
+    fn other_accounts_under_a_remainder_below_1_gb_add_no_reason() {
+        let map = volume_map(with_accounts(999_999_999, &["admin", "anna"])).unwrap();
+
+        assert_eq!(remainder(&map).sizes.allocated.bytes(), 999_999_999);
+        assert_eq!(reasons(&map), [RemainderReason::SnapshotsAndBookkeeping, RemainderReason::ChangedDuringScan]);
+    }
 
     #[test]
     fn findings_past_the_used_space_during_a_scan_do_not_mark_the_disk_changed() {
@@ -223,10 +252,44 @@ mod negative {
 }
 
 mod positive {
-    use fresher_core::{ByteSize, MapPhase, MeaningGroup, MountKind, NeighbourRole, PartKind, SummaryKind};
+    use fresher_core::{
+        ByteSize, MapPhase, MeaningGroup, MountKind, NeighbourRole, PartKind, RemainderReason, SummaryKind,
+    };
 
-    use super::{GIB, KIB, complete, data, input, neighbour, remainder, root, size_of, total, volume_map};
+    use super::{
+        GIB, KIB, complete, data, input, neighbour, reasons, remainder, root, size_of, total, volume_map, with_accounts,
+    };
     use crate::storage::meaning::append_volume_parts;
+
+    #[test]
+    fn other_accounts_come_second_among_the_reasons() {
+        let mut asked = with_accounts(1_000_000_000, &["admin", "anna"]);
+        asked.unreadable_folders = 4;
+
+        let map = volume_map(asked).unwrap();
+
+        assert_eq!(remainder(&map).sizes.allocated.bytes(), 1_000_000_000);
+        assert_eq!(
+            reasons(&map),
+            [
+                RemainderReason::Unreadable { folders: 4, needs: None },
+                RemainderReason::OtherAccounts { names: vec!["admin".to_owned(), "anna".to_owned()] },
+                RemainderReason::SnapshotsAndBookkeeping,
+                RemainderReason::ChangedDuringScan,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_not_measured_remainder_names_other_accounts_too() {
+        let mut asked = with_accounts(2_000_000_000, &["anna"]);
+        asked.roots.push(root("/System/Volumes/Data", 0, 0));
+
+        let map = volume_map(asked).unwrap();
+
+        assert!(matches!(remainder(&map).kind, PartKind::Remainder { outside_scan: false, .. }));
+        assert_eq!(reasons(&map)[0], RemainderReason::OtherAccounts { names: vec!["anna".to_owned()] });
+    }
 
     /// The kinds of the parts `append_volume_parts` adds to no groups.
     fn appended(map: &fresher_core::VolumeMap) -> Vec<PartKind> {

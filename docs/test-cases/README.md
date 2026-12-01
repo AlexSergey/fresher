@@ -22,6 +22,7 @@ are in the table below, one column per release.
 | [`left-out-lines.md`](./left-out-lines.md)             | the left-out lines of a category's details, folded at the bottom, and a category with everything left out, on a real scan                         |
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
+| [`other-accounts.md`](./other-accounts.md)             | the disk card's line naming the Mac's other accounts: a sandbox with two, a real Mac with a second account, a Mac with one account               |
 | [`updates.md`](./updates.md)                           | Settings → Updates: the installed version, Open getfresher.app in the real browser, the Homebrew command copied, the website's version and date   |
 
 ## Results
@@ -54,6 +55,9 @@ are in the table below, one column per release.
 | LF-04 | Browse is read-only                                           | —                                                                                 | ✔️ |
 | LF-05 | A real home's folders                                         | —                                                                                 | ✔️ |
 | LF-06 | Ignore on Largest, and its restore                            | —                                                                                 | ✔️ |
+| OA-01 | The disk card names the sandbox's accounts                    | —                                                                                 | — |
+| OA-02 | A real Mac with a second account                              | —                                                                                 | — |
+| OA-03 | A Mac with one account has no line                            | —                                                                                 | — |
 | EV-01 | Uninstall from the row                                        | —                                                                                 | ✔️ |
 | EV-02 | Everything in the confirmation                                | —                                                                                 | ✔️ |
 | EV-03 | Two copies counted once                                       | —                                                                                 | ✔️ |

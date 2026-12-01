@@ -20,7 +20,7 @@ use fresher_core::{
     WalkSummary,
 };
 use fresher_testing::{
-    FakeAccess, FakeCleaner, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeSystemUi, FakeVolumes,
+    FakeAccess, FakeAccounts, FakeCleaner, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeSystemUi, FakeVolumes,
     FixedDiskState, MemoryCleanupJournal,
 };
 
@@ -774,6 +774,8 @@ pub(crate) struct Fixture {
     pub(crate) system_ui: Arc<FakeSystemUi>,
     /// The system of the fixture home `/home`: nothing installed, nothing running.
     pub(crate) system: fresher_core::SystemPorts,
+    /// The Mac's other accounts: none unless a test says otherwise.
+    pub(crate) accounts: Arc<FakeAccounts>,
     pub(crate) cleaner: Arc<dyn Cleaner>,
     pub(crate) journal: Arc<MemoryCleanupJournal>,
     pub(crate) volumes: Arc<FakeVolumes>,
@@ -797,6 +799,7 @@ impl Fixture {
             access: Arc::default(),
             system_ui: Arc::default(),
             system: fresher_testing::fake_system(std::path::Path::new("/home")),
+            accounts: Arc::default(),
             cleaner: Arc::new(FakeCleaner::default()),
             journal: Arc::default(),
             volumes: Arc::default(),
@@ -866,6 +869,11 @@ impl Fixture {
         self
     }
 
+    pub(crate) fn accounts(mut self, accounts: FakeAccounts) -> Self {
+        self.accounts = Arc::new(accounts);
+        self
+    }
+
     pub(crate) fn module(mut self, module: TestModuleBuilder) -> Self {
         self.modules.push(module.boxed());
         self
@@ -893,6 +901,7 @@ impl Fixture {
             access: self.access,
             system_ui: self.system_ui,
             system: self.system,
+            accounts: self.accounts,
         };
         let cleanup = CleanupPorts {
             cleaner: self.cleaner,

@@ -3,10 +3,10 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use fresher_core::{
-    ByteSize, CategoryId, DangerLevel, DiskSpace, Event, MapPart, MeaningGroup, ModuleId, NodeKind, PartKind, StateId,
-    StorageMap, Timestamp, VolumeFacts, VolumeId, VolumeMap,
+    ByteSize, CategoryId, DangerLevel, DiskSpace, Event, MapPart, MeaningGroup, ModuleId, NodeKind, PartKind,
+    RemainderReason, StateId, StorageMap, Timestamp, VolumeFacts, VolumeId, VolumeMap,
 };
-use fresher_testing::{FakeVolumes, FixedDiskState};
+use fresher_testing::{FakeAccounts, FakeVolumes, FixedDiskState};
 
 use crate::batch::BATCH_LIMIT;
 use crate::testing::{ScriptedWalk, TestModule, TestModuleBuilder, bytes};
@@ -27,6 +27,29 @@ fn disk(name: &str, mount: &str, capacity: u64, used: u64, free: u64) -> DiskSpa
 /// The start-up disk: 1000 bytes, 400 used by the data volume, 500 free, so 100 are the disk's own.
 fn startup() -> FakeVolumes {
     FakeVolumes::default().with("/", facts(1)).with_space("/", disk("Macintosh HD", "/", 1000, 400, 500))
+}
+
+/// The start-up disk with 2 GB more used than the home holds: a remainder large enough to name the other accounts.
+fn large_startup() -> FakeVolumes {
+    let space = disk("Macintosh HD", "/", 10_000_000_000, 2_000_000_300, 5_000_000_000);
+    FakeVolumes::default().with("/", facts(1)).with_space("/", space)
+}
+
+/// The reasons of the remainder of volume `index` of `map`; none when it has no remainder.
+fn remainder_reasons(map: &StorageMap, index: usize) -> Vec<RemainderReason> {
+    map.volumes[index]
+        .parts()
+        .iter()
+        .find_map(|part| match &part.kind {
+            PartKind::Remainder { reasons, .. } => Some(reasons.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// The other accounts `anna` and `admin`, sorted as the port answers them.
+fn two_accounts() -> FakeAccounts {
+    FakeAccounts::new(vec!["admin".to_owned(), "anna".to_owned()])
 }
 
 /// The start-up disk and a second volume `Data` mounted at `/Volumes/Data`: 600 bytes, 250 used, 350 free.
@@ -175,10 +198,67 @@ mod negative {
     use serde_json::json;
 
     use super::{
-        BATCH_LIMIT, alpha, facts, home, many_caches, map_after_cleanups, next_batch, owned, part, parts, started,
-        startup, state, two_volumes, walk,
+        BATCH_LIMIT, alpha, disk, facts, home, large_startup, many_caches, map_after_cleanups, next_batch, owned, part,
+        parts, remainder_reasons, started, startup, state, two_accounts, two_volumes, walk,
     };
     use crate::testing::{Fixture, MemorySettings, ScriptedWalk, bytes, scan, wait_for_finish};
+
+    #[test]
+    fn a_failed_read_of_the_accounts_names_none() {
+        let fixture = Fixture::new(walk(vec![home(1)]))
+            .volumes(large_startup())
+            .accounts(fresher_testing::FakeAccounts::failing("no access"));
+        let accounts = Arc::clone(&fixture.accounts);
+        let engine = fixture.engine();
+        scan(&engine);
+
+        let map = engine.storage_map().unwrap();
+
+        assert_eq!(accounts.calls(), 1);
+        assert_eq!(
+            remainder_reasons(&map, 0),
+            [fresher_core::RemainderReason::SnapshotsAndBookkeeping, fresher_core::RemainderReason::ChangedDuringScan]
+        );
+    }
+
+    #[test]
+    fn a_volume_that_does_not_hold_the_home_names_no_accounts() {
+        let settings = MemorySettings::with(&[("core.scan.roots", json!(["/Volumes/Data", "~"]))]);
+        let volumes = large_startup()
+            .with("/Volumes/Data", facts(2))
+            .with_space("/Volumes/Data", disk("Data", "/Volumes/Data", 9_000_000_000, 3_000_000_000, 1_000));
+        let both = state(1, &[("/Volumes/Data", 250), ("/home", 300), ("/home/Caches", 100), ("/home/Movies", 150)]);
+        let engine =
+            Fixture::new(walk(vec![both])).volumes(volumes).settings(settings).accounts(two_accounts()).engine();
+        scan(&engine);
+
+        let map = engine.storage_map().unwrap();
+
+        assert_eq!(map.volumes[1].name(), "Data");
+        assert!(
+            !remainder_reasons(&map, 1)
+                .iter()
+                .any(|reason| matches!(reason, fresher_core::RemainderReason::OtherAccounts { .. }))
+        );
+        assert!(
+            remainder_reasons(&map, 0)
+                .iter()
+                .any(|reason| matches!(reason, fresher_core::RemainderReason::OtherAccounts { .. }))
+        );
+    }
+
+    #[test]
+    fn the_map_before_a_commit_names_no_accounts() {
+        let fixture = Fixture::new(ScriptedWalk::new()).volumes(large_startup()).accounts(two_accounts());
+        let accounts = Arc::clone(&fixture.accounts);
+        let engine = fixture.engine();
+
+        let map = engine.storage_map().unwrap();
+
+        assert_eq!(map.phase, MapPhase::NoScan);
+        assert_eq!(remainder_reasons(&map, 0), []);
+        assert_eq!(accounts.calls(), 0);
+    }
 
     #[test]
     fn a_cleaned_path_the_tree_does_not_hold_takes_nothing_out() {
@@ -392,8 +472,54 @@ mod positive {
         BATCH_LIMIT, alpha, caches, disk, facts, home, leaves, many_caches, map_after_cleanups, nested, next_batch,
         owned, part, parts, started, startup, state, two_volumes, walk,
     };
+    use super::{large_startup, remainder_reasons, two_accounts};
     use crate::cleanup::testing::{echo, select, wait_for_cleanup};
     use crate::testing::{Fixture, MemorySettings, ScriptedWalk, bytes, scan, wait_for_finish};
+
+    #[test]
+    fn the_homes_volume_names_the_other_accounts_after_a_scan() {
+        let engine = Fixture::new(walk(vec![home(1)]))
+            .module(alpha())
+            .volumes(large_startup())
+            .accounts(two_accounts())
+            .engine();
+        scan(&engine);
+
+        let map = engine.storage_map().unwrap();
+
+        assert_eq!(part(&map, "outside"), 2_000_000_000);
+        assert_eq!(
+            remainder_reasons(&map, 0),
+            [
+                RemainderReason::OtherAccounts { names: vec!["admin".to_owned(), "anna".to_owned()] },
+                RemainderReason::SnapshotsAndBookkeeping,
+                RemainderReason::ChangedDuringScan,
+            ]
+        );
+        let meaning = engine.storage_meaning(0).unwrap();
+        assert!(meaning.iter().any(|group| matches!(
+            group,
+            MeaningGroup::Part(part) if matches!(&part.kind, PartKind::Remainder { reasons, .. }
+                if reasons.contains(&RemainderReason::OtherAccounts { names: vec!["admin".to_owned(), "anna".to_owned()] }))
+        )));
+    }
+
+    #[test]
+    fn the_next_scan_reads_the_accounts_again() {
+        let fixture = Fixture::new(walk(vec![home(1), home(2)])).volumes(large_startup()).accounts(two_accounts());
+        let accounts = Arc::clone(&fixture.accounts);
+        let engine = fixture.engine();
+        engine.storage_map().unwrap();
+        assert_eq!(accounts.calls(), 0);
+
+        scan(&engine);
+        engine.storage_map().unwrap();
+        engine.storage_meaning(0).unwrap();
+        assert_eq!(accounts.calls(), 1);
+        scan(&engine);
+
+        assert_eq!(accounts.calls(), 2);
+    }
 
     #[test]
     fn explained_grows_while_the_scan_streams() {

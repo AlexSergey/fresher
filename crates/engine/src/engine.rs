@@ -43,6 +43,8 @@ pub struct Ports {
     pub system_ui: Arc<dyn SystemUi>,
     /// The system's facts: known folders, installed and running apps. Each scan gathers them anew, when asked.
     pub system: fresher_core::SystemPorts,
+    /// The Mac's other accounts, read at each scan's commit for the storage map.
+    pub accounts: Arc<dyn fresher_core::Accounts>,
 }
 
 impl std::fmt::Debug for Ports {

@@ -2,6 +2,7 @@
 //! found, and the small files a module's matches showed. The ports are implemented in `fresher-system`; the fakes are
 //! in `fresher-testing`.
 
+mod accounts;
 mod apps;
 mod facts;
 mod finder;
@@ -12,6 +13,7 @@ mod running;
 mod small_file;
 mod version;
 
+pub use accounts::Accounts;
 pub use apps::{InstalledApp, InstalledApps, InstalledList, LaunchAgent};
 pub use facts::{SystemFacts, SystemPorts};
 pub use finder::ProjectFinder;

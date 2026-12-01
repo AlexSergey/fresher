@@ -89,6 +89,7 @@ mod app {
             access: Arc::new(FakeAccess::with(&[(Capability::AllFiles, Access::Unknown)])),
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(folder),
+            accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         };
         Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
     }

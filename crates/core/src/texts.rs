@@ -238,7 +238,14 @@ mod tests {
             .chain(remainders)
             .flat_map(|kind| [kind.name_key(), kind.description_key()]);
         let summary = SummaryKind::ALL.into_iter().flat_map(|kind| [kind.name_key(), kind.description_key()]);
-        let reasons = crate::storage::every_reason().into_iter().map(RemainderReason::text_key);
+        let reasons = crate::storage::every_reason()
+            .into_iter()
+            .filter(|reason| !matches!(reason, RemainderReason::OtherAccounts { .. }))
+            .map(|reason| reason.text_key())
+            .chain(
+                ["one", "other", "advice.one", "advice.other"]
+                    .map(|form| TextKey::new(format!("core.storage.reason.other-accounts.{form}")).unwrap()),
+            );
         let trash = [PlaceName::Trash.name_key(), PlaceName::Trash.description_key()].into_iter().flatten();
         let kinds = [MountKind::Internal, MountKind::External, MountKind::Network].map(MountKind::text_key);
         let notes = volume_notes().changed_note().into_iter().chain(purgeable_note().map(|note| note.key().clone()));
@@ -293,6 +300,21 @@ mod tests {
         })
     }
 
+    /// The remainder's lines about other accounts: the lead and the advice, each in both forms. The UI sends the
+    /// count to pick the form, and the placeholder check compares only what a template names.
+    fn other_accounts_lines() -> [Text; 4] {
+        let size = TextArg::Size(ByteSize::new(140_000_000_000));
+        let line = |form: &str| Text::new(TextKey::new(format!("core.storage.reason.other-accounts.{form}")).unwrap());
+        let one = TextArg::Text("anna".into());
+        let many = TextArg::Text("admin, anna".into());
+        [
+            line("one").with("names", one.clone()),
+            line("other").with("count", TextArg::Count(2)).with("names", many),
+            line("advice.one").with("names", one).with("size", size.clone()),
+            line("advice.other").with("size", size),
+        ]
+    }
+
     /// Where a sandbox's cleanups go when they stay in it: its own Trash folder.
     fn sandbox_trash() -> Text {
         SandboxTrashAt::Sandbox(std::path::Path::new("/s/home/.Trash")).text()
@@ -311,6 +333,7 @@ mod tests {
             .chain(failures)
             .chain(purgeable_note())
             .chain(left_out_summaries())
+            .chain(other_accounts_lines())
             .chain([sandbox_trash(), unpacked(), own_title()])
             .chain(apps_texts())
             .collect()

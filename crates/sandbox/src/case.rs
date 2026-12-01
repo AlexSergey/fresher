@@ -57,6 +57,8 @@ pub struct Case {
     macos: Option<SystemVersion>,
     /// The installer receipts of `[[case.receipt]]`: the package's file name and the age it was installed at.
     receipts: Vec<(String, String)>,
+    /// The names of `[[case.account]]`: the other accounts of the case's sandbox's Mac.
+    accounts: Vec<String>,
     /// The calls of `[[case.tool]]`: what a program answers in the case's sandbox.
     tools: Vec<StatedTool>,
     expect: Option<Expectation>,
@@ -145,9 +147,9 @@ struct RawCaseFile {
 }
 
 // Its files are every key but `name`, `kind`, `spotlight`, `access`, `macos`, `expect`, `map`, `largest`, `uninstall`,
-// `left-out`, `running`, `elsewhere`, `receipt`, `tool` and `insight` (`[[case.running]]`, `[[case.elsewhere]]`,
-// `[[case.receipt]]`, `[[case.tool]]` and `[[case.insight]]`, taken out first), read as a `TreeDescription`, which
-// refuses an unknown one; each `[[case.app]]` loses its `running` first.
+// `left-out`, `running`, `elsewhere`, `receipt`, `account`, `tool` and `insight` (`[[case.running]]`,
+// `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and `[[case.insight]]`, taken out
+// first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
 #[derive(Deserialize)]
 struct RawCase {
     name: String,
@@ -213,6 +215,13 @@ struct RawElsewhere {
 struct RawReceipt {
     package: String,
     installed: String,
+}
+
+/// A `[[case.account]]`: another account of the sandbox's Mac; its name is checked once read.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawAccount {
+    name: String,
 }
 
 /// A `[[case.insight]]`: an insight the module describes; checked once read.
@@ -522,6 +531,7 @@ impl Case {
         let running_elsewhere = take_running_elsewhere(&name, &mut raw.files)?;
         let elsewhere = take_elsewhere(&name, &mut raw.files)?;
         let receipts = take_receipts(&name, &mut raw.files)?;
+        let accounts = take_accounts(&name, &mut raw.files)?;
         let tools = take_tools(&name, &mut raw.files)?;
         let insights = take_insights(&name, &mut raw.files)?;
         check_changed(&name, &raw.files)?;
@@ -592,6 +602,7 @@ impl Case {
             access,
             macos,
             receipts,
+            accounts,
             tools,
             expect: None,
             map,
@@ -652,6 +663,11 @@ impl Case {
     /// The case's `[[case.receipt]]`: each package's file name and the age it was installed at (`"10d"`).
     pub fn receipts(&self) -> &[(String, String)] {
         &self.receipts
+    }
+
+    /// The case's `[[case.account]]`: the names of the other accounts of its sandbox's Mac, in order.
+    pub fn accounts(&self) -> &[String] {
+        &self.accounts
     }
 
     /// The case's `[[case.tool]]`: the calls it answers, in order.
@@ -964,6 +980,29 @@ fn take_receipts(case: &str, files: &mut toml::Table) -> Result<Vec<(String, Str
             Ok((entry.package, entry.installed))
         })
         .collect()
+}
+
+/// Removes `[[case.account]]` from the case's files and checks each: a name that is one plain name, not empty, not
+/// starting with `.` or `_` and without a `/`.
+fn take_accounts(case: &str, files: &mut toml::Table) -> Result<Vec<String>, CaseError> {
+    let Some(entries) = files.remove("account") else { return Ok(Vec::new()) };
+    let entries: Vec<RawAccount> =
+        entries.try_into().map_err(|source| CaseError::Files { case: case.into(), source: Box::new(source) })?;
+    entries
+        .into_iter()
+        .map(|entry| {
+            if is_account_name(&entry.name) {
+                Ok(entry.name)
+            } else {
+                Err(CaseError::AccountName { case: case.into(), name: entry.name })
+            }
+        })
+        .collect()
+}
+
+/// Whether `name` is a plain account name: not empty, not starting with `.` or `_`, without a `/`.
+pub(crate) fn is_account_name(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with(['.', '_']) && !name.contains('/')
 }
 
 /// Removes `[[case.tool]]` from the case's files and checks each: a program relative to the sandbox whose every
@@ -1793,6 +1832,18 @@ after-cleanup = "in-trash"
         }
 
         #[test]
+        fn an_account_without_a_valid_name_is_refused() {
+            for name in ["", ".hidden", "_spotlight", "a/b"] {
+                let account = format!("[[case.account]]\nname = \"{name}\"\n");
+                let error = refused(&file(&[&format!("{NEGATIVE}{account}")]));
+
+                assert!(matches!(error, CaseError::AccountName { .. }), "{name:?}: {error}");
+            }
+            let extra = "[[case.account]]\nname = \"anna\"\ncolour = \"red\"\n";
+            assert!(matches!(refused(&file(&[&format!("{NEGATIVE}{extra}")])), CaseError::Files { .. }));
+        }
+
+        #[test]
         fn an_access_value_other_than_the_three_is_refused() {
             for value in ["\"yes\"", "true"] {
                 let text = file(&[&NEGATIVE.replace("kind =", &format!("access = {{ downloads = {value} }}\nkind ="))]);
@@ -2215,6 +2266,17 @@ after-cleanup = "in-trash"
             assert_eq!(parsed.cases()[0].macos(), Some(SystemVersion { major: 15, minor: 4 }));
             let expected = [("Tool-3.1.pkg".to_owned(), "10d".to_owned()), ("Other.pkg".to_owned(), "-2h".to_owned())];
             assert_eq!(parsed.cases()[0].receipts(), expected);
+        }
+
+        #[test]
+        fn accounts_parse_in_order() {
+            let accounts = "[[case.account]]\nname = \"anna\"\n[[case.account]]\nname = \"admin\"\n";
+
+            let parsed = CaseFile::parse(&file(&[&format!("{NEGATIVE}{accounts}")])).unwrap();
+
+            assert_eq!(parsed.cases()[0].accounts(), ["anna", "admin"]);
+            let none = CaseFile::parse(&file(&[NEGATIVE])).unwrap();
+            assert_eq!(none.cases()[0].accounts(), [] as [String; 0]);
         }
 
         #[test]

@@ -558,7 +558,7 @@ the fake home `home/` with its Trash `home/.Trash/`, `Applications/`, `System/Ap
 `C/`, `0/` and `X/` beside it, and `private/tmp/`), every case's files, `EXPECTED.md`, the checklist of a run by hand
 (one checkbox per case, negatives first), and `world.toml`: `now`, the moment of the generation every age counts back
 from, the apps the cases declare open, what Spotlight answers (`spotlight = "off"`, `[[elsewhere]]`), what the guarded
-folders allow (`[access]`), the macOS version (`macos`), the installer receipts (`[[receipt]]`), the tools' answers (`[[tool]]`) and an `[[entry]]` per path whose files state facts (its path in the sandbox,
+folders allow (`[access]`), the macOS version (`macos`), the installer receipts (`[[receipt]]`), the Mac's other accounts (`[[account]]`), the tools' answers (`[[tool]]`) and an `[[entry]]` per path whose files state facts (its path in the sandbox,
 its times in seconds since the epoch, its owner, flags and kind). The sandbox's known folders `UserTemp` and
 `SharedTemp` are those two places, never the Mac's, and a list of its own protects them as the Mac's list protects
 the real ones (`Sandbox::places_protection`: every user's folders and `private/var/tmp` never, the sandbox's `T` carved
@@ -660,6 +660,11 @@ The case files:
   user's own folders, never explained; a folder that is almost one child opens through it (`home/Library` down to
   `Data`); a trial cache is explained, and a trial cache inside one counts once, with the outer one. Its files are
   filled with data, so the map's numbers are blocks on disk.
+- `other-accounts.toml`: the storage map's line about the Mac's other accounts (plan 058), on the `trial` module. A
+  folder named like another account is the user's own folder, never explained; a trial cache is explained while the
+  world states two other accounts (`[[case.account]]`: `anna` and `admin`, never the Mac's own). After a scan in
+  `npm run dev:sandbox -- other-accounts` the Mac's real volume leaves far more than 1 GB unmeasured, so the line names
+  `admin, anna`; the autotest's fake volume leaves none, so the line itself is held by the engine's tests and the e2e.
 - `jetbrains.toml`: the `jetbrains` module, with the sandbox's installed and open apps. The version in use, two versions
   installed side by side, a newer version, an open IDE (installed, or open from no apps folder), an app with no version,
   a removed IDE whose data changed recently, an IDE installed by the Toolbox app, an IDE linked into the apps folder (the list of apps stays whole), the

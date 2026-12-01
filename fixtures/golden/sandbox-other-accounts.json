@@ -1,0 +1,207 @@
+{
+  "cleanup": {
+    "items": [
+      {
+        "action": "remove",
+        "category": "trial.caches",
+        "danger": "safe",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/project/Sample app cache",
+        "trash": "in-trash"
+      }
+    ],
+    "leftOut": []
+  },
+  "findings": [
+    {
+      "app": null,
+      "category": "trial.caches",
+      "danger": "safe",
+      "logical": 12582912,
+      "module": "trial",
+      "subject": "home/project/Sample app cache"
+    }
+  ],
+  "map": {
+    "places": [
+      {
+        "at": "home/anna-photos",
+        "case": "a folder named like another account is your folder, never explained",
+        "path": [
+          "home/anna-photos"
+        ],
+        "rows": [
+          {
+            "allocated": 41943040,
+            "explained": 0,
+            "logical": 41943040,
+            "path": "home/anna-photos/holiday.mov"
+          }
+        ]
+      },
+      {
+        "at": "home/project/Sample app cache",
+        "case": "a trial cache is explained while the mac has two other accounts",
+        "path": [
+          "home/project/Sample app cache"
+        ],
+        "rows": [
+          {
+            "allocated": 12582912,
+            "explained": 12582912,
+            "logical": 12582912,
+            "path": "home/project/Sample app cache"
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "capacity": 1073741824,
+        "name": "Sandbox",
+        "parts": [
+          {
+            "allocated": 12582912,
+            "part": {
+              "kind": "explained"
+            }
+          },
+          {
+            "allocated": 41947136,
+            "part": {
+              "kind": "your-folders"
+            }
+          },
+          {
+            "allocated": 67105316,
+            "part": {
+              "kind": "remainder",
+              "outsideScan": true,
+              "reasons": [
+                {
+                  "kind": "snapshots-and-bookkeeping"
+                },
+                {
+                  "kind": "changed-during-scan"
+                }
+              ]
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "mac-os"
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "swap-and-sleep"
+            }
+          },
+          {
+            "allocated": 683671004,
+            "part": {
+              "kind": "disk-own"
+            }
+          },
+          {
+            "allocated": 268435456,
+            "part": {
+              "kind": "free"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "trash": {
+    "after": [
+      {
+        "fromCleanups": 12582912,
+        "goneBy": null,
+        "index": 0,
+        "volume": "Sandbox",
+        "waiting": 12582912
+      }
+    ],
+    "before": []
+  },
+  "treeAfter": {
+    "entries": [
+      {
+        "kind": "file",
+        "logical_size": 115,
+        "path": ".fresher-sandbox"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications"
+      },
+      {
+        "kind": "file",
+        "logical_size": 0,
+        "path": "EXPECTED.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System/Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/Sample app cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 12582912,
+        "path": "home/.Trash/Sample app cache/blob.bin"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/anna-photos"
+      },
+      {
+        "kind": "file",
+        "logical_size": 41943040,
+        "path": "home/anna-photos/holiday.mov"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/project"
+      },
+      {
+        "kind": "file",
+        "logical_size": 83,
+        "path": "home/project/.fresher-sandbox"
+      },
+      {
+        "kind": "file",
+        "logical_size": 350,
+        "path": "world.toml"
+      }
+    ],
+    "totalLogicalSize": 54526500
+  }
+}

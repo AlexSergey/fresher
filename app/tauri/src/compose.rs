@@ -12,9 +12,9 @@ use fresher_cleaner::DryRunToken;
 use fresher_cleaner::RealDiskToken;
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach};
 use fresher_core::{
-    AccessProbe, Build, BuildFlags, Clock, CommandRunner, DiskWalk, FinderSettings, FolderReader, InstallRecords,
-    InstalledApps, KnownFolders, Module, ModuleGroup, ModuleId, OpenFiles, Protection, ProtectionError, ReaderFiles,
-    RunningApps, SchemaError, SystemPorts, UserGroups, Volumes,
+    AccessProbe, Accounts, Build, BuildFlags, Clock, CommandRunner, DiskWalk, FinderSettings, FolderReader,
+    InstallRecords, InstalledApps, KnownFolders, Module, ModuleGroup, ModuleId, OpenFiles, Protection, ProtectionError,
+    ReaderFiles, RunningApps, SchemaError, SystemPorts, UserGroups, Volumes,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry, RegistryError};
 #[cfg(not(debug_assertions))]
@@ -27,7 +27,7 @@ use fresher_scanner::{Scanner, ScannerOptions, known_folders_anchor};
 use fresher_store::{CachePolicy, DataFolder, DataFolderError, FileCleanupJournal, FileScanCache, FileSettingsStore};
 
 use fresher_system::{
-    AppSearch, BundleReader, COMMAND_TIMEOUT, INDEX_CHECK_TIMEOUT, IdGroups, MacAccess, MacFinderSettings,
+    AppSearch, BundleReader, COMMAND_TIMEOUT, INDEX_CHECK_TIMEOUT, IdGroups, MacAccess, MacAccounts, MacFinderSettings,
     MacInstallRecords, MacInstalledApps, MacKnownFolders, MacMounts, MacRunningApps, MacSystemUi, ProcessCommandRunner,
     SpotlightSearch, SystemClock, macos_version,
 };
@@ -329,6 +329,7 @@ fn normal(
         installs: Arc::new(MacInstallRecords::new("/")),
         commands,
         access: Arc::new(MacAccess::new(home.to_path_buf(), macos_version(Path::new("/")))),
+        accounts: Arc::new(MacAccounts::new("/Users", current_user())),
         cleanup,
         modules: ModuleSet::Every,
         // The build's flags (`flags.toml`).
@@ -362,6 +363,8 @@ pub(crate) struct Shared {
     pub(crate) running: Arc<dyn RunningApps>,
     pub(crate) commands: Arc<dyn CommandRunner>,
     pub(crate) access: Arc<dyn AccessProbe>,
+    /// The Mac's other accounts, read at each scan's commit.
+    pub(crate) accounts: Arc<dyn Accounts>,
     pub(crate) cleanup: CleanupPorts,
     pub(crate) modules: ModuleSet,
     /// The installed apps: the apps folders and Spotlight on a Mac; in a sandbox its listed and declared apps, with the
@@ -389,6 +392,7 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
         running,
         commands,
         access,
+        accounts,
         cleanup,
         modules,
         apps,
@@ -418,8 +422,16 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
     #[cfg(debug_assertions)]
     let walk = paced(walk, pace, &clock);
     let system_ui = Arc::new(MacSystemUi::new(Arc::clone(&commands)));
-    let ports =
-        Ports { walk, settings: Arc::new(FileSettingsStore::new(folder)), clock, commands, access, system_ui, system };
+    let ports = Ports {
+        walk,
+        settings: Arc::new(FileSettingsStore::new(folder)),
+        clock,
+        commands,
+        access,
+        system_ui,
+        system,
+        accounts,
+    };
     Ok(Engine::with_cleanup(registry_of(modules)?, ports, cleanup, flags.high)?)
 }
 

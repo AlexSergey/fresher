@@ -4,7 +4,14 @@ import type { VolumeMap } from '../../ipc/bindings.generated';
 
 import { stories as storiesOf } from '../../gallery/story';
 import { DiskCard, type DiskCardProps } from './disk-card';
-import { DISK_VOLUME, DISK_VOLUME_CHANGED, DISK_VOLUME_NOTHING, DISK_VOLUME_TINY, withTexts } from './story-data';
+import {
+  DISK_VOLUME,
+  DISK_VOLUME_CHANGED,
+  DISK_VOLUME_NOTHING,
+  DISK_VOLUME_OTHER_ACCOUNTS,
+  DISK_VOLUME_TINY,
+  withTexts,
+} from './story-data';
 
 const WIDTH = 820;
 
@@ -21,6 +28,7 @@ export const stories = storiesOf('DiskCard', {
   finished: { render: card({}), width: WIDTH },
   'free-row-open': { render: card({ preview: { open: 'free' } }), width: WIDTH },
   'nothing-to-free': { render: card({}, DISK_VOLUME_NOTHING), width: WIDTH },
+  'other-accounts': { render: card({}, DISK_VOLUME_OTHER_ACCOUNTS), width: WIDTH },
   'part-too-small-to-see': { render: card({}, DISK_VOLUME_TINY), width: WIDTH },
   'row-highlighted': { render: card({ preview: { highlighted: 'mac-os' } }), width: WIDTH },
   'scan-not-yet-run': { render: card({ phase: 'idle' }), width: WIDTH },

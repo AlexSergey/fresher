@@ -202,9 +202,17 @@ impl PartKind {
         self.key("name")
     }
 
-    /// What it is and what the user can do: `core.storage.part.<kind>.description`, or the remainder's own.
+    /// What it is and what the user can do: `core.storage.part.<kind>.description`, or the remainder's own. An outside
+    /// remainder that names other accounts no longer lists "other users" among what the scan did not look at.
     pub fn description_key(&self) -> TextKey {
-        self.key("description")
+        match self {
+            Self::Remainder { outside_scan: true, reasons }
+                if reasons.iter().any(|reason| matches!(reason, RemainderReason::OtherAccounts { .. })) =>
+            {
+                TextKey::from_valid("core.storage.remainder.outside.without-others.description".into())
+            }
+            _ => self.key("description"),
+        }
     }
 
     fn key(&self, text: &str) -> TextKey {
@@ -239,7 +247,7 @@ impl PartKind {
 }
 
 /// Why some of a volume's used space was not measured: a plain line under the remainder, never a category.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum RemainderReason {
     /// Folders the app could not read, and the permission that would show them.
@@ -248,6 +256,9 @@ pub enum RemainderReason {
         folders: u64,
         needs: Option<Capability>,
     },
+    /// Other accounts of the Mac, by their short names, sorted: their closed homes are most likely a large part of
+    /// the remainder. Never a size per account.
+    OtherAccounts { names: Vec<String> },
     /// Local snapshots and the file system's own bookkeeping.
     SnapshotsAndBookkeeping,
     /// Files changed on the disk while the scan ran.
@@ -255,10 +266,13 @@ pub enum RemainderReason {
 }
 
 impl RemainderReason {
-    /// The reason's line: `core.storage.reason.<reason>`.
-    pub fn text_key(self) -> TextKey {
+    /// The reason's line: `core.storage.reason.<reason>`. The key of `OtherAccounts` is plural: the dictionary holds
+    /// `.one` and `.other` (the lead) and `.advice.one` and `.advice.other` (the advice after it), and the UI picks the
+    /// form by `count`.
+    pub fn text_key(&self) -> TextKey {
         let reason = match self {
             Self::Unreadable { .. } => "unreadable",
+            Self::OtherAccounts { .. } => "other-accounts",
             Self::SnapshotsAndBookkeeping => "snapshots-and-bookkeeping",
             Self::ChangedDuringScan => "changed-during-scan",
         };
@@ -288,6 +302,7 @@ pub(crate) mod tests {
     pub(crate) fn every_reason() -> Vec<RemainderReason> {
         vec![
             RemainderReason::Unreadable { folders: 3, needs: Some(Capability::Folder(GuardedFolder::Documents)) },
+            RemainderReason::OtherAccounts { names: vec!["admin".into(), "anna".into()] },
             RemainderReason::SnapshotsAndBookkeeping,
             RemainderReason::ChangedDuringScan,
         ]
@@ -299,7 +314,7 @@ pub(crate) mod tests {
 
     mod negative {
         use super::{every_kind, part};
-        use crate::{ByteSize, MountKind, PartKind, StorageMapError, VolumeMap};
+        use crate::{ByteSize, MountKind, PartKind, RemainderReason, StorageMapError, VolumeMap};
 
         fn map(capacity: u64, parts: Vec<crate::MapPart>) -> Result<VolumeMap, StorageMapError> {
             VolumeMap::new(
@@ -333,6 +348,21 @@ pub(crate) mod tests {
             assert_eq!(map(20, reversed), Err(StorageMapError::OutOfOrder { position: 1 }));
             assert_eq!(map(20, repeated), Err(StorageMapError::OutOfOrder { position: 1 }));
             assert_eq!(map(9, late), Err(StorageMapError::OutOfOrder { position: 5 }));
+        }
+
+        #[test]
+        fn an_outside_remainder_without_other_accounts_keeps_its_description() {
+            let outside = PartKind::Remainder { outside_scan: true, reasons: vec![RemainderReason::ChangedDuringScan] };
+
+            assert_eq!(outside.description_key().as_str(), "core.storage.remainder.outside.description");
+        }
+
+        #[test]
+        fn a_not_measured_remainder_with_other_accounts_keeps_its_description() {
+            let reasons = vec![RemainderReason::OtherAccounts { names: vec!["anna".into()] }];
+            let inside = PartKind::Remainder { outside_scan: false, reasons };
+
+            assert_eq!(inside.description_key().as_str(), "core.storage.remainder.not-measured.description");
         }
 
         #[test]
@@ -430,6 +460,7 @@ pub(crate) mod tests {
                     "outsideScan": false,
                     "reasons": [
                         { "kind": "unreadable", "folders": 3, "needs": { "kind": "folder", "value": "documents" } },
+                        { "kind": "other-accounts", "names": ["admin", "anna"] },
                         { "kind": "snapshots-and-bookkeeping" },
                         { "kind": "changed-during-scan" },
                     ],
@@ -471,6 +502,26 @@ pub(crate) mod tests {
             assert_eq!(note.key().as_str(), "core.storage.purgeable");
             assert_eq!(note.args().get("size"), Some(&TextArg::Size(ByteSize::new(7))));
             assert_eq!(volume.changed_note().unwrap().as_str(), "core.storage.changed");
+        }
+
+        #[test]
+        fn an_outside_remainder_with_other_accounts_drops_other_users_from_its_description() {
+            let reasons = vec![RemainderReason::OtherAccounts { names: vec!["anna".into()] }];
+            let outside = PartKind::Remainder { outside_scan: true, reasons };
+
+            assert_eq!(outside.description_key().as_str(), "core.storage.remainder.outside.without-others.description");
+            assert_eq!(outside.name_key().as_str(), "core.storage.remainder.outside.name");
+        }
+
+        #[test]
+        fn other_accounts_serialize_with_their_names() {
+            let reason = RemainderReason::OtherAccounts { names: vec!["admin".into(), "anna".into()] };
+
+            assert_eq!(
+                serde_json::to_value(&reason).unwrap(),
+                json!({ "kind": "other-accounts", "names": ["admin", "anna"] })
+            );
+            assert_eq!(reason.text_key().as_str(), "core.storage.reason.other-accounts");
         }
 
         #[test]

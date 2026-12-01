@@ -59,6 +59,8 @@ pub(crate) struct Results {
     /// The findings of the scan that committed `state` that name their app: the map's apps are of that scan, never of
     /// a later one that did not commit.
     state_findings: Arc<[Finding]>,
+    /// The Mac's other accounts read at `state`'s commit: in memory only, never written.
+    state_accounts: Arc<[String]>,
     /// The volumes of the running scan's roots, read at its start, or of the configured roots before any scan.
     volumes: RootVolumes,
     /// A scan began and has not finished.
@@ -94,6 +96,7 @@ impl fmt::Debug for Results {
             .field("state_volumes", &self.state_volumes)
             .field("state_walked", &self.state_walked)
             .field("state_findings", &self.state_findings.len())
+            .field("state_accounts", &self.state_accounts.len())
             .field("volumes", &self.volumes)
             .field("scanning", &self.scanning)
             .field("settings_revision", &self.settings_revision)
@@ -136,6 +139,7 @@ impl Results {
             state_volumes: RootVolumes::default(),
             state_walked: Arc::from([]),
             state_findings: Arc::from([]),
+            state_accounts: Arc::from([]),
             volumes: RootVolumes::default(),
             scanning: false,
             settings_revision: 0,
@@ -363,9 +367,15 @@ impl Results {
     }
 
     /// Keeps `state`, the disk state a scan committed, and the owners of its places, in place of the previous ones.
-    /// Its roots' `volumes` and the current findings that name their app are kept with it.
+    /// Its roots' `volumes`, the Mac's other `accounts` and the current findings that name their app are kept with it.
     /// The picks and the paths the cleanups removed are forgotten: they were of the previous state.
-    pub(crate) fn keep_state(&mut self, state: Arc<dyn DiskState>, places: AppPlaces, volumes: RootVolumes) {
+    pub(crate) fn keep_state(
+        &mut self,
+        state: Arc<dyn DiskState>,
+        places: AppPlaces,
+        volumes: RootVolumes,
+        accounts: Vec<String>,
+    ) {
         self.state = Some(state);
         self.own.clear();
         self.gone.clear();
@@ -374,6 +384,7 @@ impl Results {
         self.shares = Arc::new(OnceLock::new());
         self.largest = ItemsSlot::default();
         self.state_volumes = volumes;
+        self.state_accounts = Arc::from(accounts);
         self.state_walked = Arc::from(self.walked.as_slice());
         self.state_findings =
             self.findings.iter().filter(|finding| finding.finding().app().is_some()).cloned().collect();
@@ -399,6 +410,7 @@ impl Results {
             volumes: self.state_volumes.clone(),
             walked: Arc::clone(&self.state_walked),
             findings: Arc::clone(&self.state_findings),
+            accounts: Arc::clone(&self.state_accounts),
         })
     }
 
@@ -512,6 +524,8 @@ pub(crate) struct Committed {
     pub(crate) walked: Arc<[Place]>,
     /// The findings of the scan that committed the state that name their app, the ignored ones too.
     pub(crate) findings: Arc<[Finding]>,
+    /// The Mac's other accounts read at the state's commit: in memory only, never written.
+    pub(crate) accounts: Arc<[String]>,
     /// The Largest screen's items of the state, kept in the results.
     pub(crate) largest: ItemsSlot,
     /// The rows the user picked, in id order.
@@ -653,7 +667,7 @@ mod tests {
             fresher_core::Timestamp::from_secs(0),
             [],
         );
-        results.keep_state(std::sync::Arc::new(state), AppPlaces::default(), RootVolumes::default());
+        results.keep_state(std::sync::Arc::new(state), AppPlaces::default(), RootVolumes::default(), Vec::new());
     }
 
     fn page_ids(results: &Results, order: FindingOrder, offset: u32, limit: u32) -> Vec<u32> {

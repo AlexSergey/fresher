@@ -27,7 +27,7 @@ pub(crate) const MAX_LIMIT: u32 = FindingsQuery::MAX_LIMIT;
 pub(crate) enum Snapshot {
     NoScan,
     Scanning { roots: Vec<PathBuf>, explained: Vec<Sizes>, volumes: RootVolumes },
-    Complete(Committed),
+    Complete(Box<Committed>),
 }
 
 impl Engine {
@@ -35,6 +35,7 @@ impl Engine {
     /// volumes, all "Not scanned yet"; during a scan, the findings so far as "Explained"; after a commit, the full map
     /// of the last state, with its roots' volumes as read at its commit.
     pub fn storage_map(&self) -> Result<StorageMap, CommandError> {
+        let home = self.shared.home();
         let (phase, volumes) = match self.snapshot()? {
             Snapshot::NoScan => (MapPhase::NoScan, self.before_any_scan()?),
             Snapshot::Scanning { roots, explained, volumes } => {
@@ -42,7 +43,7 @@ impl Engine {
             }
             Snapshot::Complete(committed) => {
                 let phase = MapPhase::Complete { state: committed.state.id() };
-                let maps = complete(&committed, &self.shared.access.status())?;
+                let maps = complete(&committed, &self.shared.access.status(), home.as_deref())?;
                 (phase, maps.into_iter().map(|(map, _)| map).collect())
             }
         };
@@ -54,6 +55,7 @@ impl Engine {
     /// a scan there is no tree to group yet: the volume's parts as the scanning map has them, in its order. `NoScan`
     /// before any scan, `UnknownVolume` for an index past the map's volumes.
     pub fn storage_meaning(&self, volume: usize) -> Result<Vec<MeaningGroup>, CommandError> {
+        let home = self.shared.home();
         match self.snapshot()? {
             Snapshot::NoScan => Err(CommandError::NoScan),
             Snapshot::Scanning { roots, explained, volumes } => {
@@ -62,7 +64,7 @@ impl Engine {
                 Ok(map.parts().iter().cloned().map(MeaningGroup::Part).collect())
             }
             Snapshot::Complete(committed) => {
-                let maps = complete(&committed, &self.shared.access.status())?;
+                let maps = complete(&committed, &self.shared.access.status(), home.as_deref())?;
                 let (map, roots) = maps.into_iter().nth(volume).ok_or(CommandError::UnknownVolume)?;
                 let state = &*committed.state;
                 let mut groups = meaning(state, committed.shares(), &committed.places, &committed.findings, &roots);
@@ -104,7 +106,7 @@ impl Engine {
             let explained = results.explained_under(&roots);
             return Ok(Snapshot::Scanning { roots, explained, volumes: results.volumes().clone() });
         }
-        Ok(results.committed().map_or(Snapshot::NoScan, Snapshot::Complete))
+        Ok(results.committed().map_or(Snapshot::NoScan, |committed| Snapshot::Complete(Box::new(committed))))
     }
 
     /// The maps before any scan: the configured roots, `~` filled in, on their volumes, read now when they are not
@@ -155,15 +157,27 @@ fn unscanned(
                     })
                 })
                 .collect();
-            let input = VolumeInput { space: group.space.cloned(), roots, unreadable_folders: 0, needs: None, phase };
+            let input = VolumeInput {
+                space: group.space.cloned(),
+                roots,
+                unreadable_folders: 0,
+                needs: None,
+                other_accounts: Vec::new(),
+                phase,
+            };
             volume_map(input).map_err(|error| CommandError::from(EngineError::StorageMap(error)))
         })
         .collect()
 }
 
 /// The full maps of the committed state, each with the roots it holds: the tree's sizes and the shares less what the
-/// cleanups since took out, and the folders on the volume the scan could not read.
-fn complete(committed: &Committed, access: &AccessStatus) -> Result<Vec<(VolumeMap, Vec<NodeId>)>, CommandError> {
+/// cleanups since took out, the folders on the volume the scan could not read, and the Mac's other accounts on the
+/// volume of `home` (a volume one of whose roots holds the home or lies inside it).
+fn complete(
+    committed: &Committed,
+    access: &AccessStatus,
+    home: Option<&Path>,
+) -> Result<Vec<(VolumeMap, Vec<NodeId>)>, CommandError> {
     let state = &*committed.state;
     let shares = committed.shares();
     let roots: Vec<(NodeId, PathBuf)> =
@@ -199,8 +213,17 @@ fn complete(committed: &Committed, access: &AccessStatus) -> Result<Vec<(VolumeM
                 }
             })
             .collect();
-        let input =
-            VolumeInput { space: group.space.cloned(), roots: roots_on_volume, unreadable_folders, needs, phase };
+        let holds_home =
+            home.is_some_and(|home| on_volume.iter().any(|(_, root)| home.starts_with(root) || root.starts_with(home)));
+        let other_accounts = if holds_home { committed.accounts.to_vec() } else { Vec::new() };
+        let input = VolumeInput {
+            space: group.space.cloned(),
+            roots: roots_on_volume,
+            unreadable_folders,
+            needs,
+            other_accounts,
+            phase,
+        };
         let map = volume_map(input).map_err(|error| CommandError::from(EngineError::StorageMap(error)))?;
         let named = on_volume.iter().filter_map(|&&(root, ref path)| {
             let place = committed.walked.iter().find(|place| place.path == *path)?;

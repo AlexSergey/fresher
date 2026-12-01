@@ -8,12 +8,12 @@ use fresher_core::{
     Access, BundleId, ByteSize, Capability, GuardedFolder, Receipt, RunningApp, SystemVersion, Timestamp,
 };
 use fresher_testing::{
-    FakeAccess, FakeInstallRecords, FakeRunningApps, Stated, StatedFacts, StatedFlag, StatedKind, StatedOwner,
-    installed_by_text, parse_installed_by, time_at_age,
+    FakeAccess, FakeAccounts, FakeInstallRecords, FakeRunningApps, Stated, StatedFacts, StatedFlag, StatedKind,
+    StatedOwner, installed_by_text, parse_installed_by, time_at_age,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::case::{RawAccess, is_bundle_name, is_pkg_name, is_plain, stated_capability};
+use crate::case::{RawAccess, is_account_name, is_bundle_name, is_pkg_name, is_plain, stated_capability};
 use crate::demo::RawVolume;
 use crate::stated_access::StatedAccess;
 use crate::{CaseFile, DemoSizes, DemoVolume, Sandbox, SandboxError};
@@ -54,6 +54,8 @@ pub struct World {
     /// The installer receipts: each package's file name and the moment it was installed, in seconds since the Unix
     /// epoch, in the order of the case files.
     receipts: Vec<(String, u64)>,
+    /// The names of the other accounts of the sandbox's Mac, sorted and without repeats.
+    accounts: Vec<String>,
     /// The stated facts, by path relative to the sandbox, in the order of the case files.
     entries: Vec<(PathBuf, Stated)>,
     /// The folders and files that state an `age` and no `changed`, by path relative to the sandbox, with the time of
@@ -77,6 +79,7 @@ impl Default for World {
             access: Vec::new(),
             macos: None,
             receipts: Vec::new(),
+            accounts: Vec::new(),
             entries: Vec::new(),
             aged: Vec::new(),
             tools: Vec::new(),
@@ -103,6 +106,8 @@ struct RawWorld {
     elsewhere: Vec<RawElsewhere>,
     #[serde(default, rename = "receipt", skip_serializing_if = "Vec::is_empty")]
     receipts: Vec<RawReceipt>,
+    #[serde(default, rename = "account", skip_serializing_if = "Vec::is_empty")]
+    accounts: Vec<RawAccount>,
     #[serde(default, rename = "entry", skip_serializing_if = "Vec::is_empty")]
     entries: Vec<RawEntry>,
     #[serde(default, rename = "aged", skip_serializing_if = "Vec::is_empty")]
@@ -181,6 +186,13 @@ struct RawElsewhere {
     bundle_id: String,
 }
 
+/// An `[[account]]`: another account of the sandbox's Mac.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct RawAccount {
+    name: String,
+}
+
 /// `spotlight`, written only when it is off.
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -206,6 +218,7 @@ impl World {
         let mut access: BTreeMap<Capability, Access> = BTreeMap::new();
         let mut macos: Option<SystemVersion> = None;
         let mut receipts = Vec::new();
+        let mut accounts = BTreeSet::new();
         let tools = commands::join_tools(files.iter().flat_map(CaseFile::cases).flat_map(|case| case.tools().to_vec()))
             .map_err(|program| SandboxError::ToolTwice { program })?;
         let volume = one_volume(files)?;
@@ -238,6 +251,7 @@ impl World {
                 let installed = time_at_age(age, now).and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
                 receipts.push((package.clone(), installed.map_or(0, |since| since.as_secs())));
             }
+            accounts.extend(case.accounts().iter().cloned());
             let first = entries.len();
             entries.extend(case.tree().stated(now).map_err(|source| SandboxError::Tree { source })?);
             aged.extend(case.tree().aged(now).map_err(|source| SandboxError::Tree { source })?);
@@ -253,7 +267,21 @@ impl World {
         }
         let now = now.duration_since(SystemTime::UNIX_EPOCH).ok().map(|since| since.as_secs());
         let access = access.into_iter().collect();
-        Ok(Self { now, running, spotlight_on, elsewhere, access, macos, receipts, entries, aged, tools, volume })
+        let accounts = accounts.into_iter().collect();
+        Ok(Self {
+            now,
+            running,
+            spotlight_on,
+            elsewhere,
+            access,
+            macos,
+            receipts,
+            accounts,
+            entries,
+            aged,
+            tools,
+            volume,
+        })
     }
 
     /// The world of `sandbox`, read from its `world.toml`, through no link; a missing file is an empty world. Anything
@@ -374,6 +402,11 @@ impl World {
         }
     }
 
+    /// The accounts its world states, never the Mac's; none without them.
+    pub fn accounts(&self) -> FakeAccounts {
+        FakeAccounts::new(self.accounts.clone())
+    }
+
     /// The capabilities whose access the world states: guarded folders and other apps' data.
     pub fn stated_capabilities(&self) -> Vec<Capability> {
         self.access.iter().map(|&(capability, _)| capability).collect()
@@ -469,6 +502,7 @@ impl World {
             .iter()
             .map(|(package, installed)| RawReceipt { package: package.clone(), installed: *installed })
             .collect();
+        let accounts = self.accounts.iter().map(|name| RawAccount { name: name.clone() }).collect();
         let tools = self
             .tools
             .iter()
@@ -487,6 +521,7 @@ impl World {
             running,
             elsewhere,
             receipts,
+            accounts,
             entries,
             aged,
             tools,
@@ -520,6 +555,12 @@ impl World {
                  # granted once its switch in Settings → Permissions is on.\n\
                  # `other-apps-data` guards Library/Containers and Library/Group Containers of the sandbox's home.\n"
             }
+        };
+        let accounts = if self.accounts.is_empty() {
+            ""
+        } else {
+            "# Each [[account]] is another account of the sandbox's Mac, named under a scan's unmeasured space; the Mac's own\n\
+             # accounts are never read.\n"
         };
         let installs = if self.declares_installs() {
             "# `macos` and each [[receipt]] are what the system's version and installer receipts answer in sandbox mode.\n"
@@ -556,7 +597,7 @@ impl World {
         };
         format!(
             "# The moment the sandbox was generated and the running apps the app sees in sandbox mode, written by the\n\
-             # generator from the case files.\n{spotlight}{access}{installs}{facts}{aged}{tools}{volume}"
+             # generator from the case files.\n{spotlight}{access}{installs}{accounts}{facts}{aged}{tools}{volume}"
         )
     }
 
@@ -625,6 +666,7 @@ impl World {
                 Ok((receipt.package, receipt.installed))
             })
             .collect::<Result<_, String>>()?;
+        let accounts = stated_accounts(raw.accounts)?;
         let tools = raw
             .tools
             .into_iter()
@@ -653,12 +695,28 @@ impl World {
             access,
             macos,
             receipts,
+            accounts,
             entries,
             aged,
             tools,
             volume,
         })
     }
+}
+
+/// The `[[account]]`s read back: each one plain name, sorted and without repeats.
+fn stated_accounts(accounts: Vec<RawAccount>) -> Result<Vec<String>, String> {
+    let names = accounts
+        .into_iter()
+        .map(|account| {
+            if is_account_name(&account.name) {
+                Ok(account.name)
+            } else {
+                Err(format!("the account `{}` is not one plain name", account.name))
+            }
+        })
+        .collect::<Result<BTreeSet<_>, String>>()?;
+    Ok(names.into_iter().collect())
 }
 
 /// An `[[entry]]` read back: a plain path and at least one fact, an app's manager one the sandbox knows.
@@ -882,7 +940,8 @@ mod tests {
         use std::path::Path;
 
         use fresher_core::{
-            Access, AccessProbe, CancelToken, Capability, CommandRunError, CommandRunner, InstallRecords, RunningApps,
+            Access, AccessProbe, Accounts, CancelToken, Capability, CommandRunError, CommandRunner, InstallRecords,
+            RunningApps,
         };
 
         use super::{
@@ -1032,6 +1091,23 @@ mod tests {
             );
             assert!(error.to_string().contains("15.4") && error.to_string().contains("14.7"));
             assert!(World::of(&[with_installs("a", "15.4", ""), with_installs("b", "15.4", "")], super::now()).is_ok());
+        }
+
+        #[test]
+        fn a_world_without_accounts_states_none() {
+            let world = World::of(&[case_file("plain", "")], super::now()).unwrap();
+
+            assert_eq!(world.accounts().others(), Ok(Vec::new()));
+            assert!(!world.text().unwrap().contains("account"));
+        }
+
+        #[test]
+        fn a_world_file_with_an_invalid_account_is_refused() {
+            let (_folder, sandbox) = generated(&[case_file("plain", "")]);
+            let text = fs::read_to_string(sandbox.world()).unwrap() + "[[account]]\nname = \"a/b\"\n";
+            fs::write(sandbox.world(), text).unwrap();
+
+            assert!(matches!(World::read(&sandbox), Err(SandboxError::World { .. })));
         }
 
         #[test]
@@ -1249,8 +1325,8 @@ mod tests {
         use std::fs;
 
         use fresher_core::{
-            Access, AccessProbe, Capability, GuardedFolder, GuardedPlace, InstallRecords, Receipt, RunningApps,
-            SystemVersion, Timestamp,
+            Access, AccessProbe, Accounts, Capability, GuardedFolder, GuardedPlace, InstallRecords, Receipt,
+            RunningApps, SystemVersion, Timestamp,
         };
         use fresher_testing::{FIXTURE_NOW, StatedFlag, StatedKind, StatedOwner};
 
@@ -1519,6 +1595,29 @@ mod tests {
             assert_eq!(names(&world), ["CLion"]);
             let ids: Vec<&str> = world.running()[0].bundle_ids.iter().map(fresher_core::BundleId::as_str).collect();
             assert_eq!(ids, ["com.jetbrains.CLion", "a.helper"]);
+        }
+
+        #[test]
+        fn stated_accounts_read_back_sorted() {
+            let accounts = "[[case.account]]\nname = \"anna\"\n[[case.account]]\nname = \"admin\"\n\
+                            [[case.account]]\nname = \"anna\"\n";
+            let (_folder, sandbox) = generated(&[case_file("people", accounts)]);
+
+            let world = World::read(&sandbox).unwrap();
+
+            assert_eq!(world.accounts().others(), Ok(vec!["admin".to_owned(), "anna".to_owned()]));
+            let text = fs::read_to_string(sandbox.world()).unwrap();
+            assert!(text.contains("[[account]]\nname = \"admin\"\n"), "{text}");
+        }
+
+        #[test]
+        fn all_joins_the_accounts_of_every_file() {
+            let first = case_file("first", "[[case.account]]\nname = \"anna\"\n");
+            let second = case_file("second", "[[case.account]]\nname = \"admin\"\n");
+
+            let world = World::of(&[first, second], super::now()).unwrap();
+
+            assert_eq!(world.accounts().others(), Ok(vec!["admin".to_owned(), "anna".to_owned()]));
         }
 
         #[test]

@@ -6,6 +6,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### Your disk
+
+- **The disk card names the Mac's other accounts** when space Fresher could not measure is most likely theirs, and
+  says to run Fresher in each account; System Settings → General → Storage shows their space.
+
 ## [0.2.0] - 2026-11-30
 
 The second release for testers: signed and notarized, a new identity, uninstall from the Apps list, Largest's

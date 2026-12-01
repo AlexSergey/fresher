@@ -3,13 +3,14 @@
 //! running apps (`MacRunningApps`), the clock (`SystemClock`), external programs (`ProcessCommandRunner`), what the
 //! system's privacy protection lets the app see (`MacAccess`), System Settings and Finder (`MacSystemUi`), Finder's
 //! settings (`MacFinderSettings`), the version of macOS (`MacosVersion`, `macos_version`), and the installer receipts
-//! (`MacInstallRecords`).
+//! (`MacInstallRecords`), and the other accounts (`MacAccounts`).
 //!
 //! Safe Rust only: the few calls into the system that need FFI (the process table) live in `fresher-macos`.
 
 #![forbid(unsafe_code)]
 
 mod access;
+mod accounts;
 mod apps;
 mod bundle;
 mod bundle_facts;
@@ -29,6 +30,7 @@ mod spotlight;
 mod system_ui;
 
 pub use access::MacAccess;
+pub use accounts::MacAccounts;
 pub use apps::{AppSearch, DeclaredSearch, MacInstalledApps};
 pub use bundle_facts::{BundleReader, IdGroups};
 pub use clock::{StartedClock, SystemClock};

@@ -125,9 +125,14 @@ installed = "10d"
 
 /// The sandbox of [`INSTALLS`], generated at `FIXTURE_NOW`.
 fn installs_sandbox() -> (TempDir, Sandbox) {
+    sandbox_of(INSTALLS)
+}
+
+/// The sandbox of the case file `cases`, generated at `FIXTURE_NOW`.
+fn sandbox_of(cases: &str) -> (TempDir, Sandbox) {
     let folder = tempfile::tempdir().unwrap();
     let now = SystemTime::UNIX_EPOCH + Duration::from_secs(FIXTURE_NOW);
-    generate(&[CaseFile::parse(INSTALLS).unwrap()], folder.path(), now, &Protection::default(), user(folder.path()))
+    generate(&[CaseFile::parse(cases).unwrap()], folder.path(), now, &Protection::default(), user(folder.path()))
         .unwrap();
     let sandbox = Sandbox::open(folder.path(), user(folder.path())).unwrap();
     (folder, sandbox)
@@ -146,6 +151,7 @@ fn fakes() -> SandboxPorts {
         installs: Arc::new(FakeInstallRecords::default()),
         stated: StatedFacts::new(),
         aged: StatedFacts::new(),
+        accounts: Arc::new(fresher_testing::FakeAccounts::default()),
     }
 }
 
@@ -570,6 +576,15 @@ mod negative {
         assert!(matches!(error.refusal(), Some(SandboxRefusal::Folder(_))), "{error:?}");
     }
 
+    #[test]
+    fn a_sandbox_never_answers_the_macs_accounts() {
+        let world = World::new();
+
+        let ports = crate::sandbox::SandboxPorts::real(&world.sandbox()).unwrap();
+
+        assert_eq!(fresher_core::Accounts::others(&*ports.accounts), Ok(Vec::new()));
+    }
+
     /// The Mac running the test has apps open; sandbox mode's ports list none of them, only the sandbox's (none here).
     #[test]
     fn the_real_ports_never_take_the_macs_running_apps() {
@@ -889,6 +904,18 @@ mod positive {
         let ports = crate::sandbox::SandboxPorts::real(&sandbox).unwrap();
         assert_eq!(ports.installs.system_version(), Ok(fresher_core::SystemVersion { major: 15, minor: 4 }));
         assert_eq!(ports.installs.receipts().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_sandbox_answers_its_worlds_accounts() {
+        let cases = "feature = \"people\"\n[[case]]\nname = \"two accounts\"\nkind = \"negative\"\n\
+                     [[case.file]]\npath = \"home/a.bin\"\n[[case.account]]\nname = \"anna\"\n\
+                     [[case.account]]\nname = \"admin\"\n";
+        let (_folder, sandbox) = super::sandbox_of(cases);
+
+        let ports = crate::sandbox::SandboxPorts::real(&sandbox).unwrap();
+
+        assert_eq!(fresher_core::Accounts::others(&*ports.accounts), Ok(vec!["admin".to_owned(), "anna".to_owned()]));
     }
 
     #[test]

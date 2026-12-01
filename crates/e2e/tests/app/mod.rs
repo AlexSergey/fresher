@@ -150,6 +150,7 @@ pub(crate) fn engine_with_access(
         access: Arc::new(access),
         system_ui: Arc::new(FakeSystemUi::default()),
         system: fresher_testing::fake_system(root),
+        accounts: Arc::new(fresher_testing::FakeAccounts::default()),
     };
     Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
 }

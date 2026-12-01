@@ -80,6 +80,9 @@ pub enum CaseError {
     /// A `[[case.receipt]]` whose `installed` is not an age.
     #[error("case \"{case}\": the receipt of {package} has `installed` {installed:?}, which is not an age")]
     ReceiptInstalled { case: String, package: String, installed: String },
+    /// A `[[case.account]]` whose name is empty, starts with `.` or `_`, or holds a `/`.
+    #[error("case \"{case}\": an account's `name` must be one plain name, not {name:?}")]
+    AccountName { case: String, name: String },
     /// A `[[case.tool]]` program that is absolute or has a component that is not a plain name.
     #[error(
         "case \"{case}\": the tool's program {program:?} must be relative to the sandbox, every component a plain name"

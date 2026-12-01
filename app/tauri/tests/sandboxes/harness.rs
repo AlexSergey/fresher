@@ -349,6 +349,7 @@ fn fakes(
         installs: Arc::new(world.install_records()),
         stated: world.stated(sandbox.path()),
         aged: world.aged(sandbox.path()),
+        accounts: Arc::new(world.accounts()),
     })
 }
 

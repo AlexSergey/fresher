@@ -699,7 +699,7 @@ export type PartKind = { "kind": "explained" } | { "kind": "your-folders" } | { 
 /**
  * Why some of a volume's used space was not measured: a plain line under the remainder, never a category.
  */
-export type RemainderReason = { "kind": "unreadable", folders: number, needs: Capability | null, } | { "kind": "snapshots-and-bookkeeping" } | { "kind": "changed-during-scan" };
+export type RemainderReason = { "kind": "unreadable", folders: number, needs: Capability | null, } | { "kind": "other-accounts", names: Array<string>, } | { "kind": "snapshots-and-bookkeeping" } | { "kind": "changed-during-scan" };
 
 /**
  * One part of a volume's summary. The headline is `sizes.allocated`.

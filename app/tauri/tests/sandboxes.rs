@@ -517,6 +517,7 @@ mod positive {
         local_ai_models_ollama_download => "local-ai-models-ollama-download",
         local_ai_models_ollama_unreadable => "local-ai-models-ollama-unreadable",
         logs => "logs",
+        other_accounts => "other-accounts",
         stale_projects => "stale-projects",
         storage_map => "storage-map",
         temp => "temp",

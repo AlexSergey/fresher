@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
 use fresher_core::{
-    AccessProbe, Build, BuildFlags, ByteSize, Clock, CommandRunner, HighLevel, InstallRecords, InstalledApps,
+    AccessProbe, Accounts, Build, BuildFlags, ByteSize, Clock, CommandRunner, HighLevel, InstallRecords, InstalledApps,
     KnownFolders, ModuleId, OpenFiles, Protection, ProtectionError, RunningApps, SandboxTrashAt, Simulated, Trash,
     Volumes,
 };
@@ -223,6 +223,8 @@ pub struct SandboxPorts {
     pub stated: StatedFacts,
     /// The status changes of the aged entries, which the disk cannot be told (`World::aged`, `StatedTimes`).
     pub aged: StatedFacts,
+    /// The other accounts of the sandbox's Mac: never the Mac's.
+    pub accounts: Arc<dyn Accounts>,
 }
 
 impl std::fmt::Debug for SandboxPorts {
@@ -267,6 +269,8 @@ impl SandboxPorts {
             installs: Arc::new(world.install_records()),
             stated: world.stated(sandbox.path()),
             aged: world.aged(sandbox.path()),
+            // A sandbox never reads the Mac's accounts: its world states its own.
+            accounts: Arc::new(world.accounts()),
         })
     }
 }
@@ -362,6 +366,7 @@ pub(crate) fn compose(
         running: ports.running,
         commands: ports.commands,
         access: ports.access,
+        accounts: ports.accounts,
         cleanup,
         modules: mode.modules,
         apps,

@@ -48,6 +48,7 @@ mod app {
             access: Arc::clone(&access) as Arc<dyn fresher_core::AccessProbe>,
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(home),
+            accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         };
         let engine = Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap();
         let roots = SettingValue::Folders(vec![home.to_path_buf()]);

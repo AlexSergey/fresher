@@ -104,4 +104,4 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 055 | [More places: tools' caches, apps' caches, toolchains, runtimes](./055-more-places/readme.md) | 📝 draft | 0.3.0 | modules, core, testing, sandbox, e2e, app/ui, docs |
 | 056 | [What grew since the last scan](./056-growth-since-last-scan/readme.md) | 📝 draft | 0.3.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |
 | 057 | [The analyzer: a report of the whole disk](./057-analyzer/readme.md) | ✔️ done | 0.3.0 | tools, scripts, docs |
-| 058 | [Other accounts on the Mac, named on the map](./058-other-accounts/readme.md) | 📝 draft | 0.3.0 | core, system, engine, app/ui, sandbox, e2e, docs |
+| 058 | [Other accounts on the Mac, named on the map](./058-other-accounts/readme.md) | ✔️ done | 0.3.0 | core, system, engine, testing, app/tauri, app/ui, sandbox, e2e, docs |

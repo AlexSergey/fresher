@@ -58,6 +58,27 @@ export const DISK_VOLUME_TINY: VolumeMap = volumeOf(
 // A volume whose disk changed during the scan.
 export const DISK_VOLUME_CHANGED: VolumeMap = { ...DISK_VOLUME, diskChanged: true };
 
+// The same volume whose remainder (140 GB, in place of the 22 GB) the core explains by the Mac's other accounts.
+const withAccounts = (names: readonly string[]): VolumeMap =>
+  volumeOf(
+    PARTS.map((each) =>
+      each.kind.kind === 'remainder'
+        ? part(
+            {
+              kind: 'remainder',
+              outsideScan: true,
+              reasons: [{ kind: 'other-accounts', names: [...names] }, { kind: 'snapshots-and-bookkeeping' }],
+            },
+            140,
+          )
+        : each,
+    ),
+  );
+
+export const DISK_VOLUME_OTHER_ACCOUNTS: VolumeMap = withAccounts(['admin', 'anna']);
+
+export const DISK_VOLUME_ONE_OTHER_ACCOUNT: VolumeMap = withAccounts(['anna']);
+
 // A story's render with the core's texts loaded first.
 export const withTexts =
   (render: () => JSX.Element): (() => JSX.Element) =>

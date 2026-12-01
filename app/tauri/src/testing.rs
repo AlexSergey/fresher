@@ -270,6 +270,7 @@ impl Shell {
             access: fakes.access,
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(&home),
+            accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         };
         // The app's own handler, so a test can send a call through it as the web view does ([`Shell::invoke`]).
         let app = mock_builder().invoke_handler(crate::invoke_handler()).build(mock_context(noop_assets())).unwrap();

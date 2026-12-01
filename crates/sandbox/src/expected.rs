@@ -94,6 +94,12 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
             if let Some(version) = case.macos() {
                 let _ = writeln!(text, "  - The sandbox runs macOS {}.{}.", version.major, version.minor);
             }
+            if !case.accounts().is_empty() {
+                let mut names = case.accounts().to_vec();
+                names.sort();
+                names.dedup();
+                let _ = writeln!(text, "  - Other accounts of this Mac: {}.", names.join(", "));
+            }
             for (package, age) in case.receipts() {
                 let _ =
                     writeln!(text, "  - Installer receipt: {package}, installed {age} before the sandbox was made.");

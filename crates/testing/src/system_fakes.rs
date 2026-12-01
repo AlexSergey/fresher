@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fresher_core::{
-    AppIdError, AutoEmpty, BundleFacts, BundleId, ByteSize, CancelToken, EntryFacts, FinderSettings, InstallRecords,
-    InstalledApp, InstalledApps, InstalledList, LaunchAgent, Receipt, RunningApp, RunningApps, Sizes, SystemError,
-    SystemPorts, SystemVersion, TeamId, Timestamp,
+    Accounts, AppIdError, AutoEmpty, BundleFacts, BundleId, ByteSize, CancelToken, EntryFacts, FinderSettings,
+    InstallRecords, InstalledApp, InstalledApps, InstalledList, LaunchAgent, Receipt, RunningApp, RunningApps, Sizes,
+    SystemError, SystemPorts, SystemVersion, TeamId, Timestamp,
 };
 
 use crate::fakes::lock;
@@ -303,6 +303,44 @@ impl RunningApps for FakeRunningApps {
     }
 }
 
+/// The other accounts a test sets, or an error; counts how often they are listed.
+#[derive(Debug)]
+pub struct FakeAccounts {
+    answer: Result<Vec<String>, SystemError>,
+    calls: AtomicUsize,
+}
+
+impl FakeAccounts {
+    /// Answers `names` at every call, as given.
+    pub fn new(names: Vec<String>) -> Self {
+        Self { answer: Ok(names), calls: AtomicUsize::new(0) }
+    }
+
+    /// Answers an error at every call.
+    pub fn failing(reason: &str) -> Self {
+        Self { answer: Err(SystemError { reason: reason.into() }), calls: AtomicUsize::new(0) }
+    }
+
+    /// How many times the accounts were listed.
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::SeqCst)
+    }
+}
+
+impl Default for FakeAccounts {
+    /// No other account.
+    fn default() -> Self {
+        Self::new(Vec::new())
+    }
+}
+
+impl Accounts for FakeAccounts {
+    fn others(&self) -> Result<Vec<String>, SystemError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        self.answer.clone()
+    }
+}
+
 /// The installer receipts and the macOS version a test sets; counts the asks. By default no receipts and a failing
 /// version ("no version stated").
 #[derive(Debug)]
@@ -369,9 +407,9 @@ impl InstallRecords for FakeInstallRecords {
 #[cfg(test)]
 mod tests {
     mod negative {
-        use fresher_core::{InstallRecords, InstalledApps, InstalledList, RunningApps, SystemError};
+        use fresher_core::{Accounts, InstallRecords, InstalledApps, InstalledList, RunningApps, SystemError};
 
-        use crate::{FakeInstallRecords, FakeInstalledApps, FakeRunningApps};
+        use crate::{FakeAccounts, FakeInstallRecords, FakeInstalledApps, FakeRunningApps};
 
         #[test]
         fn a_failing_fake_answers_its_error_every_time() {
@@ -420,9 +458,20 @@ mod tests {
         }
 
         #[test]
+        fn failing_accounts_answer_their_error_every_time() {
+            let accounts = FakeAccounts::failing("no homes");
+
+            for _ in 0..2 {
+                assert_eq!(accounts.others(), Err(SystemError { reason: "no homes".into() }));
+            }
+            assert_eq!(accounts.calls(), 2);
+        }
+
+        #[test]
         fn the_default_fakes_know_nothing() {
             assert_eq!(FakeInstalledApps::default().list(), Ok(InstalledList::default()));
             assert_eq!(FakeRunningApps::default().list(), Ok(Vec::new()));
+            assert_eq!(FakeAccounts::default().others(), Ok(Vec::new()));
         }
 
         #[test]
@@ -448,13 +497,13 @@ mod tests {
 
     mod positive {
         use fresher_core::{
-            AutoEmpty, ByteSize, CancelToken, Completeness, EntryFacts, FinderSettings, InstalledApps, InstalledList,
-            RunningApps, SystemError,
+            Accounts, AutoEmpty, ByteSize, CancelToken, Completeness, EntryFacts, FinderSettings, InstalledApps,
+            InstalledList, RunningApps, SystemError,
         };
 
         use crate::{
-            FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeRunningApps, bundle_facts, changed_at,
-            installed_app, running_app, signed_by,
+            FakeAccounts, FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeRunningApps, bundle_facts,
+            changed_at, installed_app, running_app, signed_by,
         };
 
         #[test]
@@ -557,6 +606,15 @@ mod tests {
             assert_eq!(running.list(), Ok(vec![mail.clone()]));
             assert_eq!(running.list(), Ok(vec![mail]));
             assert_eq!(running.calls(), 3);
+        }
+
+        #[test]
+        fn accounts_answer_their_names_and_count_the_calls() {
+            let accounts = FakeAccounts::new(vec!["anna".into(), "bob".into()]);
+
+            assert_eq!(accounts.others(), Ok(vec!["anna".to_string(), "bob".to_string()]));
+            assert_eq!(accounts.others(), Ok(vec!["anna".to_string(), "bob".to_string()]));
+            assert_eq!(accounts.calls(), 2);
         }
     }
 }

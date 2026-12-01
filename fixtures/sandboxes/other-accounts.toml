@@ -1,0 +1,38 @@
+# The storage map's line about the Mac's other accounts, on the trial module: the line names the world's two accounts
+# after a scan in `npm run dev:sandbox -- other-accounts` (the Mac's real volume leaves far more than 1 GB unmeasured);
+# the autotest's fake volume leaves none, so the line itself is held by the engine's tests and the e2e. Files are
+# filled with data so they take blocks on disk and the map's numbers are real.
+feature = "other-accounts"
+module = "trial"
+
+# Negative cases first, as in every test of the repository.
+[[case]]
+name = "a folder named like another account is your folder, never explained"
+kind = "negative"
+[[case.file]]
+path = "home/anna-photos/holiday.mov"
+size = 41943040
+fill = "data"
+[case.map]
+part = "your-folders"
+
+[[case]]
+name = "a trial cache is explained while the mac has two other accounts"
+kind = "positive"
+[[case.account]]
+name = "anna"
+[[case.account]]
+name = "admin"
+[[case.marker]]
+path = "home/project"
+[[case.file]]
+path = "home/project/Sample app cache/blob.bin"
+size = 12582912
+fill = "data"
+[case.expect]
+item = "home/project/Sample app cache"
+category = "trial.caches"
+danger = "safe"
+after-cleanup = "in-trash"
+[case.map]
+part = "explained"

@@ -6,7 +6,13 @@ import type * as i18n from '../../i18n';
 import { setCoreDictionary } from '../../i18n';
 import { STORAGE_DICTIONARY } from '../../test/storage-map';
 import { DiskCard, type DiskCardProps } from './disk-card';
-import { DISK_VOLUME, DISK_VOLUME_CHANGED, DISK_VOLUME_NOTHING } from './story-data';
+import {
+  DISK_VOLUME,
+  DISK_VOLUME_CHANGED,
+  DISK_VOLUME_NOTHING,
+  DISK_VOLUME_ONE_OTHER_ACCOUNT,
+  DISK_VOLUME_OTHER_ACCOUNTS,
+} from './story-data';
 
 // The free line as the dictionary words it; a test may word it without the free size.
 const freeLine = vi.hoisted(() => ({ override: undefined as string | undefined }));
@@ -58,6 +64,22 @@ beforeEach(() => {
 
 describe('DiskCard', () => {
   describe('negative cases', () => {
+    it('shows no accounts line when the core named none', () => {
+      mountCard();
+
+      expect(screen.queryByText(/^This Mac has/u)).not.toBeInTheDocument();
+    });
+
+    it('shows no accounts line on a failed scan', () => {
+      mountCard({
+        failure: { args: {}, key: 'demo.error.failed' },
+        phase: 'failed',
+        volume: DISK_VOLUME_OTHER_ACCOUNTS,
+      });
+
+      expect(screen.queryByText(/^This Mac has/u)).not.toBeInTheDocument();
+    });
+
     it('a part of zero size draws no arc but keeps its legend row', () => {
       mountCard({ volume: DISK_VOLUME_NOTHING });
 
@@ -117,6 +139,13 @@ describe('DiskCard', () => {
       expect(screen.queryByText('109 GB', { selector: 'b' })).not.toBeInTheDocument();
     });
 
+    it('shows no accounts line and no attention icon when the core names no other account', () => {
+      mountCard();
+
+      expect(screen.queryByText(/other accounts?/u)).not.toBeInTheDocument();
+      expect(screen.queryByTestId('other-accounts-icon')).not.toBeInTheDocument();
+    });
+
     it('Free has no purgeable note when the core gives none', () => {
       mountCard({ volume: DISK_VOLUME_NOTHING });
 
@@ -127,6 +156,27 @@ describe('DiskCard', () => {
   });
 
   describe('positive cases', () => {
+    it('names one other account in the singular', () => {
+      mountCard({ volume: DISK_VOLUME_ONE_OTHER_ACCOUNT });
+
+      const lead = screen.getByText('This Mac has one other account: anna.');
+
+      expect(lead.tagName).toBe('STRONG');
+    });
+
+    it('names two other accounts with the space', () => {
+      mountCard({ volume: DISK_VOLUME_OTHER_ACCOUNTS });
+
+      const lead = screen.getByText('This Mac has 2 other accounts: admin, anna.');
+
+      expect(lead.tagName).toBe('STRONG');
+      expect(screen.getByText(/140 GB/u)).toBeInTheDocument();
+      expect(screen.getByText(/^Their files are most likely/u)).toHaveTextContent(
+        /^This Mac has 2 other accounts: admin, anna\. Their files/u,
+      );
+      expect(screen.getByTestId('other-accounts-icon')).toBeInTheDocument();
+    });
+
     it('the legend lists the five parts in the core order with their names and sizes', () => {
       mountCard();
 

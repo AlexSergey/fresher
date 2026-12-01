@@ -1,75 +1,53 @@
 # 058 — Other accounts on the Mac, named on the map
 
-**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, system, engine, app/ui, sandbox,
-e2e, docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, system, engine, testing,
+app/tauri, app/ui, sandbox, e2e, docs
 
-A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
-`00-design.md` are written when the draft is approved.
+Approved by the user on 2026-12-01, every agent's call of the draft accepted as written; built from the same day.
 
-## Intent
+## Goal
 
-The tester's report (plan [057](../057-analyzer/readme.md)): 143 of 437 GB unexplained, and the cause was another
-account on the same Mac — its home about 140 GB, its `Library` alone 104 GB. Fresher cannot read another account's
-home without root and never runs as administrator (plan [006](../006-permissions/readme.md)), so its map showed the
-space only as "Outside the scanned folders" with a general line. The user (2026-12-01): "we definitely need to say
-that it is most likely another user's data."
+When the Mac has other accounts and the scan leaves at least 1 GB of the home's volume unmeasured, the disk card says
+so in plain words under its legend: which accounts there are, that their files are most likely a large part of that
+space, and what to do (log in as each and run Fresher there; System Settings → General → Storage shows their space).
+The accounts are read without root and without a prompt, never from their files, and their names are never written
+anywhere. The design, its decisions and the agent's calls: [`00-design.md`](./00-design.md). Branch
+`feat/058-other-accounts`, squash-merged into `main` once, when plan 03 is done.
 
-## Goals
+## Plans
 
-1. When the Mac has other accounts, the map's remainder says so in plain words: "This Mac has 2 other accounts
-   (anna, admin). Their files are most likely a large part of this space."
-2. It says what to do: "Log in as each and run Fresher there. System Settings → General → Storage shows their total
-   under Other Users & Shared."
-3. Read without root and without a prompt; no size per account is ever guessed.
+| #   | Plan                                     | Status         | Depends on | What                                                                          |
+| --- | ---------------------------------------- | -------------- | ---------- | ----------------------------------------------------------------------------- |
+| 01  | [The accounts](./01-accounts/readme.md)  | ✔️ done        | —          | the reason and its texts in core, the `Accounts` port, its macOS adapter, fake |
+| 02  | [The map's line](./02-line/readme.md)    | ✔️ done        | 01         | the engine adds the reason, the disk card shows it, e2e, gallery, sandbox     |
+| 03  | [Docs and walk](./03-docs/readme.md)     | ✔️ done        | 02         | architecture, the privacy restriction, test cases, changelog, the idea        |
 
-## Non-goals
+01, then 02, then 03.
 
-- Measuring, scanning or cleaning another account's home: the idea
-  [Other users on the Mac](../../ideas/other-users-on-the-mac.md) keeps that; an administrator's scan conflicts with
-  plan 006.
-- A size per account or a split of the remainder by account: it cannot be read without root.
+## Finish
 
-## Design
-
-- `fresher-core`: a new `RemainderReason::OtherAccounts { names: Vec<String> }` (or a count with the names), with its
-  text key `core.storage.reason.other-accounts`; shown under the remainder like the other reasons, never a category,
-  never a finding.
-- `fresher-system`: an `Accounts` port and its macOS adapter list the local user accounts (uid ≥ 501, a real home
-  folder, not the current user, not hidden system accounts), read without root; a fake for tests.
-- `fresher-engine`: adds the reason when the list is not empty and the remainder is above a threshold.
-- The UI renders the reason's line with the names; the text says "most likely", never "is".
-- Sandbox: a world with two other accounts; e2e on the map's line; the gallery shows it.
-
-## Plans (after approval)
-
-| #   | Plan           | What                                                                  |
-| --- | -------------- | --------------------------------------------------------------------- |
-| 01  | The accounts   | `Accounts` port, macOS adapter, fake, the reason in core and its text |
-| 02  | The map's line | the engine adds the reason, the UI renders it, sandbox, e2e, gallery  |
-| 03  | Docs and walk  | architecture, the privacy restriction (account names), test cases     |
-
-## Ideas this touches
-
-[Other users on the Mac](../../ideas/other-users-on-the-mac.md) (its first step),
-[Storage explainer](../../ideas/storage-explainer.md), [System Data Analyzer](../../ideas/system-data-analyzer.md).
-
-## Decisions
-
-1. **Say that the unexplained space is most likely another account's data** (the user, 2026-12-01).
-
-## Agent's calls (to check)
-
-1. **Names shown, not only a count**: the user sees which account to log into. The names stay on the Mac (no
-   network) and are not written to the journal or to any report.
-2. **Shown when the remainder is at least 1 GB** and there is at least one other account; below that the line is
-   noise.
-3. **Accounts read from the local directory without root** (Directory Services or the homes' owners), never from
-   another account's files.
-4. **Point to Storage settings for the size**: macOS counts other accounts there with its own privileges; Fresher
-   does not.
-5. **The "Outside the scanned folders" text loses "other users' files"** when the new line is shown, so nothing is
-   said twice.
+The affected tests (core, system, engine, app, e2e, UI, sandbox), the gallery baseline of the disk card's new story,
+`npm run check:texts`, `npm run pre-push`; `npm run dev:sandbox -- other-accounts`: after a scan the disk card names
+the world's two accounts, never the Mac's; `npm run dev` on a Mac with a second account names it.
 
 ## Conclusions
 
-Not written yet.
+**Done on 2026-12-01, after the user's walk.** The user's word (translated): "yes, it looks good; the plan can be
+closed".
+
+**What was built**: when the Mac has other accounts and the home's volume has at least 1 GB unmeasured, the disk card
+says so under its legend, led by an attention icon and the count and names in bold ("This Mac has 2 other accounts:
+admin, anna."), then the advice: their files are most likely a large part of that space; log in as each and run
+Fresher there; System Settings → General → Storage shows the space they take. The accounts are read at each scan's
+commit from the folders under `/Users` and their owners (uid 501 or more, not the current user), without root, without
+a prompt and without running a program; the names are never logged, journaled or recorded. The sandbox states its own
+accounts (`[[case.account]]`) and never reads the Mac's.
+
+**Changed on the walk**: the first build showed the line as one muted paragraph; the user asked for the count and the
+names to stand out, so the text was split into a lead and an advice, the lead in bold after an amber attention icon.
+
+**Learned**: the UI showed no remainder reasons before this plan, so the line became a note of its own on the card;
+macOS's own label for this space could not be quoted, since the map's texts never say "Other". Two rare limits of
+naming by home folders are a known issue (`app-other-accounts-named-by-home-folder`): a second folder of one owner,
+and a deleted account's leftover home. The wording may overstate on a home-only scan, where the remainder always holds
+apps and the system's data; left as designed, to revisit on testers' feedback.

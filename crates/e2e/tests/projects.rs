@@ -90,6 +90,7 @@ mod app {
             access: Arc::new(FakeAccess::default()),
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fake_system(home),
+            accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         };
         let engine = Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap();
         let roots = SettingValue::Folders(vec![home.to_path_buf()]);
