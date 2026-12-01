@@ -18,8 +18,13 @@ shots) waste even more space and are invisible to an exact-match search.
 - The user picks which copy to keep (newest, oldest, in a preferred folder — rules in
   [the settings](../plans/005-settings/readme.md)); the app never picks silently. Danger level **High** (user files).
 - Bundles (`.app`, `.photoslibrary`, `.fcpbundle`) are treated as one unit, never deduplicated inside.
+- **Replace duplicates with APFS clones** (added 2026-12-01, the agent's proposal): an alternative to deleting a copy.
+  Every path stays, the copies share their blocks, and the space comes back with nothing removed. The clone must keep
+  the copy's metadata (extended attributes, ACLs, dates, Finder tags), and the swap is done so a failure leaves the
+  original in place. Never inside bundles or libraries. Its danger level is lower than deleting a copy's; which one is
+  an open question.
 
 Open questions:
 
-- Offer "replace duplicates with APFS clones" (frees space, keeps every path) as a safer alternative to deletion?
+- The danger level of replacing with clones, and whether it is offered first, before deletion.
 - Which folders to skip by default (Photos library internals, iCloud placeholders not downloaded).
