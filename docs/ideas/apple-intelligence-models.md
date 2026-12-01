@@ -1,6 +1,6 @@
 # Apple Intelligence models
 
-**Since:** 2026-12-01 · **Proposed by:** the agent
+**Since:** 2026-12-01
 
 ## Problem
 

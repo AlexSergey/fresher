@@ -62,5 +62,5 @@ One file per idea, `<topic>.md`:
 | [Yours to decide](./yours-to-decide.md) | 2026-11-30 | user | a sidebar screen like Largest for what Scan does not tick: time-held items tickable at High, the others with what to do, the Docker cards, the system's pending update and swap; for 0.4.0, after plan 053 |
 | [How to get it back](./how-to-get-it-back.md) | 2026-12-01 | user | each regenerable category names the command that makes it again (`npm install`, `ollama pull`); text to copy, kept in the journal, never run by the app |
 | [Analyzer mode](./analyzer-mode.md) | 2026-12-01 | user | a script outside the app writes a report of the whole disk to `~/Downloads` for a tester to send; taken by plan 057 |
-| [Finished git worktrees](./finished-git-worktrees.md) | 2026-12-01 | agent | worktrees whose branch is merged and that hold nothing uncommitted, often left by AI assistants; removed the way git does; Medium |
-| [Apple Intelligence models](./apple-intelligence-models.md) | 2026-12-01 | agent | the on-device models macOS downloads (10+ GB), named with their size and the setting that removes them; never deleted by the app |
+| [Finished git worktrees](./finished-git-worktrees.md) | 2026-12-01 | user | worktrees whose branch is merged and that hold nothing uncommitted, often left by AI assistants; removed the way git does; Medium |
+| [Apple Intelligence models](./apple-intelligence-models.md) | 2026-12-01 | user | the on-device models macOS downloads (10+ GB), named with their size and the setting that removes them; never deleted by the app |
