@@ -60,3 +60,5 @@ One file per idea, `<topic>.md`:
 | [.NET and NuGet packages](./dotnet-nuget-packages.md) | 2026-11-26 | user | NuGet's caches and package versions no project restores, .NET SDKs nothing points at |
 | [Many small places that add up](./many-small-places.md) | 2026-11-26 | user | a checked list of small caches of more tools, added as rows of a module's table |
 | [Yours to decide](./yours-to-decide.md) | 2026-11-30 | user | a sidebar screen like Largest for what Scan does not tick: time-held items tickable at High, the others with what to do, the Docker cards; for 0.4.0, after plan 053 |
+| [How to get it back](./how-to-get-it-back.md) | 2026-12-01 | user | each regenerable category names the command that makes it again (`npm install`, `ollama pull`); text to copy, kept in the journal, never run by the app |
+| [Analyzer mode](./analyzer-mode.md) | 2026-12-01 | user | a special build's Analyze screen writes a report of the whole disk to `~/Downloads` for a tester to send; taken by plan 057 |
