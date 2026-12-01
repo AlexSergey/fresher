@@ -27,6 +27,11 @@ make the Scan screen long, and nothing in those lists can be picked.
     back {size}"), read without root as [Storage explainer](./storage-explainer.md) describes.
   - **Described, not cleaned**: the Docker runtimes' cards with their figures and the commands to copy, as today.
     Fresher still runs no command that changes Docker (plan 032, decision 1).
+  - **Measured, not for Fresher to remove** (the user, 2026-12-01): big holders of the user's own data that a file
+    removal must never touch: the Photos library, Mail, Messages, a video editor's render cache, a messenger's media.
+    Each line names the holder with its size and the exact place in the app or in System Settings where it is cleaned
+    ("Photos → Settings → iCloud → Optimise Mac Storage"); nothing is tickable. The place is part of the module's
+    table, next to the description, and a holder whose place is not known is not listed.
 - Each left-out reason is marked in the core as time-only or not, so the UI never decides it.
 - Later, the Docker section may list images and volumes one per line (deferred
   [Docker's other runtimes](../deferred/docker-other-runtimes.md)); removing one through the runtime's CLI would
