@@ -26,7 +26,9 @@ make the Scan screen long, and nothing in those lists can be picked.
     2026-12-01): a pending macOS update ("Install or cancel it in Software Update") and swap in use ("A restart gives
     back {size}"), read without root as [Storage explainer](./storage-explainer.md) describes.
   - **Described, not cleaned**: the Docker runtimes' cards with their figures and the commands to copy, as today.
-    Fresher still runs no command that changes Docker (plan 032, decision 1).
+    Fresher still runs no command that changes Docker (plan 032, decision 1). A card whose runtime is not running has
+    **Check again** (a tester, 2026-12-03, taken by the user for 0.4.0): the user starts the runtime, presses it, and
+    Fresher reads that runtime alone again, without a whole scan; nothing is read before the press.
   - **Measured, not for Fresher to remove** (the user, 2026-12-01): big holders of the user's own data that a file
     removal must never touch: the Photos library, Mail, Messages, a video editor's render cache, a messenger's media.
     Each line names the holder with its size and the exact place in the app or in System Settings where it is cleaned
