@@ -19,8 +19,8 @@ type Pickable = { readonly node: NodeInfo; readonly picked: FindingId | null };
 const keyOf = ({ node }: Pickable): string => `${String(node.id.state)}:${String(node.id.index)}`;
 
 // What the user ticks on the Largest screen. The core turns an item into a finding only when it is ticked; the finding
-// is brought to Review like any other, where it goes only once ticked. The ids of the findings picked in this session are kept by node, and
-// forgotten when a new scan starts (the selection is cleared then).
+// comes to Review ticked like any other pick, and unticked there it stays listed. The ids of the findings picked in
+// this session are kept by node, and forgotten when a new scan starts (the selection is cleared then).
 export const useOwnPick = (): OwnPick => {
   const store = useCoreStore();
   const findings = useCore((state) => state.selection.findings);

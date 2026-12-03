@@ -758,12 +758,13 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   for `FindingsQuery.order: largest`. The pages start again on an ignore change (`CoreState.ignoreChanges`, bumped by
   a `core.ignore.*` setting change) as on a cleanup's removal, so an ignored row leaves at once and a restore brings
   it back.
-- **Selection** (`state/selection.ts`): what is brought to Review and what of it the user ticked there. Scan, a
-  category's details and Largest only bring: `toCheck`, the categories brought (any level), and `brought`, the
-  findings picked one by one; none of them goes. In Review the user ticks what goes: `findings`, ticked one by one
-  (`tick-finding`, sent only by Review's rows; unticked, a row stays listed), and whole categories minus the findings
-  ticked off in them (`tick-all`, sent only by a Review tile's all-checkbox; `untick-all` keeps the category to
-  check). So Review opens with nothing ticked, at every level. The action `choose { categories, within }` drops the
+- **Selection** (`state/selection.ts`): what is brought to Review and what of it is ticked to go. Scan and a module
+  choice only bring categories (`toCheck`, any level), none of whose findings goes. An item the user ticks one by one
+  on a category's details or on Largest (`toggle-finding`) comes ticked (`findings`), since the user picked that very
+  item; in Review the rows tick and untick (`tick-finding`, sent only by Review's rows; an unticked pick stays listed
+  in `brought`), and whole categories minus the findings ticked off in them go only by a Review tile's all-checkbox
+  (`tick-all`; `untick-all` keeps the category to check). So a category brought from Scan opens with nothing
+  ticked, a pick opens ticked. The action `choose { categories, within }` drops the
   module's own selection and brings the categories of a module choice that hold a finding ("Remove everything",
   "Keep settings"), touching nothing outside the module; emptied when a scan starts; nothing is pre-selected; a
   group's Select all (Safe and Usually safe only) brings that group only, and Review with its confirmation stays the
@@ -785,8 +786,8 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   icon, name and line (Look: "tick each one you have checked"), a pill "<n> of <m> checked" (green when all, amber
   when not), its size ("<ticked> of <whole>" while not all is ticked), and every item with its own checkbox, name and
   short path (`product/paths/short-path.ts`: `shortPath(path, AppInfo.home)` shows `~` for the home at a component
-  boundary; the full path stays in the tooltip and the accessible name). Everything brought comes with nothing
-  ticked; with nothing brought, the empty state sends to Scan. **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Deselect all,
+  boundary; the full path stays in the tooltip and the accessible name). A category brought from Scan comes with
+  nothing ticked, an item picked one by one comes ticked; with nothing brought, the empty state sends to Scan. **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Deselect all,
   Move to the Trash, inactive while nothing is ticked. Its panel (`screens/review/cleanup-panel.tsx`) asks the core
   for a plan and shows it in the confirmation (`product/confirm-dialog/`: Cancel first, the permanent choice off and
   red when ticked, the High tick for a High plan, what will not be removed and why); then the progress with Stop

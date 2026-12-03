@@ -6,6 +6,12 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### Review
+
+- **What you tick one by one on a category's page or on Largest comes to Review ticked**, so you do not pick it twice;
+  a category ticked on Scan still comes with nothing ticked. "Clear" on the selection bars is now "Deselect all".
+- **A category whose items were all left out says "Nothing to clean here now"**, with the lines that say why below.
+
 ### What Fresher finds
 
 - **Old AI assistant sessions**: Fresher offers Claude Code's old sessions, each named by its project, and never one

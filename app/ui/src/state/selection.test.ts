@@ -85,13 +85,6 @@ describe('the selection', () => {
       expect([...state.selection.toCheck]).toEqual(['demo.photos']);
     });
 
-    it('a row ticked on a category’s details or on Largest is only brought to Review, at any level', () => {
-      const state = run([finding(INSTALLER), finding(PHOTO), finding(EDITOR_CACHE)]);
-
-      expect(cleanupSelectionOf(state.selection)).toEqual(NOTHING_GOES);
-      expect([...state.selection.brought.keys()]).toEqual([INSTALLER.id, PHOTO.id, EDITOR_CACHE.id]);
-    });
-
     it('a module’s choice selects nothing that goes', () => {
       const state = run([choose(['demo.caches', 'demo.photos'], ['demo.caches', 'demo.photos'])]);
 
@@ -100,7 +93,7 @@ describe('the selection', () => {
     });
 
     it('unticking a row in Review keeps a picked finding listed', () => {
-      const state = run([finding(PHOTO), tick(PHOTO), tick(PHOTO)]);
+      const state = run([finding(PHOTO), tick(PHOTO)]);
 
       expect(cleanupSelectionOf(state.selection)).toEqual(NOTHING_GOES);
       expect([...state.selection.brought.keys()]).toEqual([PHOTO.id]);
@@ -201,7 +194,7 @@ describe('the selection', () => {
 
       const state = run([finding(outside), choose(['demo.caches'], ['demo.caches', 'demo.downloads'])]);
 
-      expect(state.selection.brought).toEqual(new Map([[outside.id, outside]]));
+      expect(state.selection.findings).toEqual(new Map([[outside.id, outside]]));
     });
 
     it('a choice drops the module’s other categories and the findings picked in them', () => {
@@ -213,7 +206,7 @@ describe('the selection', () => {
       ]);
 
       expect([...state.selection.toCheck]).toEqual(['demo.caches']);
-      expect(state.selection.brought.size).toBe(0);
+      expect(state.selection.findings.size).toBe(0);
     });
 
     it('toggling a finding twice leaves the selection as it was', () => {
@@ -226,11 +219,11 @@ describe('the selection', () => {
     it('picks a finding as the core sent it', () => {
       const state = run([finding(INSTALLER)]);
 
-      expect(state.selection.brought).toEqual(new Map([[INSTALLER.id, INSTALLER]]));
+      expect(state.selection.findings).toEqual(new Map([[INSTALLER.id, INSTALLER]]));
     });
 
-    it('ticking a picked finding in Review makes it go, at any level', () => {
-      const state = run([finding(PHOTO), finding(INSTALLER), tick(PHOTO), tick(INSTALLER)]);
+    it('a row ticked on a category’s details or on Largest comes to Review ticked, at any level', () => {
+      const state = run([finding(PHOTO), finding(INSTALLER)]);
 
       expect(cleanupSelectionOf(state.selection)).toEqual({ categories: [], findings: [PHOTO.id, INSTALLER.id] });
       expect(state.selection.brought.size).toBe(0);
@@ -273,7 +266,7 @@ describe('the selection', () => {
     it('a category picked on its items keeps them when it is brought to Review', () => {
       const state = run([finding(PHOTO), category('demo.photos')]);
 
-      expect([...state.selection.brought.keys()]).toEqual([PHOTO.id]);
+      expect([...state.selection.findings.keys()]).toEqual([PHOTO.id]);
       expect([...state.selection.toCheck]).toEqual(['demo.photos']);
     });
 

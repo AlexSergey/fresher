@@ -29,13 +29,14 @@ The app deletes files from a real person's disk. These rules hold in every versi
   keyboard),
   `a_together_item_shows_its_subject_and_the_parts_after_it` (`crates/core/src/cleanup/view.rs`),
   `a_together_item_with_a_covered_part_is_left_out_whole` (`crates/engine/src/cleanup/plan.rs`).
-- **An item goes only when the user ticked it in Review** (plan 042; since 0.2.0 at every level): nothing is ticked
-  for the user. A category ticked on Scan joins `Selection.toCheck`, an item ticked on its details or on Largest
-  joins `Selection.brought`, and neither sends anything; an item goes only when the user ticks it in Review
-  (`tick-finding`, sent from Review's rows only) or ticks the Review tile's all-checkbox (`tick-all`, sent from that
-  checkbox only). No group or details screen has a Select all for a Look category (`BY_HAND`: Medium and High); the
-  core's selection receives only what is ticked in Review. Enforced in the UI (`app/ui/src/state/selection.ts`); the confirmation and the
-  core's checks above stay the gate. Tests: `app/ui/src/state/selection.test.ts`, the Review and Scan flows of
+- **An item goes only when the user ticked that very item** (plan 042; since 0.2.0 at every level, since 0.3.0 a
+  pick comes ticked): nothing is ticked for the user. A category ticked on Scan or brought by a module choice joins
+  `Selection.toCheck` and sends nothing; an item goes only when the user ticked it one by one, on its details, on
+  Largest (`toggle-finding`) or in Review (`tick-finding`, sent from Review's rows only), or ticks the Review tile's
+  all-checkbox (`tick-all`, sent from that checkbox only). A pick unticked in Review joins `Selection.brought` and
+  sends nothing. No group or details screen has a Select all for a Look category (`BY_HAND`: Medium and High).
+  Enforced in the UI (`app/ui/src/state/selection.ts`); Review, the confirmation and the core's checks above stay the
+  gate. Tests: `app/ui/src/state/selection.test.ts`, the Review and Scan flows of
   `app/ui/e2e/flows.spec.ts`.
 
 ## The agreement

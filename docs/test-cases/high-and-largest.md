@@ -44,8 +44,8 @@ cleared again. Tick it and confirm: "Moved to the Trash"; `home/Library/Applicat
 large files are listed largest first, each with its kind and place: `Installer.dmg` (Disk image), `Old.utm` (Virtual
 machine), `Photos.zip` (Archive, with a line naming `Photos` beside it); nothing from `Library`, the Trash, a hidden
 folder, inside a package, or below 10 MB. Tick `Installer.dmg` ("Choose Installer.dmg"): the selection bar says "1 item
-selected". Review shows it under "Your own files" as "Only if you are sure", unticked ("0 of 1 checked", "0 bytes of
-…"), and **Move to the Trash** is inactive. Tick its row: "1 of 1 checked". Press **Move to the Trash**: the
+selected". Review shows it under "Your own files" as "Only if you are sure", ticked ("1 of 1 checked"). Untick its row:
+"0 of 1 checked", "0 bytes of …", and **Move to the Trash** is inactive. Tick it again: "1 of 1 checked". Press **Move to the Trash**: the
 confirmation asks the High tick (as HL-02), disabled until ticked. Confirm: `Installer.dmg` is in `home/.Trash`, and
 Largest no longer lists it, with a notice that a cleanup changed the disk. Cleanups: **Put back** returns it. On
 **Folders** each folder the core offers has a checkbox and goes whole the same way, at High

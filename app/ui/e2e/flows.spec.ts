@@ -1453,11 +1453,12 @@ test.describe('positive cases', () => {
       'Example: installer.dmg',
     );
     await expect(page.getByRole('list', { name: 'The items of Example caches' })).toHaveCount(0);
-    await expect(removeButton(page)).toBeDisabled();
-
-    await page.getByRole('checkbox', { name: 'Select Example: installer.dmg' }).check();
-
+    await expect(page.getByRole('checkbox', { name: 'Select Example: installer.dmg' })).toBeChecked();
     await expect(removeButton(page)).toBeEnabled();
+
+    await page.getByRole('checkbox', { name: 'Select Example: installer.dmg' }).uncheck();
+
+    await expect(removeButton(page)).toBeDisabled();
   });
 
   test("a choice on the details of a removed app's category selects only its own categories", async ({ page }) => {
@@ -1796,9 +1797,11 @@ test.describe('positive cases', () => {
 
     await page.keyboard.press('Escape');
     await expect(heading(page, 'Review')).toBeVisible();
-    await expect(removeButton(page)).toBeDisabled();
+    await expect(removeButton(page)).toBeEnabled();
     const review = page.getByRole('list', { name: 'The items of Example caches' });
     await tabTo(page, review.getByRole('listitem').first());
+    await page.keyboard.press('Space');
+    await expect(removeButton(page)).toBeDisabled();
     await page.keyboard.press('Space');
     await expect(removeButton(page)).toBeEnabled();
   });
@@ -3595,6 +3598,9 @@ test.describe('positive cases', () => {
     const own = page.getByRole('article', { name: 'Your own files' });
     await expect(own).toContainText(LARGEST.disk);
     await expect(own).toContainText('Only if you are sure · tick each one you have checked');
+    await expect(own).toContainText('1 of 1 checked');
+    await expect(removeButton(page)).toBeEnabled();
+    await own.getByRole('checkbox', { name: /^Select /u }).uncheck();
     await expect(own).toContainText('0 of 1 checked');
     await expect(removeButton(page)).toBeDisabled();
     await own.getByRole('checkbox', { name: /^Select /u }).check();

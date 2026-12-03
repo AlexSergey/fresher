@@ -491,7 +491,7 @@ describe('CategoryScreen', () => {
       fireEvent.click(first as HTMLElement);
 
       expect(store.getState().selection.categories.size).toBe(0);
-      expect(store.getState().selection.brought.size).toBe(1);
+      expect(store.getState().selection.findings.size).toBe(1);
     });
 
     it('shows the selection bar once something is selected', async () => {

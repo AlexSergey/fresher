@@ -149,7 +149,7 @@ const openConfirmation = async (): Promise<HTMLElement> => {
   return screen.findByRole('dialog');
 };
 
-// Findings brought to Review one by one (on Largest or a category's details), not ticked.
+// Findings picked one by one (on Largest or a category's details): they come to Review ticked.
 const pickFinding =
   (...findings: readonly Finding[]) =>
   (store: CoreStore): void => {
@@ -158,8 +158,8 @@ const pickFinding =
     }
   };
 
-// Findings brought to Review one by one, then ticked there.
-const tickFinding =
+// Findings picked one by one, then unticked in Review: listed there, not going.
+const untickedFinding =
   (...findings: readonly Finding[]) =>
   (store: CoreStore): void => {
     for (const finding of findings) {
@@ -234,23 +234,14 @@ describe('ReviewScreen', () => {
       ).not.toBeChecked();
     });
 
-    it('opens with nothing ticked at any level: nothing goes until it is ticked here', async () => {
-      const { changes } = await renderReview(
-        (store) => {
-          pickCategory('demo.caches')(store);
-          pickFinding(INSTALLER, HIGH_FINDING, IMAGE)(store);
-        },
-        false,
-        CLEANUP,
-      );
+    it('a category brought from Scan opens with nothing of it ticked: nothing goes until it is ticked here', async () => {
+      const { changes } = await renderReview(pickCategory('demo.caches'), false, CLEANUP);
 
-      expect(tileNames()).toStrictEqual(['Example caches', 'Example downloads', 'Example images', 'Example projects']);
+      expect(tileNames()).toStrictEqual(['Example caches']);
       for (const each of await screen.findAllByRole('checkbox', { name: /^Select Example: / })) {
         expect(each).not.toBeChecked();
       }
       expect(within(tile('Example caches')).getByText('0 of 2 checked')).toBeInTheDocument();
-      expect(within(tile('Example downloads')).getByText('0 of 1 checked')).toBeInTheDocument();
-      expect(within(tile('Example projects')).getByText('0 of 1 checked')).toBeInTheDocument();
       expect(within(summaryRegion()).getByText('goes to the Trash · 0 items')).toBeInTheDocument();
       expect(screen.queryByText('Nothing is selected')).toBeNull();
       expect(removeButton()).toBeDisabled();
@@ -260,24 +251,12 @@ describe('ReviewScreen', () => {
       expect(changes).toStrictEqual([]);
     });
 
-    it('a picked High item is not in the plan until it is ticked here', async () => {
-      const { store } = await renderReview(pickFinding(HIGH_FINDING, INSTALLER));
+    it('a picked item unticked here is not in the plan, its row still listed', async () => {
+      const { store } = await renderReview(untickedFinding(HIGH_FINDING, INSTALLER));
 
       expect(store.getState().selection.findings.size).toBe(0);
       expect(within(tile('Example projects')).getByText(/^0 bytes of /u)).toBeInTheDocument();
       expect(screen.getByRole('checkbox', { name: 'Select Example: old-project' })).not.toBeChecked();
-    });
-
-    it('a picked Medium item starts unticked', async () => {
-      await renderReview(pickFinding(IMAGE));
-
-      expect(within(tile('Example images')).getByText('0 of 1 checked')).toBeInTheDocument();
-      expect(screen.getAllByRole('checkbox', { name: /^Select / })[0]).not.toBeChecked();
-    });
-
-    it('a picked Low item starts unticked too', async () => {
-      await renderReview(pickFinding(INSTALLER));
-
       expect(screen.getByRole('checkbox', { name: 'Select Example: installer.dmg' })).not.toBeChecked();
       expect(within(reviewBar()).getByText('Tick at least one item first.')).toBeVisible();
     });
@@ -403,7 +382,7 @@ describe('ReviewScreen', () => {
 
     it('unticking the last ticked item of a picked group keeps its tile, its row unticked', async () => {
       const { store } = await renderReview((core) => {
-        tickFinding(HIGH_FINDING)(core);
+        pickFinding(HIGH_FINDING)(core);
         tickCategory('demo.downloads')(core);
       });
       expect(tileNames()).toStrictEqual(['Example downloads', 'Example projects']);
@@ -490,7 +469,7 @@ describe('ReviewScreen', () => {
       await renderReview((store) => {
         tickCategory('demo.caches')(store);
         pickCategory('demo.projects')(store);
-        tickFinding(IMAGE)(store);
+        pickFinding(IMAGE)(store);
       });
       const summary = summaryRegion();
 
@@ -505,18 +484,31 @@ describe('ReviewScreen', () => {
       expect(within(summary).getByText('· 1 not checked').parentElement).toHaveAttribute('data-level', 'high');
     });
 
+    it('an item picked on its details or on Largest comes ticked, at any level', async () => {
+      await renderReview(pickFinding(INSTALLER, HIGH_FINDING, IMAGE));
+
+      expect(tileNames()).toStrictEqual(['Example downloads', 'Example images', 'Example projects']);
+      for (const each of screen.getAllByRole('checkbox', { name: /^Select Example: / })) {
+        expect(each).toBeChecked();
+      }
+      expect(within(tile('Example downloads')).getByText('1 of 1 checked')).toBeInTheDocument();
+      expect(within(tile('Example images')).getByText('1 of 1 checked')).toBeInTheDocument();
+      expect(within(tile('Example projects')).getByText('1 of 1 checked')).toBeInTheDocument();
+      expect(within(summaryRegion()).getByText('goes to the Trash · 3 items')).toBeInTheDocument();
+    });
+
     it('a picked own file is a tile of its own in the High group, with no all-checkbox, ticked one by one', async () => {
       await renderReview(pickFinding(ownFindingOf(LARGEST_ROWS[0] as (typeof LARGEST_ROWS)[number], 101)));
 
       const own = tile('Your own files');
 
       expect(within(own).getByText('Only if you are sure · tick each one you have checked')).toBeInTheDocument();
-      expect(within(own).getByText('0 of 1 checked')).toBeInTheDocument();
+      expect(within(own).getByText('1 of 1 checked')).toBeInTheDocument();
       expect(within(own).queryByRole('checkbox', { name: /^All / })).toBeNull();
     });
 
-    it('ticking a picked High item here adds it to the summary and the plan', async () => {
-      const { changes } = await renderReview(pickFinding(HIGH_FINDING), false, CLEANUP);
+    it('ticking a picked High item again here adds it to the summary and the plan', async () => {
+      const { changes } = await renderReview(untickedFinding(HIGH_FINDING), false, CLEANUP);
 
       await untick('old-project');
 
@@ -559,7 +551,7 @@ describe('ReviewScreen', () => {
     it("the summary matches the selection bar's", async () => {
       await renderReview((store) => {
         tickCategory('demo.caches')(store);
-        tickFinding(HIGH_FINDING, INSTALLER)(store);
+        pickFinding(HIGH_FINDING, INSTALLER)(store);
       }, true);
       const selectionBar = screen.getByRole('region', { name: 'Selection' });
 

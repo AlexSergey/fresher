@@ -32,8 +32,9 @@ const Title = (): JSX.Element => (
 
 // "What exactly am I about to remove?": what goes to the Trash and its groups, then one tile per category brought here
 // in the groups' order (the safest first), largest first, each with its items, every one of which can be ticked or
-// unticked here; it opens with nothing ticked, and only what is ticked goes. The bar removes through the core's check and
-// the confirmation. With nothing selected, the way back to Scan.
+// unticked here; a category brought from Scan opens with nothing ticked, an item picked one by one opens ticked, and
+// only what is ticked goes. The bar removes through the core's check and the confirmation. With nothing selected, the
+// way back to Scan.
 export const ReviewScreen = (): JSX.Element => {
   const store = useCoreStore();
   const { navigate } = useNavigation();

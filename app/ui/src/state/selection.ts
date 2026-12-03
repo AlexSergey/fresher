@@ -4,17 +4,19 @@ import type { CategoryId, CleanupSelection, Finding, FindingId } from '../ipc/bi
 // no request. Only the findings the user picked or ticked one by one are kept, never a page of them.
 export type Picked = Finding;
 
-// What the user brought to Review, and what of it they ticked there to go. Scan, a category's details and Largest only
-// bring things to Review (`toCheck`, `brought`); nothing goes until it is ticked in Review (`findings`, `categories`).
+// What the user brought to Review, and what of it is ticked to go. A category from Scan or a module choice is only
+// brought (`toCheck`); a finding the user ticked one by one on a category's details or on Largest comes ticked
+// (`findings`), and unticked in Review it stays listed (`brought`). A whole category goes only when ticked in Review
+// (`categories`).
 // A category ticked whole stands for all its findings minus the ones ticked off inside it (its map of exclusions), so
 // ticking a category of 100,000 findings loads none of them. A finding of a category ticked whole is never in
 // `findings` or `brought` as well, and a finding is never in both `findings` and `brought`.
 export type Selection = {
-  // Findings picked one by one (on Largest or a category's details): listed in Review, none goes until ticked there.
+  // Findings picked one by one and unticked in Review: listed there, none goes until ticked again.
   readonly brought: ReadonlyMap<FindingId, Picked>;
   // Categories the user ticked whole in Review.
   readonly categories: ReadonlyMap<CategoryId, ReadonlyMap<FindingId, Picked>>;
-  // Findings ticked one by one in Review: they go.
+  // Findings ticked one by one (on a category's details, on Largest or in Review): they go.
   readonly findings: ReadonlyMap<FindingId, Picked>;
   // The categories brought to Review: none of their findings goes unless it is in `findings` (ticked one by one) or
   // the category is in `categories` (the user ticked all of it in Review). A category here is never in `categories` as
@@ -31,8 +33,8 @@ export type SelectionAction =
       readonly within: readonly CategoryId[];
     }
   // Review's all-checkbox of a category: the user ticks all of it (`tick-all`), or unticks all of it (`untick-all`).
-  // Only Review's all-checkbox may send `tick-all`, and only Review's rows `tick-finding`: what goes is ticked there
-  // and nowhere else.
+  // Only Review's all-checkbox may send `tick-all`, and only Review's rows `tick-finding`; a row's box on a category's
+  // details or on Largest (`toggle-finding`) ticks that one item, and nothing else is ever ticked for the user.
   | { readonly category: CategoryId; readonly type: 'tick-all' }
   | { readonly category: CategoryId; readonly type: 'toggle-category' }
   | { readonly category: CategoryId; readonly type: 'untick-all' }
@@ -91,7 +93,7 @@ const toggleExcluded = (selection: Selection, finding: Finding): null | Selectio
 };
 
 // A row's box on a category's details or on Largest: a finding brought to Review leaves it (ticked there or not); any
-// other is brought to Review, not ticked.
+// other comes to Review ticked, since the user picked that very item.
 const toggleFinding = (selection: Selection, finding: Finding): Selection => {
   const excluded = toggleExcluded(selection, finding);
 
@@ -107,7 +109,7 @@ const toggleFinding = (selection: Selection, finding: Finding): Selection => {
     };
   }
 
-  return { ...selection, brought: withOne(selection.brought, finding) };
+  return { ...selection, findings: withOne(selection.findings, finding) };
 };
 
 // A row's box in Review: ticked, the finding goes; unticked, it stays listed (brought, or in its category to check).
@@ -155,7 +157,7 @@ const untickAll = (selection: Selection, category: CategoryId): Selection => {
   };
 };
 
-// A category is brought to Review with nothing of it ticked (its findings brought one by one stay brought); toggled
+// A category is brought to Review with nothing of it ticked (its findings picked one by one stay as they are); toggled
 // again, everything of it leaves Review.
 const toggleCategory = (selection: Selection, category: CategoryId): Selection => {
   if (selection.toCheck.has(category) || selection.categories.has(category)) {

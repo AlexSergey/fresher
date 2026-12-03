@@ -43,7 +43,7 @@ Scan. Offered: the four caches and `Old sample downloads`. Never offered: `look-
 
 ### SC-02 A folder in use is left out, naming the program
 
-Pick every cache but the 105 MB one and Review, tick them there (Review opens with nothing ticked), then remove. The confirmation leaves out the 8 MB cache as in use and
+Pick every cache but the 105 MB one and Review, tick them there (a category brought from Scan opens with nothing ticked), then remove. The confirmation leaves out the 8 MB cache as in use and
 names the program holding it (`tail`). It is not in the plan; it is still on disk afterwards.
 
 ### SC-03 Move to the system's Trash, same names side by side
