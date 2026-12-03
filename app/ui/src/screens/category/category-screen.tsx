@@ -133,7 +133,11 @@ export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.E
         <ModuleChoices category={category} module={module} totals={totals} />
         {unavailable || (scanning && count === 0) ? null : total === undefined || count === 0 ? (
           ownLeftOut.length > 0 ? (
-            <p className={styles.note}>{t('ui.screen.category.empty.left-out')}</p>
+            <EmptyState
+              icon={CircleCheck}
+              text={t('ui.screen.category.empty.left-out')}
+              title={t('ui.screen.category.empty.left-out-title')}
+            />
           ) : (
             <EmptyState
               icon={CircleCheck}

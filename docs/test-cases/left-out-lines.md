@@ -26,5 +26,6 @@ can be selected. Leaving the screen and coming back shows them folded again.
 ### LO-02 A category whose items are all left out shows no zeros
 
 With Xcode open, scan. Xcode's build data has no card; it is under "Found, but left out" with its line folded, and its
-items open from it. Open its Details: the header shows the name and the group, with no size and no "0 items"; the note
-says "Everything found here was left out. The lines below say why.", and the folded line is below it.
+items open from it. Open its Details: the header shows the name and the group, with no size and no "0 items"; a title
+says "Nothing to clean here now", the text under it says "Everything found here was left out. The lines below say
+why.", and the folded line is below it.

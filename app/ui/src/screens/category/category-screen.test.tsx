@@ -245,6 +245,7 @@ describe('CategoryScreen', () => {
       scanned(store, [DOWNLOADS_LEFT_OUT], { ...DEMO_OVERVIEW, totals: DEMO_OVERVIEW.totals.slice(0, 1) });
 
       expect(screen.queryByText('Nothing found here')).toBeNull();
+      expect(screen.getByText('Nothing to clean here now')).toBeVisible();
       expect(screen.getByText('Everything found here was left out. The lines below say why.')).toBeVisible();
       expect(leftOutLines()).toHaveTextContent(
         '2 items kept (4 MB): The app that made it is open. Quit the app, then scan again.',
