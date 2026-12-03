@@ -170,7 +170,7 @@ describe('the selection', () => {
       expect([...state.selection.toCheck]).toEqual(['demo.photos', 'demo.caches']);
     });
 
-    it('Clear empties the categories to check and the findings brought', () => {
+    it('Deselect all empties the categories to check and the findings brought', () => {
       const state = run([category('demo.photos'), tick(PHOTO), finding(INSTALLER), { type: 'clear' }]);
 
       expect(state.selection).toBe(NOTHING_SELECTED);

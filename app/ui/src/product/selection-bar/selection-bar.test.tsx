@@ -140,7 +140,7 @@ describe('SelectionBar', () => {
 
       expect(region).toHaveTextContent('128 items to review');
       expect(screen.getByText('4.2 GB', { selector: '.u-visually-hidden' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Deselect all' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
     });
 
@@ -174,7 +174,7 @@ describe('SelectionBar', () => {
       render(bar({ onClear, onReview }));
 
       fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }));
 
       expect(onReview).toHaveBeenCalledOnce();
       expect(onClear).toHaveBeenCalledOnce();

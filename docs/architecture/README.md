@@ -786,7 +786,7 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   when not), its size ("<ticked> of <whole>" while not all is ticked), and every item with its own checkbox, name and
   short path (`product/paths/short-path.ts`: `shortPath(path, AppInfo.home)` shows `~` for the home at a component
   boundary; the full path stays in the tooltip and the accessible name). Everything brought comes with nothing
-  ticked; with nothing brought, the empty state sends to Scan. **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Clear,
+  ticked; with nothing brought, the empty state sends to Scan. **The bar** (`review-bar.tsx`, "Ready to remove"): count, size, Deselect all,
   Move to the Trash, inactive while nothing is ticked. Its panel (`screens/review/cleanup-panel.tsx`) asks the core
   for a plan and shows it in the confirmation (`product/confirm-dialog/`: Cancel first, the permanent choice off and
   red when ticked, the High tick for a High plan, what will not be removed and why); then the progress with Stop

@@ -1608,7 +1608,7 @@ test.describe('positive cases', () => {
     await zone(page, 'Safe to remove').getByRole('checkbox', { name: 'Select all' }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
 
-    await selectionBar(page).getByRole('button', { name: 'Clear' }).click();
+    await selectionBar(page).getByRole('button', { name: 'Deselect all' }).click();
 
     await expect(selectionBar(page)).toHaveCount(0);
     await expect(zone(page, 'Safe to remove').getByRole('checkbox', { name: 'Select all' })).not.toBeChecked();

@@ -611,7 +611,7 @@ describe('ScanScreen', () => {
       expect(broughtCategories(store)).toStrictEqual(['demo.downloads']);
     });
 
-    it('the selection bar shows the count, Clear empties it and Review opens Review', async () => {
+    it('the selection bar shows the count, Deselect all empties it and Review opens Review', async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
       const { navigation, store } = await renderOverview();
       const safe = await screen.findByRole('region', { name: 'Safe to remove' });
@@ -623,7 +623,7 @@ describe('ScanScreen', () => {
       fireEvent.click(within(bar).getByRole('button', { name: 'Review' }));
       expect(navigation.getScreen()).toStrictEqual({ kind: 'review' });
 
-      fireEvent.click(within(bar).getByRole('button', { name: 'Clear' }));
+      fireEvent.click(within(bar).getByRole('button', { name: 'Deselect all' }));
       expect(store.getState().selection.toCheck.size).toBe(0);
     });
 

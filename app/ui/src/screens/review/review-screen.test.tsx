@@ -218,7 +218,7 @@ describe('ReviewScreen', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument();
       expect(screen.getByText('Nothing is selected')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Move to the Trash' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Deselect all' })).toBeNull();
 
       fireEvent.click(screen.getByRole('button', { name: 'Go to Scan' }));
 
@@ -737,10 +737,10 @@ describe('ReviewScreen', () => {
       ).toBeInTheDocument();
     });
 
-    it("the bar's Clear empties the selection", async () => {
+    it("the bar's Deselect all empties the selection", async () => {
       const { store } = await renderReview(tickCategory('demo.caches'));
 
-      fireEvent.click(within(reviewBar()).getByRole('button', { name: 'Clear' }));
+      fireEvent.click(within(reviewBar()).getByRole('button', { name: 'Deselect all' }));
 
       expect(store.getState().selection.categories.size).toBe(0);
       expect(screen.getByText('Nothing is selected')).toBeInTheDocument();
