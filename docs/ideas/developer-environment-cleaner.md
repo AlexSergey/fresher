@@ -17,7 +17,7 @@ category with its danger level:
 - **Docker**: build cache (**Low**), dangling images (**Low**), unused images (**Medium**), stopped containers
   (**High**), volumes (**High** — may hold the only copy of a database). Always through the Docker CLI.
 - **Package managers**: Homebrew (`brew cleanup`), npm, Yarn, pnpm, Cargo registry and git caches, CocoaPods, Gradle,
-  Maven, pip, Go modules — **Low**.
+  Maven, pip, Go modules, Composer — **Low**.
 - **IDEs**: stale versions of JetBrains IDE data (the case that started the project), VS Code extension caches.
 - Project artifacts (`node_modules`, `target/`) are covered by [`stale-project-cleanup.md`](./stale-project-cleanup.md).
 - Where a tool has its own cleanup command, prefer it over deleting files.
@@ -34,4 +34,10 @@ Open questions:
 and archives, in the module `xcode`. **Deferred:** the simulator devices and runtimes
 ([why](../deferred/xcode-simulator-devices.md)). **Built by plan [032](../plans/032-docker/readme.md)**
 (2026-11-22) as a description: the four parts with their commands and the disk file's figures; the app never cleans Docker.
-**Still an idea:** simulator runtimes, VS Code, pnpm's store, Maven's repository, Cargo's git caches and index, derived data's module cache.
+**Still an idea:** simulator runtimes, VS Code, pnpm's store, Maven's repository, Cargo's git caches and index, derived data's module cache, Composer's cache.
+
+**Composer's cache** (added 2026-12-03, from a reader of the launch article): the download cache of PHP's package
+manager grows large for a developer who moves between many Laravel projects. Facts to check on a Mac: where it lives
+(`~/Library/Caches/composer` in current versions, `~/.composer/cache` in older ones, or `COMPOSER_CACHE_DIR`), and
+whether the module `app-caches` already counts it under `~/Library/Caches`. A project's `vendor` folder is
+[`more-project-kinds.md`](./more-project-kinds.md).
