@@ -279,6 +279,7 @@ fn node_project(root: &str) -> Project {
         kinds: vec![ProjectKind::Node],
         artifacts: vec![artifact],
         caches: Vec::new(),
+        tagged: Vec::new(),
         last_activity: LastChange::Unknown,
     }
 }

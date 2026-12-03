@@ -1,5 +1,6 @@
 # The home of the stale-projects flows: `active` (3 days), `committed` (old files, a branch moved 3 days ago),
-# the stale (400 days) `shop` (a monorepo), `tool` (Rust, with git), `py`, `site` (with `dist`), `older` (300 days),
+# the stale (400 days) `shop` (a monorepo), `tool` (Rust, with git), `py` (with a `.pytest_cache` and a tagged `tools/.cache`), `site` (with `dist` and a `cache` whose
+# `CACHEDIR.TAG` is not the tool's signature), `older` (300 days),
 # and `daily`, an active Rust project whose incremental cache is 10 days old and whose `llvm-cov-target` is 3 days old;
 # `Documents/keep.txt` and `Documents/build` (a folder in it: the browse view lists folders) are outside every
 # project. EVERY folder is a dated `[[dir]]`, parents of files and every `.git/refs/heads` included: an undated folder
@@ -161,6 +162,26 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "home/Code/py/.pytest_cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "home/Code/py/.pytest_cache/v"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "home/Code/py/tools"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "home/Code/py/tools/.cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "home/Code/shop"
 age = "400d"
 changed = "400d"
@@ -197,6 +218,11 @@ changed = "400d"
 
 [[dir]]
 path = "home/Code/site"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "home/Code/site/cache"
 age = "400d"
 changed = "400d"
 
@@ -398,7 +424,27 @@ changed = "300d"
 fill = "data"
 
 [[file]]
-path = "home/Code/py/.venv/bin/python"
+path = "home/Code/py/.pytest_cache/v/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "home/Code/py/tools/.cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "home/Code/py/tools/.cache/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "home/Code/py/.venv/pyvenv.cfg"
 size = 4096
 age = "400d"
 changed = "400d"
@@ -434,6 +480,13 @@ fill = "data"
 
 [[file]]
 path = "home/Code/shop/packages/web/package.json"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "home/Code/site/cache/CACHEDIR.TAG"
 size = 4096
 age = "400d"
 changed = "400d"

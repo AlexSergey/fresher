@@ -5,9 +5,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fresher_core::{
-    Artifact, ByteSize, CancelToken, EntryFacts, EntryKind, LastChange, LeftOutItem, Match, Module as _, ModuleContext,
-    ModuleError, NewFinding, Project, ProjectKind, SettingsSchema, Sizes, StoredSettings, SystemFacts, SystemPorts,
-    Timestamp,
+    Artifact, ByteSize, CancelToken, EntryFacts, EntryKind, LastChange, LeftOutItem, MarkerCheck, Match, Module as _,
+    ModuleContext, ModuleError, NewFinding, Pattern, Project, ProjectKind, SettingsSchema, Sizes, StoredSettings,
+    SystemFacts, SystemPorts, Timestamp,
 };
 use fresher_testing::{
     FakeClock, FakeCommandRunner, FakeInstallRecords, FakeInstalledApps, FakeKnownFolders, FakeRunningApps,
@@ -89,6 +89,7 @@ fn project(root: &str, kinds: &[ProjectKind], artifacts: Vec<Artifact>, caches: 
         kinds: kinds.to_vec(),
         artifacts,
         caches,
+        tagged: Vec::new(),
         last_activity: LastChange::Known(ago(days)),
     }
 }
@@ -108,6 +109,42 @@ fn matched(folder: &Artifact) -> Match {
         holds: Vec::new(),
         marker: None,
         facts: EntryFacts::REMOVABLE,
+    }
+}
+
+/// The module's match of the file `name` held by `folder`, as the walk gives it: the folder's own path, from the
+/// interest that looks for the file.
+fn matched_inside(folder: &Artifact, name: &str) -> Match {
+    Match { interest: interest(&Pattern::MarkerFile(name.to_owned())), ..matched(folder) }
+}
+
+/// The module's interest index of `pattern`.
+fn interest(pattern: &Pattern) -> usize {
+    let module = StaleProjectsModule::new().unwrap();
+    module.interests().iter().position(|interest| interest.pattern() == pattern).unwrap()
+}
+
+/// The module's match of the `.git` folder at `path` under the home, as the walk gives it.
+fn matched_git(path: &str) -> Match {
+    Match { interest: interest(&Pattern::FolderName(".git".to_owned())), ..matched(&folder(path, 0, 0)) }
+}
+
+/// The module's match of the folder at `path` under the home holding a `.git` file (a worktree's or a submodule's).
+fn matched_git_file(path: &str) -> Match {
+    matched_inside(&folder(path, 0, 0), ".git")
+}
+
+/// `project` with `tagged` as the folders its walk found holding a `CACHEDIR.TAG`.
+fn with_tagged(project: Project, tagged: Vec<Artifact>) -> Project {
+    Project { tagged, ..project }
+}
+
+/// The module's match of the `CACHEDIR.TAG` held by `folder`, checked as `marker`.
+fn matched_tag(folder: &Artifact, marker: MarkerCheck) -> Match {
+    Match {
+        interest: interest(&Pattern::MarkerFile("CACHEDIR.TAG".to_owned())),
+        marker: Some(marker),
+        ..matched(folder)
     }
 }
 
@@ -207,9 +244,201 @@ fn home() -> Vec<Project> {
 }
 
 mod negative {
-    use fresher_core::{LastChange, ModuleError, ProjectKind};
+    use fresher_core::{LastChange, MarkerCheck, ModuleError, ProjectKind};
 
-    use super::{Recorded, Scan, ago, every_folder, folder, home, project};
+    use super::{
+        Recorded, Scan, ago, every_folder, folder, home, matched_git, matched_git_file, matched_inside, matched_tag,
+        project, with_tagged,
+    };
+
+    #[test]
+    fn a_venv_without_pyvenv_cfg_is_not_claimed() {
+        let py = project("Code/py", &[ProjectKind::Python], vec![folder("Code/py/.venv", 800, 900)], Vec::new(), 900);
+        let matches = every_folder(std::slice::from_ref(&py));
+        assert_eq!(matches.len(), 1);
+
+        let recorded = Scan::of(vec![py]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_pyvenv_cfg_outside_a_row_s_folder_claims_nothing() {
+        let py = project(
+            "Code/py",
+            &[ProjectKind::Python],
+            vec![folder("Code/py/.venv", 800, 900), folder("Code/py/venv", 700, 900)],
+            Vec::new(),
+            900,
+        );
+        let elsewhere = folder("Code/other/.venv", 600, 900);
+        let unnamed = folder("Code/py/env", 500, 900);
+        let mut matches = every_folder(std::slice::from_ref(&py));
+        matches.push(matched_inside(&elsewhere, "pyvenv.cfg"));
+        matches.push(matched_inside(&unnamed, "pyvenv.cfg"));
+
+        let recorded = Scan::of(vec![py]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_pyvenv_cfg_without_the_folder_matched_by_name_claims_nothing() {
+        let py = project("Code/py", &[ProjectKind::Python], vec![folder("Code/py/.venv", 800, 900)], Vec::new(), 900);
+        let matches = [matched_inside(&py.artifacts[0], "pyvenv.cfg")];
+
+        let recorded = Scan::of(vec![py]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_cmake_build_without_cmake_cache_is_not_claimed() {
+        let native = project(
+            "Code/native",
+            &[ProjectKind::CMake],
+            vec![folder("Code/native/build", 800, 900), folder("Code/native/cmake-build-debug", 700, 900)],
+            Vec::new(),
+            900,
+        );
+        let matches = every_folder(std::slice::from_ref(&native));
+        assert_eq!(matches.len(), 2);
+
+        let recorded = Scan::of(vec![native]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_vendor_beside_composer_json_alone_is_not_claimed() {
+        // `composer.json` makes no project; a Node project beside it does not own the `vendor`.
+        let site =
+            project("Code/site", &[ProjectKind::Node], vec![folder("Code/site/vendor", 800, 900)], Vec::new(), 900);
+        let matches = every_folder(std::slice::from_ref(&site));
+
+        let none_known = Scan::of(Vec::new()).run(&matches);
+        let node_only = Scan::of(vec![site]).run(&matches);
+
+        assert_eq!(none_known, Recorded::default());
+        assert_eq!(node_only, Recorded::default());
+    }
+
+    #[test]
+    fn a_vendor_beside_composer_lock_without_autoload_php_is_not_claimed() {
+        let site =
+            project("Code/site", &[ProjectKind::Php], vec![folder("Code/site/vendor", 800, 900)], Vec::new(), 900);
+        let matches = every_folder(std::slice::from_ref(&site));
+
+        let recorded = Scan::of(vec![site]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_folder_two_kinds_name_is_not_claimed_unless_every_kind_s_file_is_inside() {
+        // `build` is Dart's with nothing inside required and CMake's with `CMakeCache.txt`: both must hold.
+        let app = project(
+            "Code/app",
+            &[ProjectKind::Dart, ProjectKind::CMake],
+            vec![folder("Code/app/build", 800, 900)],
+            Vec::new(),
+            900,
+        );
+        let matches = every_folder(std::slice::from_ref(&app));
+
+        let recorded = Scan::of(vec![app]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn an_artifact_holding_a_git_repository_is_not_claimed() {
+        let api = project("Code/api", &[ProjectKind::DotNet], vec![folder("Code/api/bin", 800, 900)], Vec::new(), 900);
+        let site =
+            project("Code/site", &[ProjectKind::Php], vec![folder("Code/site/vendor", 700, 900)], Vec::new(), 900);
+        let app =
+            project("Code/app", &[ProjectKind::Node], vec![folder("Code/app/node_modules", 600, 900)], Vec::new(), 900);
+        let mut matches = every_folder(&[api.clone(), site.clone(), app.clone()]);
+        matches.push(matched_inside(&site.artifacts[0], "autoload.php"));
+        matches.push(matched_git("Code/api/bin/tool/.git"));
+        matches.push(matched_git("Code/site/vendor/x/.git"));
+        matches.push(matched_git_file("Code/app/node_modules/linked"));
+
+        let recorded = Scan::of(vec![api, site, app]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_rust_cache_holding_a_git_repository_is_not_claimed() {
+        let fresher: Vec<_> = home().into_iter().filter(|project| project.root.ends_with("fresher")).collect();
+        let mut matches = every_folder(&fresher);
+        matches.push(matched_git("Code/fresher/target/debug/incremental/x/.git"));
+        matches.push(matched_git_file("Code/fresher/target/llvm-cov-target"));
+
+        let recorded = Scan::of(fresher).run(&matches);
+
+        // Its `target` holds the repository too, so nothing of it is claimed.
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_tagged_folder_holding_a_git_repository_is_not_claimed() {
+        let cache = folder("Code/web/.cache", 400, 900);
+        let web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), vec![cache.clone()]);
+        let matches = [matched_tag(&cache, MarkerCheck::Valid), matched_git("Code/web/.cache/repo/.git")];
+
+        let recorded = Scan::of(vec![web]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_tagged_cache_inside_framework_output_is_never_claimed() {
+        let tagged: Vec<_> = [".angular/cache", ".nx/cache", ".next/cache", "apps/site/.next/cache/webpack"]
+            .into_iter()
+            .map(|path| folder(&format!("Code/web/{path}"), 400, 900))
+            .collect();
+        let matches: Vec<_> = tagged.iter().map(|folder| matched_tag(folder, MarkerCheck::Valid)).collect();
+        let web = with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), tagged);
+
+        let recorded = Scan::of(vec![web]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_bin_or_obj_of_a_project_not_known_as_dotnet_is_not_claimed() {
+        let app = project(
+            "Code/app",
+            &[ProjectKind::Node, ProjectKind::Python],
+            vec![folder("Code/app/bin", 800, 900), folder("Code/app/obj", 700, 900)],
+            Vec::new(),
+            900,
+        );
+        let matches = every_folder(std::slice::from_ref(&app));
+
+        let recorded = Scan::of(vec![app]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_deps_or_build_of_a_project_without_its_kind_s_marker_is_not_claimed() {
+        let tool = project(
+            "Code/tool",
+            &[ProjectKind::Rust, ProjectKind::Node],
+            vec![folder("Code/tool/deps", 800, 900), folder("Code/tool/_build", 700, 900)],
+            Vec::new(),
+            900,
+        );
+        let matches = every_folder(std::slice::from_ref(&tool));
+
+        let recorded = Scan::of(vec![tool]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
 
     #[test]
     fn nothing_is_claimed_before_the_projects_are_known() {
@@ -233,6 +462,68 @@ mod negative {
         let recorded = Scan::of(vec![web]).run(&matches);
 
         assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn an_invalid_tag_claims_nothing() {
+        let cache = folder("Code/web/tools/.cache", 400, 900);
+        let web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), vec![cache.clone()]);
+
+        let recorded = Scan::of(vec![web]).run(&[matched_tag(&cache, MarkerCheck::Invalid)]);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_tagged_dist_or_turbo_is_never_claimed() {
+        let tagged: Vec<_> = ["dist", ".next", ".nuxt", ".turbo", ".parcel-cache"]
+            .into_iter()
+            .map(|name| folder(&format!("Code/web/{name}"), 400, 900))
+            .collect();
+        let matches: Vec<_> = tagged.iter().map(|folder| matched_tag(folder, MarkerCheck::Valid)).collect();
+        let web = with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), tagged);
+
+        let recorded = Scan::of(vec![web]).run(&matches);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_tagged_folder_holding_a_project_is_not_claimed() {
+        let tools = folder("Code/web/tools", 400, 900);
+        let web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), vec![tools.clone()]);
+        let inner = project("Code/web/tools/inner", &[ProjectKind::Node], Vec::new(), Vec::new(), 900);
+
+        let recorded = Scan::of(vec![web, inner]).run(&[matched_tag(&tools, MarkerCheck::Valid)]);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn an_active_project_s_tagged_folder_is_left_out_recent() {
+        let cache = folder("Code/web/.cache", 400, 1);
+        let web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 1), vec![cache.clone()]);
+
+        let recorded = Scan::of(vec![web]).run(&[matched_tag(&cache, MarkerCheck::Valid)]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(recorded.left_out(), [("stale-projects.tool-caches", "stale-projects.left-out.recent", 400)]);
+    }
+
+    #[test]
+    fn an_unread_project_s_tagged_folder_is_left_out_unread() {
+        let cache = folder("Code/web/.cache", 400, 900);
+        let mut web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), vec![cache.clone()]);
+        web.last_activity = LastChange::Unknown;
+
+        let recorded = Scan::of(vec![web]).run(&[matched_tag(&cache, MarkerCheck::Valid)]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(recorded.left_out(), [("stale-projects.tool-caches", "stale-projects.left-out.unread", 400)]);
     }
 
     #[test]
@@ -306,9 +597,200 @@ mod negative {
 }
 
 mod positive {
-    use fresher_core::{ProjectKind, Removal, TextArg};
+    use fresher_core::{DangerLevel, MarkerCheck, ProjectKind, Removal, TextArg};
 
-    use super::{Scan, ago, every_folder, folder, home, project};
+    use super::{
+        Scan, ago, every_folder, folder, home, matched, matched_git, matched_inside, matched_tag, project, with_tagged,
+    };
+
+    #[test]
+    fn a_stale_project_s_tagged_folder_is_offered_at_safe_with_the_tagged_reason() {
+        let cache = folder("Code/web/tools/.cache", 400, 900);
+        let web =
+            with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 900), vec![cache.clone()]);
+
+        let recorded = Scan::of(vec![web]).run(&[matched_tag(&cache, MarkerCheck::Valid)]);
+
+        assert_eq!(recorded.identities(), ["tool-caches/Code/web/tools/.cache"]);
+        let finding = &recorded.findings[0];
+        assert_eq!(finding.danger(), DangerLevel::Safe);
+        assert_eq!(finding.category().as_str(), "stale-projects.tool-caches");
+        assert_eq!(finding.reason().key().as_str(), "stale-projects.reason.tagged");
+        assert_eq!(finding.reason().args()["date"], TextArg::Date(ago(900)));
+        assert!(!finding.reason().args().contains_key("command"));
+        assert_eq!(finding.title().args()["project"], TextArg::Text("web".into()));
+        assert_eq!(finding.title().args()["folder"], TextArg::Text("tools/.cache".into()));
+        assert_eq!(finding.removal(), &Removal::MoveToTrash("/home/Code/web/tools/.cache".into()));
+    }
+
+    #[test]
+    fn a_tagged_artifact_is_decided_once_by_its_row() {
+        let target = folder("Code/old-tool/target", 900, 500);
+        let tool = with_tagged(
+            project("Code/old-tool", &[ProjectKind::Rust], vec![target.clone()], Vec::new(), 500),
+            vec![target.clone()],
+        );
+        let matches = [matched(&target), matched_tag(&target, MarkerCheck::Valid)];
+
+        let recorded = Scan::of(vec![tool]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["build-output/Code/old-tool/target"]);
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn each_new_row_of_a_stale_project_is_offered_in_its_category() {
+        let stale = |root: &str, kind: ProjectKind, folders: &[&str]| {
+            let artifacts = folders.iter().map(|name| folder(&format!("{root}/{name}"), 100, 900)).collect();
+            project(root, &[kind], artifacts, Vec::new(), 900)
+        };
+        let projects = vec![
+            stale("Code/android", ProjectKind::Gradle, &[".cxx"]),
+            stale("Code/py", ProjectKind::Python, &[".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox"]),
+            stale("Code/api", ProjectKind::DotNet, &["obj", "bin"]),
+            stale("Code/site", ProjectKind::Php, &["vendor"]),
+            stale("Code/chat", ProjectKind::Elixir, &["_build", "deps"]),
+            stale("Code/hs", ProjectKind::Haskell, &["dist-newstyle", ".stack-work"]),
+            stale(
+                "Code/native",
+                ProjectKind::CMake,
+                &[
+                    "build",
+                    "cmake-build-debug",
+                    "cmake-build-release",
+                    "cmake-build-relwithdebinfo",
+                    "cmake-build-minsizerel",
+                ],
+            ),
+            stale("Code/zap", ProjectKind::Zig, &[".zig-cache", "zig-out"]),
+        ];
+        let mut matches = every_folder(&projects);
+        for cmake in &projects[6].artifacts {
+            matches.push(matched_inside(cmake, "CMakeCache.txt"));
+        }
+        matches.push(matched_inside(&projects[3].artifacts[0], "autoload.php"));
+
+        let recorded = Scan::of(projects).run(&matches);
+
+        let mut offered: Vec<(&str, &str, &TextArg)> = recorded
+            .findings
+            .iter()
+            .map(|finding| {
+                (finding.key().identity(), finding.reason().key().as_str(), &finding.reason().args()["command"])
+            })
+            .collect();
+        offered.sort_by_key(|(identity, _, _)| *identity);
+        let text = |command: &str| TextArg::Text(command.into());
+        let build = "stale-projects.reason.build-output";
+        let packages = "stale-projects.reason.dependencies";
+        let cache = "stale-projects.reason.tool-caches";
+        let expected = [
+            ("build-output/Code/android/.cxx", build, text("gradle build")),
+            ("build-output/Code/api/bin", build, text("dotnet build")),
+            ("build-output/Code/api/obj", build, text("dotnet build")),
+            ("build-output/Code/chat/_build", build, text("mix compile")),
+            ("build-output/Code/hs/.stack-work", build, text("stack build")),
+            ("build-output/Code/hs/dist-newstyle", build, text("cabal build")),
+            ("build-output/Code/native/build", build, text("cmake -B build")),
+            ("build-output/Code/native/cmake-build-debug", build, text("cmake -B cmake-build-debug")),
+            ("build-output/Code/native/cmake-build-minsizerel", build, text("cmake -B cmake-build-minsizerel")),
+            ("build-output/Code/native/cmake-build-release", build, text("cmake -B cmake-build-release")),
+            ("build-output/Code/native/cmake-build-relwithdebinfo", build, text("cmake -B cmake-build-relwithdebinfo")),
+            ("build-output/Code/zap/zig-out", build, text("zig build")),
+            ("dependencies/Code/chat/deps", packages, text("mix deps.get")),
+            ("dependencies/Code/py/.nox", packages, text("nox")),
+            ("dependencies/Code/py/.tox", packages, text("tox")),
+            ("dependencies/Code/site/vendor", packages, text("composer install")),
+            ("tool-caches/Code/py/.mypy_cache", cache, text("mypy")),
+            ("tool-caches/Code/py/.pytest_cache", cache, text("pytest")),
+            ("tool-caches/Code/py/.ruff_cache", cache, text("ruff")),
+            ("tool-caches/Code/zap/.zig-cache", cache, text("zig")),
+        ];
+        let expected: Vec<(&str, &str, &TextArg)> = expected.iter().map(|(a, b, c)| (*a, *b, c)).collect();
+        assert_eq!(offered, expected);
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn a_cmake_build_holding_cmake_cache_is_offered() {
+        let native =
+            project("Code/native", &[ProjectKind::CMake], vec![folder("Code/native/build", 800, 900)], Vec::new(), 900);
+        let mut matches = every_folder(std::slice::from_ref(&native));
+        matches.push(matched_inside(&native.artifacts[0], "CMakeCache.txt"));
+
+        let recorded = Scan::of(vec![native]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["build-output/Code/native/build"]);
+        assert_eq!(recorded.findings[0].danger(), DangerLevel::Low);
+        assert_eq!(recorded.findings[0].reason().args()["command"], TextArg::Text("cmake -B build".into()));
+    }
+
+    #[test]
+    fn a_folder_two_kinds_name_is_claimed_when_every_kind_s_file_is_inside() {
+        let app = project(
+            "Code/app",
+            &[ProjectKind::Dart, ProjectKind::CMake],
+            vec![folder("Code/app/build", 800, 900)],
+            Vec::new(),
+            900,
+        );
+        let mut matches = every_folder(std::slice::from_ref(&app));
+        matches.push(matched_inside(&app.artifacts[0], "CMakeCache.txt"));
+
+        let recorded = Scan::of(vec![app]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["build-output/Code/app/build"]);
+    }
+
+    #[test]
+    fn a_git_repository_beside_an_artifact_or_in_another_project_claims_nothing_away() {
+        let site =
+            project("Code/site", &[ProjectKind::Php], vec![folder("Code/site/vendor", 700, 900)], Vec::new(), 900);
+        let mut matches = every_folder(std::slice::from_ref(&site));
+        matches.push(matched_inside(&site.artifacts[0], "autoload.php"));
+        matches.push(matched_git("Code/site/.git"));
+        matches.push(matched_git("Code/site/vendor-old/.git"));
+        matches.push(matched_git("Code/other/vendor/x/.git"));
+
+        let recorded = Scan::of(vec![site]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["dependencies/Code/site/vendor"]);
+    }
+
+    #[test]
+    fn a_tool_cache_is_offered_at_safe() {
+        let py = project(
+            "Code/py",
+            &[ProjectKind::Python],
+            vec![folder("Code/py/.pytest_cache", 800, 900)],
+            Vec::new(),
+            900,
+        );
+        let matches = every_folder(std::slice::from_ref(&py));
+
+        let recorded = Scan::of(vec![py]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["tool-caches/Code/py/.pytest_cache"]);
+        let finding = &recorded.findings[0];
+        assert_eq!(finding.danger(), DangerLevel::Safe);
+        assert_eq!(finding.category().as_str(), "stale-projects.tool-caches");
+        assert_eq!(finding.reason().key().as_str(), "stale-projects.reason.tool-caches");
+        assert_eq!(finding.reason().args()["date"], TextArg::Date(ago(900)));
+        assert_eq!(finding.reason().args()["command"], TextArg::Text("pytest".into()));
+    }
+
+    #[test]
+    fn a_stale_project_s_venv_holding_pyvenv_cfg_is_offered_at_medium() {
+        let py = project("Code/py", &[ProjectKind::Python], vec![folder("Code/py/.venv", 800, 900)], Vec::new(), 900);
+        let mut matches = every_folder(std::slice::from_ref(&py));
+        matches.push(matched_inside(&py.artifacts[0], "pyvenv.cfg"));
+
+        let recorded = Scan::of(vec![py]).run(&matches);
+
+        assert_eq!(recorded.identities(), ["python-environments/Code/py/.venv"]);
+        assert_eq!(recorded.findings[0].reason().args()["command"], TextArg::Text("python3 -m venv .venv".into()));
+        assert_eq!(recorded.left_out, []);
+    }
 
     #[test]
     fn a_stale_monorepo_offers_every_package_under_its_name() {

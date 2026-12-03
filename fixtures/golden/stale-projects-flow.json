@@ -127,6 +127,42 @@
         },
         "key": "stale-projects.title"
       }
+    },
+    {
+      "category": "stale-projects.tool-caches",
+      "danger": "safe",
+      "path": "home/Code/py/.pytest_cache",
+      "title": {
+        "args": {
+          "folder": {
+            "kind": "text",
+            "value": ".pytest_cache"
+          },
+          "project": {
+            "kind": "text",
+            "value": "py"
+          }
+        },
+        "key": "stale-projects.title"
+      }
+    },
+    {
+      "category": "stale-projects.tool-caches",
+      "danger": "safe",
+      "path": "home/Code/py/tools/.cache",
+      "title": {
+        "args": {
+          "folder": {
+            "kind": "text",
+            "value": "tools/.cache"
+          },
+          "project": {
+            "kind": "text",
+            "value": "py"
+          }
+        },
+        "key": "stale-projects.title"
+      }
     }
   ]
 }

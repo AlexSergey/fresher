@@ -19,6 +19,7 @@ pub(crate) struct Categories {
     build_output: CategoryDescriptor,
     python_environments: CategoryDescriptor,
     rust_build_cache: CategoryDescriptor,
+    tool_caches: CategoryDescriptor,
 }
 
 impl Categories {
@@ -29,6 +30,7 @@ impl Categories {
             build_output: make(Category::BuildOutput)?,
             python_environments: make(Category::PythonEnvironments)?,
             rust_build_cache: make(Category::RustBuildCache)?,
+            tool_caches: make(Category::ToolCaches)?,
         })
     }
 
@@ -38,6 +40,7 @@ impl Categories {
             Category::BuildOutput => &self.build_output,
             Category::PythonEnvironments => &self.python_environments,
             Category::RustBuildCache => &self.rust_build_cache,
+            Category::ToolCaches => &self.tool_caches,
         }
     }
 }
@@ -72,6 +75,7 @@ struct ReasonKeys {
     build_output: TextKey,
     python_environments: TextKey,
     rust_build_cache: TextKey,
+    tool_caches: TextKey,
 }
 
 impl ReasonKeys {
@@ -82,6 +86,7 @@ impl ReasonKeys {
             build_output: key(Category::BuildOutput)?,
             python_environments: key(Category::PythonEnvironments)?,
             rust_build_cache: key(Category::RustBuildCache)?,
+            tool_caches: key(Category::ToolCaches)?,
         })
     }
 
@@ -91,6 +96,7 @@ impl ReasonKeys {
             Category::BuildOutput => &self.build_output,
             Category::PythonEnvironments => &self.python_environments,
             Category::RustBuildCache => &self.rust_build_cache,
+            Category::ToolCaches => &self.tool_caches,
         }
     }
 }
@@ -109,8 +115,8 @@ pub(crate) struct Item<'a> {
     pub(crate) category: Category,
     pub(crate) path: &'a Path,
     pub(crate) sizes: Sizes,
-    /// The command its reason names.
-    pub(crate) command: &'a str,
+    /// The command its reason names; `None` for a folder a tool tagged as its cache.
+    pub(crate) command: Option<&'a str>,
     /// For an artifact, its group's staleness, whose time an offer names; `None` for a cache.
     pub(crate) group: Option<Staleness>,
 }
@@ -121,6 +127,8 @@ pub(crate) struct Report {
     categories: Categories,
     title: TextKey,
     reasons: ReasonKeys,
+    /// The reason of a folder a tool tagged as its cache.
+    tagged: TextKey,
     left_out: LeftOutKeys,
 }
 
@@ -131,6 +139,7 @@ impl Report {
             categories,
             title: TextKey::new("stale-projects.title")?,
             reasons: ReasonKeys::new()?,
+            tagged: TextKey::new("stale-projects.reason.tagged")?,
             left_out: LeftOutKeys::new()?,
         })
     }
@@ -166,16 +175,21 @@ impl Report {
     }
 
     /// The reason of an offer: the group's last activity and the command for an artifact, the days and the command
-    /// for a cache; `None` for an artifact of a group that is not stale.
+    /// for a cache, the last activity alone for a tagged folder; `None` for an artifact of a group that is not
+    /// stale.
     fn reason(&self, item: &Item<'_>) -> Option<Text> {
-        let text = Text::new(self.reasons.get(item.category).clone());
+        let key = if item.command.is_some() { self.reasons.get(item.category) } else { &self.tagged };
+        let text = Text::new(key.clone());
         let text = match item.group {
             None => text.with("days", TextArg::Count(u64::from(CACHE_UNUSED_DAYS))),
             Some(Staleness::Stale { since }) => text.with("date", TextArg::Date(since)),
             // Unreachable: an artifact is offered only for a stale group; nothing is offered without a reason.
             Some(Staleness::Active | Staleness::Unread) => return None,
         };
-        Some(text.with("command", TextArg::Text(item.command.to_owned())))
+        Some(match item.command {
+            Some(command) => text.with("command", TextArg::Text(command.to_owned())),
+            None => text,
+        })
     }
 
     /// The finding that moves `item` to the Trash, identified as `<category name>/<path relative to the home>`.

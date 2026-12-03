@@ -44,6 +44,7 @@ const ICONS: Readonly<Record<string, CategoryIcon>> = {
   'stale-projects.dependencies': 'project',
   'stale-projects.python-environments': 'project',
   'stale-projects.rust-build-cache': 'project',
+  'stale-projects.tool-caches': 'project',
   'temp.old-files': 'temporary',
   'trial.caches': 'cache',
   'trial.kept': 'archive',

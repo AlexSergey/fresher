@@ -41,7 +41,7 @@ mod positive {
         let module = stale_projects();
 
         assert_module_contract(&module, &Catalogue::Required(docs));
-        assert_eq!(module.descriptor().categories().len(), 4);
+        assert_eq!(module.descriptor().categories().len(), 5);
     }
 
     #[test]

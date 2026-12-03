@@ -3,8 +3,11 @@
 # whose nested package changed 3 days ago, so both packages' `node_modules` are `recent`; `engine` is an active Rust
 # project whose `target` is `recent` and whose incremental cache was built 3 days ago (`cache-recent`); `hidden-part`
 # has a folder the walk is told to avoid (`private`), so its last change is unknown (`unread`); `pip-old` is a 400-day
-# Python project whose `.venv` had a package installed 3 days ago, so the `.venv` itself is `recent`. EVERY folder is
-# a dated `[[dir]]`, parents of files and `.git/refs/heads` included: an undated folder counts as changed now.
+# Python project whose `.venv` had a package installed 3 days ago, so the `.venv` itself is `recent`; `py-active`
+# changed 3 days ago, so its `.pytest_cache` and its tagged `.cache` are `recent`; `lab` is a 400-day Node project
+# whose tagged `data` (not named like a cache, so the user's) got a file 3 days ago, so its `node_modules` is `recent`
+# and `data` is neither offered nor left out. EVERY folder is a dated `[[dir]]`,
+# parents of files and `.git/refs/heads` included: an undated folder counts as changed now.
 
 [[dir]]
 path = "Code"
@@ -166,6 +169,41 @@ path = "Code/pip-old/.venv/lib"
 age = "3d"
 changed = "3d"
 
+[[dir]]
+path = "Code/py-active"
+age = "3d"
+changed = "3d"
+
+[[dir]]
+path = "Code/py-active/.cache"
+age = "3d"
+changed = "3d"
+
+[[dir]]
+path = "Code/py-active/.pytest_cache"
+age = "3d"
+changed = "3d"
+
+[[dir]]
+path = "Code/lab"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/lab/node_modules"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/lab/node_modules/x"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/lab/data"
+age = "3d"
+changed = "3d"
+
 [[file]]
 path = "Code/active/node_modules/x/index.js"
 size = 512
@@ -279,7 +317,7 @@ changed = "3d"
 fill = "data"
 
 [[file]]
-path = "Code/pip-old/.venv/lib/x"
+path = "Code/pip-old/.venv/pyvenv.cfg"
 size = 512
 age = "3d"
 changed = "3d"
@@ -290,4 +328,58 @@ path = "Code/pip-old/pyproject.toml"
 size = 512
 age = "400d"
 changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-active/.cache/CACHEDIR.TAG"
+age = "3d"
+changed = "3d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/py-active/.cache/x"
+size = 512
+age = "3d"
+changed = "3d"
+fill = "data"
+
+[[file]]
+path = "Code/py-active/.pytest_cache/x"
+size = 512
+age = "3d"
+changed = "3d"
+fill = "data"
+
+[[file]]
+path = "Code/py-active/requirements.txt"
+size = 512
+age = "3d"
+changed = "3d"
+fill = "data"
+
+[[file]]
+path = "Code/lab/package.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/lab/node_modules/x/index.js"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/lab/data/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/lab/data/new.csv"
+size = 512
+age = "3d"
+changed = "3d"
 fill = "data"

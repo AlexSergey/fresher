@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::{
-    ByteSize, ClaimedPath, DiskState, DiskWalk, EntryFacts, EntryKind, Match, Pattern, Project, Sizes, Subtree,
-    SubtreeQuery, Timestamp, WalkError, WalkProgress, WalkRequest, WalkSummary,
+    ByteSize, CACHEDIR_TAG, ClaimedPath, DiskState, DiskWalk, EntryFacts, EntryKind, MarkerCheck, Match, Pattern,
+    Project, Sizes, Subtree, SubtreeQuery, Timestamp, WalkError, WalkProgress, WalkRequest, WalkSummary,
 };
 
 use super::ProjectFinder;
@@ -81,6 +81,23 @@ fn marker(name: &str, path: &str) -> (usize, Match) {
     folder(&Pattern::MarkerFile(name.into()), path)
 }
 
+/// A folder holding a `CACHEDIR.TAG` whose signature the walk found `check`.
+fn tag_checked(path: &str, check: Option<MarkerCheck>) -> (usize, Match) {
+    let (local, mut matched) = marker(CACHEDIR_TAG, path);
+    matched.marker = check;
+    (local, matched)
+}
+
+/// A folder holding a `CACHEDIR.TAG` with its signature.
+fn tag(path: &str) -> (usize, Match) {
+    tag_checked(path, Some(MarkerCheck::Valid))
+}
+
+/// The roots of the projects, in order.
+fn roots(projects: &[Project]) -> Vec<&str> {
+    projects.iter().map(|project| project.root.to_str().unwrap()).collect()
+}
+
 /// A folder matched by its name: an artifact's or a cache's.
 fn named(name: &str, path: &str) -> (usize, Match) {
     folder(&Pattern::FolderName(name.into()), path)
@@ -115,9 +132,12 @@ fn rust_with_caches(caches: &[&str]) -> Vec<(usize, Match)> {
 mod negative {
     use std::path::PathBuf;
 
-    use crate::{Completeness, EntryKind, LastChange, Sizes, Timestamp};
+    use crate::{Completeness, EntryKind, LastChange, MarkerCheck, Sizes, Timestamp};
 
-    use super::{Answers, ProjectFinder, collect, finder, marker, named, paths, rust_with_caches, subtree};
+    use super::{
+        Answers, ProjectFinder, collect, finder, marker, named, paths, roots, rust_with_caches, subtree, tag,
+        tag_checked,
+    };
 
     #[test]
     fn packages_and_projects_inside_artifact_folders_are_not_projects() {
@@ -157,6 +177,60 @@ mod negative {
         finder.add(local, &folder);
 
         assert_eq!(finder.finish(None), []);
+    }
+
+    #[test]
+    fn a_project_assets_json_outside_an_obj_makes_no_project() {
+        let projects = collect(vec![
+            marker("project.assets.json", "/home/app/objects"),
+            marker("project.assets.json", "/home/app/bin"),
+            marker("project.assets.json", "/obj"),
+            named("bin", "/home/app/bin"),
+        ]);
+
+        assert_eq!(projects, []);
+    }
+
+    #[test]
+    fn an_obj_inside_node_modules_or_an_artifact_makes_no_project() {
+        let projects = collect(vec![
+            marker("project.assets.json", "/home/web/node_modules/dotnet-tool/obj"),
+            marker("Cargo.toml", "/home/tool"),
+            named("target", "/home/tool/target"),
+            marker("project.assets.json", "/home/tool/target/pkg/obj"),
+        ]);
+
+        let roots: Vec<_> = projects.iter().map(|project| project.root.to_str().unwrap()).collect();
+        assert_eq!(roots, ["/home/tool"]);
+    }
+
+    #[test]
+    fn a_bin_without_a_restored_obj_beside_it_is_no_project_s() {
+        let projects = collect(vec![
+            marker("package.json", "/home/web"),
+            named("bin", "/home/web/bin"),
+            named("obj", "/home/web/obj"),
+            named("bin", "/home/loose/bin"),
+            named("obj", "/home/loose/obj"),
+        ]);
+
+        assert_eq!(projects.len(), 1);
+        assert_eq!(projects[0].kinds, [crate::ProjectKind::Node]);
+        assert_eq!(projects[0].artifacts, []);
+    }
+
+    #[test]
+    fn common_names_without_their_kind_s_marker_are_not_artifacts() {
+        let mut matches = vec![marker("package.json", "/home/web")];
+        for name in ["vendor", "deps", "_build", "bin", "obj", "build", "cmake-build-debug", "zig-out", ".tox"] {
+            matches.push(named(name, &format!("/home/web/{name}")));
+        }
+
+        let projects = collect(matches);
+
+        assert_eq!(projects.len(), 1);
+        assert_eq!(projects[0].kinds, [crate::ProjectKind::Node]);
+        assert_eq!(projects[0].artifacts, []);
     }
 
     #[test]
@@ -291,6 +365,114 @@ mod negative {
         assert_eq!(projects[0].last_activity, LastChange::Unknown);
         assert_eq!(projects[0].artifacts[0].last_change, LastChange::Unknown);
     }
+
+    #[test]
+    fn an_unsigned_tag_is_not_tagged() {
+        let (local, mut file) = tag("/home/web/file");
+        file.kind = EntryKind::File;
+        let mut finder = finder(vec![
+            marker("package.json", "/home/web"),
+            tag_checked("/home/web/invalid", Some(MarkerCheck::Invalid)),
+            tag_checked("/home/web/unchecked", None),
+        ]);
+        finder.add(local, &file);
+
+        let projects = finder.finish(None);
+
+        assert_eq!(roots(&projects), ["/home/web"]);
+        assert_eq!(projects[0].tagged, []);
+    }
+
+    #[test]
+    fn a_tag_in_the_root_or_an_artifact_is_not_tagged() {
+        let projects = collect(vec![
+            tag("/home"),
+            tag("/home/loose/.cache"),
+            marker("Cargo.toml", "/home/tool"),
+            named("target", "/home/tool/target"),
+            tag("/home/tool"),
+            tag("/home/tool/target"),
+            tag("/home/tool/target/debug"),
+            marker("package.json", "/home/web"),
+            tag("/home/web/node_modules"),
+        ]);
+
+        assert_eq!(roots(&projects), ["/home/tool", "/home/web"]);
+        assert!(projects.iter().all(|project| project.tagged.is_empty()));
+    }
+
+    #[test]
+    fn a_tag_inside_git_or_node_modules_is_not_tagged() {
+        let projects = collect(vec![
+            marker("package.json", "/home/web"),
+            tag("/home/web/.git"),
+            tag("/home/web/.git/cache"),
+            tag("/home/web/node_modules/.cache"),
+            tag("/home/web/tools/node_modules/.cache"),
+            tag("/home/web/tools/.git/x"),
+        ]);
+
+        assert_eq!(roots(&projects), ["/home/web"]);
+        assert_eq!(projects[0].tagged, []);
+    }
+
+    #[test]
+    fn a_tag_inside_another_tagged_folder_is_not_tagged_again() {
+        let projects = collect(vec![
+            marker("package.json", "/home/web"),
+            tag("/home/web/tools/.cache"),
+            tag("/home/web/tools/.cache/inner"),
+        ]);
+
+        assert_eq!(paths(&projects[0].tagged), [PathBuf::from("/home/web/tools/.cache")]);
+    }
+
+    #[test]
+    fn a_tag_in_a_nested_project_is_the_nested_project_s_only() {
+        let projects = collect(vec![
+            marker("package.json", "/home/mono"),
+            marker("package.json", "/home/mono/packages/web"),
+            tag("/home/mono/packages/web/.cache"),
+        ]);
+
+        assert_eq!(roots(&projects), ["/home/mono", "/home/mono/packages/web"]);
+        assert_eq!(projects[0].tagged, []);
+        assert_eq!(paths(&projects[1].tagged), [PathBuf::from("/home/mono/packages/web/.cache")]);
+    }
+
+    #[test]
+    fn a_tagged_folder_neither_hidden_nor_named_cache_is_not_tagged_and_counts_in_the_activity() {
+        let walk = Answers::default();
+
+        let projects = finder(vec![
+            marker("package.json", "/home/web"),
+            named("node_modules", "/home/web/node_modules"),
+            tag("/home/web/data"),
+            tag("/home/web/tools/Build"),
+            tag("/home/web/cach"),
+        ])
+        .finish(Some(&walk));
+
+        assert_eq!(projects[0].tagged, []);
+        let own = crate::SubtreeQuery {
+            folder: "/home/web".into(),
+            skip: vec![PathBuf::from("/home/web/node_modules"), PathBuf::from("/home/web/.git")],
+        };
+        assert_eq!(walk.asked()[0][0], own, "what changes in `data` is the project's activity");
+    }
+
+    #[test]
+    fn a_tagged_folder_holding_a_project_is_not_tagged() {
+        let projects = collect(vec![
+            marker("package.json", "/home/mono"),
+            marker("package.json", "/home/mono/packages/web"),
+            tag("/home/mono/packages"),
+            tag("/home/mono/packages/web"),
+        ]);
+
+        assert_eq!(roots(&projects), ["/home/mono", "/home/mono/packages/web"]);
+        assert!(projects.iter().all(|project| project.tagged.is_empty()));
+    }
 }
 
 mod positive {
@@ -298,7 +480,7 @@ mod positive {
 
     use crate::{ByteSize, Claim, LastChange, Pattern, ProjectKind, Sizes, SubtreeQuery, Timestamp};
 
-    use super::{Answers, ProjectFinder, collect, finder, marker, named, paths, rust_with_caches, subtree};
+    use super::{Answers, ProjectFinder, collect, finder, marker, named, paths, rust_with_caches, subtree, tag};
 
     fn query(folder: &str, skip: &[&str]) -> SubtreeQuery {
         SubtreeQuery { folder: folder.into(), skip: skip.iter().map(PathBuf::from).collect() }
@@ -334,10 +516,46 @@ mod positive {
         let interests = ProjectFinder::interests();
         let markers: usize = ProjectKind::ALL.iter().map(|kind| kind.markers().len()).sum();
 
+        let artifacts: std::collections::BTreeSet<_> =
+            ProjectKind::ALL.iter().flat_map(|kind| kind.artifacts().iter()).collect();
+
         assert!(interests.iter().all(|interest| interest.claim() == Claim::Item));
-        assert_eq!(interests.len(), markers + 8 + 2);
-        let names: Vec<_> = interests[markers + 8..].iter().map(|interest| interest.pattern().clone()).collect();
-        assert_eq!(names, [Pattern::FolderName("incremental".into()), Pattern::FolderName("llvm-cov-target".into())]);
+        assert_eq!(artifacts.len(), 27);
+        assert_eq!(interests.len(), markers + 1 + artifacts.len() + 2 + 1);
+        assert_eq!(interests[markers].pattern(), &Pattern::MarkerFile("project.assets.json".into()));
+        let names: Vec<_> =
+            interests[markers + 1 + artifacts.len()..].iter().map(|interest| interest.pattern().clone()).collect();
+        assert_eq!(
+            names,
+            [
+                Pattern::FolderName("incremental".into()),
+                Pattern::FolderName("llvm-cov-target".into()),
+                Pattern::MarkerFile("CACHEDIR.TAG".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_dotnet_project_is_found_by_its_obj_with_obj_and_bin() {
+        let projects = collect(vec![
+            named("bin", "/home/api/bin"),
+            named("obj", "/home/api/obj"),
+            marker("project.assets.json", "/home/api/obj"),
+        ]);
+
+        assert_eq!(projects.len(), 1);
+        assert_eq!(projects[0].root, PathBuf::from("/home/api"));
+        assert_eq!(projects[0].kinds, [ProjectKind::DotNet]);
+        assert_eq!(paths(&projects[0].artifacts), [PathBuf::from("/home/api/bin"), PathBuf::from("/home/api/obj")]);
+    }
+
+    #[test]
+    fn a_php_project_is_found_by_its_composer_lock() {
+        let projects = collect(vec![marker("composer.lock", "/home/site"), named("vendor", "/home/site/vendor")]);
+
+        assert_eq!(projects.len(), 1);
+        assert_eq!(projects[0].kinds, [ProjectKind::Php]);
+        assert_eq!(paths(&projects[0].artifacts), [PathBuf::from("/home/site/vendor")]);
     }
 
     #[test]
@@ -439,6 +657,97 @@ mod positive {
         assert_eq!(target.last_change, LastChange::Known(Timestamp::from_secs(20)));
         assert_eq!(cache.sizes, Sizes::complete(ByteSize::new(400), ByteSize::new(400)));
         assert_eq!(cache.last_change, LastChange::Known(Timestamp::from_secs(30)));
+    }
+
+    #[test]
+    fn a_tagged_folder_at_any_depth_comes_with_its_sizes_and_last_change() {
+        let walk = Answers::with(&[
+            ("/home/web", subtree(Some(10), true, 1)),
+            ("/home/web/tools/gen/.cache", subtree(Some(30), true, 700)),
+        ]);
+
+        let projects =
+            finder(vec![marker("package.json", "/home/web"), tag("/home/web/tools/gen/.cache")]).finish(Some(&walk));
+
+        let tagged = &projects[0].tagged;
+        assert_eq!(paths(tagged), [PathBuf::from("/home/web/tools/gen/.cache")]);
+        assert_eq!(tagged[0].sizes, Sizes::complete(ByteSize::new(700), ByteSize::new(700)));
+        assert_eq!(tagged[0].last_change, LastChange::Known(Timestamp::from_secs(30)));
+        assert_eq!(projects[0].last_activity, LastChange::Known(Timestamp::from_secs(10)));
+    }
+
+    #[test]
+    fn a_tagged_folder_hidden_or_named_cache_in_any_case_is_tagged() {
+        let projects = collect(vec![
+            marker("package.json", "/home/web"),
+            tag("/home/web/.gen"),
+            tag("/home/web/tools/Cache-v2"),
+            tag("/home/web/BUILD_CACHE"),
+            tag("/home/web/thumbcache"),
+        ]);
+
+        assert_eq!(
+            paths(&projects[0].tagged),
+            [
+                PathBuf::from("/home/web/.gen"),
+                PathBuf::from("/home/web/BUILD_CACHE"),
+                PathBuf::from("/home/web/thumbcache"),
+                PathBuf::from("/home/web/tools/Cache-v2"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_project_s_own_query_skips_its_tagged_folders() {
+        let walk = Answers::default();
+
+        finder(vec![
+            marker("Cargo.toml", "/home/mono"),
+            named("target", "/home/mono/target"),
+            named("incremental", "/home/mono/target/debug/incremental"),
+            tag("/home/mono/tools/.cache"),
+            marker("package.json", "/home/mono/packages/web"),
+            tag("/home/mono/packages/web/.cache"),
+        ])
+        .finish(Some(&walk));
+
+        let mono_git = ["/home/mono/.git/objects", "/home/mono/.git/modules"];
+        let web_git = ["/home/mono/packages/web/.git/objects", "/home/mono/packages/web/.git/modules"];
+        assert_eq!(
+            walk.asked(),
+            [vec![
+                query(
+                    "/home/mono",
+                    &[
+                        "/home/mono/target",
+                        "/home/mono/.git",
+                        "/home/mono/tools/.cache",
+                        "/home/mono/packages/web/.git",
+                        "/home/mono/packages/web/.cache",
+                    ]
+                ),
+                query("/home/mono/.git/refs/heads", &[]),
+                query("/home/mono/.git", &mono_git),
+                query("/home/mono/target", &[]),
+                query("/home/mono/target/debug/incremental", &[]),
+                query("/home/mono/tools/.cache", &[]),
+                query("/home/mono/packages/web", &["/home/mono/packages/web/.git", "/home/mono/packages/web/.cache"]),
+                query("/home/mono/packages/web/.git/refs/heads", &[]),
+                query("/home/mono/packages/web/.git", &web_git),
+                query("/home/mono/packages/web/.cache", &[]),
+            ]]
+        );
+    }
+
+    #[test]
+    fn a_walk_that_did_not_end_gives_tagged_folders_partial_sizes() {
+        let projects = collect(vec![marker("package.json", "/home/web"), tag("/home/web/.cache")]);
+
+        let partial = Sizes { completeness: crate::Completeness::Partial, ..Sizes::ZERO };
+        let tagged = &projects[0].tagged;
+        assert_eq!(paths(tagged), [PathBuf::from("/home/web/.cache")]);
+        assert_eq!(tagged[0].sizes, partial);
+        assert_eq!(tagged[0].last_change, LastChange::Unknown);
     }
 
     #[test]

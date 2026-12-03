@@ -1142,6 +1142,7 @@ mod tests {
                 kinds: vec![ProjectKind::Rust],
                 artifacts: vec![target],
                 caches: Vec::new(),
+                tagged: Vec::new(),
                 last_activity: LastChange::Known(Timestamp::from_secs(40)),
             };
             assert_eq!(projects, Some(vec![expected]));

@@ -23,6 +23,7 @@ are in the table below, one column per release.
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
 | [`other-accounts.md`](./other-accounts.md)             | the disk card's line naming the Mac's other accounts: a sandbox with two, a real Mac with a second account, a Mac with one account               |
+| [`stale-projects.md`](./stale-projects.md)             | old projects of more kinds: the new kinds and tagged folders in a sandbox, all moved to the Trash and back, a real Mac's dry run, a hand-made Python environment |
 | [`ai-assistants.md`](./ai-assistants.md)               | old Claude Code sessions at High, titled by their projects: a sandbox, an assistant working, what cannot be told, a real Mac, a write after the scan |
 | [`updates.md`](./updates.md)                           | Settings → Updates: the installed version, Open getfresher.app in the real browser, the Homebrew command copied, the website's version and date   |
 
@@ -85,3 +86,7 @@ are in the table below, one column per release.
 | UP-03 | The Homebrew command                                          | —                                                                                 | ✔️ |
 | UP-04 | The website shows the same version and its date               | —                                                                                 | ✔️ |
 | UP-05 | The search finds the page                                     | —                                                                                 | ✔️ |
+| SP-01 | The new kinds of old projects in the sandbox | — | — |
+| SP-02 | Confirm everything of the new kinds and put it back | — | — |
+| SP-03 | A real Mac's old projects, a dry run | — | — |
+| SP-04 | A hand-made Python environment is not offered | — | — |

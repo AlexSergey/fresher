@@ -47,7 +47,9 @@ are never offered, not even later (so the "`dist` only when the config says it i
 
 Stays an idea:
 
-- other kinds and artifacts (`Pods`, `build/` of other build tools, a project's own caches);
+- other kinds and artifacts (`Pods`, `build/` of other build tools); .NET, PHP, Elixir, Haskell, CMake, Zig, Python's
+  tool caches and the folders a tool tagged as its cache are built by plan [054](../plans/054-more-project-kinds/readme.md),
+  the rest is in [more kinds of project artifacts](./more-project-kinds.md);
 - single stale files inside a live `target/deps`;
 - the editors that save in place, if the run by hand (plan 021 step 04/02) finds any;
 - a project with uncommitted changes shown with a warning, and "recently active but huge" as information only (the

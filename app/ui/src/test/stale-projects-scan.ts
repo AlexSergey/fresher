@@ -18,7 +18,7 @@ import { FINDING_DICTIONARY } from './finding-fixtures';
 import { forNowCount, leftOutEntry } from './left-out';
 
 // A scan of the old projects module as the core streams it: the packages of two folders of one project, a build
-// folder, a Python environment and a Rust incremental cache are offered; two more `node_modules` and a `target` are
+// folder, a Python environment and a Rust incremental cache and a Python tool cache are offered; two more `node_modules` and a `target` are
 // left out (their projects changed within the days) and a coverage build too (a build used it within 7 days). An item
 // is offered or left out, never both. The texts are the module's own, read from its locale file, so a changed text
 // changes the tests. Shared by the unit tests and the e2e mock.
@@ -75,7 +75,7 @@ const since = (command: string, date: number, key: string): Finding['reason'] =>
   key: `stale-projects.reason.${key}`,
 });
 
-// Low packages and build output, a Medium Python environment, a Low Rust build cache.
+// Low packages and build output, a Medium Python environment, a Low Rust build cache, a Safe tool cache.
 export const STALE_PROJECTS_FINDINGS: readonly Finding[] = [
   findingOf({
     bytes: 640 * MB,
@@ -125,6 +125,15 @@ export const STALE_PROJECTS_FINDINGS: readonly Finding[] = [
       key: 'stale-projects.reason.rust-build-cache',
     },
   }),
+  findingOf({
+    bytes: 12 * MB,
+    category: 'stale-projects.tool-caches',
+    danger: 'safe',
+    id: 406,
+    path: 'Code/old-py/.pytest_cache',
+    project: 'old-py',
+    reason: since('pytest', 1_690_000_000, 'tool-caches'),
+  }),
 ];
 
 const readyCategory = (id: string, danger: Finding['danger']): ModuleInfo['categories'][number] => ({
@@ -132,7 +141,7 @@ const readyCategory = (id: string, danger: Finding['danger']): ModuleInfo['categ
   descriptor: { danger, icon: iconOf(id), id, needs: [] },
 });
 
-// `get_modules`: the module in the group Development, its four categories, its two settings, no choice.
+// `get_modules`: the module in the group Development, its five categories, its two settings, no choice.
 export const STALE_PROJECTS_MODULES: readonly ModuleInfo[] = [
   {
     categories: [
@@ -140,6 +149,7 @@ export const STALE_PROJECTS_MODULES: readonly ModuleInfo[] = [
       readyCategory('stale-projects.build-output', 'low'),
       readyCategory('stale-projects.python-environments', 'medium'),
       readyCategory('stale-projects.rust-build-cache', 'low'),
+      readyCategory('stale-projects.tool-caches', 'safe'),
     ],
     choices: [],
     group: 'development',
@@ -191,10 +201,11 @@ export const STALE_PROJECTS_TOTALS: Overview['totals'] = [
   { category: 'stale-projects.build-output', count: 1, highestDanger: 'low', sizes: sized(3_200 * MB) },
   { category: 'stale-projects.python-environments', count: 1, highestDanger: 'medium', sizes: sized(520 * MB) },
   { category: 'stale-projects.rust-build-cache', count: 1, highestDanger: 'low', sizes: sized(1_800 * MB) },
+  { category: 'stale-projects.tool-caches', count: 1, highestDanger: 'safe', sizes: sized(12 * MB) },
 ];
 
 export const STALE_PROJECTS_OVERVIEW: Overview = {
-  found: sized(6_570 * MB),
+  found: sized(6_582 * MB),
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

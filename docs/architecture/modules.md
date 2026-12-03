@@ -161,6 +161,9 @@ gathered on the first ask and kept for the scan, a rescan gathers it anew, nothi
   another volume, collapsed, or claimed whole by a module's interest), `Unknown` when the walk saw no time. Status
   changes and files' times are never used: a folder's time moves on every new file, rename and atomic save, and a
   migration moves the status change of every file. A project whose artifact was removed looks active from that day.
+  A folder inside a project holding a valid `CACHEDIR.TAG` and named like a cache (hidden, or with `cache` in its
+  name in any case: a project's tagged folder, plan [054](../plans/054-more-project-kinds/00-design.md)) is left out
+  of its last activity like an artifact folder; a tagged folder of another name (`data`) counts like any folder.
   Details: [plan 021](../plans/021-stale-projects/00-design.md). `run_module` finds the projects as the engine does.
 - An item a running app owns is skipped by the cleaner anyway; a module may raise a finding's danger or say "quit the
   app first" with `running_apps()`.
@@ -293,7 +296,7 @@ claimed one by one, never whole, so no folder named `build`, `target` or `increm
 map), and nothing is claimed whole. The sizes, the complete or partial state and the caches come from the projects
 (`Project`'s artifacts and caches, `Artifact`, sized from the walked tree after the walk by `DiskWalk::subtrees`), not from a
 claim. The table (`artifacts.toml`: a folder, the project's kind, a category, the command that brings it back) is
-checked against the core's artifacts when the module is built. `finish` groups a monorepo's projects under the
+checked against the core's artifacts when the module is built; a row may name a file that must be inside its folder (`inside`: `pyvenv.cfg`, `CMakeCache.txt`, `autoload.php`), which the module learns from one more `MarkerFile` interest per distinct name, never a read of its own; a folder several of a project's kinds name is claimed only when every such row's file is inside it. The folders a tool tagged with a valid `CACHEDIR.TAG` inside a project (`Project.tagged`, found by the core, a `MarkerFile` interest the module also holds) are decided like artifacts, in the fifth category `tool-caches` (Safe); a tagged folder holding a project, or that is or lies in framework output, is not claimed. An artifact, a cache or a tagged folder holding a `.git` entry anywhere inside is not claimed: the module learns where they are from a `FolderName(".git")` and a `MarkerFile(".git")` interest, no read of its own. The core knows a .NET project by its `obj/project.assets.json`, an inner marker, not by a project file. `finish` groups a monorepo's projects under the
 outermost one (the group's last activity is the newest of its members'), then decides each group and each Rust cache
 in a pure function (`decide.rs`): the days setting (`DaySetting`, 365 by default), the last activity (`Known`, `AtLeast`
 or `Unknown`: only a `Known` one older than the days offers), and whether every size was read in full. Source, the

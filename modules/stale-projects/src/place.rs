@@ -125,6 +125,7 @@ mod tests {
             kinds: vec![ProjectKind::Node],
             artifacts: Vec::new(),
             caches: Vec::new(),
+            tagged: Vec::new(),
             last_activity: LastChange::Unknown,
         }
     }

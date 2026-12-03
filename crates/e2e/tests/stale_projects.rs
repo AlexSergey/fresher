@@ -38,22 +38,28 @@ mod flows {
     const BUILD_OUTPUT: &str = "stale-projects.build-output";
     const PYTHON: &str = "stale-projects.python-environments";
     const CACHE: &str = "stale-projects.rust-build-cache";
+    const TOOL: &str = "stale-projects.tool-caches";
+    const PYTEST_CACHE: &str = "home/Code/py/.pytest_cache";
+    const TAGGED: &str = "home/Code/py/tools/.cache";
     const DAILY_CACHE: &str = "home/Code/daily/target/debug/incremental";
 
     /// What the first scan offers, in the order `Flow::findings` sorts them: `tool`'s `target` (its incremental
-    /// folder not offered again), the three stale `node_modules` (`shop`'s two, `site`'s), `py`'s environment and
-    /// `daily`'s incremental cache.
-    const OFFERED: [(&str, &str); 6] = [
+    /// folder not offered again), the three stale `node_modules` (`shop`'s two, `site`'s), `py`'s environment, its
+    /// `.pytest_cache` and its tagged `tools/.cache`, and `daily`'s incremental cache.
+    const OFFERED: [(&str, &str); 8] = [
         (BUILD_OUTPUT, "home/Code/tool/target"),
         (DEPENDENCIES, "home/Code/shop/node_modules"),
         (DEPENDENCIES, "home/Code/shop/packages/web/node_modules"),
         (DEPENDENCIES, "home/Code/site/node_modules"),
         (PYTHON, "home/Code/py/.venv"),
+        (TOOL, PYTEST_CACHE),
+        (TOOL, TAGGED),
         (CACHE, DAILY_CACHE),
     ];
-    /// What is the user's and never offered: source, git folders, framework output, marker files, the documents, and
-    /// the rest of `daily`'s `target` (only its incremental cache is offered, never the whole `target`).
-    const THE_USERS: [&str; 17] = [
+    /// What is the user's and never offered: source, git folders, framework output, marker files, the documents,
+    /// `site`'s `cache` (its `CACHEDIR.TAG` is unsigned), and the rest of `daily`'s `target` (only its incremental
+    /// cache is offered, never the whole `target`).
+    const THE_USERS: [&str; 18] = [
         "home/Code/active",
         "home/Code/committed",
         "home/Code/older",
@@ -64,6 +70,7 @@ mod flows {
         "home/Code/py/pyproject.toml",
         "home/Code/shop/package.json",
         "home/Code/shop/packages/web/package.json",
+        "home/Code/site/cache",
         "home/Code/site/dist",
         "home/Code/site/src",
         "home/Code/site/package.json",
@@ -152,7 +159,7 @@ mod flows {
         let active = contents_of(&flow, &["home/Code/active"]);
         let view = flow.engine.prepare_cleanup(&flow.everything()).unwrap();
         let (_, cleaned) = flow.clean(&view);
-        assert_eq!(flow.outcomes(&view, &cleaned).len(), 6);
+        assert_eq!(flow.outcomes(&view, &cleaned).len(), 8);
         assert_eq!(contents_of(&flow, &["home/Code/active"]), active, "src, .git and node_modules stay");
         assert!(flow.path("home/Code/active/node_modules/x/index.js").is_file());
     }
@@ -224,7 +231,7 @@ mod flows {
 
         let view = flow.engine.prepare_cleanup(&flow.everything()).unwrap();
 
-        assert_eq!(view.summary.count, 6);
+        assert_eq!(view.summary.count, 8);
         assert_eq!(view.summary.highest, fresher_core::DangerLevel::Medium);
         let (cleanup, cleaned) = flow.clean(&view);
         let outcomes = flow.outcomes(&view, &cleaned);
@@ -233,8 +240,8 @@ mod flows {
         assert_eq!(outcomes.iter().map(|(path, _)| path.as_str()).collect::<Vec<_>>(), planned);
         assert!(outcomes.iter().all(|(_, outcome)| *outcome == ItemOutcome::Moved), "{outcomes:?}");
         assert!(planned.iter().all(|path| !flow.path(path).exists()));
-        assert_eq!(fs::read_dir(flow.sandbox.trash()).unwrap().count(), 6);
-        assert_eq!(flow.journal().iter().filter(|record| record["type"] == "item").count(), 6);
+        assert_eq!(fs::read_dir(flow.sandbox.trash()).unwrap().count(), 8);
+        assert_eq!(flow.journal().iter().filter(|record| record["type"] == "item").count(), 8);
         assert_eq!(contents_of(&flow, &THE_USERS), kept, "the user's files stay");
         assert!(flow.path("home/Code/daily/target/debug").is_dir(), "the kept target stays");
 
@@ -391,6 +398,58 @@ mod flows {
         assert_eq!(kept(&events, "dependencies", "recent"), Some((4, 28672 + 4096)));
         assert!(flow.path("home/Code/shop/packages/web/node_modules").is_dir());
     }
+
+    /// Flow 11: a folder holding `CACHEDIR.TAG` without the tool's signature, in a stale project, is never offered and
+    /// nothing of it is touched.
+    pub(crate) fn an_unsigned_tag_in_a_stale_project_is_never_offered() {
+        let flow = Flow::new();
+
+        flow.scan();
+
+        assert!(flow.path("home/Code/site/cache/CACHEDIR.TAG").is_file());
+        assert!(ours(&flow).iter().all(|(_, path)| !path.starts_with("home/Code/site/cache")), "{:?}", ours(&flow));
+    }
+
+    /// Flow 12: `py`'s `.pytest_cache` and its tagged `tools/.cache` are offered at Safe; both go to the sandbox's
+    /// Trash and come back where they were.
+    pub(crate) fn a_tool_cache_and_a_tagged_folder_go_to_the_trash_at_safe_and_come_back() {
+        let flow = Flow::new();
+        flow.scan();
+        assert!(ours(&flow).contains(&(TOOL.to_owned(), PYTEST_CACHE.to_owned())), "{:?}", ours(&flow));
+        assert!(ours(&flow).contains(&(TOOL.to_owned(), TAGGED.to_owned())), "{:?}", ours(&flow));
+        let before = contents_of(&flow, &[PYTEST_CACHE, TAGGED]);
+        assert!(before.iter().all(|files| !files.is_empty()));
+        let page = flow
+            .engine
+            .findings(&fresher_core::FindingsQuery::new(None, None, fresher_core::FindingOrder::Found, 0, 1000))
+            .unwrap();
+        let ids: Vec<_> = page
+            .findings
+            .iter()
+            .filter(|finding| match finding.finding().subject() {
+                fresher_core::Subject::Path(path) => path == &flow.path(PYTEST_CACHE) || path == &flow.path(TAGGED),
+                fresher_core::Subject::External { .. } => false,
+            })
+            .map(fresher_core::Finding::id)
+            .collect();
+        assert_eq!(ids.len(), 2);
+        let selection = serde_json::from_value(json!({ "findings": ids, "categories": [] })).unwrap();
+
+        let view = flow.engine.prepare_cleanup(&selection).unwrap();
+
+        assert_eq!(view.summary.count, 2);
+        assert_eq!(view.summary.highest, fresher_core::DangerLevel::Safe);
+        let (cleanup, cleaned) = flow.clean(&view);
+        let outcomes = flow.outcomes(&view, &cleaned);
+        assert!(outcomes.iter().all(|(_, outcome)| *outcome == ItemOutcome::Moved), "{outcomes:?}");
+        assert!(!flow.path(PYTEST_CACHE).exists() && !flow.path(TAGGED).exists());
+        assert_eq!(fs::read_dir(flow.sandbox.trash()).unwrap().count(), 2);
+
+        let back = flow.engine.put_back(cleanup, None).unwrap();
+
+        assert!(back.items.iter().all(|item| item.outcome == PutBackOutcome::PutBack), "{back:?}");
+        assert_eq!(contents_of(&flow, &[PYTEST_CACHE, TAGGED]), before, "put back where they were");
+    }
 }
 
 mod negative {
@@ -420,6 +479,11 @@ mod negative {
     fn a_stale_project_cleaned_once_looks_active_after() {
         flows::a_stale_project_cleaned_once_looks_active_after();
     }
+
+    #[test]
+    fn an_unsigned_tag_in_a_stale_project_is_never_offered() {
+        flows::an_unsigned_tag_in_a_stale_project_is_never_offered();
+    }
 }
 
 mod positive {
@@ -434,6 +498,11 @@ mod positive {
     #[test]
     fn scan_confirm_trash_and_put_back() {
         flows::scan_confirm_trash_and_put_back();
+    }
+
+    #[test]
+    fn a_tool_cache_and_a_tagged_folder_go_to_the_trash_at_safe_and_come_back() {
+        flows::a_tool_cache_and_a_tagged_folder_go_to_the_trash_at_safe_and_come_back();
     }
 
     #[test]

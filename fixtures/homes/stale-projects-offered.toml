@@ -1,12 +1,25 @@
 # The home of the stale-projects module's offered fixture run: stale (400 days) Node (`web-old`, with source and a
-# branch last moved 400 days ago), Rust (`tool-old`, its `target` holding an incremental cache: one finding), Maven,
-# Gradle, Swift, Dart and Python (`.venv` and `venv`) projects and the monorepo `shop` with two `node_modules`; and
-# `fresher`, an active (3 days) Rust project whose three caches are 10 days old and whose `target/debug/deps` was
-# built 3 days ago. EVERY folder is a dated `[[dir]]`, parents of files and `.git/refs/heads` included: an undated
-# folder counts as changed now and turns a stale case active.
+# branch last moved 400 days ago, and a `.cache` a tool tagged), Rust (`tool-old`, its `target` holding an incremental
+# cache: one finding), Maven, Gradle (and an Android module's `.cxx`), Swift, Dart and Python (`.venv` and `venv`;
+# `py-old`'s `.pytest_cache`, a tool cache; `py-tools` with `.mypy_cache`, `.ruff_cache`, `.tox` and `.nox`) projects,
+# one project of each newer kind (.NET, PHP, Elixir, Haskell with Cabal and with Stack, CMake, Zig), `dotnet-repo`
+# whose `obj` is offered but not its `bin`, which holds a git repository, and the monorepo
+# `shop` with two `node_modules`; and `fresher`, an active (3 days) Rust project whose three caches are 10 days old
+# and whose `target/debug/deps` was built 3 days ago. EVERY folder is a dated `[[dir]]`, parents of files and
+# `.git/refs/heads` included: an undated folder counts as changed now and turns a stale case active.
 
 [[dir]]
 path = "Code"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/android-module"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/android-module/.cxx"
 age = "400d"
 changed = "400d"
 
@@ -26,6 +39,31 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/cabal-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cabal-old/dist-newstyle"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-old/build"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-old/cmake-build-debug"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/dart-old"
 age = "400d"
 changed = "400d"
@@ -37,6 +75,36 @@ changed = "400d"
 
 [[dir]]
 path = "Code/dart-old/build"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-old/bin"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-old/obj"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/elixir-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/elixir-old/_build"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/elixir-old/deps"
 age = "400d"
 changed = "400d"
 
@@ -126,7 +194,22 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/php-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-old/vendor"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/py-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-old/.pytest_cache"
 age = "400d"
 changed = "400d"
 
@@ -137,6 +220,31 @@ changed = "400d"
 
 [[dir]]
 path = "Code/py-old/.venv/bin"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-tools"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-tools/.mypy_cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-tools/.nox"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-tools/.ruff_cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-tools/.tox"
 age = "400d"
 changed = "400d"
 
@@ -191,6 +299,16 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/stack-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/stack-old/.stack-work"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/swift-old"
 age = "400d"
 changed = "400d"
@@ -241,6 +359,11 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/web-old/.cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/web-old/.git"
 age = "400d"
 changed = "400d"
@@ -270,6 +393,60 @@ path = "Code/web-old/src"
 age = "400d"
 changed = "400d"
 
+[[dir]]
+path = "Code/zig-old"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/zig-old/.zig-cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/zig-old/zig-out"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-repo"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-repo/obj"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-repo/bin"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-repo/bin/tool"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-repo/bin/tool/.git"
+age = "400d"
+changed = "400d"
+
+[[file]]
+path = "Code/android-module/.cxx/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/android-module/build.gradle"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
 [[file]]
 path = "Code/android-old/.gradle/x"
 size = 4096
@@ -292,6 +469,41 @@ changed = "400d"
 fill = "data"
 
 [[file]]
+path = "Code/cabal-old/cabal.project"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cabal-old/dist-newstyle/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-old/CMakeLists.txt"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-old/build/CMakeCache.txt"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-old/cmake-build-debug/CMakeCache.txt"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
 path = "Code/dart-old/.dart_tool/x"
 size = 4096
 age = "400d"
@@ -307,6 +519,41 @@ fill = "data"
 
 [[file]]
 path = "Code/dart-old/pubspec.yaml"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-old/bin/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-old/obj/project.assets.json"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/elixir-old/_build/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/elixir-old/deps/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/elixir-old/mix.exs"
 size = 4096
 age = "400d"
 changed = "400d"
@@ -369,7 +616,35 @@ changed = "400d"
 fill = "data"
 
 [[file]]
-path = "Code/py-old/.venv/bin/python"
+path = "Code/php-old/composer.json"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-old/composer.lock"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-old/vendor/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-old/.pytest_cache/README.md"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-old/.venv/pyvenv.cfg"
 size = 4096
 age = "400d"
 changed = "400d"
@@ -383,6 +658,41 @@ changed = "400d"
 fill = "data"
 
 [[file]]
+path = "Code/py-tools/.mypy_cache/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-tools/.nox/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-tools/.ruff_cache/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-tools/.tox/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-tools/requirements.txt"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
 path = "Code/py-venv/setup.py"
 size = 4096
 age = "400d"
@@ -390,7 +700,7 @@ changed = "400d"
 fill = "data"
 
 [[file]]
-path = "Code/py-venv/venv/bin/python"
+path = "Code/py-venv/venv/pyvenv.cfg"
 size = 4096
 age = "400d"
 changed = "400d"
@@ -419,6 +729,20 @@ fill = "data"
 
 [[file]]
 path = "Code/shop/packages/web/package.json"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/stack-old/.stack-work/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/stack-old/stack.yaml"
 size = 4096
 age = "400d"
 changed = "400d"
@@ -460,6 +784,19 @@ changed = "400d"
 fill = "data"
 
 [[file]]
+path = "Code/web-old/.cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/web-old/.cache/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
 path = "Code/web-old/.git/refs/heads/main"
 size = 4096
 age = "400d"
@@ -483,6 +820,55 @@ fill = "data"
 [[file]]
 path = "Code/web-old/src/index.ts"
 size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/zig-old/.zig-cache/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/zig-old/build.zig"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/zig-old/zig-out/x"
+size = 4096
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-old/vendor/autoload.php"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-repo/obj/project.assets.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-repo/bin/tool/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-repo/bin/tool/.git/HEAD"
+size = 512
 age = "400d"
 changed = "400d"
 fill = "data"

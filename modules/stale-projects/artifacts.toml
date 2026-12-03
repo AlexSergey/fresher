@@ -1,9 +1,13 @@
 # The folders of projects the module may offer, one row per artifact of each kind of project.
 #
-# kind      the kind of project: node, rust, gradle, maven, python, swift-package, go or dart.
-# folder    one of the kind's artifact folders in the core (`ProjectKind::artifacts`), beside the project's marker file.
-# category  what the folder is: dependencies, build-output or python-environments.
-# command   what the reason names as the way to make the folder again. It is only text: the app never runs it.
+# kind      the kind of project: node, rust, gradle, maven, python, swift-package, go, dart, dotnet, php, elixir,
+#           haskell, cmake or zig.
+# folder    one of the kind's artifact folders in the core (`ProjectKind::artifacts`), beside the project's marker file
+#           (a .NET project has none: it is known by its `obj` holding `project.assets.json`).
+# category  what the folder is: dependencies, build-output, python-environments or tool-caches.
+# inside    a file the folder must hold, in its own listing, before it is claimed (optional).
+# command   what the reason names as the way to make the folder again; for a tool cache, the tool that reads it. It is
+#           only text: the app never runs it.
 #
 # Every artifact of the core needs its row, and a row the core does not list is refused. Framework output (`dist`,
 # `.next`, `.nuxt`, `.turbo`, `.parcel-cache`) is never a row: the user's decision of 2026-11-19.
@@ -33,6 +37,12 @@ category = "build-output"
 command = "gradle build"
 
 [[artifact]]
+kind = "gradle"
+folder = ".cxx"
+category = "build-output"
+command = "gradle build"
+
+[[artifact]]
 kind = "maven"
 folder = "target"
 category = "build-output"
@@ -43,12 +53,44 @@ kind = "python"
 folder = ".venv"
 category = "python-environments"
 command = "python3 -m venv .venv"
+inside = "pyvenv.cfg"
 
 [[artifact]]
 kind = "python"
 folder = "venv"
 category = "python-environments"
 command = "python3 -m venv venv"
+inside = "pyvenv.cfg"
+
+[[artifact]]
+kind = "python"
+folder = ".pytest_cache"
+category = "tool-caches"
+command = "pytest"
+
+[[artifact]]
+kind = "python"
+folder = ".mypy_cache"
+category = "tool-caches"
+command = "mypy"
+
+[[artifact]]
+kind = "python"
+folder = ".ruff_cache"
+category = "tool-caches"
+command = "ruff"
+
+[[artifact]]
+kind = "python"
+folder = ".tox"
+category = "dependencies"
+command = "tox"
+
+[[artifact]]
+kind = "python"
+folder = ".nox"
+category = "dependencies"
+command = "nox"
 
 [[artifact]]
 kind = "swift-package"
@@ -67,3 +109,93 @@ kind = "dart"
 folder = "build"
 category = "build-output"
 command = "flutter build"
+
+[[artifact]]
+kind = "dotnet"
+folder = "obj"
+category = "build-output"
+command = "dotnet build"
+
+[[artifact]]
+kind = "dotnet"
+folder = "bin"
+category = "build-output"
+command = "dotnet build"
+
+[[artifact]]
+kind = "php"
+folder = "vendor"
+category = "dependencies"
+command = "composer install"
+inside = "autoload.php"
+
+[[artifact]]
+kind = "elixir"
+folder = "_build"
+category = "build-output"
+command = "mix compile"
+
+[[artifact]]
+kind = "elixir"
+folder = "deps"
+category = "dependencies"
+command = "mix deps.get"
+
+[[artifact]]
+kind = "haskell"
+folder = "dist-newstyle"
+category = "build-output"
+command = "cabal build"
+
+[[artifact]]
+kind = "haskell"
+folder = ".stack-work"
+category = "build-output"
+command = "stack build"
+
+[[artifact]]
+kind = "cmake"
+folder = "build"
+category = "build-output"
+command = "cmake -B build"
+inside = "CMakeCache.txt"
+
+[[artifact]]
+kind = "cmake"
+folder = "cmake-build-debug"
+category = "build-output"
+command = "cmake -B cmake-build-debug"
+inside = "CMakeCache.txt"
+
+[[artifact]]
+kind = "cmake"
+folder = "cmake-build-release"
+category = "build-output"
+command = "cmake -B cmake-build-release"
+inside = "CMakeCache.txt"
+
+[[artifact]]
+kind = "cmake"
+folder = "cmake-build-relwithdebinfo"
+category = "build-output"
+command = "cmake -B cmake-build-relwithdebinfo"
+inside = "CMakeCache.txt"
+
+[[artifact]]
+kind = "cmake"
+folder = "cmake-build-minsizerel"
+category = "build-output"
+command = "cmake -B cmake-build-minsizerel"
+inside = "CMakeCache.txt"
+
+[[artifact]]
+kind = "zig"
+folder = ".zig-cache"
+category = "tool-caches"
+command = "zig"
+
+[[artifact]]
+kind = "zig"
+folder = "zig-out"
+category = "build-output"
+command = "zig build"

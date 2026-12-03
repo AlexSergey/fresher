@@ -351,6 +351,535 @@ reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
+name = "a Python environment without pyvenv.cfg is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/bare-venv"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/bare-venv/.venv"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/bare-venv/pyproject.toml"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/bare-venv/.venv/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a CMake build folder without CMakeCache.txt is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/bare-cmake"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/bare-cmake/build"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/bare-cmake/CMakeLists.txt"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/bare-cmake/build/notes.txt"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "Node tools' caches, tagged or not, are never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/node-tools"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.turbo"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.parcel-cache"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.angular"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.angular/cache"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.nx"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.nx/cache"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.next"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-tools/.next/cache"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.turbo/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.parcel-cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.angular/cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.nx/cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.angular/cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.nx/cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.next/cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-tools/.next/cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a tagged dist is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/tagged-dist"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/tagged-dist/dist"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/tagged-dist/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/tagged-dist/dist/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/tagged-dist/dist/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a CACHEDIR.TAG without its signature claims nothing"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/unsigned-tag"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/unsigned-tag/cache"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/unsigned-tag/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/unsigned-tag/cache/CACHEDIR.TAG"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/unsigned-tag/cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a vendor folder beside composer.json alone is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/php-nolock"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/php-nolock/vendor"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/php-nolock/composer.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/php-nolock/vendor/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a .NET project never restored keeps its bin"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/dotnet-unrestored"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/dotnet-unrestored/bin"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/dotnet-unrestored/obj"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/dotnet-unrestored/App.csproj"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/dotnet-unrestored/bin/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/dotnet-unrestored/obj/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "bin, obj, build, deps and vendor of another kind of project are never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/node-plain"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-plain/bin"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-plain/obj"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-plain/build"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-plain/deps"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/node-plain/vendor"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/bin/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/obj/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/build/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/deps/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/node-plain/vendor/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a tagged folder not named like a cache is the user's and keeps its project"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/tagged-data"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/tagged-data/node_modules"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/tagged-data/node_modules/x"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/tagged-data/data"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Code/tagged-data/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/tagged-data/node_modules/x/index.js"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/tagged-data/data/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Code/tagged-data/data/new.csv"
+size = 4096
+fill = "data"
+age = "3d"
+changed = "3d"
+[[case.left-out]]
+category = "stale-projects.dependencies"
+reason = "stale-projects.left-out.recent"
+items = 1
+
+[[case]]
+name = "a vendor folder without autoload.php is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/php-noautoload"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/php-noautoload/vendor"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/php-noautoload/composer.lock"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/php-noautoload/vendor/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a folder holding a git repository is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/repo-vendor"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-vendor/vendor"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-vendor/vendor/x"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-vendor/vendor/x/.git"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-tagged"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-tagged/.cache"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-tagged/.cache/repo"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/repo-tagged/.cache/repo/.git"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-vendor/composer.lock"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-vendor/vendor/autoload.php"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-vendor/vendor/x/.git/HEAD"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-tagged/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-tagged/.cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/repo-tagged/.cache/repo/.git/HEAD"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "a build folder of a CMake and Dart project without CMakeCache.txt is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/cmake-dart"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/cmake-dart/build"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/cmake-dart/CMakeLists.txt"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/cmake-dart/pubspec.yaml"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/cmake-dart/build/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "an active project's tagged folder is kept"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/active-tagged"
+age = "3d"
+changed = "3d"
+[[case.dir]]
+path = "home/Code/active-tagged/tools"
+age = "3d"
+changed = "3d"
+[[case.dir]]
+path = "home/Code/active-tagged/tools/.cache"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Code/active-tagged/package.json"
+size = 4096
+fill = "data"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Code/active-tagged/tools/.cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Code/active-tagged/tools/.cache/x"
+size = 4096
+fill = "data"
+age = "3d"
+changed = "3d"
+[[case.left-out]]
+category = "stale-projects.tool-caches"
+reason = "stale-projects.left-out.recent"
+items = 1
+
+[[case]]
 name = "an old Node project's packages go"
 kind = "positive"
 [[case.dir]]
@@ -504,7 +1033,7 @@ fill = "data"
 age = "400d"
 changed = "400d"
 [[case.file]]
-path = "home/Code/old-py/.venv/x"
+path = "home/Code/old-py/.venv/pyvenv.cfg"
 size = 4096
 fill = "data"
 age = "400d"
@@ -667,3 +1196,279 @@ after-cleanup = "in-trash"
 category = "stale-projects.build-output"
 reason = "stale-projects.left-out.recent"
 items = 1
+
+[[case]]
+name = "an old Python project's pytest cache goes, at Safe"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-pytest"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-pytest/.pytest_cache"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-pytest/pyproject.toml"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-pytest/.pytest_cache/README.md"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-pytest/.pytest_cache"
+category = "stale-projects.tool-caches"
+danger = "safe"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old .NET project's obj goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-dotnet"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-dotnet/obj"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-dotnet/obj/project.assets.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-dotnet/obj"
+category = "stale-projects.build-output"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old PHP project's vendor goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-php"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-php/vendor"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-php/composer.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-php/composer.lock"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-php/vendor/autoload.php"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-php/vendor/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-php/vendor"
+category = "stale-projects.dependencies"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old Elixir project's _build goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-elixir"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-elixir/_build"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-elixir/mix.exs"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-elixir/_build/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-elixir/_build"
+category = "stale-projects.build-output"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old Haskell project's dist-newstyle goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-haskell"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-haskell/dist-newstyle"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-haskell/cabal.project"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-haskell/dist-newstyle/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-haskell/dist-newstyle"
+category = "stale-projects.build-output"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old CMake project's cmake-build-debug goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-cmake"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-cmake/cmake-build-debug"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-cmake/CMakeLists.txt"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-cmake/cmake-build-debug/CMakeCache.txt"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-cmake/cmake-build-debug"
+category = "stale-projects.build-output"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old Zig project's .zig-cache goes, at Safe"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-zig"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-zig/.zig-cache"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-zig/build.zig"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-zig/.zig-cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-zig/.zig-cache"
+category = "stale-projects.tool-caches"
+danger = "safe"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old Android module's .cxx goes"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-android-module"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-android-module/.cxx"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-android-module/build.gradle"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-android-module/.cxx/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-android-module/.cxx"
+category = "stale-projects.build-output"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "a folder a tool tagged in an old project goes, at Safe"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/old-tagged"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-tagged/tools"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/old-tagged/tools/.cache"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-tagged/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-tagged/tools/.cache/CACHEDIR.TAG"
+fill = "cachedir-tag"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/old-tagged/tools/.cache/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/old-tagged/tools/.cache"
+category = "stale-projects.tool-caches"
+danger = "safe"
+after-cleanup = "in-trash"

@@ -14,6 +14,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ### What Fresher finds
 
+- **More kinds of old projects**: Fresher offers the build output and packages of old .NET, PHP, Elixir, Haskell,
+  CMake and Zig projects, an Android module's native build, the caches of Python's test and lint tools, and any
+  folder a tool marked as its cache inside an old project, under a new "Caches of old projects" at Safe. A Python
+  environment is offered only when it holds its `pyvenv.cfg`, so a few environments 0.2.0 offered are not offered now.
+  A folder holding a git repository is never offered, nor a marked folder unless it is named like a cache.
 - **Old AI assistant sessions**: Fresher offers Claude Code's old sessions, each named by its project, and never one
   an assistant is working on; a session written to after the scan is left alone.
 

@@ -28,7 +28,67 @@
         "outcome": {
           "kind": "moved"
         },
+        "path": "home/Code/old-android-module/.cxx",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.build-output",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
         "path": "home/Code/old-android/build",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.build-output",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-cmake/cmake-build-debug",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.build-output",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-dotnet/obj",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.build-output",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-elixir/_build",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.build-output",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-haskell/dist-newstyle",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.dependencies",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-php/vendor",
         "trash": "in-trash"
       },
       {
@@ -39,6 +99,26 @@
           "kind": "moved"
         },
         "path": "home/Code/old-py/.venv",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.tool-caches",
+        "danger": "safe",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-pytest/.pytest_cache",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.tool-caches",
+        "danger": "safe",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-tagged/tools/.cache",
         "trash": "in-trash"
       },
       {
@@ -59,6 +139,16 @@
           "kind": "moved"
         },
         "path": "home/Code/old-web/node_modules",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.tool-caches",
+        "danger": "safe",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/old-zig/.zig-cache",
         "trash": "in-trash"
       },
       {
@@ -97,7 +187,55 @@
       "danger": "low",
       "logical": 4096,
       "module": "stale-projects",
+      "subject": "home/Code/old-android-module/.cxx"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.build-output",
+      "danger": "low",
+      "logical": 4096,
+      "module": "stale-projects",
       "subject": "home/Code/old-android/build"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.build-output",
+      "danger": "low",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-cmake/cmake-build-debug"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.build-output",
+      "danger": "low",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-dotnet/obj"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.build-output",
+      "danger": "low",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-elixir/_build"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.build-output",
+      "danger": "low",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-haskell/dist-newstyle"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.dependencies",
+      "danger": "low",
+      "logical": 8192,
+      "module": "stale-projects",
+      "subject": "home/Code/old-php/vendor"
     },
     {
       "app": null,
@@ -106,6 +244,22 @@
       "logical": 4096,
       "module": "stale-projects",
       "subject": "home/Code/old-py/.venv"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.tool-caches",
+      "danger": "safe",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-pytest/.pytest_cache"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.tool-caches",
+      "danger": "safe",
+      "logical": 4165,
+      "module": "stale-projects",
+      "subject": "home/Code/old-tagged/tools/.cache"
     },
     {
       "app": null,
@@ -122,6 +276,14 @@
       "logical": 4096,
       "module": "stale-projects",
       "subject": "home/Code/old-web/node_modules"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.tool-caches",
+      "danger": "safe",
+      "logical": 4096,
+      "module": "stale-projects",
+      "subject": "home/Code/old-zig/.zig-cache"
     },
     {
       "app": null,
@@ -218,13 +380,35 @@
     },
     {
       "category": "stale-projects.dependencies",
-      "items": 2,
+      "items": 3,
       "kind": "for-now",
       "reason": {
         "args": {},
         "key": "stale-projects.left-out.recent"
       },
       "shown": [
+        {
+          "path": "home/Code/tagged-data/node_modules",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "folder": {
+                "kind": "text",
+                "value": "node_modules"
+              },
+              "project": {
+                "kind": "text",
+                "value": "tagged-data"
+              }
+            },
+            "key": "stale-projects.title"
+          }
+        },
         {
           "path": "home/Code/active/node_modules",
           "sizes": {
@@ -271,10 +455,10 @@
         }
       ],
       "sizes": {
-        "allocated": 0,
+        "allocated": 4096,
         "completeness": "complete",
-        "logical": 8192,
-        "reclaimable": 0
+        "logical": 12288,
+        "reclaimable": 4096
       }
     },
     {
@@ -314,6 +498,45 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 0
+      }
+    },
+    {
+      "category": "stale-projects.tool-caches",
+      "items": 1,
+      "kind": "for-now",
+      "reason": {
+        "args": {},
+        "key": "stale-projects.left-out.recent"
+      },
+      "shown": [
+        {
+          "path": "home/Code/active-tagged/tools/.cache",
+          "sizes": {
+            "allocated": 8192,
+            "completeness": "complete",
+            "logical": 4165,
+            "reclaimable": 8192
+          },
+          "title": {
+            "args": {
+              "folder": {
+                "kind": "text",
+                "value": "tools/.cache"
+              },
+              "project": {
+                "kind": "text",
+                "value": "active-tagged"
+              }
+            },
+            "key": "stale-projects.title"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 8192,
+        "completeness": "complete",
+        "logical": 4165,
+        "reclaimable": 8192
       }
     }
   ],
@@ -356,19 +579,19 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 28672,
+            "allocated": 73728,
             "part": {
               "kind": "explained"
             }
           },
           {
-            "allocated": 61440,
+            "allocated": 294912,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67203380,
+            "allocated": 67180948,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -395,7 +618,7 @@
             }
           },
           {
-            "allocated": 738012876,
+            "allocated": 737756780,
             "part": {
               "kind": "disk-own"
             }
@@ -413,11 +636,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 28672,
+        "fromCleanups": 73728,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 28672
+        "waiting": 73728
       }
     ],
     "before": []
@@ -462,12 +685,67 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/.Trash/.cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/.Trash/.cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/.cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/.cxx"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/.cxx/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/.pytest_cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/.pytest_cache/README.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/.Trash/.venv"
       },
       {
         "kind": "file",
         "logical_size": 4096,
-        "path": "home/.Trash/.venv/x"
+        "path": "home/.Trash/.venv/pyvenv.cfg"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/.zig-cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/.zig-cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/_build"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/_build/x"
       },
       {
         "kind": "dir",
@@ -478,6 +756,26 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/build/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cmake-build-debug"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/cmake-build-debug/CMakeCache.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/dist-newstyle"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/dist-newstyle/x"
       },
       {
         "kind": "dir",
@@ -537,6 +835,16 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/.Trash/obj"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/obj/project.assets.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/.Trash/target"
       },
       {
@@ -548,6 +856,21 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/target/debug/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/vendor/autoload.php"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/vendor/x"
       },
       {
         "kind": "dir",
@@ -622,6 +945,36 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Code/active-tagged"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/active-tagged/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/active-tagged/tools"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/active-tagged/tools/.cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/active-tagged/tools/.cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/active-tagged/tools/.cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Code/active/node_modules"
       },
       {
@@ -633,6 +986,46 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Code/active/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/bare-cmake"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/bare-cmake/CMakeLists.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/bare-cmake/build"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/bare-cmake/build/notes.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/bare-venv"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/bare-venv/.venv"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/bare-venv/.venv/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/bare-venv/pyproject.toml"
       },
       {
         "kind": "dir",
@@ -683,6 +1076,31 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Code/building/target/debug/incremental/x-1/s-1/w"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/cmake-dart"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/cmake-dart/CMakeLists.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/cmake-dart/build"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/cmake-dart/build/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/cmake-dart/pubspec.yaml"
       },
       {
         "kind": "dir",
@@ -773,6 +1191,36 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/Code/daily/target/debug"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/dotnet-unrestored"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/dotnet-unrestored/App.csproj"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/dotnet-unrestored/bin"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/dotnet-unrestored/bin/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/dotnet-unrestored/obj"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/dotnet-unrestored/obj/x"
       },
       {
         "kind": "dir",
@@ -892,12 +1340,222 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Code/node-plain"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-plain/bin"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/bin/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-plain/build"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/build/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-plain/deps"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/deps/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-plain/obj"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/obj/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-plain/vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-plain/vendor/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.angular"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.angular/cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/node-tools/.angular/cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/.angular/cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.next"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.next/cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/node-tools/.next/cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/.next/cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.nx"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.nx/cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/node-tools/.nx/cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/.nx/cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.parcel-cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/.parcel-cache/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/node-tools/.turbo"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/.turbo/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/node-tools/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Code/old-android"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-android-module"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-android-module/build.gradle"
       },
       {
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Code/old-android/build.gradle.kts"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-cmake"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-cmake/CMakeLists.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-dotnet"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-elixir"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-elixir/mix.exs"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-haskell"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-haskell/cabal.project"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-php"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-php/composer.json"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-php/composer.lock"
       },
       {
         "kind": "dir",
@@ -908,6 +1566,31 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Code/old-py/pyproject.toml"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-pytest"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-pytest/pyproject.toml"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-tagged"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-tagged/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/old-tagged/tools"
       },
       {
         "kind": "dir",
@@ -972,6 +1655,126 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Code/old-zig"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/old-zig/build.zig"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/php-noautoload"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/php-noautoload/composer.lock"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/php-noautoload/vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/php-noautoload/vendor/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/php-nolock"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/php-nolock/composer.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/php-nolock/vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/php-nolock/vendor/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-tagged"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-tagged/.cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/repo-tagged/.cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-tagged/.cache/repo"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-tagged/.cache/repo/.git"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/repo-tagged/.cache/repo/.git/HEAD"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/repo-tagged/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/repo-vendor/composer.lock"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-vendor/vendor"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/repo-vendor/vendor/autoload.php"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-vendor/vendor/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/repo-vendor/vendor/x/.git"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/repo-vendor/vendor/x/.git/HEAD"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Code/shop"
       },
       {
@@ -993,6 +1796,96 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Code/shop/packages/web/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-data"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-data/data"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/tagged-data/data/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/tagged-data/data/new.csv"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-data/node_modules"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-data/node_modules/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/tagged-data/node_modules/x/index.js"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/tagged-data/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-dist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/tagged-dist/dist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/Code/tagged-dist/dist/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/tagged-dist/dist/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/tagged-dist/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/unsigned-tag"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/unsigned-tag/cache"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/unsigned-tag/cache/CACHEDIR.TAG"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/unsigned-tag/cache/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/unsigned-tag/package.json"
       },
       {
         "kind": "dir",
@@ -1031,10 +1924,10 @@
       },
       {
         "kind": "file",
-        "logical_size": 8385,
+        "logical_size": 18169,
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 184628
+    "totalLogicalSize": 440724
   }
 }

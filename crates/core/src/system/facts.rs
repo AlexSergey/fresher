@@ -525,6 +525,7 @@ mod tests {
                 kinds: Vec::new(),
                 artifacts: Vec::new(),
                 caches: Vec::new(),
+                tagged: Vec::new(),
                 last_activity: crate::LastChange::Unknown,
             };
 

@@ -162,7 +162,7 @@ cleanups of a hundred items through the real journal.
   (`recent`), the first scan's report is the golden `fixtures/golden/stale-projects-flow.json`, scan, confirm with
   Medium, Trash and put back byte for byte, a change in a stale project kept by a rescan, the setting moving the days, the storage map and the browse view opening `target`,
   `incremental` and `build` folders, ignoring the build output, and the known risk that a cleaned stale project looks
-  active on the next scan. `tests/app_leftovers.rs` runs the `app-leftovers` module's flows beside the other modules the app registers (the other
+  active on the next scan, and, in a stale project, a `.pytest_cache` and a tagged `tools/.cache` moved to the Trash at Safe and put back, and an unsigned tag never offered. `tests/app_leftovers.rs` runs the `app-leftovers` module's flows beside the other modules the app registers (the other
   modules' caches under `Library/Caches` still theirs), with scripted installed and open apps, Spotlight's answers, the
   clock and the change journal, every rescan asserted to be one (`fixtures/golden/app-leftovers-flow.json`).
   `tests/app_caches.rs` runs the `app-caches` module's flows beside the other modules of `Library/Caches` (`jetbrains`,

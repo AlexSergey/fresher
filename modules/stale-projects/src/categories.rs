@@ -10,12 +10,13 @@ pub(crate) enum Category {
     BuildOutput,
     PythonEnvironments,
     RustBuildCache,
+    ToolCaches,
 }
 
 impl Category {
     /// Every category, in the order the module lists them.
-    pub(crate) const ALL: [Self; 4] =
-        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::RustBuildCache];
+    pub(crate) const ALL: [Self; 5] =
+        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::RustBuildCache, Self::ToolCaches];
 
     /// The category's name: the start of each of its findings' identities (`dependencies/Code/shop/node_modules`).
     pub(crate) const fn name(self) -> &'static str {
@@ -24,6 +25,7 @@ impl Category {
             Self::BuildOutput => "build-output",
             Self::PythonEnvironments => "python-environments",
             Self::RustBuildCache => "rust-build-cache",
+            Self::ToolCaches => "tool-caches",
         }
     }
 
@@ -34,11 +36,13 @@ impl Category {
             Self::BuildOutput => "stale-projects.build-output",
             Self::PythonEnvironments => "stale-projects.python-environments",
             Self::RustBuildCache => "stale-projects.rust-build-cache",
+            Self::ToolCaches => "stale-projects.tool-caches",
         }
     }
 
     pub(crate) const fn danger(self) -> DangerLevel {
         match self {
+            Self::ToolCaches => DangerLevel::Safe,
             Self::PythonEnvironments => DangerLevel::Medium,
             Self::Dependencies | Self::BuildOutput | Self::RustBuildCache => DangerLevel::Low,
         }
@@ -46,7 +50,9 @@ impl Category {
 
     /// The category a table row names; `rust-build-cache` is no row's, since a cache is the code's.
     pub(crate) fn of_table(name: &str) -> Option<Self> {
-        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments].into_iter().find(|c| c.name() == name)
+        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::ToolCaches]
+            .into_iter()
+            .find(|c| c.name() == name)
     }
 }
 
@@ -72,6 +78,18 @@ mod tests {
         #[test]
         fn a_row_names_a_category_by_its_name() {
             assert_eq!(Category::of_table("python-environments"), Some(Category::PythonEnvironments));
+        }
+
+        #[test]
+        fn a_row_may_name_the_tool_caches() {
+            assert_eq!(Category::of_table("tool-caches"), Some(Category::ToolCaches));
+        }
+
+        #[test]
+        fn tool_caches_are_the_only_safe_category() {
+            for category in Category::ALL {
+                assert_eq!(category.danger() == fresher_core::DangerLevel::Safe, category == Category::ToolCaches);
+            }
         }
 
         #[test]

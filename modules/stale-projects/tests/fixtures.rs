@@ -15,6 +15,7 @@ const DEPENDENCIES: &str = "stale-projects.dependencies";
 const BUILD_OUTPUT: &str = "stale-projects.build-output";
 const PYTHON: &str = "stale-projects.python-environments";
 const CACHE: &str = "stale-projects.rust-build-cache";
+const TOOL_CACHES: &str = "stale-projects.tool-caches";
 
 /// How many items the run left out and their logical bytes, by category and reason.
 fn left_out(run: &ModuleRun) -> Vec<(&str, &str, usize, u64)> {
@@ -38,7 +39,7 @@ mod negative {
     use fresher_core::{ModuleOutcome, NewFinding};
 
     use crate::support::{kept, not_claimed};
-    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, left_out};
+    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, left_out};
 
     #[test]
     fn nothing_in_the_not_claimed_home_is_claimed_or_left_out() {
@@ -58,10 +59,11 @@ mod negative {
             left_out(&run),
             [
                 (BUILD_OUTPUT, "recent", 1, 512),
-                (DEPENDENCIES, "recent", 4, 2048),
+                (DEPENDENCIES, "recent", 5, 2560),
                 (DEPENDENCIES, "unread", 1, 512),
                 (PYTHON, "recent", 1, 512),
                 (CACHE, "cache-recent", 1, 512),
+                (TOOL_CACHES, "recent", 2, 1093),
             ]
         );
     }
@@ -73,16 +75,18 @@ mod positive {
     use fresher_core::{DangerLevel, Removal, StoredSettings, Subject, Text, TextArg, TextKey};
 
     use crate::support::{System, fixtures, kept, not_claimed, offered, offered_with, scan_with};
-    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, identities, left_out};
+    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, identities, left_out};
 
     const DEPS: &str = "stale-projects.reason.dependencies";
     const BUILD: &str = "stale-projects.reason.build-output";
     const VENV: &str = "stale-projects.reason.python-environments";
     const CACHE_REASON: &str = "stale-projects.reason.rust-build-cache";
+    const TOOL: &str = "stale-projects.reason.tool-caches";
+    const TAGGED: &str = "stale-projects.reason.tagged";
 
     /// Per finding: its identity, its category, its danger, the key of its reason, its project and its folder in the
     /// project (the title's two parts).
-    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 15] = [
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 34] = [
         ("build-output/Code/android-old/.gradle", BUILD_OUTPUT, DangerLevel::Low, BUILD, "android-old", ".gradle"),
         ("build-output/Code/android-old/build", BUILD_OUTPUT, DangerLevel::Low, BUILD, "android-old", "build"),
         ("build-output/Code/dart-old/.dart_tool", BUILD_OUTPUT, DangerLevel::Low, BUILD, "dart-old", ".dart_tool"),
@@ -126,6 +130,39 @@ mod positive {
             "fresher",
             "target/llvm-cov-target",
         ),
+        ("tool-caches/Code/py-old/.pytest_cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "py-old", ".pytest_cache"),
+        ("tool-caches/Code/web-old/.cache", TOOL_CACHES, DangerLevel::Safe, TAGGED, "web-old", ".cache"),
+        ("build-output/Code/android-module/.cxx", BUILD_OUTPUT, DangerLevel::Low, BUILD, "android-module", ".cxx"),
+        (
+            "build-output/Code/cabal-old/dist-newstyle",
+            BUILD_OUTPUT,
+            DangerLevel::Low,
+            BUILD,
+            "cabal-old",
+            "dist-newstyle",
+        ),
+        ("build-output/Code/cmake-old/build", BUILD_OUTPUT, DangerLevel::Low, BUILD, "cmake-old", "build"),
+        (
+            "build-output/Code/cmake-old/cmake-build-debug",
+            BUILD_OUTPUT,
+            DangerLevel::Low,
+            BUILD,
+            "cmake-old",
+            "cmake-build-debug",
+        ),
+        ("build-output/Code/dotnet-old/bin", BUILD_OUTPUT, DangerLevel::Low, BUILD, "dotnet-old", "bin"),
+        ("build-output/Code/dotnet-old/obj", BUILD_OUTPUT, DangerLevel::Low, BUILD, "dotnet-old", "obj"),
+        ("build-output/Code/dotnet-repo/obj", BUILD_OUTPUT, DangerLevel::Low, BUILD, "dotnet-repo", "obj"),
+        ("build-output/Code/elixir-old/_build", BUILD_OUTPUT, DangerLevel::Low, BUILD, "elixir-old", "_build"),
+        ("build-output/Code/stack-old/.stack-work", BUILD_OUTPUT, DangerLevel::Low, BUILD, "stack-old", ".stack-work"),
+        ("build-output/Code/zig-old/zig-out", BUILD_OUTPUT, DangerLevel::Low, BUILD, "zig-old", "zig-out"),
+        ("dependencies/Code/elixir-old/deps", DEPENDENCIES, DangerLevel::Low, DEPS, "elixir-old", "deps"),
+        ("dependencies/Code/php-old/vendor", DEPENDENCIES, DangerLevel::Low, DEPS, "php-old", "vendor"),
+        ("dependencies/Code/py-tools/.nox", DEPENDENCIES, DangerLevel::Low, DEPS, "py-tools", ".nox"),
+        ("dependencies/Code/py-tools/.tox", DEPENDENCIES, DangerLevel::Low, DEPS, "py-tools", ".tox"),
+        ("tool-caches/Code/py-tools/.mypy_cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "py-tools", ".mypy_cache"),
+        ("tool-caches/Code/py-tools/.ruff_cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "py-tools", ".ruff_cache"),
+        ("tool-caches/Code/zig-old/.zig-cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "zig-old", ".zig-cache"),
     ];
 
     /// The offers come through the real walk and the projects the engine finds: a mismatch between the walk's paths
@@ -193,7 +230,7 @@ mod positive {
                 "rust-build-cache/Code/tool-old/target/debug/incremental",
             ]
         );
-        assert_eq!(run.left_out.len(), 13);
+        assert_eq!(run.left_out.len(), 32);
         assert!(left_out(&run).iter().all(|(_, reason, ..)| *reason == "recent"));
     }
 

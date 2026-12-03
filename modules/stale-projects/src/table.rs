@@ -1,5 +1,7 @@
 //! The artifact table, as data: `artifacts.toml`, parsed and checked against the core when the module is built.
 
+use std::collections::BTreeSet;
+
 use fresher_core::ProjectKind;
 use serde::Deserialize;
 
@@ -27,6 +29,8 @@ pub enum ArtifactsError {
     Missing { kind: String, folder: String },
     #[error("the command of `{kind}` `{folder}` is not one line of printable ASCII")]
     BadCommand { kind: String, folder: String },
+    #[error("the inside file of `{kind}` `{folder}` is not a single file name")]
+    BadInside { kind: String, folder: String },
 }
 
 /// One row: an artifact of a kind, its category and the command that makes it again.
@@ -37,6 +41,8 @@ pub(crate) struct Row {
     pub(crate) category: Category,
     /// What the reason names; the app never runs it.
     pub(crate) command: String,
+    /// A file the folder must hold, in its own listing, before it is claimed.
+    pub(crate) inside: Option<String>,
 }
 
 /// The artifact table, checked.
@@ -56,6 +62,12 @@ const fn kind_name(kind: ProjectKind) -> &'static str {
         ProjectKind::SwiftPackage => "swift-package",
         ProjectKind::Go => "go",
         ProjectKind::Dart => "dart",
+        ProjectKind::DotNet => "dotnet",
+        ProjectKind::Php => "php",
+        ProjectKind::Elixir => "elixir",
+        ProjectKind::Haskell => "haskell",
+        ProjectKind::CMake => "cmake",
+        ProjectKind::Zig => "zig",
     }
 }
 
@@ -65,7 +77,8 @@ impl Artifacts {
     }
 
     /// A table read from `text`: at least one row; each kind and category known, each folder an artifact of its kind
-    /// in the core, no pair twice, every artifact of the core with a row, each command one line of printable ASCII.
+    /// in the core, no pair twice, every artifact of the core with a row, each command one line of printable ASCII,
+    /// each inside file one plain file name.
     pub(crate) fn parse(text: &str) -> Result<Self, ArtifactsError> {
         let table: RawTable = toml::from_str(text).map_err(|error| ArtifactsError::Format(error.to_string()))?;
         if table.artifact.is_empty() {
@@ -88,7 +101,10 @@ impl Artifacts {
             if !is_command(&raw.command) {
                 return Err(ArtifactsError::BadCommand { kind: raw.kind, folder: raw.folder });
             }
-            rows.push(Row { kind, folder: raw.folder, category, command: raw.command });
+            if raw.inside.as_deref().is_some_and(|name| !is_inside_name(name)) {
+                return Err(ArtifactsError::BadInside { kind: raw.kind, folder: raw.folder });
+            }
+            rows.push(Row { kind, folder: raw.folder, category, command: raw.command, inside: raw.inside });
         }
         for kind in ProjectKind::ALL {
             for folder in kind.artifacts() {
@@ -107,6 +123,11 @@ impl Artifacts {
     pub(crate) fn row(&self, kind: ProjectKind, folder: &str) -> Option<&Row> {
         self.rows.iter().find(|row| row.kind == kind && row.folder == folder)
     }
+
+    /// The distinct inside file names of the rows, sorted.
+    pub(crate) fn inside_names(&self) -> BTreeSet<&str> {
+        self.rows.iter().filter_map(|row| row.inside.as_deref()).collect()
+    }
 }
 
 /// One non-empty line of printable ASCII, with no space at either end.
@@ -114,6 +135,11 @@ fn is_command(command: &str) -> bool {
     !command.is_empty()
         && command.trim() == command
         && command.bytes().all(|byte| byte == b' ' || byte.is_ascii_graphic())
+}
+
+/// One file name: not empty, no `/` or NUL, not `.` or `..`, and not the cache tag, which the module reads on its own.
+fn is_inside_name(name: &str) -> bool {
+    !matches!(name, "" | "." | ".." | "CACHEDIR.TAG") && !name.contains(['/', '\0'])
 }
 
 #[derive(Deserialize)]
@@ -130,6 +156,8 @@ struct RawRow {
     folder: String,
     category: String,
     command: String,
+    #[serde(default)]
+    inside: Option<String>,
 }
 
 #[cfg(test)]
@@ -205,7 +233,7 @@ mod tests {
         #[test]
         fn an_artifact_of_the_core_without_a_row_is_refused() {
             let without = SHIPPED.replacen(
-                "[[artifact]]\nkind = \"python\"\nfolder = \"venv\"\ncategory = \"python-environments\"\ncommand = \"python3 -m venv venv\"\n",
+                "[[artifact]]\nkind = \"python\"\nfolder = \"venv\"\ncategory = \"python-environments\"\ncommand = \"python3 -m venv venv\"\ninside = \"pyvenv.cfg\"\n",
                 "",
                 1,
             );
@@ -243,6 +271,27 @@ mod tests {
         }
 
         #[test]
+        fn an_inside_that_is_not_one_file_name_is_refused() {
+            for inside in ["", "a/b", ".", ".."] {
+                let text =
+                    changed("command = \"npm install\"", &format!("command = \"npm install\"\ninside = \"{inside}\""));
+
+                assert_eq!(
+                    Artifacts::parse(&text),
+                    Err(ArtifactsError::BadInside { kind: "node".into(), folder: "node_modules".into() }),
+                    "{inside:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn a_cachedir_tag_is_not_an_inside_file() {
+            let text = changed("command = \"npm install\"", "command = \"npm install\"\ninside = \"CACHEDIR.TAG\"");
+
+            assert!(matches!(Artifacts::parse(&text), Err(ArtifactsError::BadInside { .. })));
+        }
+
+        #[test]
         fn a_command_outside_printable_ascii_is_refused() {
             let text = changed("command = \"npm install\"", "command = \"npm install \\u00e9\"");
 
@@ -266,7 +315,7 @@ mod tests {
                     assert!(table.row(kind, folder).is_some(), "{} {folder}", kind_name(kind));
                 }
             }
-            assert_eq!(table.rows.len(), 10);
+            assert_eq!(table.rows.len(), 30);
         }
 
         #[test]
@@ -278,6 +327,22 @@ mod tests {
                 assert_eq!(medium, row.category == Category::PythonEnvironments, "{}", row.folder);
             }
             assert!(table.rows.iter().any(|row| row.category == Category::PythonEnvironments));
+        }
+
+        #[test]
+        fn a_python_environment_must_hold_pyvenv_cfg_and_a_vendor_autoload_php() {
+            let table = Artifacts::shipped().unwrap();
+
+            for folder in [".venv", "venv"] {
+                let row = table.row(ProjectKind::Python, folder).unwrap();
+                assert_eq!(row.inside.as_deref(), Some("pyvenv.cfg"), "{folder}");
+            }
+            assert_eq!(table.row(ProjectKind::Php, "vendor").unwrap().inside.as_deref(), Some("autoload.php"));
+            assert_eq!(
+                table.inside_names().into_iter().collect::<Vec<_>>(),
+                ["CMakeCache.txt", "autoload.php", "pyvenv.cfg"]
+            );
+            assert_eq!(table.row(ProjectKind::Node, "node_modules").unwrap().inside, None);
         }
 
         #[test]

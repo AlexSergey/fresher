@@ -278,6 +278,7 @@ const SP_DEPENDENCIES = sp('dependencies.name');
 const SP_BUILD = sp('build-output.name');
 const SP_PYTHON = sp('python-environments.name');
 const SP_RUST = sp('rust-build-cache.name');
+const SP_TOOLS = sp('tool-caches.name');
 
 // Scans the old-projects script.
 const openStaleProjects = (page: Page): Promise<void> => scanned(page, SCRIPTS.staleProjects);
@@ -2757,6 +2758,20 @@ test.describe('positive cases', () => {
     await page.getByRole('button', { name: 'Back to Scan' }).click();
     await openDetails(page, SP_RUST);
     await expect(details(page)).toContainText('daily · target/debug/incremental');
+  });
+
+  test('an old project’s tool cache is under Safe to remove, with its reason', async ({ page }) => {
+    await openStaleProjects(page);
+
+    await expect(cards(page).filter({ hasText: SP_TOOLS })).toContainText('12 MB');
+    await openDetails(page, SP_TOOLS);
+
+    const category = details(page);
+    await expect(category).toContainText(GROUP_OF.Safe);
+    await expect(category).toContainText('old-py · .pytest_cache');
+    const [beforeDate = '', afterDate = ''] = sp('reason.tool-caches').split('{date}');
+    await expect(category).toContainText(beforeDate.trim());
+    await expect(category).toContainText(afterDate.replace('{command}', 'pytest').trim());
   });
 
   test('selecting the Python environments and the build output makes the review name Medium', async ({ page }) => {

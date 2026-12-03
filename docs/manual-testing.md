@@ -227,6 +227,14 @@ them in this order because the first ones teach the screens used by the rest.
       `build/`); left-out lines read as written (the project or the folder changed lately, a build used it this week);
       each positive at its danger (packages and build output Low, the Python environment Medium, the Rust caches Low);
       the monorepo's package reads "shop · packages/web/node_modules"; each reason names a date and a command.
+- [ ] More kinds ([054](./plans/054-more-project-kinds/readme.md), [test cases SP-01 to SP-04](./test-cases/stale-projects.md)):
+      in the same sandbox, negatives first: nothing is offered of a `.venv` without `pyvenv.cfg`, a CMake `build`
+      without `CMakeCache.txt`, an old Node project's `.turbo`, `.parcel-cache`, `.angular/cache` and `.nx/cache`, a
+      tagged `dist`, an unsigned `CACHEDIR.TAG`, a `vendor` beside `composer.json` alone, a .NET `bin` of a project
+      never restored, an active project's tagged folder (left out as recent). Positives, each at its danger: a
+      `.pytest_cache` and `.zig-cache` and a tagged `.cache` at Safe under "Caches of old projects"; `obj` of a .NET
+      project, `_build` of an Elixir project, `dist-newstyle` of a Haskell project, `cmake-build-debug` and an Android
+      `.cxx` at Low; `vendor` of a PHP project at Low; the `.venv` with its `pyvenv.cfg` at Medium.
 - [ ] The storage map: the offered folders in the explained part; `home/Code/kept-source/src` in your folders; the
       browse view opens `home/Code/old-tool/target` (not one opaque entry).
 - [ ] Select everything: Review names Medium; confirm: items land in `home/.Trash`; Cleanups → put back. The link's

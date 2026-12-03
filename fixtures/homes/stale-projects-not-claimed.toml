@@ -2,7 +2,12 @@
 # project without `node_modules` but with source, `dist`, `.next`, `.turbo` and `.git`; a `node_modules` with no project
 # marker; a project whose `node_modules` is a link; a project at the home itself; projects in a hidden folder, in
 # `Library` and in an app bundle; a Go project with a `target`; a Node project's `build`; a stale Gradle project whose
-# `build` is itself a Node project (a project folder is never offered as another's artifact). EVERY folder is a dated
+# `build` is itself a Node project (a project folder is never offered as another's artifact); a Python `.venv` without
+# `pyvenv.cfg`; a CMake `build` without `CMakeCache.txt`; a Node project's `.turbo`, `.parcel-cache`, `.angular/cache`
+# and `.nx/cache`, and its tagged `.angular/cache`, `.nx/cache` and `.next/cache`; a tagged `dist`; a `cache` whose
+# `CACHEDIR.TAG` is not the tool's signature; a `vendor` with no `composer.lock`, one with no `autoload.php`, and one
+# holding a git repository; a tagged `.cache` holding a git repository; a CMake and Dart project's `build` without
+# `CMakeCache.txt`; a `bin` and an `obj` with no `project.assets.json`. EVERY folder is a dated
 # `[[dir]]` (400 days): an undated folder counts as changed now and turns a stale case active.
 
 [[dir]]
@@ -66,6 +71,66 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/cmake-nocache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-nocache/build"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-noassets"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-noassets/bin"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/dotnet-noassets/obj"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.angular"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.angular/cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.nx"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.nx/cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.parcel-cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.turbo"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/gradle-app"
 age = "400d"
 changed = "400d"
@@ -92,6 +157,26 @@ changed = "400d"
 
 [[dir]]
 path = "Code/notes/node_modules/x"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-nolock"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-nolock/vendor"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-nocfg"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/py-nocfg/.venv"
 age = "400d"
 changed = "400d"
 
@@ -151,6 +236,21 @@ age = "400d"
 changed = "400d"
 
 [[dir]]
+path = "Code/tagged"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged/cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged/dist"
+age = "400d"
+changed = "400d"
+
+[[dir]]
 path = "Code/web"
 age = "400d"
 changed = "400d"
@@ -205,6 +305,76 @@ path = "node_modules/left-pad"
 age = "400d"
 changed = "400d"
 
+[[dir]]
+path = "Code/frontend/.next"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/frontend/.next/cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-noautoload"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-noautoload/vendor"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-repo"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-repo/vendor"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-repo/vendor/x"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/php-repo/vendor/x/.git"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged-repo"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged-repo/.cache"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged-repo/.cache/repo"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/tagged-repo/.cache/repo/.git"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-dart"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/cmake-dart/build"
+age = "400d"
+changed = "400d"
+
 [[file]]
 path = ".config/tool/node_modules/x/index.js"
 size = 512
@@ -234,6 +404,76 @@ changed = "400d"
 fill = "data"
 
 [[file]]
+path = "Code/cmake-nocache/CMakeLists.txt"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-nocache/build/notes.txt"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-noassets/App.csproj"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-noassets/bin/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/dotnet-noassets/obj/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/frontend/.angular/cache/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/frontend/.nx/cache/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/frontend/.parcel-cache/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/frontend/.turbo/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/frontend/package.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
 path = "Code/gradle-app/build.gradle"
 size = 512
 age = "400d"
@@ -256,6 +496,34 @@ fill = "data"
 
 [[file]]
 path = "Code/notes/node_modules/x/index.js"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-nolock/composer.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-nolock/vendor/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-nocfg/.venv/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/py-nocfg/requirements.txt"
 size = 512
 age = "400d"
 changed = "400d"
@@ -318,6 +586,40 @@ changed = "400d"
 fill = "data"
 
 [[file]]
+path = "Code/tagged/cache/CACHEDIR.TAG"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/tagged/cache/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/tagged/dist/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/tagged/dist/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/tagged/package.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
 path = "Code/web/build/x"
 size = 512
 age = "400d"
@@ -371,3 +673,104 @@ path = "Code/linked/node_modules"
 target = "../../elsewhere/modules"
 age = "400d"
 changed = "400d"
+
+[[file]]
+path = "Code/frontend/.angular/cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/frontend/.nx/cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/frontend/.next/cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/frontend/.next/cache/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-noautoload/composer.lock"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-noautoload/vendor/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-repo/composer.lock"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-repo/vendor/autoload.php"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/php-repo/vendor/x/.git/HEAD"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/tagged-repo/package.json"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/tagged-repo/.cache/CACHEDIR.TAG"
+age = "400d"
+changed = "400d"
+fill = "cachedir-tag"
+
+[[file]]
+path = "Code/tagged-repo/.cache/repo/.git/HEAD"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-dart/CMakeLists.txt"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-dart/pubspec.yaml"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/cmake-dart/build/x"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
