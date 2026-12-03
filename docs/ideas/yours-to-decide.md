@@ -39,6 +39,9 @@ make the Scan screen long, and nothing in those lists can be picked.
   [Docker's other runtimes](../deferred/docker-other-runtimes.md)); removing one through the runtime's CLI would
   revisit plan 032's decision 1 and needs the user's word.
 
+- In 0.5.0 its two advice sections ("Described, not cleaned" and "Measured, not for Fresher to remove") move to
+  [Suggestions](./suggestions.md), maybe the whole screen with them (the user, 2026-12-03).
+
 Open questions:
 
 - Does a tick on a time-held item pass the days threshold for that item only, or should the screen offer to change

@@ -1,0 +1,50 @@
+# Suggestions
+
+**Since:** 2026-12-03 · **For:** 0.5.0 (the user, 2026-12-03)
+
+## Problem
+
+Some big holders are not Fresher's to remove, yet the user would remove them if told what they are and how. A tester's
+Mac had 11 GB in the Claude desktop app's virtual machine image, which the app uses only for its local agent mode and
+code sandbox; the tester had not used that mode for a long time and did not know the image was there. Docker's cards
+already work this way (figures and the commands to copy, Fresher runs nothing), but such advice is scattered: Docker on
+Scan, the big data holders and the system's holders planned in [Yours to decide](./yours-to-decide.md), nothing for an
+app feature left unused.
+
+## Direction
+
+- One block, **Suggestions**, gathers every piece of advice Fresher gives but does not act on: each line names the
+  holder, its size, why it is suggested, and the exact steps to free it, in the holder's own app or with a command to
+  copy. Nothing in it is tickable and Fresher removes none of it.
+- A suggestion can rest on use, read without starting anything: "You have not used the Claude app's local agent mode
+  since {date}: its machine image takes 11 GB. Quit the app, then move `vm_bundles/claudevm.bundle` to the Trash; the
+  app downloads it again the next time the mode starts." The date comes from the newest file of the mode's own
+  sessions folder.
+- What it gathers: Docker's cards (plan [032](../plans/032-docker/readme.md)), the holders of the user's own data with
+  the place to clean them (Photos, Mail, Messages), the system's holders (a pending macOS update, swap), and unused app
+  features with a big download (the assistant's machine image, deferred
+  [The AI assistant's virtual machine image](../deferred/ai-assistant-vm-image.md)).
+- Each suggestion is a row of its module's table: the holder, its place, the use it rests on and the steps; a holder
+  whose steps are not known is not suggested.
+- Its own entry in the sidebar, **Suggestions**, next to [Yours to decide](./yours-to-decide.md) (the user,
+  2026-12-03).
+- For 0.5.0 (the user, 2026-12-03): gather as many suggestions as can be checked, and merge what overlaps. The two
+  sections of [Yours to decide](./yours-to-decide.md) that already advise without acting ("Described, not cleaned",
+  Docker's cards, and "Measured, not for Fresher to remove", the big holders) move into Suggestions then, so no
+  advice is in two places.
+
+Candidates to collect, each to be checked on a real install before it becomes a row:
+
+- An app feature left unused with a big download: the assistant's machine image (above).
+- The holders of the user's own data and the place to clean them: Photos ("Optimise Mac Storage"), Mail's
+  attachments, Messages' "Keep messages", a messenger's media cache setting.
+- The system's holders: a pending macOS update, swap in use, iCloud Drive's "Optimise Mac Storage".
+- Tools with their own clean-up command to copy: Docker's prune commands, a package manager's own clean-up.
+- Games and big apps not opened for a long time ([Unplayed games](./unplayed-games.md)).
+
+Open questions:
+
+- When the image is Fresher's to offer instead (a category of its own, the deferred item), does the suggestion step
+  aside?
+- Does [Yours to decide](./yours-to-decide.md) move into Suggestions whole (the user, 2026-12-03: maybe), one
+  sidebar entry for everything Fresher does not tick, with its sections, instead of two?
