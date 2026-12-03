@@ -6,7 +6,7 @@ use std::ffi::OsStr;
 use fresher_core::{EntryKind, LeftOutKind, MarkerCheck, RunningSet};
 
 use crate::gathered::{Candidate, Sign};
-use crate::name::project;
+use crate::name::{project, version};
 use crate::tools::{Cache, NameShape};
 
 /// The name of a cache directory tag, whose content the walk checks.
@@ -99,6 +99,7 @@ pub(crate) fn decide(
 fn fits(shape: NameShape, name: Option<&OsStr>) -> bool {
     match shape {
         NameShape::ProjectHash => name.and_then(project).is_some(),
+        NameShape::Version => name.and_then(version).is_some(),
     }
 }
 

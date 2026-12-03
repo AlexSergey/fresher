@@ -112,6 +112,9 @@ Each reason's key is `<module>.left-out.<reason>`; each module's contract test l
 | `dev-caches.cocoapods`          | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-cocoapods.md`](./dev-caches-cocoapods.md)                   |
 | `dev-caches.gradle`             | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-gradle.md`](./dev-caches-gradle.md)                         |
 | `dev-caches.pip`                | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-pip.md`](./dev-caches-pip.md)                               |
+| `dev-caches.test-browsers`      | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-test-browsers.md`](./dev-caches-test-browsers.md)           |
+| `dev-caches.node-gyp`           | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-node-gyp.md`](./dev-caches-node-gyp.md)                     |
+| `dev-caches.typescript`         | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-typescript.md`](./dev-caches-typescript.md)                 |
 | `dev-caches.go-build`           | Safe         | none (the module's code, `modules/dev-caches`) | [`dev-caches-go-build.md`](./dev-caches-go-build.md)                     |
 | `dev-caches.xcode-derived-data` | Safe         | none (the module's code, `modules/dev-caches`) | [`dev-caches-xcode-derived-data.md`](./dev-caches-xcode-derived-data.md) |
 | `jetbrains.caches`              | Safe         | none (the module's code, `modules/jetbrains`)  | [`jetbrains-caches.md`](./jetbrains-caches.md)                           |

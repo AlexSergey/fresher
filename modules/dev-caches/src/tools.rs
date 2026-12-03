@@ -60,6 +60,7 @@ pub enum ToolsError {
 pub(crate) enum ComesBack {
     Download,
     Build,
+    Install,
 }
 
 /// The shape every matched name of a row must have.
@@ -67,6 +68,7 @@ pub(crate) enum ComesBack {
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum NameShape {
     ProjectHash,
+    Version,
 }
 
 /// One row of the table: a cache folder the module offers, where its tool's sign is, and how it comes back.

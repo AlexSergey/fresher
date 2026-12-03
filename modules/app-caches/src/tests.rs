@@ -520,12 +520,13 @@ mod positive {
     fn the_interests_are_the_shipped_place_then_one_per_cache_of_the_apps_table() {
         let module = AppCachesModule::new().unwrap();
 
-        assert_eq!(module.interests().len(), 12);
+        assert_eq!(module.interests().len(), 17);
         assert!(module.interests()[0].matches_only_bundle_ids());
         assert!(module.interests()[1..].iter().all(|interest| !interest.matches_only_bundle_ids()));
         assert_eq!(module.sources[0], Source::Place { row: 0 });
         assert_eq!(module.sources[1], Source::App { row: 0, cache: 0 });
         assert_eq!(module.sources[11], Source::App { row: 3, cache: 4 });
+        assert_eq!(module.sources[16], Source::App { row: 4, cache: 4 });
     }
 
     #[test]

@@ -199,6 +199,18 @@ mod positive {
     use crate::matcher::testing::interest;
 
     #[test]
+    fn a_hidden_name_is_held_like_any_other() {
+        let (_tree, root) = home(
+            "[[file]]\npath = \"ms-playwright/.links/a1\"\nsize = 1\n[[dir]]\npath = \"ms-playwright/chromium-1255\"\n",
+            &[],
+        );
+
+        let scanned = walk(&root, &[holding("ms-playwright", Claim::Whole, &[".links"])]);
+
+        assert_eq!(names(found(&scanned, &root.join("ms-playwright"), 0)), [".links"]);
+    }
+
+    #[test]
     fn a_whole_folder_holding_index_v5_and_content_v2_reports_both_in_the_interests_order() {
         let (_tree, root) = home(
             "[[file]]\npath = \".npm/_cacache/content-v2/sha512/a\"\nsize = 100\n\

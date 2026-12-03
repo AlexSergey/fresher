@@ -20,6 +20,11 @@ build.
 | Android SDK             | `~/Library/Android/sdk/{system-images,ndk,build-tools}`        | an AVD's `config.ini`, a project's `ndkVersion`, the build tools a build names | an AVD holds the user's emulator data (apps, accounts): a category of its own, High, perhaps with the simulators; `ndkVersion` is in build code |
 | asdf, mise (installs)   | `~/.asdf/installs/<tool>/<version>`, `~/.local/share/mise/installs/<tool>/<version>` | `.tool-versions`, `mise.toml`, their global files | many tools under one manager; each tool's version shape; `mise.toml`'s `[tools]` table. `.tool-versions` is already read by plan 024 for rustup and nvm |
 
+Plan [055](../plans/055-more-places/readme.md) looked for pyenv, asdf and mise (and volta) on the developer's Mac on
+2026-12-03 and found none, so nothing was built: **not checked on a real install**. The draft's rules stay for when a
+Mac with them is read: Medium; a pyenv version any `pyvenv.cfg` points at is kept; the category says a virtualenv
+outside the scanned folders cannot be seen.
+
 ## What doing it needs
 
 - Plan 024's `small_file` reader is enough for pyenv's, volta's and asdf's own files; SDKMAN and fnm need a link's

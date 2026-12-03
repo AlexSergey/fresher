@@ -5,13 +5,18 @@ use fresher_core::{EntryFacts, EntryKind, Inside, MarkerCheck, RunningApp, Runni
 
 use crate::gathered::{Candidate, Sign};
 use crate::home::place;
-use crate::tools::{Cache, Tools};
+use crate::tools::{Cache, NameShape, Tools};
 
 const XCODE: &str = "com.apple.dt.Xcode";
 
 /// Every row of the shipped table.
 fn rows() -> Vec<Cache> {
     Tools::shipped().unwrap().caches().to_vec()
+}
+
+/// A row of the `version` shape on its own path, made from the npm row.
+fn version_row() -> Cache {
+    Cache { path: "Library/Caches/node-gyp/*".into(), name: Some(NameShape::Version), ..row("npm") }
 }
 
 fn row(id: &str) -> Cache {
@@ -55,7 +60,7 @@ fn running(ids: &[&str]) -> RunningSet {
 mod negative {
     use fresher_core::{EntryFacts, EntryKind, Inside, MarkerCheck};
 
-    use super::{XCODE, candidate, row, rows, running, sign_of};
+    use super::{XCODE, candidate, row, rows, running, sign_of, version_row};
     use crate::decide::{NoSystem, Reason, Verdict, decide};
     use crate::gathered::{Candidate, Holder, Sign};
     use crate::home::place;
@@ -85,6 +90,14 @@ mod negative {
         }
         let root = Candidate { path: "/".into(), ..candidate(&xcode) };
         assert_eq!(decide(&root, &xcode, Some(&root.sign), Ok(&none)), Verdict::NotClaimed);
+    }
+
+    #[test]
+    fn a_version_folder_not_named_by_a_version_is_not_claimed() {
+        let gyp = version_row();
+        let found = Candidate { path: place(&gyp).with_file_name("latest"), ..candidate(&gyp) };
+
+        assert_eq!(decide(&found, &gyp, Some(&found.sign), Ok(&running(&[]))), Verdict::NotClaimed);
     }
 
     #[test]
@@ -265,7 +278,7 @@ mod negative {
 mod positive {
     use fresher_core::{EntryFacts, Inside};
 
-    use super::{XCODE, candidate, row, rows, running, sign_of};
+    use super::{XCODE, candidate, row, rows, running, sign_of, version_row};
     use crate::decide::{NoSystem, Verdict, decide};
     use crate::gathered::{Candidate, Holder, Sign};
     use crate::home::place;
@@ -333,6 +346,14 @@ mod positive {
         let others = running(&["com.example.Editor", "com.apple.dt.XcodeHelper"]);
 
         assert_eq!(decide(&found, &xcode, Some(&found.sign), Ok(&others)), Verdict::Offered);
+    }
+
+    #[test]
+    fn a_version_folder_named_by_a_version_is_offered() {
+        let gyp = version_row();
+        let found = Candidate { path: place(&gyp).with_file_name("24.15.0"), ..candidate(&gyp) };
+
+        assert_eq!(decide(&found, &gyp, Some(&found.sign), Ok(&running(&[]))), Verdict::Offered);
     }
 
     #[test]

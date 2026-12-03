@@ -3,7 +3,8 @@
 # installed: Chromium is not installed; `image_cache` and `Storage` are not in Chrome's row; `cache` in `Profile 2` is
 # a case variant (names are exact); `Profile 3/Cache` is a link to a folder outside; `Profile 4/Code Cache` is a file;
 # `Profile 5/Cache` holds nothing; `Profile 6` is a link to a folder outside that holds `Cache`; `Chrome/Cache` has no
-# profile above it (the row needs one name more); `OtherChat`'s cache-named folder is an app not in the table; `RedisInsight`'s data is not claimed, its app is not installed here.
+# profile above it (the row needs one name more); `OtherChat`'s cache-named folder is an app not in the table; `RedisInsight`'s data is not claimed, its app is not installed here; Cursor is installed (`com.todesktop.230313mzl4w4u92`)
+# and its `Cookies`, `Local Storage`, `Session Storage`, `User` and `CachedData` are not claimed.
 
 [[file]]
 path = "Library/Caches/Chromium/Default/Cache/data_0"
@@ -58,4 +59,24 @@ size = 4096
 
 [[file]]
 path = "Library/Application Support/RedisInsight/Local Storage/leveldb/000003.log"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/Cookies"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/Local Storage/leveldb/000003.log"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/Session Storage/x"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/User/settings.json"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/CachedData/abc/x"
 size = 4096

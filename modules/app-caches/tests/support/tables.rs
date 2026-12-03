@@ -6,34 +6,39 @@ use fresher_testing::{FakeRunningApps, FixtureTree, ModuleRun, running_app};
 
 use crate::support::{System, app, scan};
 
-/// The tables' apps: Google Chrome, Chromium, Firefox and Redis Insight, each with the helper its table row knows.
-fn tables_apps() -> Vec<InstalledApp> {
+pub(crate) const CURSOR: &str = "com.todesktop.230313mzl4w4u92";
+
+/// The tables' apps: Google Chrome, Chromium, Firefox, Redis Insight and Cursor, each with the helper its table row knows.
+pub(crate) fn tables_apps() -> Vec<InstalledApp> {
     vec![
         app("Google Chrome", "com.google.Chrome", &["com.google.Chrome.helper"]),
         app("Chromium", "org.chromium.Chromium", &["org.chromium.Chromium.helper"]),
         app("Firefox", "org.mozilla.firefox", &[]),
         app("Redis Insight", "org.RedisLabs.RedisInsight-V2", &[]),
+        app("Cursor", CURSOR, &[]),
     ]
 }
 
-/// The tables' not-claimed home's system: Google Chrome and `OtherChat` installed.
+/// The tables' not-claimed home's system: Google Chrome, `OtherChat` and Cursor installed.
 pub(crate) fn tables_system() -> System {
     System::with(vec![
         app("Google Chrome", "com.google.Chrome", &["com.google.Chrome.helper"]),
         app("OtherChat", "com.example.OtherChat", &[]),
+        app("Cursor", CURSOR, &[]),
     ])
 }
 
-/// The tables' kept home's system: the four apps installed, Firefox and Chromium's helper running.
+/// The tables' kept home's system: the five apps installed, Firefox, Chromium's helper and Cursor running.
 pub(crate) fn tables_kept_system() -> System {
     let running = FakeRunningApps::new(vec![
         running_app("Firefox", &["org.mozilla.firefox"]).unwrap(),
         running_app("Chromium Helper", &["org.chromium.Chromium.helper"]).unwrap(),
+        running_app("Cursor", &[CURSOR]).unwrap(),
     ]);
     System::with(tables_apps()).running(running)
 }
 
-/// The tables' offered home's system: the four apps installed, nothing running.
+/// The tables' offered home's system: the five apps installed, nothing running.
 pub(crate) fn tables_offered_system() -> System {
     System::with(tables_apps())
 }

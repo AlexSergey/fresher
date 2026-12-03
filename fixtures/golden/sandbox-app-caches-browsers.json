@@ -10,6 +10,18 @@
           "moved": 1,
           "skipped": 0
         },
+        "path": "home/Library/Application Support/Cursor/GPUCache",
+        "trash": "in-trash"
+      },
+      {
+        "action": "empty",
+        "category": "app-caches.web-engine",
+        "danger": "low",
+        "outcome": {
+          "kind": "emptied",
+          "moved": 1,
+          "skipped": 0
+        },
         "path": "home/Library/Application Support/RedisInsight/Cache",
         "trash": "in-trash"
       },
@@ -53,6 +65,14 @@
     "leftOut": []
   },
   "findings": [
+    {
+      "app": "com.todesktop.230313mzl4w4u92",
+      "category": "app-caches.web-engine",
+      "danger": "low",
+      "logical": 4096,
+      "module": "app-caches",
+      "subject": "home/Library/Application Support/Cursor/GPUCache"
+    },
     {
       "app": "org.RedisLabs.RedisInsight-V2",
       "category": "app-caches.web-engine",
@@ -131,19 +151,19 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 16384,
+            "allocated": 20480,
             "part": {
               "kind": "explained"
             }
           },
           {
-            "allocated": 32768,
+            "allocated": 49152,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67110251,
+            "allocated": 67110623,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -170,7 +190,7 @@
             }
           },
           {
-            "allocated": 738146965,
+            "allocated": 738126113,
             "part": {
               "kind": "disk-own"
             }
@@ -188,11 +208,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 16384,
+        "fromCleanups": 20480,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 16384
+        "waiting": 20480
       }
     ],
     "before": []
@@ -228,6 +248,26 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "Applications/Chromium.app/Contents/MacOS"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Cursor.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Cursor.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 372,
+        "path": "Applications/Cursor.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Cursor.app/Contents/MacOS"
       },
       {
         "kind": "dir",
@@ -325,6 +365,11 @@
         "path": "home/.Trash/Cache_Data/data_0"
       },
       {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/data_0"
+      },
+      {
         "kind": "dir",
         "logical_size": 0,
         "path": "home/.Trash/js"
@@ -343,6 +388,61 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/Library/Application Support"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/CachedData"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/CachedData/abc"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/Cursor/CachedData/abc/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/Cursor/Cookies"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/GPUCache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/Local Storage"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/Local Storage/leveldb"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/Cursor/Local Storage/leveldb/000003.log"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/Cursor/User"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/Cursor/User/settings.json"
       },
       {
         "kind": "dir",
@@ -520,6 +620,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 50539
+    "totalLogicalSize": 71391
   }
 }

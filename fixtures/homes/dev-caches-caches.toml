@@ -1,4 +1,4 @@
-# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: eleven
+# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: sixteen
 # findings, one per row and two derived data projects (`Demo`, `My-App`). Cargo's index, Homebrew's `api` and its
 # top-level link beside the downloads are not offered.
 
@@ -100,3 +100,31 @@ size = 256
 [[file]]
 path = "Library/Developer/Xcode/DerivedData/My-App-bcdefghijklmnopqrstuvwxyzabc/Build/x"
 size = 4096
+
+[[file]]
+path = "Library/Caches/ms-playwright/.links/abcd"
+size = 64
+
+[[file]]
+path = "Library/Caches/ms-playwright/chromium-1255/INSTALLATION_COMPLETE"
+size = 0
+
+[[file]]
+path = ".cache/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/x"
+size = 4096
+
+[[file]]
+path = "Library/Caches/node-gyp/24.15.0/installVersion"
+size = 8
+
+[[file]]
+path = "Library/Caches/node-gyp/24.15.0/include/node/node.h"
+size = 1024
+
+[[file]]
+path = "Library/Caches/typescript/6.0/package.json"
+size = 512
+
+[[file]]
+path = "Library/Caches/typescript/6.0/node_modules/x/index.d.ts"
+size = 1024

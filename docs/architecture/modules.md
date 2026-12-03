@@ -228,10 +228,12 @@ product; a rule sees a name and a path only. Its products are data (`products.to
 of apps that could not be read, a removed IDE's data that changed lately): the user sees why, never a silent skip.
 
 **`dev-caches` is code with a data table**: each tool's cache is a folder at a default place (`tools.toml`: the place,
-the sign the tool writes there, the category, whether it comes back by a download or a build), claimed whole, and the
+the sign the tool writes there, the category, whether it comes back by a download, a build or the tool's install
+command), claimed whole, and the
 sign is checked by what the folder holds (`Interest::holding`: npm's `index-v5` and `content-v2`, a valid
 `CACHEDIR.TAG`). Cargo's and Homebrew's signs lie in a folder beside the cache, so the sign is its own item match, a
-holder that the cache's match finds in `finish`; the answers wait for `finish` for that reason, and for the running
+holder that the cache's match finds in `finish`; a name shape beside `project-hash` is `version` (a folder named by a
+version, `24.15.0` or `5.4`: node-gyp's headers, TypeScript's types, one finding per version); the answers wait for `finish` for that reason, and for the running
 apps (derived data is left out while Xcode is open). Like `jetbrains`, the decision is a pure function (`decide.rs`, a
 table of nine rows) and every cache it recognizes and does not offer is a `left_out` with its reason (not the user's,
 a special entry inside, its app is open, the running apps could not be read).

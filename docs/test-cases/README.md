@@ -24,6 +24,7 @@ are in the table below, one column per release.
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
 | [`other-accounts.md`](./other-accounts.md)             | the disk card's line naming the Mac's other accounts: a sandbox with two, a real Mac with a second account, a Mac with one account               |
 | [`stale-projects.md`](./stale-projects.md)             | old projects of more kinds: the new kinds and tagged folders in a sandbox, all moved to the Trash and back, a real Mac's dry run, a hand-made Python environment |
+| [`more-places.md`](./more-places.md)                   | the new developer caches (test browsers, node-gyp, TypeScript) and Cursor's caches: a sandbox of each, the developer's Mac as a dry run |
 | [`ai-assistants.md`](./ai-assistants.md)               | old Claude Code sessions at High, titled by their projects: a sandbox, an assistant working, what cannot be told, a real Mac, a write after the scan |
 | [`updates.md`](./updates.md)                           | Settings → Updates: the installed version, Open getfresher.app in the real browser, the Homebrew command copied, the website's version and date   |
 
@@ -65,6 +66,10 @@ are in the table below, one column per release.
 | AA-03 | What cannot be told | — | — |
 | AA-04 | The developer's Mac, Claude Code running | — | — |
 | AA-05 | A session written to after the scan | — | — |
+| MP-01 | The new developer caches of a sandbox                         | —                                                                                 | — |
+| MP-02 | Without the signs, nothing is offered                         | —                                                                                 | — |
+| MP-03 | Cursor's caches are emptied, its data stays                   | —                                                                                 | — |
+| MP-04 | The developer's Mac, a dry run                                | —                                                                                 | — |
 | EV-01 | Uninstall from the row                                        | —                                                                                 | ✔️ |
 | EV-02 | Everything in the confirmation                                | —                                                                                 | ✔️ |
 | EV-03 | Two copies counted once                                       | —                                                                                 | ✔️ |

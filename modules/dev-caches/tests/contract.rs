@@ -70,15 +70,22 @@ mod positive {
     }
 
     #[test]
-    fn both_finding_reasons_and_every_title_are_given_by_a_fixture_run() {
+    fn every_finding_reason_and_every_title_are_given_by_a_fixture_run() {
         let runs = every_run();
 
         let findings = || runs.iter().flat_map(|run| &run.findings);
         let reasons: BTreeSet<&str> = findings().map(|finding| finding.reason().key().as_str()).collect();
         let titles: BTreeSet<&str> = findings().map(|finding| finding.title().key().as_str()).collect();
 
-        assert_eq!(reasons, BTreeSet::from(["dev-caches.finding.reason-build", "dev-caches.finding.reason-download"]));
-        assert_eq!(titles.len(), 10);
+        assert_eq!(
+            reasons,
+            BTreeSet::from([
+                "dev-caches.finding.reason-build",
+                "dev-caches.finding.reason-download",
+                "dev-caches.finding.reason-install",
+            ])
+        );
+        assert_eq!(titles.len(), 14);
     }
 
     #[test]

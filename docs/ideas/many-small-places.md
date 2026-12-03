@@ -2,7 +2,12 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0
 
-**Plan:** draft [055](../plans/055-more-places/readme.md), for 0.3.0 (the user, 2026-11-30).
+**Plan:** [055](../plans/055-more-places/readme.md), for 0.3.0 (the user, 2026-11-30); built, waiting for the user's walk.
+
+**Taken in part by plan [055](../plans/055-more-places/readme.md)** (built, 2026-12-03): four tools' rows, checked on the
+developer's Mac: Playwright's and Puppeteer's browsers, node-gyp's headers and TypeScript's types, and Cursor's
+caches. The rest is [deferred](../deferred/dev-caches-more-tools.md). Seen on the Mac and not built: Deno's cache (`DENO_DIR` holds scripts' data too), Prisma's
+engines (`~/.cache/prisma`, 132 MB) and RubyGems' cache (`~/.cache/gem`, 21 MB).
 
 ## Problem
 

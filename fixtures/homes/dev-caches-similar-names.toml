@@ -2,7 +2,9 @@
 # and nothing is left out: folders named like a cache beside the place (each holding the sign the place would need),
 # the tools' other stores (npm's `_npx` and `_logs`, Cargo's index, git checkouts and programs, Maven's and pnpm's
 # stores, Gradle's wrappers), their settings and credentials, Homebrew's own data with no downloads folder, and
-# derived data folders whose names are no project (`ModuleCache.noindex`, a hash too short, no hash).
+# derived data folders whose names are no project (`ModuleCache.noindex`, a hash too short, no hash), version folders
+# of another shape (`iojs-1.0.0`, `latest`) and the neighbours of the test browsers (`ms-playwright-old`,
+# `puppeteer-old`, Prisma's engines).
 
 [[dir]]
 path = ".npm/_cacache-old/index-v5"
@@ -104,3 +106,32 @@ size = 256
 [[file]]
 path = "Library/Developer/Xcode/DerivedData/Plain/info.plist"
 size = 256
+
+# A node-gyp folder that is no version and a TypeScript one that is no version, each with its sign.
+[[file]]
+path = "Library/Caches/node-gyp/iojs-1.0.0/installVersion"
+size = 8
+
+[[file]]
+path = "Library/Caches/node-gyp/iojs-1.0.0/include/x"
+size = 1024
+
+[[file]]
+path = "Library/Caches/typescript/latest/package.json"
+size = 512
+
+[[file]]
+path = "Library/Caches/typescript/latest/node_modules/x"
+size = 1024
+
+[[file]]
+path = "Library/Caches/ms-playwright-old/.links/x"
+size = 64
+
+[[file]]
+path = ".cache/prisma/master/x"
+size = 4096
+
+[[file]]
+path = ".cache/puppeteer-old/chrome/x"
+size = 4096

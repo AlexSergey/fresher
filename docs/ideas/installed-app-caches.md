@@ -37,6 +37,6 @@ known file inside it); whether offline data of a chat app (downloaded media) is 
 
 **Built by plan [034](../plans/034-browser-caches/readme.md)** (2026-11-22): browsers and known web-engine apps, by a
 table (`apps.toml`), never a generic finder. Four rows ship, each checked on a real install: Chrome, Chromium, Firefox
-and Redis Insight. Still [deferred](../deferred/installed-app-caches-more-places.md): rows for apps not checked yet
+and Redis Insight. Plan [055](../plans/055-more-places/readme.md) added Cursor (2026-12-03). Still [deferred](../deferred/installed-app-caches-more-places.md): rows for apps not checked yet
 (Edge, Brave, Visual Studio Code, Slack, Discord and others), the browsers' support-folder caches, `Service Worker`
 and `CachedData`, game launchers, the Metal shader cache, Safari and containers.

@@ -2,7 +2,8 @@
 # so nothing is offered and nothing is left out: npm's cache without its index, Yarn's of another layout, Gradle's
 # caches with an invalid tag (43 bytes of nothing), Cargo's registry with no tag, Homebrew's downloads with no `api`
 # beside them, pip's with `wheels` only, Go's with its `README` only, CocoaPods' with `Specs` only, and a derived data
-# project without Xcode's `info.plist`.
+# project without Xcode's `info.plist`, Playwright's browsers without `.links`, Puppeteer's without `chrome`,
+# a node-gyp version without `installVersion`, a TypeScript one without `node_modules`.
 
 [[file]]
 path = ".npm/_cacache/content-v2/sha512/ab/x"
@@ -47,3 +48,19 @@ size = 512
 [[file]]
 path = "Library/Developer/Xcode/DerivedData/Demo-abcdefghijklmnopqrstuvwxyzab/Build/x"
 size = 4096
+
+[[file]]
+path = "Library/Caches/ms-playwright/chromium-1/INSTALLATION_COMPLETE"
+size = 0
+
+[[file]]
+path = ".cache/puppeteer/firefox/x"
+size = 4096
+
+[[file]]
+path = "Library/Caches/node-gyp/22.7.0/include/x"
+size = 1024
+
+[[file]]
+path = "Library/Caches/typescript/5.4/package.json"
+size = 512

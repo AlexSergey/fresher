@@ -16,6 +16,7 @@ The places of the rows of `modules/app-caches/apps.toml` in this category, one f
 | App           | Place                                        | Cache folders                                                             |
 | ------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
 | Redis Insight | `~/Library/Application Support/RedisInsight` | `Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache` |
+| Cursor        | `~/Library/Application Support/Cursor`       | `Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache` |
 
 The finding names the app and the cache folder (`Redis Insight: GPUCache`), and is counted in the app's line of the
 storage map.

@@ -187,6 +187,9 @@ them in this order because the first ones teach the screens used by the rest.
       Homebrew's links and the link's target in `home/elsewhere/Link` are untouched.
 - [ ] Ignore npm's category, then the module; restore.
 - [ ] `npm run dev:sandbox -- dev-caches-unsigned`: nothing offered, nothing left out.
+- [ ] Plan 055's rows, `dev-caches` and `dev-caches-unsigned` above ([MP-01, MP-02](./test-cases/more-places.md)):
+      Playwright's and Puppeteer's browsers, a node-gyp version ("Node 24.15.0 headers"), a TypeScript version
+      ("TypeScript 6.0 types") offered at Low, the similar names not; confirm to the Trash, put back.
 - [ ] `npm run dev:sandbox -- dev-caches-xcode-open`: the project is left out ("Its app is open..."); npm's cache is
       offered.
 
@@ -342,6 +345,8 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
 - [ ] The storage map: `Profile 2` in your folders, the caches in Chromium's line.
 - [ ] Select everything; confirm to the Trash. Each cache folder is still there and empty. Cleanups, put back:
       every entry is back in its own folder.
+- [ ] Cursor (plan 055, [MP-03](./test-cases/more-places.md)): its `GPUCache` is emptied and its own data (`Cookies`,
+      `Local Storage`, `User`, `Preferences`, `CachedData`) is untouched.
 - [ ] `npm run dev:sandbox -- app-caches-browsers-open`: Chrome's two caches are kept "This app, or a part of it, is
       open..."; Redis Insight's `GPUCache` is offered.
 
@@ -653,6 +658,9 @@ find ~/.npm/_cacache ~/.gradle/caches ~/.cargo/registry \( -type s -o -type p \)
 - [ ] One real cleanup with **Finder** (not the app): move `~/.npm/_cacache` to the Trash, run `npm install` in a
       project (it makes the cache again); the old folder stays in the Trash (do not empty it during the run). Skip if
       you do not want to lose the cache for a minute.
+- [ ] Plan 055 ([MP-04](./test-cases/more-places.md)), a dry run, Cursor closed: Playwright's (about 3.6 GB),
+      Puppeteer's (about 1 GB), six node-gyp versions, seven TypeScript versions offered at Low,
+      each checked against `du`; nothing removed.
 
 ### 2.5 Uninstalled app leftovers ([019/04/02](./plans/019-uninstalled-app-leftovers/04-finish/02-run-and-conclusions.md))
 

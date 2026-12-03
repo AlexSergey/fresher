@@ -69,3 +69,31 @@ kind = "negative"
 [[case.file]]
 path = "home/Library/Developer/Xcode/DerivedData/Unsigned-abcdefghijklmnopqrstuvwxyzab/Build/u"
 size = 4096
+
+[[case]]
+name = "Playwright's browsers without its links folder are not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/ms-playwright/webkit-2/INSTALLATION_COMPLETE"
+size = 4096
+
+[[case]]
+name = "Puppeteer's folder without its Chrome downloads is not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.cache/puppeteer/chrome-headless-shell/u"
+size = 4096
+
+[[case]]
+name = "a node-gyp version without its install marker is not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/node-gyp/20.1.0/include/u"
+size = 4096
+
+[[case]]
+name = "a TypeScript version without its packages is not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/typescript/5.5/package.json"
+size = 4096

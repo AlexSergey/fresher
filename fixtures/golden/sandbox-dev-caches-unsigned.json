@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67150099,
+            "allocated": 67166483,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738156269,
+            "allocated": 738139885,
             "part": {
               "kind": "disk-own"
             }
@@ -106,6 +106,26 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/puppeteer"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/puppeteer/chrome-headless-shell"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.cache/puppeteer/chrome-headless-shell/u"
       },
       {
         "kind": "dir",
@@ -285,6 +305,41 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/ms-playwright"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/ms-playwright/webkit-2"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/ms-playwright/webkit-2/INSTALLATION_COMPLETE"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp/20.1.0"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp/20.1.0/include"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/node-gyp/20.1.0/include/u"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/pip"
       },
       {
@@ -301,6 +356,21 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/Library/Caches/pip/wheels/uu/u-1.0.whl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/typescript"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/typescript/5.5"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/typescript/5.5/package.json"
       },
       {
         "kind": "dir",
@@ -338,6 +408,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 41235
+    "totalLogicalSize": 57619
   }
 }

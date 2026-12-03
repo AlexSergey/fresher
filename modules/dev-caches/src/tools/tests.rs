@@ -236,6 +236,13 @@ mod negative {
             assert_eq!(parse(&text), Err(ToolsError::ShapeWithoutStar { id: "npm".into() }), "{path}");
         }
     }
+
+    #[test]
+    fn refuses_the_version_shape_without_a_star_at_the_end_of_the_path() {
+        let text = npm(&[("name", "\"version\"")]) + &cargo(&[]);
+
+        assert_eq!(parse(&text), Err(ToolsError::ShapeWithoutStar { id: "npm".into() }));
+    }
 }
 
 mod positive {
@@ -273,6 +280,17 @@ mod positive {
     }
 
     #[test]
+    fn reads_the_version_shape_and_the_install_way_back() {
+        let text =
+            npm(&[("path", "\"node-gyp/*\""), ("name", "\"version\""), ("comes-back", "\"install\"")]) + &cargo(&[]);
+
+        let tools = Tools::parse(&text, &CATEGORIES).unwrap();
+
+        assert_eq!(tools.caches()[0].name, Some(NameShape::Version));
+        assert_eq!(tools.caches()[0].comes_back, ComesBack::Install);
+    }
+
+    #[test]
     fn accepts_64_sign_names() {
         let text = npm(&[("sign", &signs(64))]) + &cargo(&[]);
 
@@ -291,7 +309,7 @@ mod positive {
     }
 
     #[test]
-    fn the_shipped_table_has_its_ten_rows_in_order_and_uses_every_category() {
+    fn the_shipped_table_has_its_fifteen_rows_in_order_and_uses_every_category() {
         let tools = Tools::shipped().unwrap();
 
         let ids: Vec<&str> = tools.caches().iter().map(|row| row.id.as_str()).collect();
@@ -306,6 +324,10 @@ mod positive {
                 "cocoapods",
                 "gradle",
                 "pip",
+                "playwright",
+                "puppeteer",
+                "node-gyp",
+                "typescript",
                 "go-build",
                 "xcode-derived-data"
             ]
@@ -328,7 +350,7 @@ mod positive {
             })
             .collect();
         let (home, caches, library) = (KnownFolder::Home, KnownFolder::AppCaches, KnownFolder::Library);
-        let (download, build) = (ComesBack::Download, ComesBack::Build);
+        let (download, build, install) = (ComesBack::Download, ComesBack::Build, ComesBack::Install);
         assert_eq!(
             rows,
             [
@@ -340,6 +362,10 @@ mod positive {
                 ("CocoaPods", caches, "CocoaPods", None, vec!["Pods"], download),
                 ("Gradle", home, ".gradle/caches", None, vec!["CACHEDIR.TAG"], download),
                 ("pip", caches, "pip", None, vec!["http-v2"], download),
+                ("Playwright", caches, "ms-playwright", None, vec![".links"], install),
+                ("Puppeteer", home, ".cache/puppeteer", None, vec!["chrome"], install),
+                ("node-gyp", caches, "node-gyp/*", None, vec!["installVersion", "include"], download),
+                ("TypeScript", caches, "typescript/*", None, vec!["package.json", "node_modules"], download),
                 ("Go", caches, "go-build", None, vec!["README", "trim.txt"], build),
                 ("Xcode", library, "Developer/Xcode/DerivedData/*", None, vec!["info.plist"], build),
             ]
@@ -347,7 +373,7 @@ mod positive {
     }
 
     #[test]
-    fn only_the_xcode_row_names_an_app_and_a_name_shape() {
+    fn only_the_xcode_row_names_an_app_and_only_it_and_two_version_rows_name_a_shape() {
         let tools = Tools::shipped().unwrap();
 
         let special: Vec<_> = tools
@@ -356,11 +382,18 @@ mod positive {
             .filter(|row| row.app.is_some() || row.name.is_some())
             .map(|row| (row.id.as_str(), row.app.as_ref().map(BundleId::as_str), row.name))
             .collect();
-        assert_eq!(special, [("xcode-derived-data", Some("com.apple.dt.Xcode"), Some(NameShape::ProjectHash))]);
+        assert_eq!(
+            special,
+            [
+                ("node-gyp", None, Some(NameShape::Version)),
+                ("typescript", None, Some(NameShape::Version)),
+                ("xcode-derived-data", Some("com.apple.dt.Xcode"), Some(NameShape::ProjectHash)),
+            ]
+        );
     }
 
     #[test]
-    fn the_shipped_interests_are_ten_folders_whole_then_two_sign_holders_as_items() {
+    fn the_shipped_interests_are_fifteen_folders_whole_then_two_sign_holders_as_items() {
         let tools = Tools::shipped().unwrap();
 
         let built = tools.interests().unwrap();
@@ -387,6 +420,10 @@ mod positive {
                 (under(caches, "CocoaPods"), whole, vec!["Pods"]),
                 (under(home, ".gradle/caches"), whole, vec!["CACHEDIR.TAG"]),
                 (under(caches, "pip"), whole, vec!["http-v2"]),
+                (under(caches, "ms-playwright"), whole, vec![".links"]),
+                (under(home, ".cache/puppeteer"), whole, vec!["chrome"]),
+                (under(caches, "node-gyp/*"), whole, vec!["installVersion", "include"]),
+                (under(caches, "typescript/*"), whole, vec!["package.json", "node_modules"]),
                 (under(caches, "go-build"), whole, vec!["README", "trim.txt"]),
                 (under(library, "Developer/Xcode/DerivedData/*"), whole, vec!["info.plist"]),
                 (under(caches, "Homebrew"), item, vec!["api"]),
@@ -402,11 +439,14 @@ mod positive {
 
         let built = tools.interests().unwrap();
 
-        let mut roles: Vec<Role> = (0..10).map(Role::Cache).collect();
+        let mut roles: Vec<Role> = (0..14).map(Role::Cache).collect();
         roles.extend([Role::SignHolder(0), Role::SignHolder(1)]);
         assert_eq!(built.roles, roles);
-        let holders: Vec<Option<usize>> = (0..10).map(|row| built.holder_of(row)).collect();
-        assert_eq!(holders, [None, None, Some(0), Some(1), Some(1), None, None, None, None, None]);
-        assert_eq!(built.holder_of(10), None);
+        let holders: Vec<Option<usize>> = (0..14).map(|row| built.holder_of(row)).collect();
+        assert_eq!(
+            holders,
+            [None, None, Some(0), Some(1), Some(1), None, None, None, None, None, None, None, None, None]
+        );
+        assert_eq!(built.holder_of(14), None);
     }
 }

@@ -1,5 +1,6 @@
 # A home for the app-caches module where every cache of the tables is offered, every app installed and closed: Chrome
-# in two profiles, Firefox in one, and Redis Insight's five cache folders. Beside them, never claimed: Chrome's
+# in two profiles, Firefox in one, and Redis Insight's and Cursor's five cache folders each (Cursor's `Cache`
+# and `GPUCache` here). Beside them, never claimed: Chrome's
 # `image_cache`, and Redis Insight's `Cookies`, `Local Storage` and `config.json`.
 
 [[file]]
@@ -40,6 +41,14 @@ size = 4096
 
 [[file]]
 path = "Library/Application Support/RedisInsight/DawnWebGPUCache/data_0"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/Cache/Cache_Data/data_0"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/GPUCache/data_0"
 size = 4096
 
 [[file]]

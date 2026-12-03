@@ -212,6 +212,46 @@
         }
       },
       {
+        "category": "dev-caches.node-gyp",
+        "danger": "low",
+        "key": {
+          "identity": "node-gyp/24.15.0",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "node-gyp"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/node-gyp/24.15.0"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 1032,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/node-gyp/24.15.0"
+        },
+        "title": {
+          "args": {
+            "version": {
+              "kind": "text",
+              "value": "24.15.0"
+            }
+          },
+          "key": "dev-caches.title.node-gyp"
+        }
+      },
+      {
         "category": "dev-caches.npm",
         "danger": "low",
         "key": {
@@ -279,6 +319,116 @@
         "title": {
           "args": {},
           "key": "dev-caches.title.pip"
+        }
+      },
+      {
+        "category": "dev-caches.test-browsers",
+        "danger": "low",
+        "key": {
+          "identity": "playwright/ms-playwright",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Playwright"
+            }
+          },
+          "key": "dev-caches.finding.reason-install"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/ms-playwright"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 64,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/ms-playwright"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.playwright"
+        }
+      },
+      {
+        "category": "dev-caches.test-browsers",
+        "danger": "low",
+        "key": {
+          "identity": "puppeteer/puppeteer",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Puppeteer"
+            }
+          },
+          "key": "dev-caches.finding.reason-install"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": ".cache/puppeteer"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": ".cache/puppeteer"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.puppeteer"
+        }
+      },
+      {
+        "category": "dev-caches.typescript",
+        "danger": "low",
+        "key": {
+          "identity": "typescript/6.0",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "TypeScript"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/typescript/6.0"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 1536,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/typescript/6.0"
+        },
+        "title": {
+          "args": {
+            "version": {
+              "kind": "text",
+              "value": "6.0"
+            }
+          },
+          "key": "dev-caches.title.typescript"
         }
       },
       {
@@ -449,6 +599,26 @@
         "title": {
           "args": {},
           "key": "dev-caches.title.npm"
+        }
+      },
+      {
+        "category": "dev-caches.typescript",
+        "path": "Library/Caches/typescript/6.1",
+        "reason": "dev-caches.left-out.not-yours",
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 1536,
+          "reclaimable": 0
+        },
+        "title": {
+          "args": {
+            "version": {
+              "kind": "text",
+              "value": "6.1"
+            }
+          },
+          "key": "dev-caches.title.typescript"
         }
       },
       {

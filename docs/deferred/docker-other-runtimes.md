@@ -20,6 +20,9 @@ Plan 032 describes only the runtimes that have an app bundle: Docker Desktop and
 - **A link from the storage map's line** (the runtime's app) **to the insight**; plan 032 changes nothing in the map
   (agent's call 5).
 
+Plan [055](../plans/055-more-places/readme.md) found no Colima and no Podman on the developer's Mac on 2026-12-03:
+**not checked on a real install**, so none is built.
+
 ## Why
 
 Plan 032's design reads only what could be verified read-only on the developer's Mac, and the answer's format is taken

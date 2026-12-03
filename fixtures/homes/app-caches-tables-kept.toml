@@ -1,7 +1,7 @@
 # A home for the app-caches module where every app of the tables is installed and each cache is kept for its own
 # reason: Chrome's `Default/Cache` holds a socket (stated); Redis Insight's `GPUCache` holds a file with the user's lock
-# (stated); Firefox is running; only Chromium's helper `org.chromium.Chromium.helper` runs, and the installed Chromium
-# declares it. Scanned with the running apps failing, the last two are kept for that.
+# (stated); Firefox and Cursor are running; only Chromium's helper `org.chromium.Chromium.helper` runs, and the installed Chromium
+# declares it. Scanned with the running apps failing, the last two are kept for that. Cursor is open too: its `Cache` is kept.
 
 [[file]]
 path = "Library/Caches/Google/Chrome/Default/Cache/data_0"
@@ -22,4 +22,8 @@ size = 4096
 
 [[file]]
 path = "Library/Caches/Chromium/Default/Code Cache/js/index"
+size = 4096
+
+[[file]]
+path = "Library/Application Support/Cursor/Cache/Cache_Data/data_0"
 size = 4096

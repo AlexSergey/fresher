@@ -81,6 +81,7 @@ mod negative {
                 ("dev-caches.cargo", "dev-caches.left-out.not-yours"),
                 ("dev-caches.gradle", "dev-caches.left-out.not-yours"),
                 ("dev-caches.npm", "dev-caches.left-out.special"),
+                ("dev-caches.typescript", "dev-caches.left-out.not-yours"),
                 ("dev-caches.xcode-derived-data", "dev-caches.left-out.app-open"),
             ]
         );
@@ -97,6 +98,7 @@ mod negative {
                 ("dev-caches.cargo", "dev-caches.left-out.not-yours"),
                 ("dev-caches.gradle", "dev-caches.left-out.not-yours"),
                 ("dev-caches.npm", "dev-caches.left-out.special"),
+                ("dev-caches.typescript", "dev-caches.left-out.not-yours"),
                 ("dev-caches.xcode-derived-data", "dev-caches.left-out.no-system"),
             ]
         );
@@ -109,32 +111,63 @@ mod positive {
     use crate::support::{System, caches, fixtures, kept, not_folders, scan, similar_names, unsigned};
     use crate::{DEMO, MY_APP, identities, left_out};
 
-    /// Per finding: its identity, its category, its danger, the tool its reason names, whether the tool downloads
-    /// (rather than builds) it again, and its folder in the home.
-    const EXPECTED: [(&str, &str, DangerLevel, &str, bool, &str); 9] = [
-        ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low, "Cargo", true, ".cargo/registry/cache"),
-        ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low, "Cargo", true, ".cargo/registry/src"),
+    /// Per finding: its identity, its category, its danger, the tool its reason names, how the tool makes it again (download, build or install), and its folder in the home.
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 13] = [
+        ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/cache"),
+        ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/src"),
         (
             "cocoapods/CocoaPods",
             "dev-caches.cocoapods",
             DangerLevel::Low,
             "CocoaPods",
-            true,
+            "download",
             "Library/Caches/CocoaPods",
         ),
-        ("go-build/go-build", "dev-caches.go-build", DangerLevel::Safe, "Go", false, "Library/Caches/go-build"),
-        ("gradle/caches", "dev-caches.gradle", DangerLevel::Low, "Gradle", true, ".gradle/caches"),
+        ("go-build/go-build", "dev-caches.go-build", DangerLevel::Safe, "Go", "build", "Library/Caches/go-build"),
+        ("gradle/caches", "dev-caches.gradle", DangerLevel::Low, "Gradle", "download", ".gradle/caches"),
         (
             "homebrew/downloads",
             "dev-caches.homebrew",
             DangerLevel::Low,
             "Homebrew",
-            true,
+            "download",
             "Library/Caches/Homebrew/downloads",
         ),
-        ("npm/_cacache", "dev-caches.npm", DangerLevel::Low, "npm", true, ".npm/_cacache"),
-        ("pip/pip", "dev-caches.pip", DangerLevel::Low, "pip", true, "Library/Caches/pip"),
-        ("yarn/Yarn", "dev-caches.yarn", DangerLevel::Low, "Yarn", true, "Library/Caches/Yarn"),
+        (
+            "node-gyp/24.15.0",
+            "dev-caches.node-gyp",
+            DangerLevel::Low,
+            "node-gyp",
+            "download",
+            "Library/Caches/node-gyp/24.15.0",
+        ),
+        ("npm/_cacache", "dev-caches.npm", DangerLevel::Low, "npm", "download", ".npm/_cacache"),
+        ("pip/pip", "dev-caches.pip", DangerLevel::Low, "pip", "download", "Library/Caches/pip"),
+        (
+            "playwright/ms-playwright",
+            "dev-caches.test-browsers",
+            DangerLevel::Low,
+            "Playwright",
+            "install",
+            "Library/Caches/ms-playwright",
+        ),
+        (
+            "puppeteer/puppeteer",
+            "dev-caches.test-browsers",
+            DangerLevel::Low,
+            "Puppeteer",
+            "install",
+            ".cache/puppeteer",
+        ),
+        (
+            "typescript/6.0",
+            "dev-caches.typescript",
+            DangerLevel::Low,
+            "TypeScript",
+            "download",
+            "Library/Caches/typescript/6.0",
+        ),
+        ("yarn/Yarn", "dev-caches.yarn", DangerLevel::Low, "Yarn", "download", "Library/Caches/Yarn"),
     ];
 
     #[test]
@@ -146,14 +179,13 @@ mod positive {
         expected.sort_unstable();
         assert_eq!(identities(&run), expected);
         assert_eq!(left_out(&run), []);
-        for (identity, category, danger, tool, download, place) in EXPECTED {
+        for (identity, category, danger, tool, way, place) in EXPECTED {
             let found = run.findings.iter().find(|finding| finding.key().identity() == identity).unwrap();
             let row = identity.split('/').next().unwrap();
-            let reason =
-                if download { "dev-caches.finding.reason-download" } else { "dev-caches.finding.reason-build" };
+            let reason = format!("dev-caches.finding.reason-{way}");
             assert_eq!((found.category().as_str(), found.danger()), (category, danger), "{identity}");
             assert_eq!(found.title().key().as_str(), format!("dev-caches.title.{row}"), "{identity}");
-            assert_eq!(found.reason().key().as_str(), reason, "{identity}");
+            assert_eq!(found.reason().key().as_str(), reason.as_str(), "{identity}");
             assert_eq!(found.reason().args().get("tool"), Some(&TextArg::Text(tool.into())), "{identity}");
             assert_eq!(found.app(), None, "{identity}");
             let folder = tree.root().join(place);

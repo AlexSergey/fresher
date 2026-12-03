@@ -1,6 +1,7 @@
 # The dev-caches module: the caches the developer tools keep at their default places (`home/.npm/_cacache`, the
 # `Library/Caches` folders of Yarn, Homebrew, CocoaPods, pip and Go, Cargo's registry, Gradle's caches and Xcode's
-# derived data projects). A cache is offered only with its tool's sign beside it, so the places here hold their signs.
+# derived data projects, Playwright's and Puppeteer's browsers, node-gyp's and TypeScript's version
+# folders). A cache is offered only with its tool's sign beside it, so the places here hold their signs.
 # Two files of their own: `dev-caches-unsigned.toml` writes every place without its sign, and
 # `dev-caches-xcode-open.toml` runs with Xcode open; the places are fixed, so those worlds cannot sit beside these.
 # The autotest runs each file alone; `npm run sandbox -- all` joins them for a look by hand only, so no file writes a
@@ -141,6 +142,29 @@ owner = "system"
 category = "dev-caches.xcode-derived-data"
 reason = "dev-caches.left-out.not-yours"
 items = 1
+
+[[case]]
+name = "a version folder of another shape is never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/node-gyp/iojs-2.0.0/installVersion"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/node-gyp/iojs-2.0.0/include/x"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/typescript/next/package.json"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/typescript/next/node_modules/x"
+size = 4096
+
+[[case]]
+name = "a tool's other folders in .cache are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.cache/prisma/master/y"
+size = 4096
 
 # Then the positive cases: each cache is offered in its category, goes to the Trash, and the rest stays.
 
@@ -315,3 +339,67 @@ danger = "safe"
 after-cleanup = "in-trash"
 [case.map]
 part = "explained"
+
+[[case]]
+name = "Playwright's browsers go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/ms-playwright/.links/ab"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/Caches/ms-playwright/chromium-1255/INSTALLATION_COMPLETE"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/ms-playwright"
+category = "dev-caches.test-browsers"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Puppeteer's browsers go"
+kind = "positive"
+[[case.file]]
+path = "home/.cache/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/x"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/.cache/puppeteer"
+category = "dev-caches.test-browsers"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "a node-gyp version's headers go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/node-gyp/24.15.0/installVersion"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/Caches/node-gyp/24.15.0/include/node/node.h"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/node-gyp/24.15.0"
+category = "dev-caches.node-gyp"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "a TypeScript version's types go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/typescript/6.0/package.json"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/Caches/typescript/6.0/node_modules/x/index.d.ts"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/typescript/6.0"
+category = "dev-caches.typescript"
+danger = "low"
+after-cleanup = "in-trash"

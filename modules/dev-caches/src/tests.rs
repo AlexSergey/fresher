@@ -301,9 +301,11 @@ mod positive {
 
     use super::{HASH, Scan, XCODE, cache, every_cache, holder, place, running};
     use crate::DevCachesModule;
+    use crate::gathered::{Candidate, Sign};
+    use crate::tools::{Cache, ComesBack, NameShape};
 
     #[test]
-    fn the_descriptor_names_the_module_its_group_and_its_nine_categories_in_order() {
+    fn the_descriptor_names_the_module_its_group_and_its_thirteen_categories_in_order() {
         let module = DevCachesModule::new().unwrap();
 
         let descriptor = module.descriptor();
@@ -321,6 +323,9 @@ mod positive {
                 ("dev-caches.cocoapods", DangerLevel::Low),
                 ("dev-caches.gradle", DangerLevel::Low),
                 ("dev-caches.pip", DangerLevel::Low),
+                ("dev-caches.test-browsers", DangerLevel::Low),
+                ("dev-caches.node-gyp", DangerLevel::Low),
+                ("dev-caches.typescript", DangerLevel::Low),
                 ("dev-caches.go-build", DangerLevel::Safe),
                 ("dev-caches.xcode-derived-data", DangerLevel::Safe),
             ]
@@ -346,13 +351,13 @@ mod positive {
     }
 
     #[test]
-    fn the_module_asks_for_the_tables_twelve_interests() {
+    fn the_module_asks_for_the_tables_sixteen_interests() {
         let module = DevCachesModule::new().unwrap();
 
         let shipped = crate::tools::Tools::shipped().unwrap().interests().unwrap();
 
         assert_eq!(module.interests(), shipped.interests.as_slice());
-        assert_eq!(module.interests().len(), 12);
+        assert_eq!(module.interests().len(), 16);
     }
 
     #[test]
@@ -410,6 +415,48 @@ mod positive {
         assert_eq!(finding.title().key().as_str(), "dev-caches.title.cargo-src");
         assert_eq!(finding.reason().key().as_str(), "dev-caches.finding.reason-download");
         assert_eq!(finding.reason().args().get("tool"), Some(&TextArg::Text("Cargo".into())));
+    }
+
+    #[test]
+    fn a_version_row_titles_its_finding_by_the_folders_version() {
+        let module = DevCachesModule::new().unwrap();
+        let row = Cache { id: "node-gyp".into(), name: Some(NameShape::Version), ..module.tools.caches()[0].clone() };
+        let path = std::path::PathBuf::from("/home/Library/Caches/node-gyp/24.15.0");
+        let candidate = Candidate {
+            row: 0,
+            path,
+            kind: fresher_core::EntryKind::Folder,
+            sizes: fresher_core::Sizes::ZERO,
+            facts: fresher_core::EntryFacts::REMOVABLE,
+            inside: Some(fresher_core::Inside::EMPTY),
+            sign: Sign::default(),
+        };
+
+        let finding = module.finding(&candidate, &row, &module.rows[0]);
+
+        assert_eq!(finding.key().identity(), "node-gyp/24.15.0");
+        assert_eq!(finding.title().args().get("version"), Some(&TextArg::Text("24.15.0".into())));
+    }
+
+    #[test]
+    fn an_install_row_gives_the_install_reason() {
+        let module = DevCachesModule::new().unwrap();
+        let row =
+            Cache { tool: "Playwright".into(), comes_back: ComesBack::Install, ..module.tools.caches()[0].clone() };
+        let candidate = Candidate {
+            row: 0,
+            path: std::path::PathBuf::from("/home/Library/Caches/ms-playwright"),
+            kind: fresher_core::EntryKind::Folder,
+            sizes: fresher_core::Sizes::ZERO,
+            facts: fresher_core::EntryFacts::REMOVABLE,
+            inside: Some(fresher_core::Inside::EMPTY),
+            sign: Sign::default(),
+        };
+
+        let finding = module.finding(&candidate, &row, &module.rows[0]);
+
+        assert_eq!(finding.reason().key().as_str(), "dev-caches.finding.reason-install");
+        assert_eq!(finding.reason().args().get("tool"), Some(&TextArg::Text("Playwright".into())));
     }
 
     #[test]

@@ -44,3 +44,14 @@ bundle-id = "org.RedisLabs.RedisInsight-V2"
 folder = "app-support"
 path = "RedisInsight"
 caches = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"]
+
+# Checked on Cursor's support folder, left by a real install since removed: these caches beside `Cookies`,
+# `Local Storage`, `Session Storage` and `User`. Its id is the name of the same install's folders in `Caches`,
+# `Preferences` and `Saved Application State`. `CachedData` is not a row's cache yet (deferred).
+[[app]]
+id = "cursor"
+category = "app-caches.web-engine"
+bundle-id = "com.todesktop.230313mzl4w4u92"
+folder = "app-support"
+path = "Cursor"
+caches = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"]

@@ -8,9 +8,9 @@
 # `sign-at`: where the sign is, when not in the folder offered: a strict ancestor of `path`. Rows with the same
 #   `sign-at` look for the same sign.
 # `sign`: the names that folder must hold, all of them; a `CACHEDIR.TAG` must also be a valid cache directory tag.
-# `comes-back`: "download" or "build": how the tool makes the folder again, which reason the finding gives.
+# `comes-back`: "download", "build" or "install": how the tool makes the folder again, which reason the finding gives.
 # `app`: the bundle id of the app whose folder it is; kept while that app is open.
-# `name`: the shape each matched name must have ("project-hash"); only with a `path` ending in `*`.
+# `name`: the shape each matched name must have ("project-hash" or "version"); only with a `path` ending in `*`.
 # The signs of `cocoapods`, `go-build` and `xcode-derived-data` and the `project-hash` shape are marked "to verify"
 # in the design: they are checked by hand on a real Mac in 018/04/02.
 
@@ -88,6 +88,52 @@ folder = "app-caches"
 path = "pip"
 sign = ["http-v2"]
 comes-back = "download"
+
+# Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder
+# per browser and version (`chromium-1255`, `webkit-2388`). Offered whole: every browser version in one finding.
+[[cache]]
+id = "playwright"
+category = "dev-caches.test-browsers"
+tool = "Playwright"
+folder = "app-caches"
+path = "ms-playwright"
+sign = [".links"]
+comes-back = "install"
+
+# Checked on a real Mac: `~/.cache/puppeteer` held `chrome/`, one `mac_arm-<version>` folder per download, each with
+# `chrome-mac-arm64/` inside. Offered whole.
+[[cache]]
+id = "puppeteer"
+category = "dev-caches.test-browsers"
+tool = "Puppeteer"
+folder = "home"
+path = ".cache/puppeteer"
+sign = ["chrome"]
+comes-back = "install"
+
+# Checked on a real Mac: `~/Library/Caches/node-gyp` held one folder per Node version (`24.15.0`), each with `include/`
+# and `installVersion`. One finding per version folder.
+[[cache]]
+id = "node-gyp"
+category = "dev-caches.node-gyp"
+tool = "node-gyp"
+folder = "app-caches"
+path = "node-gyp/*"
+sign = ["installVersion", "include"]
+comes-back = "download"
+name = "version"
+
+# Checked on a real Mac: `~/Library/Caches/typescript` held one folder per TypeScript version (`6.0`), each with
+# `package.json`, `package-lock.json` and `node_modules/`. One finding per version folder.
+[[cache]]
+id = "typescript"
+category = "dev-caches.typescript"
+tool = "TypeScript"
+folder = "app-caches"
+path = "typescript/*"
+sign = ["package.json", "node_modules"]
+comes-back = "download"
+name = "version"
 
 [[cache]]
 id = "go-build"

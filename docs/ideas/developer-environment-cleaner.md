@@ -41,3 +41,6 @@ manager grows large for a developer who moves between many Laravel projects. Fac
 (`~/Library/Caches/composer` in current versions, `~/.composer/cache` in older ones, or `COMPOSER_CACHE_DIR`), and
 whether the module `app-caches` already counts it under `~/Library/Caches`. A project's `vendor` folder is
 [`more-project-kinds.md`](./more-project-kinds.md).
+
+Composer's cache is not on the developer's Mac, so plan 055 did not build it: deferred with the other tools ([more
+tools' caches](../deferred/dev-caches-more-tools.md)); still an idea.

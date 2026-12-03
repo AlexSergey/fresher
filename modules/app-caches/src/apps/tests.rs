@@ -193,7 +193,7 @@ mod positive {
     }
 
     #[test]
-    fn the_shipped_table_has_its_four_rows() {
+    fn the_shipped_table_has_its_five_rows() {
         let apps = Apps::shipped().unwrap();
 
         let rows: Vec<_> = apps
@@ -214,6 +214,7 @@ mod positive {
                     KnownFolder::AppSupport,
                     None
                 ),
+                ("cursor", "app-caches.web-engine", "com.todesktop.230313mzl4w4u92", KnownFolder::AppSupport, None),
             ]
         );
         assert_eq!(apps.rows()[2].caches, ["cache2", "startupCache"]);
@@ -223,14 +224,38 @@ mod positive {
     fn the_shipped_table_gives_one_whole_interest_per_cache() {
         let interests = Apps::shipped().unwrap().interests().unwrap();
 
-        assert_eq!(interests.len(), 11);
+        assert_eq!(interests.len(), 16);
         assert_eq!(interests[0].0.pattern(), &Pattern::Under(KnownFolder::AppCaches, "Google/Chrome/*/Cache".into()));
         assert_eq!(
             interests[10].0.pattern(),
             &Pattern::Under(KnownFolder::AppSupport, "RedisInsight/DawnWebGPUCache".into())
         );
+        assert_eq!(
+            interests[15].0.pattern(),
+            &Pattern::Under(KnownFolder::AppSupport, "Cursor/DawnWebGPUCache".into())
+        );
         let indexes: Vec<(usize, usize)> = interests.iter().map(|(_, row, cache)| (*row, *cache)).collect();
-        assert_eq!(indexes, [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4)]);
+        assert_eq!(
+            indexes,
+            [
+                (0, 0),
+                (0, 1),
+                (1, 0),
+                (1, 1),
+                (2, 0),
+                (2, 1),
+                (3, 0),
+                (3, 1),
+                (3, 2),
+                (3, 3),
+                (3, 4),
+                (4, 0),
+                (4, 1),
+                (4, 2),
+                (4, 3),
+                (4, 4)
+            ]
+        );
         for (interest, ..) in &interests {
             assert_eq!(interest.claim(), Claim::Whole);
             assert!(!interest.matches_only_bundle_ids());

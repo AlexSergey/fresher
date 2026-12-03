@@ -2,13 +2,16 @@
 
 **Since:** 2026-11-26 · From the first tester's feedback on 0.1.0
 
-**Plan:** draft [055](../plans/055-more-places/readme.md) takes NuGet's caches, for 0.3.0; package versions and SDKs stay here.
+**Plan:** [055](../plans/055-more-places/readme.md) looked at NuGet's caches and found none on the Mac (deferred); package versions and SDKs stay here.
 
 ## Problem
 
 .NET development keeps every restored package version in NuGet's global packages folder (`~/.nuget/packages`) and its
 HTTP and plugin caches, plus SDKs, workloads and global tools under `~/.dotnet`. They grow with every project and
 version and are never trimmed.
+
+Plan [055](../plans/055-more-places/readme.md) did not check NuGet's caches on a real install (none on the developer's
+Mac, 2026-12-03): deferred in [more tools' caches](../deferred/dev-caches-more-tools.md).
 
 ## Direction
 

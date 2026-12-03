@@ -4,6 +4,30 @@
     "leftOut": [
       {
         "category": "app-caches.web-engine",
+        "path": "Library/Application Support/Cursor/Cache",
+        "reason": "app-caches.left-out.app-open",
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "title": {
+          "args": {
+            "app": {
+              "kind": "text",
+              "value": "Cursor"
+            },
+            "folder": {
+              "kind": "text",
+              "value": "Cache"
+            }
+          },
+          "key": "app-caches.title.part"
+        }
+      },
+      {
+        "category": "app-caches.web-engine",
         "path": "Library/Application Support/RedisInsight/GPUCache",
         "reason": "app-caches.left-out.not-yours",
         "sizes": {
@@ -280,6 +304,104 @@
             }
           },
           "key": "app-caches.title.profile"
+        }
+      },
+      {
+        "app": "com.todesktop.230313mzl4w4u92",
+        "category": "app-caches.web-engine",
+        "danger": "low",
+        "key": {
+          "identity": "cursor/Cache",
+          "module": "app-caches"
+        },
+        "reason": {
+          "args": {
+            "app": {
+              "kind": "text",
+              "value": "Cursor"
+            },
+            "size": {
+              "kind": "size",
+              "value": 4096
+            }
+          },
+          "key": "app-caches.reason"
+        },
+        "removal": {
+          "kind": "empty-folder",
+          "value": "Library/Application Support/Cursor/Cache"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/Cursor/Cache"
+        },
+        "title": {
+          "args": {
+            "app": {
+              "kind": "text",
+              "value": "Cursor"
+            },
+            "folder": {
+              "kind": "text",
+              "value": "Cache"
+            }
+          },
+          "key": "app-caches.title.part"
+        }
+      },
+      {
+        "app": "com.todesktop.230313mzl4w4u92",
+        "category": "app-caches.web-engine",
+        "danger": "low",
+        "key": {
+          "identity": "cursor/GPUCache",
+          "module": "app-caches"
+        },
+        "reason": {
+          "args": {
+            "app": {
+              "kind": "text",
+              "value": "Cursor"
+            },
+            "size": {
+              "kind": "size",
+              "value": 4096
+            }
+          },
+          "key": "app-caches.reason"
+        },
+        "removal": {
+          "kind": "empty-folder",
+          "value": "Library/Application Support/Cursor/GPUCache"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/Cursor/GPUCache"
+        },
+        "title": {
+          "args": {
+            "app": {
+              "kind": "text",
+              "value": "Cursor"
+            },
+            "folder": {
+              "kind": "text",
+              "value": "GPUCache"
+            }
+          },
+          "key": "app-caches.title.part"
         }
       },
       {

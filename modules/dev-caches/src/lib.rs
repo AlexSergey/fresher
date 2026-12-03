@@ -1,4 +1,5 @@
-//! The `dev-caches` module: the download caches of package managers, Go's build cache and Xcode's derived data.
+//! The `dev-caches` module: the download caches of package managers, the browsers of test tools, node-gyp's and
+//! TypeScript's downloads, Go's build cache and Xcode's derived data.
 //!
 //! Every place it offers is a tool's own cache folder at its default place (`tools.toml`), recognized only by the sign
 //! the tool writes there; a cache moved by an environment variable or the tool's config is not found, since the module
@@ -25,7 +26,7 @@ use crate::categories::CATEGORIES;
 use crate::decide::{NoSystem, Reason, Verdict, decide};
 use crate::gathered::{Candidate, Gathered, Holder, Sign};
 pub use crate::tools::ToolsError;
-use crate::tools::{Cache, ComesBack, InterestMap, Role, Tools};
+use crate::tools::{Cache, ComesBack, InterestMap, NameShape, Role, Tools};
 
 /// The keys of the reasons the module may give for keeping a cache it recognized (design, section 4).
 #[derive(Debug)]
@@ -100,13 +101,14 @@ pub struct DevCachesModule {
     rows: Vec<RowTexts>,
     reason_download: TextKey,
     reason_build: TextKey,
+    reason_install: TextKey,
     left_out: LeftOutKeys,
     /// The matches of the scan, waiting for its `finish`.
     gathered: Gathered,
 }
 
 impl DevCachesModule {
-    /// The module, with its nine categories, its left-out reasons, no setting beyond its switch, and the interests
+    /// The module, with its thirteen categories, its left-out reasons, no setting beyond its switch, and the interests
     /// of its tools table.
     ///
     /// # Errors
@@ -147,6 +149,7 @@ impl DevCachesModule {
             rows,
             reason_download: TextKey::new("dev-caches.finding.reason-download")?,
             reason_build: TextKey::new("dev-caches.finding.reason-build")?,
+            reason_install: TextKey::new("dev-caches.finding.reason-install")?,
             left_out,
             gathered: Gathered::default(),
         })
@@ -159,6 +162,7 @@ impl DevCachesModule {
         let reason = match row.comes_back {
             ComesBack::Download => &self.reason_download,
             ComesBack::Build => &self.reason_build,
+            ComesBack::Install => &self.reason_install,
         };
         let reason = Text::new(reason.clone()).with("tool", TextArg::Text(row.tool.clone()));
         let identity = format!("{}/{}", row.id, name.to_string_lossy());
@@ -244,8 +248,13 @@ impl Module for DevCachesModule {
 fn title(candidate: &Candidate, row: &Cache, texts: &RowTexts) -> Text {
     let name = candidate.path.file_name().unwrap_or_default();
     let title = Text::new(texts.title.clone());
-    match row.name.and_then(|_| name::project(name)) {
-        Some(project) => title.with("project", TextArg::Text(project.to_owned())),
+    let (key, value) = match row.name {
+        Some(NameShape::ProjectHash) => ("project", name::project(name)),
+        Some(NameShape::Version) => ("version", name::version(name)),
+        None => return title,
+    };
+    match value {
+        Some(value) => title.with(key, TextArg::Text(value.to_owned())),
         None => title,
     }
 }
@@ -258,7 +267,10 @@ fn icon(category: &str) -> CategoryIcon {
         | "dev-caches.homebrew"
         | "dev-caches.cargo"
         | "dev-caches.cocoapods"
-        | "dev-caches.pip" => CategoryIcon::Download,
+        | "dev-caches.pip"
+        | "dev-caches.test-browsers"
+        | "dev-caches.node-gyp"
+        | "dev-caches.typescript" => CategoryIcon::Download,
         "dev-caches.gradle" | "dev-caches.go-build" | "dev-caches.xcode-derived-data" => CategoryIcon::Build,
         _ => CategoryIcon::Generic,
     }

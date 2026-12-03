@@ -34,11 +34,12 @@ mod negative {
     use fresher_core::{ModuleOutcome, NewFinding, Subject};
     use fresher_testing::{FakeInstalledApps, FakeRunningApps};
 
-    use crate::left_out;
+    use crate::tables::{CURSOR, tables_apps};
     use crate::tables::{
         tables_kept, tables_kept_system, tables_kept_with, tables_not_claimed, tables_not_claimed_with, tables_offered,
         tables_offered_system, tables_offered_with, tables_system,
     };
+    use crate::{identities, left_out};
 
     #[test]
     fn nothing_in_the_tables_not_claimed_home_is_offered_or_left_out() {
@@ -54,7 +55,7 @@ mod negative {
         let (_tree, run) = tables_kept();
 
         assert_eq!(run.findings, Vec::<NewFinding>::new());
-        assert_eq!(left_out(&run), [("app-open", 2), ("not-yours", 1), ("special", 1)]);
+        assert_eq!(left_out(&run), [("app-open", 3), ("not-yours", 1), ("special", 1)]);
     }
 
     #[test]
@@ -62,7 +63,7 @@ mod negative {
         let (_tree, run) = tables_kept_with(tables_kept_system().running(FakeRunningApps::failing("no process list")));
 
         assert_eq!(run.findings, Vec::<NewFinding>::new());
-        assert_eq!(left_out(&run), [("no-system", 2), ("not-yours", 1), ("special", 1)]);
+        assert_eq!(left_out(&run), [("no-system", 3), ("not-yours", 1), ("special", 1)]);
     }
 
     #[test]
@@ -78,13 +79,24 @@ mod negative {
     }
 
     #[test]
+    fn cursor_s_caches_are_not_offered_while_its_app_is_not_installed() {
+        let others = tables_apps().into_iter().filter(|app| app.bundle_id.as_str() != CURSOR).collect();
+        let (_tree, run) = tables_offered_with(tables_offered_system().apps(FakeInstalledApps::new(others)));
+
+        assert_eq!(identities(&run).iter().filter(|identity| identity.starts_with("cursor/")).count(), 0);
+        assert_eq!(run.findings.len(), 10);
+    }
+
+    #[test]
     fn a_profile_s_and_an_app_s_data_are_never_in_a_finding() {
         let (_tree, run) = tables_offered();
 
         for finding in &run.findings {
             let Subject::Path(path) = finding.subject() else { unreachable!("not a path: {finding:?}") };
             let held: Vec<&str> = path.components().filter_map(|part| part.as_os_str().to_str()).collect();
-            for data in ["image_cache", "Cookies", "Local Storage", "config.json"] {
+            for data in
+                ["image_cache", "Cookies", "Local Storage", "Session Storage", "User", "CachedData", "config.json"]
+            {
                 assert!(!held.contains(&data), "{path:?}");
             }
         }
@@ -102,6 +114,7 @@ mod positive {
     const CHROME: &str = "com.google.Chrome";
     const FIREFOX: &str = "org.mozilla.firefox";
     const REDIS: &str = "org.RedisLabs.RedisInsight-V2";
+    use crate::tables::CURSOR;
 
     fn find<'a>(run: &'a ModuleRun, identity: &str) -> &'a NewFinding {
         let found = run.findings.iter().find(|finding| finding.key().identity() == identity);
@@ -119,6 +132,8 @@ mod positive {
                 "chrome/Default/Cache",
                 "chrome/Default/Code Cache",
                 "chrome/Profile 1/Cache",
+                "cursor/Cache",
+                "cursor/GPUCache",
                 "firefox/abcd1234.default-release/cache2",
                 "firefox/abcd1234.default-release/startupCache",
                 "redis-insight/Cache",
@@ -181,7 +196,7 @@ mod positive {
             assert!(path.is_dir(), "{path:?}");
             assert_eq!(finding.subject(), &Subject::Path(path.clone()));
         }
-        assert_eq!(run.findings.len(), 10);
+        assert_eq!(run.findings.len(), 12);
     }
 
     #[test]
@@ -191,7 +206,7 @@ mod positive {
         let count =
             |id: &str| run.findings.iter().filter(|finding| finding.app().map(BundleId::as_str) == Some(id)).count();
 
-        assert_eq!((count(CHROME), count(FIREFOX), count(REDIS)), (3, 2, 5));
+        assert_eq!((count(CHROME), count(FIREFOX), count(REDIS), count(CURSOR)), (3, 2, 5, 2));
     }
 
     #[test]

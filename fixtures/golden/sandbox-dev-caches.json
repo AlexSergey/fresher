@@ -3,6 +3,16 @@
     "items": [
       {
         "action": "remove",
+        "category": "dev-caches.test-browsers",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/.cache/puppeteer",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.cargo",
         "danger": "low",
         "outcome": {
@@ -73,12 +83,42 @@
       },
       {
         "action": "remove",
+        "category": "dev-caches.test-browsers",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/ms-playwright",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "dev-caches.node-gyp",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/node-gyp/24.15.0",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.pip",
         "danger": "low",
         "outcome": {
           "kind": "moved"
         },
         "path": "home/Library/Caches/pip",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "dev-caches.typescript",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/typescript/6.0",
         "trash": "in-trash"
       },
       {
@@ -95,6 +135,14 @@
     "leftOut": []
   },
   "findings": [
+    {
+      "app": null,
+      "category": "dev-caches.test-browsers",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/.cache/puppeteer"
+    },
     {
       "app": null,
       "category": "dev-caches.cargo",
@@ -161,11 +209,35 @@
     },
     {
       "app": null,
+      "category": "dev-caches.test-browsers",
+      "danger": "low",
+      "logical": 8192,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/ms-playwright"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.node-gyp",
+      "danger": "low",
+      "logical": 8192,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/node-gyp/24.15.0"
+    },
+    {
+      "app": null,
       "category": "dev-caches.pip",
       "danger": "low",
       "logical": 10240,
       "module": "dev-caches",
       "subject": "home/Library/Caches/pip"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.typescript",
+      "danger": "low",
+      "logical": 8192,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/typescript/6.0"
     },
     {
       "app": "com.apple.dt.Xcode",
@@ -285,7 +357,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 98304,
+            "allocated": 126976,
             "part": {
               "kind": "explained"
             }
@@ -297,7 +369,7 @@
             }
           },
           {
-            "allocated": 67162861,
+            "allocated": 67183341,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -324,7 +396,7 @@
             }
           },
           {
-            "allocated": 738037011,
+            "allocated": 737987859,
             "part": {
               "kind": "disk-own"
             }
@@ -342,11 +414,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 94208,
+        "fromCleanups": 122880,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 94208
+        "waiting": 122880
       }
     ],
     "before": []
@@ -407,6 +479,56 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/24.15.0"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/24.15.0/include"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/24.15.0/include/node"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/24.15.0/include/node/node.h"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/24.15.0/installVersion"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/6.0"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/6.0/node_modules"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/6.0/node_modules/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/6.0/node_modules/x/index.d.ts"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/6.0/package.json"
       },
       {
         "kind": "dir",
@@ -621,6 +743,31 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/.Trash/ms-playwright"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/ms-playwright/.links"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/ms-playwright/.links/ab"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/ms-playwright/chromium-1255"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/ms-playwright/chromium-1255/INSTALLATION_COMPLETE"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/.Trash/pip"
       },
       {
@@ -657,6 +804,51 @@
         "kind": "file",
         "logical_size": 8192,
         "path": "home/.Trash/pip/wheels/ab/x-1.0.whl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/puppeteer"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/puppeteer/chrome"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/puppeteer/chrome/mac_arm-157.0.8103.78"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/prisma"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/prisma/master"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.cache/prisma/master/y"
       },
       {
         "kind": "dir",
@@ -921,6 +1113,56 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp/iojs-2.0.0"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/node-gyp/iojs-2.0.0/include"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/node-gyp/iojs-2.0.0/include/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/node-gyp/iojs-2.0.0/installVersion"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/typescript"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/typescript/next"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/typescript/next/node_modules"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/typescript/next/node_modules/x"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/typescript/next/package.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Developer"
       },
       {
@@ -1039,6 +1281,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 160493
+    "totalLogicalSize": 209645
   }
 }
