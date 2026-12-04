@@ -52,7 +52,7 @@
     flex: none;
     align-items: center;
     padding: 3px 9px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: var(--level-medium-icon-bg);
     color: var(--level-medium-fg);
     font-size: calc(11rem / 13);

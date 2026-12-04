@@ -1,9 +1,9 @@
 # 059 — Groundwork for themes
 
-**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** app/ui, docs
+**Status:** 🔨 in progress (built; closes after the user's look) · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** app/ui, docs
 
-A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
-`00-design.md` are written when the draft is approved.
+Approved as this one file (the user, 2026-12-04): the work is small enough that this file is its design and its one
+step; no `00-design.md` and no plan folders.
 
 ## Intent
 
@@ -73,6 +73,7 @@ stay in i18n).
 
 1. **Groundwork only, enough for now**: the theme slot, only semantic tokens in components (checked), the props rule,
    the idea recorded; no theme engine (the user, 2026-12-04).
+2. **Approved with the agent's calls as written, built before 0.3.0** (the user, 2026-12-04).
 
 ## Agent's calls (to check)
 
@@ -91,4 +92,14 @@ stay in i18n).
 
 ## Conclusions
 
-Not written yet.
+- Built on `feat/059-theme-groundwork`. The theme slot is `data-theme="graphite"` on the root of `index.html` and
+  `gallery.html`; graphite stays the default block of `semantic.css`, whose header says how another theme is written.
+- The three palette reads became `--elevation-1-shadow` (the tile and the first-run card's inset line, the same
+  value) and a new `--logo-body-bottom`. Of the 18 radii in pixels, 11 took the scale (`--radius-xs/sm/md`, the
+  placeholder's 5 px line on its 10 px height is `--radius-full`), the rest got tokens: `--radius-3xs` 2 px,
+  `--radius-2xs` 3 px, `--radius-badge-small` 9 px, `--radius-bar` 12 px, `--radius-card` 18 px.
+- `usage.test.ts` found all 21 places on the old styles and none on the new; `contrast.test.ts` now reads each theme
+  block over the default one. The UI's e2e (1066 tests, every screenshot of the gallery and the screens in WebKit and
+  Chromium) passed unchanged: nothing moved.
+- The props rule needed no change: no `design/` or `product/` component takes a colour or a radius in pixels by props
+  (`Surface.radius` is a named step).

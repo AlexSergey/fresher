@@ -20,7 +20,7 @@
     align-items: center;
     padding: var(--space-2) var(--space-2) var(--space-2) 18px;
     border: 1px solid var(--border-solid);
-    border-radius: 12px;
+    border-radius: var(--radius-bar);
     background: var(--surface-floating);
     box-shadow: var(--shadow-floating);
     font-size: var(--type-body-size);

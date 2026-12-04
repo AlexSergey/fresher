@@ -14,7 +14,7 @@
     flex-direction: column;
     padding: 5px;
     border: 1px solid var(--border-solid);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: var(--surface-overlay);
     box-shadow: var(--elevation-2-shadow);
     visibility: hidden;
@@ -30,7 +30,7 @@
     flex: 1 1 auto;
     flex-direction: column;
     padding: 7px 10px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     color: var(--text-primary);
     font-size: 13px;
     cursor: default;

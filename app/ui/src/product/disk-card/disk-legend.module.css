@@ -39,7 +39,7 @@
     width: 10px;
     height: 10px;
     flex: none;
-    border-radius: 3px;
+    border-radius: var(--radius-2xs);
     background-color: var(--part-can-be-freed);
   }
 

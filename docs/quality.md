@@ -82,7 +82,9 @@ pre-push hook and CI): the **CSS guard** (`app/ui/src/test/css-guard.test.ts`) r
 fails on a feature newer than Safari 16.0 (`color-mix()`, `@property`, nesting, `linear()`, `@starting-style`, …), on
 `backdrop-filter` without its `-webkit-` twin, and on a transition or keyframe of a property outside the motion budget
 (compositor-only, plus the named paint-only exceptions); the **contrast test**
-(`app/ui/src/design/tokens/contrast.test.ts`) holds every text and level pair of the tokens to WCAG AA; the **motion
+(`app/ui/src/design/tokens/contrast.test.ts`) holds every text and level pair of every theme's tokens to WCAG AA; the
+**token use test** (`app/ui/src/design/tokens/usage.test.ts`) fails on a style outside the token files that reads a
+palette token or writes a radius in pixels; the **motion
 tokens' mirror** keeps `motion.css` and `motion.ts` equal ([`testing.md`](./testing.md)).
 
 ### Whole repository

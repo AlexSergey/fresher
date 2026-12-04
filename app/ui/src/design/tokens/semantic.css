@@ -1,6 +1,10 @@
 /*
  * The semantic tokens components use (docs/plans/003-base-ui/00-design.md, "The visual language"). Values come from
  * primitive.css only; a component's own tokens are defined in its module, from these.
+ *
+ * Themes (docs/architecture/README.md, "Themes"): the block on `:root` is the default theme, "graphite", which
+ * index.html names in `data-theme`. Another theme is a block `:root[data-theme='<name>'], [data-theme='<name>']
+ * ::backdrop` holding the same token names, `color-scheme` among them.
  */
 @layer tokens {
   /* `::backdrop` inherits no custom property before Safari 17.4: the tokens are defined on it too. */
@@ -71,6 +75,7 @@
     --swoosh-end: var(--iris-200);
     --swoosh-track: var(--gray-750);
     --logo-body-top: var(--gray-725);
+    --logo-body-bottom: var(--gray-950);
     --accent-sheen: linear-gradient(115deg, var(--iris-200-a0) 45%, var(--iris-200-a45) 100%), var(--accent-fill);
     --accent-sheen-shadow: inset 0 0 0 1px var(--iris-200-a25), 0 4px 14px var(--iris-600-a35);
     --menu-item-active: var(--iris-700);
@@ -185,12 +190,18 @@
     --space-16: 64px;
 
     /* Radii. */
+    --radius-3xs: 2px;
+    --radius-2xs: 3px;
     --radius-xs: 4px;
     --radius-sm: 6px;
     --radius-md: 10px;
     --radius-lg: 14px;
     --radius-xl: 20px;
     --radius-full: 9999px;
+    /* Off the scale, each for what it rounds. */
+    --radius-badge-small: 9px;
+    --radius-bar: 12px;
+    --radius-card: 18px;
 
     /* Sizes. */
     --size-sidebar: 232px;

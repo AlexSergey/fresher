@@ -20,28 +20,35 @@ const tokensFolder = import.meta.dirname;
 const sourceFolder = path.join(tokensFolder, '..', '..');
 const read = (file: string): string => readFileSync(path.join(tokensFolder, file), 'utf8');
 
+const withoutComments = (css: string): string => css.replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+
+// The index of the brace that closes the one at `open`.
+const closingBrace = (css: string, open: number): number => {
+  let depth = 0;
+  let end = open;
+
+  for (; end < css.length; end += 1) {
+    if (css[end] === '{') {
+      depth += 1;
+    } else if (css[end] === '}') {
+      depth -= 1;
+
+      if (depth === 0) {
+        break;
+      }
+    }
+  }
+
+  return end;
+};
+
 // Removes the blocks of `@media` rules: the tokens are checked as they are by default.
 const withoutMedia = (css: string): string => {
   let result = css;
   let start = result.indexOf('@media');
 
   while (start !== -1) {
-    let depth = 0;
-    let end = result.indexOf('{', start);
-
-    for (; end < result.length; end += 1) {
-      if (result[end] === '{') {
-        depth += 1;
-      } else if (result[end] === '}') {
-        depth -= 1;
-
-        if (depth === 0) {
-          break;
-        }
-      }
-    }
-
-    result = result.slice(0, start) + result.slice(end + 1);
+    result = result.slice(0, start) + result.slice(closingBrace(result, result.indexOf('{', start)) + 1);
     start = result.indexOf('@media');
   }
 
@@ -50,10 +57,36 @@ const withoutMedia = (css: string): string => {
 
 const tokensOf = (css: string): ReadonlyMap<string, string> =>
   new Map(
-    [...withoutMedia(css.replaceAll(/\/\*[\s\S]*?\*\//gu, '')).matchAll(/(--[\w-]+):([^;]+);/gu)].map(
-      ([, name, value]) => [name ?? '', (value ?? '').trim()],
-    ),
+    [...withoutMedia(withoutComments(css)).matchAll(/(--[\w-]+):([^;]+);/gu)].map(([, name, value]) => [
+      name ?? '',
+      (value ?? '').trim(),
+    ]),
   );
+
+const DEFAULT_THEME = 'graphite';
+
+// Each theme's tokens: the default block is "graphite", and a `:root[data-theme='<name>']` block holds another
+// theme's values over it.
+const themesOf = (css: string): ReadonlyMap<string, ReadonlyMap<string, string>> => {
+  const source = withoutComments(css);
+  const blocks = [...source.matchAll(/:root\[data-theme='([\w-]+)'\][^{]*\{/gu)].map((match) => {
+    const open = match.index + match[0].length - 1;
+    const close = closingBrace(source, open);
+
+    return { body: source.slice(open + 1, close), end: close + 1, name: match[1] ?? '', start: match.index };
+  });
+  const base = tokensOf(
+    blocks.reduceRight((rest, block) => rest.slice(0, block.start) + rest.slice(block.end), source),
+  );
+
+  return new Map([
+    [DEFAULT_THEME, base],
+    ...blocks.map(({ body, name }): [string, ReadonlyMap<string, string>] => [
+      name,
+      new Map([...base, ...tokensOf(body)]),
+    ]),
+  ]);
+};
 
 const parseColour = (value: string): null | Rgba => {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/iu.exec(value)?.[1];
@@ -197,6 +230,19 @@ describe('the contrast of the tokens', () => {
       ]);
     });
 
+    it('fails a pair of another theme over the default one', () => {
+      const themes = themesOf(`
+        :root { --surface: #15171b; --text: #ffffff; }
+        :root[data-theme='dim'], [data-theme='dim'] ::backdrop { --text: #5a616d; }
+      `);
+
+      expect(
+        [...themes].flatMap(([name, tokens]) =>
+          failingPairs(tokens, [{ bar: TEXT, fg: '--text', on: '--surface' }]).map((pair) => `${name}: ${pair}`),
+        ),
+      ).toStrictEqual(['dim: --text on --surface: 2.88 : 1, below 4.5 : 1']);
+    });
+
     it('refuses a token that is not defined', () => {
       expect(() => failingPairs(FIXTURE, [{ bar: TEXT, fg: '--missing', on: '--surface' }])).toThrow(
         '--missing is not defined',
@@ -205,10 +251,16 @@ describe('the contrast of the tokens', () => {
   });
 
   describe('positive cases', () => {
-    it('passes every pair of the design', () => {
-      const tokens = new Map([...tokensOf(read('primitive.css')), ...tokensOf(read('semantic.css'))]);
+    it('passes every pair of the design in every theme', () => {
+      const primitive = tokensOf(read('primitive.css'));
+      const themes = themesOf(read('semantic.css'));
 
-      expect(failingPairs(tokens, DESIGN_PAIRS)).toStrictEqual([]);
+      expect([...themes.keys()]).toContain(DEFAULT_THEME);
+      expect(
+        [...themes].flatMap(([name, tokens]) =>
+          failingPairs(new Map([...primitive, ...tokens]), DESIGN_PAIRS).map((pair) => `${name}: ${pair}`),
+        ),
+      ).toStrictEqual([]);
     });
 
     it('writes colour values only in primitive.css', () => {

@@ -10,7 +10,7 @@
     align-items: center;
     padding: 22px 28px;
     border: 1px solid var(--tile-border);
-    border-radius: 18px;
+    border-radius: var(--radius-card);
     background: var(--surface-card);
     gap: var(--space-10);
   }

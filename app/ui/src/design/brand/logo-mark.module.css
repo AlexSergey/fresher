@@ -5,7 +5,7 @@
   }
 
   .bodyBottom {
-    stop-color: var(--gray-950);
+    stop-color: var(--logo-body-bottom);
   }
 
   .swooshStart {

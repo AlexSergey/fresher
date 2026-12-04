@@ -385,8 +385,9 @@ cleanups of a hundred items through the real journal.
 - **Guards of the design system**, unit tests: the CSS guard (`src/test/css-guard.test.ts`: every stylesheet stays
   inside the Safari 16.0 baseline and animates only the compositor-friendly properties and the named paint-only
   exceptions), the contrast test
-  (`src/design/tokens/contrast.test.ts`: every text and level pair of the tokens meets WCAG AA, computed from the
-  token files), the motion tokens' mirror (`src/design/tokens/motion.test.ts`: `motion.css` and `motion.ts` agree);
+  (`src/design/tokens/contrast.test.ts`: every text and level pair of every theme's tokens meets WCAG AA, computed
+  from the token files), the token use test (`src/design/tokens/usage.test.ts`: outside the token files, styles read
+  only semantic tokens and write no radius in pixels), the motion tokens' mirror (`src/design/tokens/motion.test.ts`: `motion.css` and `motion.ts` agree);
   the import boundaries are ESLint's ([`architecture/`](./architecture/README.md), "UI").
 - **Accessibility**: `axe.spec.ts` (every screen state and every story, no WCAG 2.0/2.1 A or AA violation; its one
   exemption is written in the spec), `keyboard.spec.ts` (every focus stop reached by Tab with a visible ring, a

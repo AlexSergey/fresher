@@ -731,6 +731,26 @@ The import boundaries, enforced by ESLint (`@typescript-eslint/no-restricted-imp
   `cause`, and `.error` of a refusal), so it is a tripwire, not a guarantee: an aliased or destructured read slips
   through, and review catches it.
 
+### Themes
+
+Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no second theme exists yet (idea
+[Themes](../ideas/themes.md)).
+
+- **The slot**: `index.html` and `gallery.html` name the theme on the root, `data-theme="graphite"`. Graphite's values
+  are the default block of `design/tokens/semantic.css` (`:root, ::backdrop`); another theme is a block
+  `:root[data-theme='<name>'], [data-theme='<name>'] ::backdrop` holding the same token names, `color-scheme`
+  among them.
+- **Only semantic tokens in styles**: outside `design/tokens/`, no stylesheet writes a colour value (the contrast
+  test), reads a palette token of `primitive.css` or writes a radius in pixels (the token use test,
+  `design/tokens/usage.test.ts`). A radius off the scale gets a token named for what it rounds (`--radius-card`).
+  The contrast test checks every theme block.
+- **Props say what, not how**: a `design/` component's props describe meaning (`variant`, `tone`, `level`, `size`),
+  never a look (a colour, a radius in pixels). A theme can then redraw a component without touching its callers.
+- **Where a form would change**: a theme that draws a component differently does it behind the component's props, a
+  `design/` component for a control or a frame, a `product/` component for the form of data (the disk card's ring).
+  The data and the logic stay in the core, `state/` and the screens' hooks. The choice of a form per theme is built
+  with the first theme that needs it.
+
 ### State
 
 - **The store keeps totals, not findings**: the engine status, progress, module outcomes, the overview (totals per
