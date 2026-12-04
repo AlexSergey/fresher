@@ -1,6 +1,6 @@
 # Cleanup Guardian
 
-**Since:** 2026-11-15
+**Since:** 2026-11-15 · **Plan:** draft [010](../plans/010-history/readme.md), for 0.5.0 (the user, 2026-12-04)
 
 ## Problem
 

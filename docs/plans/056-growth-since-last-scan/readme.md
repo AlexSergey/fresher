@@ -1,74 +1,72 @@
-# 056 — What grew since the last scan
+# 056 — Points: each scan's totals, kept for later
 
-**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-11-30 · **Modules:** core, store, engine, app/tauri,
-app/ui, sandbox, e2e, docs
+**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, docs
 
 A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
 `00-design.md` are written when the draft is approved.
 
 ## Intent
 
-[`goal.md`](../../goal.md), section 5 ("who keeps growing"), in its smallest useful form for 0.3.0 (the user,
-2026-11-30). It is the first plan of draft [010](../010-history/readme.md) ("Points" and growth since the last scan);
-010 keeps the timeline, the states and the comparison of any two dates.
+[`goal.md`](../../goal.md), section 5 ("who keeps growing") needs a past to compare with. The user (2026-12-04):
+growth, charts and the analyzers move to 0.5.0 (plan [010](../010-history/readme.md)), 0.4.0 is Suggestions; 0.3.0
+takes only the smallest part, so that by 0.5.0 the testers' Macs already hold weeks of points. The folder keeps its
+old name ("growth since last scan") so links stay valid.
 
 ## Goals
 
-1. Every scan the user finishes writes one **point**: totals by category, module, app and top-level folder, and the
-   volume's used and free space.
-2. After a scan, the overview and each module show what grew and what shrank since the previous point: "+4.2 GB since
-   3 Dec".
-3. Space freed by Fresher's own cleanups between the two scans is not shown as shrinking by itself: "cleaned by you".
+1. Every scan of the full scope that the user started and that finished writes one **point**: totals by category,
+   module, app and top-level folder, the volume's used and free space, the time, the app and catalogue versions.
+2. Nothing is shown: no badge, no screen. The points are read by plan 010 in 0.5.0.
+3. The points cost the disk almost nothing and stay inside the data folder's budget.
 
 ## Non-goals
 
-- Any scan, read or restore at start: a point is read only when a scan the user started finishes (goal.md, section 8:
-  it does only what the user asks).
-- The timeline, the thinning of states and folder-level comparison: plan 010.
-- Notifications or a growth alert outside the app.
+- Any scan, read or write at start: a point is written only when a scan the user started finishes (goal.md,
+  section 8).
+- Growth, "cleaned by you", the timeline, charts, the leak detector: plan 010.
+- Folder trees (states): plan 010.
 
 ## Design
 
+- `fresher-core`: a `ScanPoint` with totals only, no path below the top-level folders of the home.
 - `fresher-store`: `points.jsonl` in the data folder, private (`0600`), a header line with a format version, one line
-  per finished scan of the full scope; rotated at a size cap like the cleanup journal. A scan of a narrower scope
-  writes no point (its totals would not compare).
-- `fresher-core`: a `ScanPoint` (totals only, no paths below the top-level folders) and a `Growth` (the difference of
-  two points per key, with the date of the older one); computed by the engine after a scan from the last point and
-  the cleanup journal's entries between them.
-- The UI shows a small "+4.2 GB since 3 Dec" beside a category's and a module's size, nothing below a threshold
-  (100 MB) to keep the screen calm; a first scan shows nothing.
-- A category whose rules changed between the versions of the two points shows no growth (its key carries the
-  catalogue version).
-- Ignored categories and items write no totals; restoring one starts them again.
-- Sandbox: a world scanned twice with growth in between; e2e on the badges.
+  per point, appended like the cleanup journal (`journal/`); a size cap with rotation like the journal's, so the
+  file never threatens the 50 MB budget (a point is a few KB: about a thousand scans per MB).
+- `fresher-engine`: after a full-scope scan finishes, builds the point from the report it already holds and asks the
+  store to append it. A failure to write is logged and never fails the scan.
+- A narrower scope writes no point (its totals would not compare). Ignored categories and items are left out of the
+  totals.
+- Docs: `privacy.md` (what a point holds: names of categories, apps and top-level folders, sizes, a time — no deeper
+  paths), `architecture/` (store, data flow), the changelog line ("Fresher now remembers each scan's totals, for the
+  history coming later").
+- Tests: store round-trip, rotation, `0600`, a broken line is skipped; engine: a full scan writes one point, a narrow
+  one none, a write failure does not fail the scan; e2e on a fixture home.
 
 ## Plans (after approval)
 
-| #   | Plan          | What                                                                     |
-| --- | ------------- | ------------------------------------------------------------------------ |
-| 01  | The point     | `ScanPoint`, `points.jsonl` in the store, written after a full scan      |
-| 02  | The growth    | the difference, the journal's cleaned part, the engine's answer          |
-| 03  | The screen    | the badges on the overview and the modules, e2e, gallery                 |
-| 04  | Docs and walk | architecture (store, data flow), privacy restriction, test cases, walk   |
+| #   | Plan          | What                                                                   |
+| --- | ------------- | ---------------------------------------------------------------------- |
+| 01  | The point     | `ScanPoint`, `points.jsonl` in the store, the engine writes it         |
+| 02  | Docs          | privacy, architecture, changelog, the plan's conclusions               |
 
 ## Ideas this touches
 
-[Storage history](../../ideas/storage-history.md) (its first step), the
-[storage leak detector](../../ideas/storage-leak-detector.md) and the
-[cleanup guardian](../../ideas/cleanup-guardian.md) (both read these points later).
+[Storage history](../../ideas/storage-history.md), the [storage leak detector](../../ideas/storage-leak-detector.md)
+and the [cleanup guardian](../../ideas/cleanup-guardian.md): all read these points in plan 010.
 
 ## Decisions
 
-None yet.
+- 2026-12-04, the user: only the point in 0.3.0; growth, charts and analyzers go to 0.5.0 (plan 010); 0.4.0 is
+  Suggestions.
 
 ## Agent's calls (to check)
 
-1. **Points only, no folder trees**: a few kilobytes per scan; the comparison stops at categories, apps and top-level
-   folders.
-2. **Only full-scope scans write a point.**
-3. **A threshold of 100 MB** before a growth is shown.
-4. **The "cleaned by you" part comes from the cleanup journal**, so a cleanup never looks like the disk shrinking.
-5. **Plan 010 stays a draft** for the rest, its plan 01 taken by this plan.
+1. **Totals only, no folder trees**: categories, modules, apps, top-level folders, volume used and free.
+2. **Only a finished full-scope scan writes a point**; a cancelled or narrower scan writes none.
+3. **Nothing in the UI** in 0.3.0, not even a count of points.
+4. **The file is the app's own data**: its size counts in the footprint, and clearing the app's own data (deferred
+   `own-data-clearing`) removes it with the rest.
+5. **Each point carries the catalogue version**, so 0.5.0 can refuse to compare a category whose rules changed.
 
 ## Conclusions
 

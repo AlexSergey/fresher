@@ -58,7 +58,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 007 | [Safe development](./007-safe-development/readme.md)                 | ✔️ done       | 0.1.0   | testing, sandbox, cleaner, core, app, app/ui, repo |
 | 008 | [Safe removal and the cleanup journal](./008-safe-removal/readme.md) | ✔️ done        | 0.5.0   | core, cleaner, macos, store, engine               |
 | 009 | [System knowledge](./009-system-knowledge/readme.md)                 | ✔️ done        | 0.5.5   | core, macos, system, engine, cleaner, testing     |
-| 010 | [History and watch mode](./010-history/readme.md)                    | 📝 draft       | 0.6.0   | core, store, engine, app/ui                       |
+| 010 | [History: growth, the timeline and the analyzers](./010-history/readme.md) | 📝 draft | 0.5.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |
 | 011 | [Problems and reasons](./011-diagnostics/readme.md)                 | ✔️ done       | 0.1.0   | core, engine, cleaner, testing, modules, app, app/ui |
 | 012 | [The storage map](./012-storage-map/readme.md)                       | ✔️ done       | 0.1.0   | core, macos, scanner, engine, testing, sandbox, app, app/ui |
 | 013 | [Release and distribution](./013-release/readme.md)                  | ✔️ done (01 moved to 048) | 0.1.0   | repo, ci, scripts, app, app/ui, docs              |
@@ -102,6 +102,6 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 053 | [AI coding assistants' data](./053-ai-assistants-data/readme.md) | 🔨 in progress (built and merged; closes after the user's walk) | 0.3.0 | core, macos, system, engine, cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs |
 | 054 | [More kinds of project artifacts](./054-more-project-kinds/readme.md) | 🔨 in progress (built and merged; closes after the user's walk) | 0.3.0 | core, modules, testing, sandbox, e2e, app/ui, docs |
 | 055 | [More places: tools' caches, apps' caches, toolchains, runtimes](./055-more-places/readme.md) | 🔨 in progress (built and merged; closes after the user's walk) | 0.3.0 | modules, testing, sandbox, app/ui, docs |
-| 056 | [What grew since the last scan](./056-growth-since-last-scan/readme.md) | 📝 draft | 0.3.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |
+| 056 | [Points: each scan's totals, kept for later](./056-growth-since-last-scan/readme.md) | 📝 draft | 0.3.0 | core, store, engine, docs |
 | 057 | [The analyzer: a report of the whole disk](./057-analyzer/readme.md) | ✔️ done | 0.3.0 | tools, scripts, docs |
 | 058 | [Other accounts on the Mac, named on the map](./058-other-accounts/readme.md) | ✔️ done | 0.3.0 | core, system, engine, testing, app/tauri, app/ui, sandbox, e2e, docs |

@@ -1,6 +1,6 @@
 # Suggestions
 
-**Since:** 2026-12-03 · **For:** 0.5.0 (the user, 2026-12-03)
+**Since:** 2026-12-03 · **For:** 0.4.0 (the user, 2026-12-04; was 0.5.0)
 
 ## Problem
 

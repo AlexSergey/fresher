@@ -1,6 +1,7 @@
-# 010 — History and watch mode
+# 010 — History: growth, the timeline and the analyzers
 
-**Status:** 📝 draft · **Version:** 0.6.0 · **Date:** 2026-11-15 · **Modules:** core, store, engine, app/ui
+**Status:** 📝 draft · **Version:** 0.5.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri, app/ui, sandbox,
+e2e, docs
 
 A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
 `00-design.md` are written when the draft is approved.
@@ -12,17 +13,24 @@ by how much and since when — "an app that keeps accumulating junk is named, no
 the first modules, but its data shape constrains the cache of plan [004](../004-fast-scan/readme.md), so it is drafted
 now.
 
+The user (2026-12-04): this plan is the 0.5.0 stage, "growth brought to a finish, with charts and analyzers". Plan
+[056](../056-growth-since-last-scan/readme.md) writes the points from 0.3.0 on, so the history starts before this
+plan ships; 0.4.0 is Suggestions.
+
 ## Goals
 
 1. After every scan: what grew and what shrank since the last one, by category and by app.
 2. A timeline of the disk over weeks and months.
 3. Any two remembered states can be compared, down to folders where the detail is still kept.
 4. History costs the disk almost nothing.
+5. **Charts**: the disk and each category over time, from the points.
+6. **Analyzers** read the history: what keeps growing scan after scan ([storage leak
+   detector](../../ideas/storage-leak-detector.md)), what came back after a cleanup ([cleanup
+   guardian](../../ideas/cleanup-guardian.md)); each finding says what and how fast, never acts.
 
 ## Non-goals
 
 - Scans in the background: history has points only where the user scanned, and the timeline says so.
-- The leak detector and the guardian: later, on top of this.
 
 ## Design
 
@@ -65,10 +73,11 @@ two dates.
 
 | #   | Plan              | What                                                            |
 | --- | ----------------- | --------------------------------------------------------------- |
-| 01  | Points            | the record, writing one per scan, growth since the last scan    |
+| 01  | Growth            | growth since the last point and "cleaned by you", on the badges (the points: plan 056) |
 | 02  | States and thinning | the retention policy inside the budget                        |
 | 03  | Comparing         | the merge pass, roll-up, attribution, "what came back"          |
-| 04  | History screen    | growth badges, the timeline, the comparison                     |
+| 04  | History screen    | the timeline charts, the comparison                             |
+| 05  | Analyzers         | steady growth and "came back after a cleanup", with their rates |
 
 Depends on plans 002, 003, 004 and, for "what came back", 008.
 
@@ -82,7 +91,7 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
 
 ## Decisions
 
-None yet.
+- 2026-12-04, the user: 0.5.0, with charts and analyzers; the points are written from 0.3.0 by plan 056.
 
 ## Agent's calls (to check)
 
@@ -90,7 +99,8 @@ None yet.
 2. **Files, not SQLite** (see plan 002, call 1); revisited only if the queries outgrow a merge pass.
 3. **Claims are stored in the state**, so old states stay attributable.
 4. **This plan is built after the first real modules**; its three requirements go into plan 004 now.
-5. **Target version 0.6.0.**
+5. **Target version 0.5.0** (the user, 2026-12-04).
+6. **Analyzers need at least three points** before they call anything a trend; their thresholds are data (rule 5).
 
 ## Conclusions
 
