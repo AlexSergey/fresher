@@ -12,11 +12,12 @@ mod positive {
     use std::time::Instant;
 
     use fresher_core::{
-        ByteSize, CancelToken, CategoryId, Claim, ClaimedPath, DiskWalk, Interest, InterestSet, KnownFolder, ModuleId,
-        Pattern, VolumeFacts, VolumeId, WalkMode, WalkRequest,
+        ByteSize, CancelToken, CategoryId, Claim, ClaimedPath, DiskState, DiskWalk, Interest, InterestSet, KnownFolder,
+        ModuleId, Pattern, ScanPoints, VolumeFacts, VolumeId, WalkMode, WalkRequest,
     };
     use fresher_engine::bench::SharesBench;
     use fresher_scanner::{Scanner, ScannerOptions, StdReader, home_anchor};
+    use fresher_store::{DataFolder, FileScanPoints};
     use fresher_testing::{FakeChangeJournal, FakeVolumes, LargeTree, MemoryScanCache, TreeSpec};
 
     const MOST_MILLIS: u128 = 50;
@@ -39,9 +40,9 @@ mod positive {
         set
     }
 
-    #[test]
-    #[ignore = "the large tree, run by hand in release"]
-    fn shares_of_the_large_tree_stay_within_the_budget() {
+    /// The state the real scanner commits on the `LARGE` tree with the claims of a real scan's shape, the tree's root
+    /// and the number of claims.
+    fn large_state() -> (Arc<dyn DiskState>, PathBuf, usize) {
         let under = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/bench-trees");
         let tree = LargeTree::build(&TreeSpec::LARGE, &under).unwrap();
         let root = std::fs::canonicalize(tree.root()).unwrap();
@@ -77,7 +78,14 @@ mod positive {
             .unwrap();
         let claims: Vec<ClaimedPath> =
             claimed.into_iter().map(|(path, category)| ClaimedPath { path, category }).collect();
-        let state = scanner.commit(&claims).unwrap();
+        let [root] = roots;
+        (scanner.commit(&claims).unwrap(), root, claims.len())
+    }
+
+    #[test]
+    #[ignore = "the large tree, run by hand in release"]
+    fn shares_of_the_large_tree_stay_within_the_budget() {
+        let (state, _, claims) = large_state();
 
         let started = Instant::now();
         let shares = SharesBench::build(&*state);
@@ -85,9 +93,34 @@ mod positive {
 
         let heap = shares.heap_bytes();
         let owners = state.owned().len();
-        eprintln!("Shares::of over {} claims, {owners} owned nodes: {elapsed:.1?}, {heap} heap bytes", claims.len());
+        eprintln!("Shares::of over {claims} claims, {owners} owned nodes: {elapsed:.1?}, {heap} heap bytes");
         assert!(owners >= 1_000, "{owners} owners");
         assert!(elapsed.as_millis() <= MOST_MILLIS, "{elapsed:?}");
         assert!(heap <= MOST_HEAP, "{heap} bytes");
+    }
+
+    /// The time a scan's end spends on its point (plan 056): built before `ScanFinished`, appended after it. Run by
+    /// hand, in release: `cargo nextest run -p fresher-e2e --release --run-ignored only --no-capture point_of`.
+    #[test]
+    #[ignore = "the large tree, run by hand in release"]
+    fn point_of_the_large_tree_is_measured() {
+        let (state, root, _) = large_state();
+        let data = tempfile::tempdir().unwrap();
+        let points = FileScanPoints::new(&DataFolder::open(data.path()).unwrap());
+
+        let started = Instant::now();
+        SharesBench::build(&*state);
+        let shares = started.elapsed();
+        let started = Instant::now();
+        let point = fresher_engine::bench::point_of(state, &root).unwrap();
+        let built = started.elapsed();
+        let started = Instant::now();
+        points.append(&point).unwrap();
+        let appended = started.elapsed();
+
+        eprintln!(
+            "the point of the large tree: built in {built:.1?} (its shares alone {shares:.1?}), appended in {appended:.1?}"
+        );
+        assert_ne!(point.folders.len(), 0, "the tree has top-level folders");
     }
 }

@@ -24,7 +24,9 @@ use fresher_macos::{
     user_temp_dir,
 };
 use fresher_scanner::{Scanner, ScannerOptions, known_folders_anchor};
-use fresher_store::{CachePolicy, DataFolder, DataFolderError, FileCleanupJournal, FileScanCache, FileSettingsStore};
+use fresher_store::{
+    CachePolicy, DataFolder, DataFolderError, FileCleanupJournal, FileScanCache, FileScanPoints, FileSettingsStore,
+};
 
 use fresher_system::{
     AppSearch, BundleReader, COMMAND_TIMEOUT, INDEX_CHECK_TIMEOUT, IdGroups, MacAccess, MacAccounts, MacFinderSettings,
@@ -424,6 +426,8 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
     #[cfg(debug_assertions)]
     let walk = paced(walk, pace, &clock);
     let system_ui = Arc::new(MacSystemUi::new(Arc::clone(&commands)));
+    // Read and written only when a scan ends: nothing at the app's start.
+    let points = Arc::new(FileScanPoints::new(&folder));
     let ports = Ports {
         walk,
         settings: Arc::new(FileSettingsStore::new(folder)),
@@ -433,6 +437,7 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
         system_ui,
         system,
         accounts,
+        points,
     };
     Ok(Engine::with_cleanup(registry_of(modules)?, ports, cleanup, flags.high)?)
 }

@@ -218,6 +218,7 @@ fn started(tree: FixtureTree, setup: Setup, data: Arc<tempfile::TempDir>) -> Hom
         system_ui: Arc::new(FakeSystemUi::default()),
         system: fresher_testing::fake_system(&root),
         accounts: Arc::new(fresher_testing::FakeAccounts::default()),
+        points: Arc::new(fresher_engine::bench::NoPoints),
     };
     let engine = Engine::with_cleanup(registry, ports, cleanup, fresher_core::HighLevel::Offered).unwrap();
     if setup.accept {

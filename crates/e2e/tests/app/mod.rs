@@ -128,6 +128,18 @@ pub(crate) fn engine_with_access(
     reader: Arc<dyn FolderReader>,
     access: FakeAccess,
 ) -> Engine {
+    engine_with_points(root, data, journal, reader, access, Arc::new(fresher_engine::bench::NoPoints))
+}
+
+/// [`engine_with_access`], the scan's totals kept by `points`.
+pub(crate) fn engine_with_points(
+    root: &Path,
+    data: &Path,
+    journal: Arc<dyn ChangeJournal>,
+    reader: Arc<dyn FolderReader>,
+    access: FakeAccess,
+    points: Arc<dyn fresher_core::ScanPoints>,
+) -> Engine {
     let volumes = FakeVolumes::default()
         .with("/", VolumeFacts { id: VolumeId::new(1), device: 1, case_sensitive: false, used: ByteSize::new(1) });
     let options = ScannerOptions {
@@ -151,6 +163,7 @@ pub(crate) fn engine_with_access(
         system_ui: Arc::new(FakeSystemUi::default()),
         system: fresher_testing::fake_system(root),
         accounts: Arc::new(fresher_testing::FakeAccounts::default()),
+        points,
     };
     Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
 }

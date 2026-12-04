@@ -212,6 +212,7 @@ mod home {
                 files: Arc::new(fresher_testing::DiskFiles),
             },
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
+            points: Arc::new(fresher_engine::bench::NoPoints),
         };
         let cleaner_ports = CleanerPorts {
             trash: Arc::new(FakeTrash::new(root.join("trash"))),

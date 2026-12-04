@@ -2,7 +2,7 @@
 //! sizes and the owners the scan recorded on it.
 
 pub(crate) mod attribution;
-mod meaning;
+pub(crate) mod meaning;
 pub(crate) mod place;
 pub(crate) mod query;
 pub(crate) mod roots;

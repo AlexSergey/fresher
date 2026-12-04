@@ -14,10 +14,10 @@ use fresher_core::{
     DiskSpace, DiskState, DiskWalk, Ended, EntryFacts, EntryKind, Event, Finding, FindingSink, FullScanReason,
     Interest, ItemDone, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
     ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, Pattern, PlaceSeen, PlanItem,
-    Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, SettingDescriptor, SettingsStore, Sizes,
-    StateId, StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text, TextKey, Timestamp, ToolCommand, ToolId,
-    TrashState, TrashedItem, Unreadable, VolumeFacts, Volumes, WalkError, WalkMode, WalkProgress, WalkRequest,
-    WalkSummary,
+    PointsError, Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, ScanPoint, ScanPoints,
+    SettingDescriptor, SettingsStore, Sizes, StateId, StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text,
+    TextKey, Timestamp, ToolCommand, ToolId, TrashState, TrashedItem, Unreadable, VolumeFacts, Volumes, WalkError,
+    WalkMode, WalkProgress, WalkRequest, WalkSummary,
 };
 use fresher_testing::{
     FakeAccess, FakeAccounts, FakeCleaner, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeSystemUi, FakeVolumes,
@@ -107,6 +107,12 @@ impl TestModuleBuilder {
 
     pub(crate) fn category(mut self, id: &'static str, danger: DangerLevel) -> Self {
         self.categories.push(CategoryDescriptor::new(CategoryId::new(self.id, id).unwrap(), danger));
+        self
+    }
+
+    /// The category `category` as it is described, its icon and revision too.
+    pub(crate) fn described(mut self, category: CategoryDescriptor) -> Self {
+        self.categories.push(category);
         self
     }
 
@@ -786,6 +792,8 @@ pub(crate) struct Fixture {
     agreement: bool,
     /// The engine's High switch; `Offered` unless a test says otherwise.
     high: fresher_core::HighLevel,
+    /// Where the engine appends its scan points.
+    pub(crate) points: Arc<RecordingPoints>,
 }
 
 impl Fixture {
@@ -807,7 +815,14 @@ impl Fixture {
             finder: Arc::new(FakeFinderSettings::new(AutoEmpty::Unknown)),
             agreement: true,
             high: fresher_core::HighLevel::Offered,
+            points: Arc::default(),
         }
+    }
+
+    /// The scan points go to `points`.
+    pub(crate) fn points(mut self, points: RecordingPoints) -> Self {
+        self.points = Arc::new(points);
+        self
     }
 
     /// The engine's High switch.
@@ -902,6 +917,7 @@ impl Fixture {
             system_ui: self.system_ui,
             system: self.system,
             accounts: self.accounts,
+            points: self.points,
         };
         let cleanup = CleanupPorts {
             cleaner: self.cleaner,
@@ -913,6 +929,57 @@ impl Fixture {
         };
         Engine::with_cleanup(registry, ports, cleanup, self.high).unwrap()
     }
+}
+
+/// Keeps every point the engine tries to append, and whether `ScanFinished` was published before each; told to, it
+/// fails every append.
+#[derive(Debug, Default)]
+pub(crate) struct RecordingPoints {
+    tried: Mutex<Vec<ScanPoint>>,
+    failure: Option<PointsError>,
+    /// The engine's events, read at each append.
+    events: Mutex<Option<Receiver<Event>>>,
+    finished_first: Mutex<Vec<bool>>,
+}
+
+impl RecordingPoints {
+    /// A port whose every append fails with `error`.
+    pub(crate) fn failing(error: PointsError) -> Self {
+        Self { failure: Some(error), ..Self::default() }
+    }
+
+    /// From now on each append looks at `events` for a `ScanFinished` published before it.
+    pub(crate) fn watch(&self, events: Receiver<Event>) {
+        *self.events.lock().unwrap() = Some(events);
+    }
+
+    /// Whether `ScanFinished` was published before each append, in order.
+    pub(crate) fn finished_first(&self) -> Vec<bool> {
+        self.finished_first.lock().unwrap().clone()
+    }
+}
+
+impl ScanPoints for RecordingPoints {
+    fn append(&self, point: &ScanPoint) -> Result<(), PointsError> {
+        if let Some(events) = &*self.events.lock().unwrap() {
+            let finished = events.try_iter().any(|event| matches!(event, Event::ScanFinished { .. }));
+            self.finished_first.lock().unwrap().push(finished);
+        }
+        self.tried.lock().unwrap().push(point.clone());
+        self.failure.clone().map_or(Ok(()), Err)
+    }
+}
+
+/// Drops `engine`, waits until its scan thread has ended (the last other holder of `points`), and gives every point
+/// the engine tried to append; fails after 10 s instead of hanging.
+pub(crate) fn points_after(engine: Engine, points: &Arc<RecordingPoints>) -> Vec<ScanPoint> {
+    drop(engine);
+    let deadline = std::time::Instant::now() + PATIENCE;
+    while Arc::strong_count(points) > 1 {
+        assert!(std::time::Instant::now() < deadline, "the scan's thread did not end");
+        thread::yield_now();
+    }
+    points.tried.lock().unwrap().clone()
 }
 
 /// An engine without modules over `walk`.

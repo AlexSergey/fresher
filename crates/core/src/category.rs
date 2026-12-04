@@ -14,6 +14,10 @@ pub struct CategoryDescriptor {
     needs: Vec<Need>,
     /// The shape the UI draws beside its name.
     icon: CategoryIcon,
+    /// The version of what the category claims; kept in scan points, never sent to the UI.
+    #[serde(skip)]
+    #[ts(skip)]
+    revision: u32,
 }
 
 /// The icon a category names, one of a fixed set; the UI draws its shape. A module's category never names `Generic`.
@@ -92,7 +96,7 @@ impl CategoryText {
 impl CategoryDescriptor {
     /// A category that needs nothing, with the generic icon.
     pub const fn new(id: CategoryId, danger: DangerLevel) -> Self {
-        Self { id, danger, needs: Vec::new(), icon: CategoryIcon::Generic }
+        Self { id, danger, needs: Vec::new(), icon: CategoryIcon::Generic, revision: 1 }
     }
 
     /// This category, with `icon`.
@@ -106,6 +110,13 @@ impl CategoryDescriptor {
     #[must_use]
     pub fn with_needs(mut self, needs: Vec<Need>) -> Self {
         self.needs = needs;
+        self
+    }
+
+    /// This category, at `revision`: raised by the change that alters what the category claims.
+    #[must_use]
+    pub const fn with_revision(mut self, revision: u32) -> Self {
+        self.revision = revision;
         self
     }
 
@@ -125,6 +136,11 @@ impl CategoryDescriptor {
         self.icon
     }
 
+    /// What the category claims has this version; 1 unless a module says otherwise.
+    pub const fn revision(&self) -> u32 {
+        self.revision
+    }
+
     /// The key of one of the category's texts: `<category>.<segment>`.
     pub fn text_key(&self, text: CategoryText) -> TextKey {
         TextKey::from_valid(format!("{}.{}", self.id, text.segment()))
@@ -142,6 +158,24 @@ mod tests {
             let category = CategoryDescriptor::new(CategoryId::new(module, "demo.caches").unwrap(), DangerLevel::Low);
 
             assert_eq!(category.icon(), CategoryIcon::Generic);
+        }
+
+        #[test]
+        fn a_category_without_a_revision_is_revision_one_and_serializes_without_it() {
+            let module = ModuleId::new("demo").unwrap();
+            let category = CategoryDescriptor::new(CategoryId::new(module, "demo.caches").unwrap(), DangerLevel::Low);
+
+            assert_eq!(category.revision(), 1);
+            assert!(serde_json::to_value(category).unwrap().get("revision").is_none());
+        }
+
+        #[test]
+        fn a_raised_revision_stays_off_the_serialized_form() {
+            let module = ModuleId::new("demo").unwrap();
+            let category = CategoryDescriptor::new(CategoryId::new(module, "demo.caches").unwrap(), DangerLevel::Low)
+                .with_revision(3);
+
+            assert!(serde_json::to_value(category).unwrap().get("revision").is_none());
         }
     }
 
@@ -170,6 +204,16 @@ mod tests {
                     "icon": "generic",
                 })
             );
+        }
+
+        #[test]
+        fn with_revision_sets_it_and_it_reads_back() {
+            let module = ModuleId::new("demo").unwrap();
+            let id = CategoryId::new(module, "demo.caches").unwrap();
+
+            let category = CategoryDescriptor::new(id, DangerLevel::Low).with_revision(3);
+
+            assert_eq!(category.revision(), 3);
         }
 
         #[test]

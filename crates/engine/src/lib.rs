@@ -35,6 +35,10 @@ mod left_out_tests;
 mod left_outs;
 mod own;
 mod places;
+mod point;
+mod point_home;
+#[cfg(test)]
+mod point_tests;
 mod registry;
 mod results;
 mod reveal;

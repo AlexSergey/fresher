@@ -90,6 +90,7 @@ mod app {
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(folder),
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
+            points: Arc::new(fresher_engine::bench::NoPoints),
         };
         Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
     }

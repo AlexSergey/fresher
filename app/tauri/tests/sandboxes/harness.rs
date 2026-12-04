@@ -9,7 +9,7 @@ use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use fresher_app::{SandboxMode, SandboxPorts, SandboxTrash, access_of, sandbox_engine};
 use fresher_core::{
@@ -22,6 +22,7 @@ use fresher_macos::{current_user, protection, user_temp_dir};
 use fresher_sandbox::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, Sandbox, StatedSpace, WorldCommands, generate,
 };
+use fresher_store::{DataFolder, FileScanPoints};
 use fresher_testing::{
     FIXTURE_NOW, FakeAccess, FakeClock, FakeOpenFiles, FakeVolumes, TreeEntry, TreeReport, laid_out,
 };
@@ -34,6 +35,9 @@ use crate::map::{check_map, sandbox_disk};
 
 /// The longest a scan or a cleanup is waited for before the run fails instead of hanging.
 const WAIT: Duration = Duration::from_secs(180);
+
+/// The longest the scan's point is waited for after `ScanFinished`.
+const POINT_WAIT: Duration = Duration::from_secs(30);
 
 /// The name of the sandbox inside the run's temporary folder.
 const SANDBOX: &str = "sandbox";
@@ -146,6 +150,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     let before = report_of(name, &sandbox)?;
 
     let (left_out, insights) = scan(name, &engine)?;
+    wait_for_point(name, &sandbox)?;
     let left_out = sorted(&left_out);
     check_no_unstated_calls(name, &commands)?;
     check_left_outs(name, &file, &left_out)?;
@@ -400,6 +405,25 @@ pub(crate) fn scan(name: &str, engine: &Engine) -> Result<(Vec<LeftOutCount>, De
         matches!(event, Event::ScanFinished { .. })
     })?;
     Ok((left_out, described))
+}
+
+/// Waits until the full scan's point is in the sandbox's data folder. The scan's thread writes it just after
+/// `ScanFinished`, the first one through a temporary file renamed into place: a walk of the sandbox during that write
+/// could list the temporary file and find it gone.
+fn wait_for_point(name: &str, sandbox: &Path) -> Result<(), Failure> {
+    let data = DataFolder::open(sandbox.join(".fresher-data")).map_err(|error| failure(name, error))?;
+    let points = FileScanPoints::new(&data);
+    let deadline = Instant::now() + POINT_WAIT;
+    loop {
+        let read = points.read().map_err(|error| failure(name, format!("the points cannot be read: {error}")))?;
+        if !read.points().is_empty() {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            return Err(failure(name, format!("the scan wrote no point in {} s", POINT_WAIT.as_secs())));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// Waits for the first event that `is_last`; on a timeout, the failure names the last event seen.

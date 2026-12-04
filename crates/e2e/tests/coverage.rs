@@ -49,6 +49,7 @@ mod app {
             system_ui: Arc::new(FakeSystemUi::default()),
             system: fresher_testing::fake_system(home),
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
+            points: Arc::new(fresher_engine::bench::NoPoints),
         };
         let engine = Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap();
         let roots = SettingValue::Folders(vec![home.to_path_buf()]);

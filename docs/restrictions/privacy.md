@@ -92,6 +92,11 @@
 - **Enforced by:** the contract of `SystemFacts::small_file` (`SmallFiles`, one bounded no-follow read) and its tests;
   that a module reads only files its matches showed is a rule of review
   ([`../architecture/modules.md`](../architecture/modules.md)).
+- **Rule:** a scan point (`points.jsonl`, plan [056](../plans/056-growth-since-last-scan/readme.md)) holds the names
+  of categories, modules, apps and top-level folders of the home with their ids, sizes, a time and versions; never a
+  deeper path, a file's content, an item's name or another account's name. No string in a point contains `/`, and
+  what the user ignored is in no entry and no total.
+- **Enforced by:** the point builder's tests (`fresher-engine`) and the store's tests (`fresher-store`, `points/`).
 - **Rule, as used:** the `local-ai-models` module reads the manifests of Ollama's models this way (small JSON lists of
   layer names, at most 4 KiB each, never through a link, only files its own matches showed), once per scan in `finish`,
   to tell which layers models share; it never logs, keeps or sends their bytes: only the digests and sizes it parses

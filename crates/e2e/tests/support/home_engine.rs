@@ -163,6 +163,7 @@ pub(crate) fn engine_with(
         system_ui: extras.system_ui,
         system,
         accounts: extras.accounts,
+        points: Arc::new(fresher_engine::bench::NoPoints),
     };
     let cleaner_ports = CleanerPorts {
         trash: Arc::new(FakeTrash::new(extras.other_trash.clone().unwrap_or_else(|| sandbox.trash()))),

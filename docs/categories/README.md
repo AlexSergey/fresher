@@ -101,6 +101,13 @@ module:
 Each reason's key is `<module>.left-out.<reason>`; each module's contract test lists both parts (`left_out_kinds` of
 `fresher-testing`).
 
+## Revision
+
+A category has a revision, 1 by default (`CategoryDescriptor::with_revision`). A change that alters what the
+category claims (a place added or removed, a different rule) raises it, so the scan points can tell that two sizes of
+the category are not comparable. A fix that changes no claim leaves it. It is not shown and not in the generated
+bindings.
+
 ## Catalogue
 
 | Category                        | Danger level | Rule                                           | File                                                                     |

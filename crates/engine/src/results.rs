@@ -229,6 +229,16 @@ impl Results {
             .collect()
     }
 
+    /// The findings the user sees that name their app, in id order.
+    pub(crate) fn shown_of_apps(&self) -> Vec<Finding> {
+        self.shown().filter(|finding| finding.finding().app().is_some()).cloned().collect()
+    }
+
+    /// The ignore lists every answer applies.
+    pub(crate) const fn ignored(&self) -> &Ignored {
+        &self.ignored
+    }
+
     /// From now on, `ignored` hides findings from every answer.
     pub(crate) fn set_ignored(&mut self, ignored: Ignored) {
         if self.ignored != ignored {
@@ -481,9 +491,18 @@ impl Results {
         &self,
         categories: impl Iterator<Item = &'a CategoryDescriptor>,
     ) -> (Vec<CategoryTotal>, Sizes) {
+        self.totals_of(categories, |_| true)
+    }
+
+    /// [`Results::totals`] of the shown findings `counts` keeps only.
+    pub(crate) fn totals_of<'a>(
+        &self,
+        categories: impl Iterator<Item = &'a CategoryDescriptor>,
+        counts: impl Fn(&Finding) -> bool,
+    ) -> (Vec<CategoryTotal>, Sizes) {
         let mut totals: BTreeMap<CategoryId, CategoryTotal> = BTreeMap::new();
         let mut found = Sizes::ZERO;
-        for finding in self.shown() {
+        for finding in self.shown().filter(|finding| counts(finding)) {
             let new = finding.finding();
             let total = totals.entry(new.category()).or_insert(CategoryTotal {
                 category: new.category(),

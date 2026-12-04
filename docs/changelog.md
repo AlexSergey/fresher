@@ -27,6 +27,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ### Your disk
 
+- **Fresher now remembers each scan's totals**, for the history coming later: after a scan of your whole home it
+  keeps the sizes of categories, apps and top-level folders, never a path inside them, in its own small file.
+
 - **The disk card names the Mac's other accounts** when space Fresher could not measure is most likely theirs, and
   says to run Fresher in each account; System Settings → General → Storage shows their space.
 

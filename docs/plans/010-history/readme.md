@@ -92,6 +92,8 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
 ## Decisions
 
 - 2026-12-04, the user: 0.5.0, with charts and analyzers; the points are written from 0.3.0 by plan 056.
+- 2026-12-04, the user: every growth is labelled in plain words by what grows (an app such as Claude, caches, a
+  category), never by a bare path.
 
 ## Agent's calls (to check)
 

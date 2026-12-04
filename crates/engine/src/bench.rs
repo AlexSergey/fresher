@@ -3,14 +3,44 @@
 
 use std::mem::size_of;
 use std::path::Path;
+use std::sync::Arc;
 
-use fresher_core::{ByteSize, DiskState, FolderRow, FoldersPage, FoldersQuery, ItemRule, MAX_PAGE, Timestamp};
+use fresher_core::{
+    ByteSize, DiskState, FolderRow, FoldersPage, FoldersQuery, ItemRule, MAX_PAGE, PointOutcome, PointsError,
+    ScanPoint, ScanPoints, Timestamp,
+};
 
 use crate::largest::folders::{Listed, folders_page, left_alone};
 use crate::largest::{HomeItems, Item, Items, with_bare_ground};
+use crate::point::assemble;
+use crate::point_home::home_parts;
+use crate::results::Results;
 use crate::settings::Ignored;
+use crate::storage::attribution::AppPlaces;
+use crate::storage::roots::RootVolumes;
 use crate::storage::shares::Shares;
 use crate::withheld::Withheld;
+
+/// A scan points port that keeps nothing: for the engines of the measurements and of the tests that look at no point.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoPoints;
+
+impl ScanPoints for NoPoints {
+    fn append(&self, _point: &ScanPoint) -> Result<(), PointsError> {
+        Ok(())
+    }
+}
+
+/// The point of a scan of `state` over the home `home`, built as a scan's end builds it: the state's shares first (the
+/// first map query then finds them built), then the home's apps and folders. Nothing ignored, no app installed, no
+/// category total.
+pub fn point_of(state: Arc<dyn DiskState>, home: &Path) -> Option<ScanPoint> {
+    let mut results = Results::new(Withheld::offered());
+    results.keep_state(state, AppPlaces::default(), RootVolumes::default(), Vec::new());
+    let committed = results.committed()?;
+    let parts = home_parts(&committed, &[], &Ignored::default(), home);
+    Some(assemble(Timestamp::from_secs(0), PointOutcome::Completed, Vec::new(), Vec::new(), parts))
+}
 
 /// The shares of a state, built as the first map query after a commit builds them, with nothing ignored.
 #[derive(Debug)]

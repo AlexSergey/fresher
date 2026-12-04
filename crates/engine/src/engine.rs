@@ -45,6 +45,8 @@ pub struct Ports {
     pub system: fresher_core::SystemPorts,
     /// The Mac's other accounts, read at each scan's commit for the storage map.
     pub accounts: Arc<dyn fresher_core::Accounts>,
+    /// Where each finished scan over the whole scope leaves its totals.
+    pub points: Arc<dyn fresher_core::ScanPoints>,
 }
 
 impl std::fmt::Debug for Ports {

@@ -37,6 +37,7 @@ mod largest;
 mod left_out;
 mod module;
 mod onboarding;
+mod point;
 mod ports;
 mod removability;
 mod removal;
@@ -115,6 +116,10 @@ pub use module::{
     DescriptorError, FindingSink, Locales, Module, ModuleChoice, ModuleContext, ModuleDescriptor, ModuleError,
 };
 pub use onboarding::OnboardingView;
+pub use point::{
+    PointApp, PointCategory, PointFolder, PointModule, PointOutcome, PointRest, PointSize, PointVolume, PointsError,
+    ScanPoint, ScanPoints, TOP_APPS, TOP_FOLDERS,
+};
 pub use ports::{
     AccessProbe, AutoEmpty, Clock, CommandOutput, CommandRunError, CommandRunner, FinderSettings, Landed, OpenFiles,
     OpenFilesError, OpenSet, SystemUi, SystemUiError, Trash, TrashError, UserGroups,

@@ -20,6 +20,7 @@ use crate::engine::Shared;
 use crate::error::lock_anyway;
 use crate::estimate;
 use crate::left_outs::LeftOuts;
+use crate::point;
 use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
 use crate::storage::roots::expand_home;
@@ -161,7 +162,14 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     } else {
         ScanOutcome::Partial
     };
+    // Built before `ScanFinished` from what the scan left, written after it: the result never waits for the file.
+    let point = point::of_scan(shared, plan, &outcome);
     output.end(outcome);
+    if let Some(point) = point
+        && let Err(error) = shared.ports.points.append(&point)
+    {
+        tracing::warn!(%error, "the scan's totals were not kept");
+    }
 }
 
 /// Forgets the previous scan's findings for this scan's, with the volumes of its roots and places read first: a map
