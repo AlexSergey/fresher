@@ -126,6 +126,10 @@ const core = (answers: Partial<CoreAnswers> = {}): void => {
 type Rendered = { readonly navigation: Navigation; readonly store: CoreStore };
 
 // The details of `category` inside the app's providers, once the core's dictionary has arrived.
+// The demo scan with only the caches counted, and the downloads all left out for now.
+const CACHES_ONLY: Overview = { ...DEMO_OVERVIEW, totals: DEMO_OVERVIEW.totals.slice(0, 1) };
+const DOWNLOADS_HELD: LeftOutCount = { ...DEMO_LEFT_OUT, category: 'demo.downloads' };
+
 const renderDetails = async (category: CategoryId, module: ModuleInfo = DEMO): Promise<Rendered> => {
   const navigation = createNavigation();
   const store = createCoreStore();
@@ -242,7 +246,7 @@ describe('CategoryScreen', () => {
       core({ getOverview: () => IDLE });
       const { store } = await renderDetails('demo.downloads');
 
-      scanned(store, [DOWNLOADS_LEFT_OUT], { ...DEMO_OVERVIEW, totals: DEMO_OVERVIEW.totals.slice(0, 1) });
+      scanned(store, [DOWNLOADS_LEFT_OUT], CACHES_ONLY);
 
       expect(screen.queryByText('Nothing found here')).toBeNull();
       expect(screen.getByText('Nothing to clean here now')).toBeVisible();
@@ -269,11 +273,21 @@ describe('CategoryScreen', () => {
       expect(screen.getByText('Everything found here was left out. The lines below say why.')).toBeVisible();
     });
 
-    it('shows no item held back for now before its toggle is pressed', async () => {
+    it('a category with something to clean shows no left-out line: they are under Found, but left out', async () => {
       core({ getOverview: () => IDLE });
       const { store } = await renderDetails('demo.caches');
 
       scanned(store, [DEMO_LEFT_OUT]);
+
+      expect(await screen.findByRole('region', { name: 'The items of Example caches' })).toBeVisible();
+      expect(leftOutLines()).toBeNull();
+    });
+
+    it('shows no item held back for now before its toggle is pressed', async () => {
+      core({ getOverview: () => IDLE });
+      const { store } = await renderDetails('demo.downloads');
+
+      scanned(store, [DOWNLOADS_HELD], CACHES_ONLY);
 
       expect(screen.getByRole('button', { name: /^1 item left out \(157\.3 MB\)/u })).toHaveAttribute(
         'aria-expanded',
@@ -286,7 +300,7 @@ describe('CategoryScreen', () => {
       core({ getOverview: () => IDLE });
       const { store } = await renderDetails('demo.downloads');
 
-      scanned(store, [DOWNLOADS_LEFT_OUT]);
+      scanned(store, [DOWNLOADS_LEFT_OUT], CACHES_ONLY);
 
       const [line] = within(leftOutLines() as HTMLElement).getAllByRole('listitem');
       expect(line).toHaveAttribute('data-kind', 'kept');
@@ -430,29 +444,19 @@ describe('CategoryScreen', () => {
 
     it('lists the left-out lines of this category only', async () => {
       core({ getOverview: () => IDLE });
-      const { store } = await renderDetails('demo.caches');
+      const { store } = await renderDetails('demo.downloads');
 
-      scanned(store, [DEMO_LEFT_OUT, DOWNLOADS_LEFT_OUT]);
+      scanned(store, [DEMO_LEFT_OUT, DOWNLOADS_HELD], CACHES_ONLY);
 
+      expect(within(leftOutLines() as HTMLElement).getAllByRole('listitem')).toHaveLength(1);
       expect(leftOutLines()).toHaveTextContent('1 item left out (157.3 MB)');
-      expect(leftOutLines()).not.toHaveTextContent('kept');
-    });
-
-    it('shows the left-out lines after the offered items', async () => {
-      core({ getOverview: () => IDLE });
-      const { store } = await renderDetails('demo.caches');
-
-      scanned(store, [DEMO_LEFT_OUT]);
-
-      const findings = await screen.findByRole('region', { name: 'The items of Example caches' });
-      expect(findings.compareDocumentPosition(leftOutLines() as HTMLElement)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('shows each line held back for now as a bar led by an i icon', async () => {
       core({ getOverview: () => IDLE });
-      const { store } = await renderDetails('demo.caches');
+      const { store } = await renderDetails('demo.downloads');
 
-      scanned(store, [DEMO_LEFT_OUT]);
+      scanned(store, [DOWNLOADS_HELD], CACHES_ONLY);
 
       const [line] = within(leftOutLines() as HTMLElement).getAllByRole('listitem');
       // eslint-disable-next-line testing-library/no-node-access -- the icon is decorative: it has no role to query
@@ -462,9 +466,9 @@ describe('CategoryScreen', () => {
 
     it('lists each item held back for now by its name, its path and its size', async () => {
       core({ getOverview: () => IDLE });
-      const { store } = await renderDetails('demo.caches');
+      const { store } = await renderDetails('demo.downloads');
 
-      scanned(store, [DEMO_LEFT_OUT]);
+      scanned(store, [DOWNLOADS_HELD], CACHES_ONLY);
       fireEvent.click(screen.getByRole('button', { name: /^1 item left out/u }));
 
       const item = within(screen.getByRole('list', { name: 'The items left out' })).getByRole('listitem');

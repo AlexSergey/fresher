@@ -652,11 +652,12 @@ once it, its module or its group is ignored. The paths stay on the Mac like a fi
 carries them as it carries findings. Left-outs are event-only: they are not in the scan cache; the app starts with no
 result, so they come with the scan the user starts. The rules engine reports none yet.
 
-The UI shows only the for-now counts on the Scan screen ("Found, but left out": a tile per category with no card, each
-line folded: its sentence is a toggle that opens its items by name, short path from `~`, full path in the tooltip, and
-size, then "And N more items"); a category's details show, below the offered items, the for-now lines as folded bars
-the same way and the kept counts as one quiet line each ("3 items kept (1.4 GB): This is the version you use."), after
-them. A category with no offered item and some left out shows no size and count in its header.
+A card and a category's details with something offered hold only what can be cleaned (the user, 2026-12-05). Every
+left-out count is on the Scan screen under "Found, but left out", after the groups: a tile per category with left-outs,
+whether it has a card or not, its for-now lines folded (the sentence is a toggle that opens its items by name, short
+path from `~`, full path in the tooltip, and size, then "And N more items") and its kept counts as one quiet line each
+("3 items kept (1.4 GB): This is the version you use."), after them. Only a category with no offered item shows its
+lines in its details, as folded bars, and no size and count in its header.
 
 ### Insights
 

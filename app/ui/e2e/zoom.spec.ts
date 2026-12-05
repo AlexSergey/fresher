@@ -51,7 +51,7 @@ const scanned = async (page: Page): Promise<void> => {
   await page.goto('/');
   await scanButton(page).click();
   await scanFinished(page);
-  await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+  await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
 };
 
 test.beforeEach(async ({ page }) => {

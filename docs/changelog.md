@@ -11,6 +11,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **What you tick one by one on a category's page or on Largest comes to Review ticked**, so you do not pick it twice;
   a category ticked on Scan still comes with nothing ticked. "Clear" on the selection bars is now "Deselect all".
 - **A category whose items were all left out says "Nothing to clean here now"**, with the lines that say why below.
+- **Cards hold only what can be removed.** What Fresher found but does not offer is listed under "Found, but left out"
+  on Scan, also for a category that has a card, and no longer at the bottom of its page; a session an AI assistant is
+  working on now is not listed at all.
 
 ### What Fresher finds
 

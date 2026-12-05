@@ -10,12 +10,14 @@ export const scanButton = (page: Page): Locator =>
 export const navScan = (page: Page): Locator =>
   page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { exact: true, name: 'Scan' });
 
-// A card's Details button, by the card's name.
+// A card's Details button, by the card's name. A category with a card may also have a tile under "Found, but left out",
+// which comes after the groups: the first is the card's, or the tile's when the category has no card.
 export const detailsOf = (page: Page, name: string): Locator =>
   page
     .getByRole('listitem')
     .filter({ has: page.getByRole('heading', { level: 3, name }) })
-    .getByRole('button', { name: 'Details' });
+    .getByRole('button', { name: 'Details' })
+    .first();
 
 // The cards' names, in the order the page lists them: by danger zone, the safest first.
 export const cardNames = (page: Page): Locator =>
@@ -32,6 +34,11 @@ export const openDetails = async (page: Page, name: string): Promise<void> => {
   await detailsOf(page, name).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
 };
+
+// A category's tile under "Found, but left out" on Scan, by the category's name: what it left out is listed there,
+// never in its card or its details while it offers something.
+export const leftOutOf = (page: Page, name: string): Locator =>
+  page.getByRole('region', { name: 'Found, but left out' }).getByRole('listitem', { exact: true, name });
 
 // The open category's details, for what they say: the screen the app shows, not the one fading out.
 export const details = (page: Page): Locator => page.locator('[data-screen^="category:"]:not([aria-hidden])');

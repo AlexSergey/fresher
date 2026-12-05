@@ -1,7 +1,7 @@
 # Left-out lines on a real Mac
 
-What a category's details show when the modules leave items out: the lines below the offered items, folded, and no
-"0 bytes / 0 items" when nothing is offered. The autotests hold the screens with a mocked core; these cases check them
+Where the lines of what the modules leave out show: under "Found, but left out" on Scan, folded, never in a card or in
+the details of a category that offers something; and no "0 bytes / 0 items" when nothing is offered. The autotests hold the screens with a mocked core; these cases check them
 with a real scan, where a long list of left-out items is common.
 
 ## Setup
@@ -15,13 +15,15 @@ A release or development build (not sandbox mode) on a Mac with:
 
 ## Cases
 
-### LO-01 Many left-out items are folded at the bottom
+### LO-01 Many left-out items are folded under Found, but left out
 
-Scan, then open the details of the old projects' packages. Below the offered items is one bar per reason, for example
+Scan. The old projects' packages have a card, and also a tile under "Found, but left out", after the groups, with one
+line per reason, for example
 "12 items left out (3.4 GB): It or its project changed within the days set in Settings, so it is kept. …", with a
 chevron, and no item under it. Pressing the bar, or Tab to it then Enter, opens its items (name, path from `~`, size,
 then "And N more items" past the largest ten) and turns the chevron; pressing again folds them. Nothing on the lines
-can be selected. Leaving the screen and coming back shows them folded again.
+can be selected. Open the card's Details: only the offered items, no left-out line. Leaving the screen and coming back
+shows the lines folded again.
 
 ### LO-02 A category whose items are all left out shows no zeros
 

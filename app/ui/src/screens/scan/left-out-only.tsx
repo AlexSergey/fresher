@@ -11,11 +11,6 @@ import { useCore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
 import styles from './left-out-only.module.css';
 
-export type LeftOutOnlyProps = {
-  // The categories the overview already shows as cards.
-  readonly cards: readonly CategoryId[];
-};
-
 type Row = { readonly category: CategoryId; readonly counts: readonly LeftOutCount[] };
 
 const NONE: readonly string[] = [];
@@ -23,12 +18,11 @@ const NONE: readonly string[] = [];
 // The ids an ignore list holds; none until the settings are loaded.
 const idsOf = (value: SettingValue | undefined): readonly string[] => (value?.kind === 'ids' ? value.value : NONE);
 
-// The categories of the last scan that the modules left out whole: counts held back for now but no card. What is kept
-// for good (the version you use) is not shown here at all. A hidden module's and an ignored category's left-outs, kept
-// from the scan's events, leave with their findings.
+// Every category of the last scan with something left out, whether it has a card or not: a card holds only what can be
+// cleaned, so what cannot is listed here, held back for now and kept for good alike. A hidden module's and an ignored
+// category's left-outs, kept from the scan's events, leave with their findings.
 const rowsOf = (
   finished: readonly { readonly leftOut: readonly LeftOutCount[]; readonly module: string }[],
-  cards: readonly CategoryId[],
   hidden: readonly string[],
   ignored: readonly string[],
 ): readonly Row[] => {
@@ -39,7 +33,7 @@ const rowsOf = (
       continue;
     }
     for (const count of leftOut) {
-      if (count.kind === 'for-now' && !cards.includes(count.category) && !ignored.includes(count.category)) {
+      if (!ignored.includes(count.category)) {
         rows.set(count.category, [...(rows.get(count.category) ?? []), count]);
       }
     }
@@ -79,18 +73,17 @@ const LeftOutRow = ({ category, counts }: Row): JSX.Element => {
   );
 };
 
-// What the last scan found but left out whole, under the groups: a heading like theirs, then one tile per category,
+// What the last scan found but does not offer, under the groups: a heading like theirs, then one tile per category,
 // with its lines, each folded over its items held back (name, path, size), and Details.
-// Nothing before a scan, during one (its totals arrive after its left-outs, so a category with findings would show
-// here first), or when every category with left-outs has a card.
-export const LeftOutOnly = ({ cards }: LeftOutOnlyProps): JSX.Element | null => {
+// Nothing before a scan, during one, or when nothing was left out.
+export const LeftOutOnly = (): JSX.Element | null => {
   const headingId = useId();
   const scanning = useCore((state) => state.status.state === 'scanning');
   const finished = useCore((state) => state.modules);
   const overview = useCore((state) => state.overview);
   const ignored = useCore((state) => state.settings?.values['core.ignore.categories']);
   const hidden = (overview?.hiddenModules ?? []).map(({ module }) => module);
-  const rows = rowsOf(finished, cards, hidden, idsOf(ignored));
+  const rows = rowsOf(finished, hidden, idsOf(ignored));
 
   if (scanning || rows.length === 0) {
     return null;

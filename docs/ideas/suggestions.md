@@ -36,9 +36,11 @@ app feature left unused.
 - What a module recognized but cannot offer goes here as information, never into a cleanup list (the user,
   2026-12-05): an item that cannot be removed has no place among the ones that can. First case: plan 053 showed an AI
   assistant's sessions it is working on now as "left out" lines under the card of old sessions, the card was tickable
-  as a whole, and the lines read as if they would go too; since 2026-12-05 such sessions are not shown at all. Later,
-  Suggestions may say "Claude Code is working in 2 projects; their sessions (12 MB) are kept", with nothing to tick.
-  The other "left out" lines of every module (recent, could not tell, not yours) are to be weighed the same way.
+  as a whole, and the lines read as if they would go too; since 2026-12-05 such sessions are not shown at all, and
+  every other left-out line is under "Found, but left out" on Scan, never in a card or its details. Later,
+  Suggestions may say "Claude Code is working in 2 projects; their sessions (12 MB) are kept", with nothing to tick,
+  and take over the left-out lines by kind: an open app ("quit Xcode to free 4.3 GB") as advice, recent and not-yours
+  as information, could-not-tell as a diagnostic.
 
 Candidates to collect, each to be checked on a real install before it becomes a row:
 

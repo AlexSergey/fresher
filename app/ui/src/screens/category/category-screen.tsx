@@ -42,7 +42,7 @@ const textOf = (key: string): string => tText({ args: {}, key });
 // "What is this, and is it safe to remove?" for one category: its name, its group, its size and count (not when
 // everything found was left out), why it cannot be cleaned when unavailable, the three answers, the module's choices
 // that touch it, every finding with its box (and one "Select all" for the whole category, unless it is "Look before
-// removing"), then what was left out of it as folded bars; the selection bar once something is selected. Back returns
+// removing"), or, when nothing of it is offered, what was left out of it as folded bars; the selection bar once something is selected. Back returns
 // to the overview. Selecting here is not removing: Review stays the only way to a cleanup.
 export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.Element => {
   const store = useCoreStore();
@@ -164,7 +164,8 @@ export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.E
             </div>
           </section>
         )}
-        <LeftOutLines bar counts={ownLeftOut} home={home} />
+        {/* A category with something to clean shows only that; what it left out is under "Found, but left out". */}
+        {count === 0 ? <LeftOutLines bar counts={ownLeftOut} home={home} /> : null}
       </div>
       <SelectionBar
         onClear={() => {

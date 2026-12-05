@@ -25,6 +25,7 @@ import {
   details,
   detailsOf,
   fromCardMenu,
+  leftOutOf,
   navScan,
   openDetails,
   scanButton,
@@ -580,12 +581,13 @@ test.describe('negative cases', () => {
 
   test('the folders of an open IDE are not offered as items, only counted on a line', async ({ page }) => {
     await openJetbrains(page);
+    await expect(leftOutOf(page, JB.settings)).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
+    await expect(leftOutOf(page, JB.settings).getByRole('checkbox')).toHaveCount(0);
     await openDetails(page, JB.settings);
 
     const settings = details(page);
     await expect(settings).toContainText('1 item');
-    await expect(settings).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
-    await expect(settings.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(settings).not.toContainText('left out');
   });
 
   test('caches and logs alone are confirmed as Safe, with no Medium and no settings warning', async ({ page }) => {
@@ -623,11 +625,14 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of the temporary files are not items: nothing on them can be selected', async ({ page }) => {
     await openTemp(page);
+    await expect(leftOutOf(page, TEMP_CATEGORY)).toContainText(
+      `4,712 items left out (790 MB): ${tmp('left-out.recent')}`,
+    );
+    await expect(leftOutOf(page, TEMP_CATEGORY).getByRole('checkbox')).toHaveCount(0);
     await openDetails(page, TEMP_CATEGORY);
 
     const category = details(page);
-    await expect(category).toContainText(`4,712 items left out (790 MB): ${tmp('left-out.recent')}`);
-    await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(category).not.toContainText('left out');
     await category.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('5 items to review');
     await expect(selectionBar(page)).not.toContainText('4,712');
@@ -635,24 +640,27 @@ test.describe('negative cases', () => {
 
   test('the left-out line of the logs is not an item: nothing on it can be selected', async ({ page }) => {
     await openLogs(page);
+    await expect(leftOutOf(page, LOGS_CATEGORY)).toContainText(`1 item left out (3 MB): ${lg('left-out.recent')}`);
+    await expect(leftOutOf(page, LOGS_CATEGORY).getByRole('checkbox')).toHaveCount(0);
     await openDetails(page, LOGS_CATEGORY);
 
     const category = details(page);
-    await expect(category).toContainText(`1 item left out (3 MB): ${lg('left-out.recent')}`);
-    await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(category).not.toContainText('left out');
     await category.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
   });
 
   test('a left-out session cannot be selected and its line names its project', async ({ page }) => {
     await openAiAssistants(page);
+    const held = leftOutOf(page, AI_CATEGORY);
+    await expect(held).toContainText(`1 item left out (1 MB): ${aa('left-out.recent')}`);
+    await held.getByRole('button', { name: /^1 item left out/ }).click();
+    await expect(held).toContainText('shop: Claude Code session of Jun 1, 2024');
+    await expect(held.getByRole('checkbox')).toHaveCount(0);
     await openDetails(page, AI_CATEGORY);
 
     const category = details(page);
-    await expect(category).toContainText(`1 item left out (1 MB): ${aa('left-out.recent')}`);
-    await expect(category).toContainText('shop: Claude Code session of Jun 1, 2024');
-    await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
-    await expect(category.getByRole('checkbox', { name: /Jun 1, 2024/ })).toHaveCount(0);
+    await expect(category).not.toContainText('left out');
     await category.getByRole('checkbox', { name: /^Select shop: Claude Code session of Nov 19, 2024$/ }).check();
     await expect(selectionBar(page)).toContainText('1 item to review');
   });
@@ -715,10 +723,10 @@ test.describe('negative cases', () => {
     await expect(details(page).getByText(/^0 (bytes|items)$/)).toHaveCount(0);
     await expect(details(page).getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await expect(leftOutOf(page, GRADLE)).toContainText(`1 item kept (35 MB): ${dev('left-out.not-yours')}`);
     await openDetails(page, GRADLE);
 
-    await expect(details(page)).toContainText(`1 item kept (35 MB): ${dev('left-out.not-yours')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('kept');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('1 item to review');
     await expect(selectionBar(page)).not.toContainText('4.3 GB');
@@ -726,14 +734,16 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of removed apps cannot be selected', async ({ page }) => {
     await openLeftovers(page);
-    await openDetails(page, LEFTOVERS_SETTINGS);
-    await expect(details(page)).toContainText(`1 item left out (3 MB): ${left('left-out.used-recently')}`);
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await expect(leftOutOf(page, LEFTOVERS_SETTINGS)).toContainText(
+      `1 item left out (3 MB): ${left('left-out.used-recently')}`,
+    );
+    await expect(leftOutOf(page, LEFTOVERS_CACHES)).toContainText(
+      `1 item left out (220 MB): ${left('left-out.running')}`,
+    );
+    await expect(leftOutOf(page, LEFTOVERS_CACHES)).not.toContainText(left('left-out.used-recently'));
     await openDetails(page, LEFTOVERS_CACHES);
 
-    await expect(details(page)).toContainText(`1 item left out (220 MB): ${left('left-out.running')}`);
-    await expect(details(page)).not.toContainText(left('left-out.used-recently'));
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('left out');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('220 MB');
@@ -757,13 +767,13 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of downloads cannot be selected', async ({ page }) => {
     await openDownloads(page);
-    await openDetails(page, DL_UNFINISHED);
-    await expect(details(page)).toContainText(`1 item left out (48 MB): ${dl('left-out.browser-open')}`);
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await expect(leftOutOf(page, DL_UNFINISHED)).toContainText(
+      `1 item left out (48 MB): ${dl('left-out.browser-open')}`,
+    );
+    await expect(leftOutOf(page, DL_LARGE)).toContainText(`1 item left out (1.2 GB): ${dl('left-out.recent')}`);
     await openDetails(page, DL_LARGE);
 
-    await expect(details(page)).toContainText(`1 item left out (1.2 GB): ${dl('left-out.recent')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('left out');
     // A "Look before removing" category has no Select all: its items are ticked one by one.
     await expect(page.getByRole('checkbox', { name: /^Select all \d+$/ })).toHaveCount(0);
     const items = details(page).getByRole('checkbox', { name: /^Select /u });
@@ -780,15 +790,13 @@ test.describe('negative cases', () => {
     for (const [name, line] of [
       [SP_BUILD, `1 item left out (900 MB): ${sp('left-out.recent')}`],
       [SP_RUST, `1 item left out (2.1 GB): ${sp('left-out.cache-recent')}`],
+      [SP_DEPENDENCIES, `2 items left out (1.3 GB): ${sp('left-out.recent')}`],
     ] as const) {
-      await openDetails(page, name);
-      await expect(details(page)).toContainText(line);
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await expect(leftOutOf(page, name)).toContainText(line);
     }
     await openDetails(page, SP_DEPENDENCIES);
 
-    await expect(details(page)).toContainText(`2 items left out (1.3 GB): ${sp('left-out.recent')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('left out');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('1.3 GB');
@@ -796,10 +804,10 @@ test.describe('negative cases', () => {
 
   test("an open app's cache cannot be selected", async ({ page }) => {
     await openAppCaches(page);
+    await expect(leftOutOf(page, AC_NAME)).toContainText(`1 item left out (90 MB): ${ac('left-out.app-open')}`);
     await openDetails(page, AC_NAME);
 
-    await expect(details(page)).toContainText(`1 item left out (90 MB): ${ac('left-out.app-open')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('left out');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('3 items to review');
     await expect(selectionBar(page)).not.toContainText('90 MB');
@@ -819,10 +827,10 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText('Everything found here was left out. The lines below say why.');
     await expect(details(page).getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await expect(leftOutOf(page, AI_HF_MODELS)).toContainText(`1 item kept (300 MB): ${ai('left-out.not-yours')}`);
     await openDetails(page, AI_HF_MODELS);
 
-    await expect(details(page)).toContainText(`1 item kept (300 MB): ${ai('left-out.not-yours')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('kept');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('300 MB');
@@ -1996,19 +2004,14 @@ test.describe('positive cases', () => {
   test('the items left out are lines under their category, with their reason', async ({ page }) => {
     await openJetbrains(page);
 
-    // The version in use is kept for good: nothing of it is on the Scan screen.
-    await expect(page.getByText(jb('left-out.current'))).toHaveCount(0);
-    await openDetails(page, JB.caches);
-    await expect(details(page)).toContainText(`3 items kept (1.4 GB): ${jb('left-out.current')}`);
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
-    await openDetails(page, JB.settings);
-    await expect(details(page)).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
+    // The version in use is kept for good: a quiet line under Found, but left out.
+    await expect(leftOutOf(page, JB.caches)).toContainText(`3 items kept (1.4 GB): ${jb('left-out.current')}`);
+    const settings = leftOutOf(page, JB.settings);
+    await expect(settings).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
     // The folders of the open IDE are folded under their line, which opens them.
-    const held = details(page).getByRole('list', { name: 'The items left out' });
+    const held = settings.getByRole('list', { name: 'The items left out' });
     await expect(held).toBeHidden();
-    await details(page)
-      .getByRole('button', { name: `2 items left out (600 MB): ${jb('left-out.running')}` })
-      .click();
+    await settings.getByRole('button', { name: `2 items left out (600 MB): ${jb('left-out.running')}` }).click();
     // Each is listed by its name, its path from the home and its size.
     await expect(held.getByRole('listitem')).toHaveCount(2);
     await expect(held.getByRole('listitem').first()).toContainText('GoLand 2024.2');

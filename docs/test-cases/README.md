@@ -19,7 +19,7 @@ are in the table below, one column per release.
 | [`high-and-largest.md`](./high-and-largest.md)         | the "Only if you are sure" group, the High tick in the confirmation, Largest's ticks, an uninstall of everything, in a sandbox                    |
 | [`largest-folders.md`](./largest-folders.md)           | Largest's Folders and Browse: the folders left alone, Show in Finder, ignore, the smallest-folder setting, a real home                                 |
 | [`uninstall-everything.md`](./uninstall-everything.md) | Uninstall… on an Apps row, everything in the confirmation, two copies of one app counted once, in a sandbox and on the real Mac                   |
-| [`left-out-lines.md`](./left-out-lines.md)             | the left-out lines of a category's details, folded at the bottom, and a category with everything left out, on a real scan                         |
+| [`left-out-lines.md`](./left-out-lines.md)             | the left-out lines under Found, but left out (never in a card), folded, and a category with everything left out, on a real scan                         |
 | [`first-run.md`](./first-run.md)                       | the first-run screen: Skip for now, a real grant of Full Disk Access with and without macOS's reopen, Check again, a granted Mac, a fresh sandbox |
 | [`signed-release.md`](./signed-release.md) | the signed release: no warning on a downloaded image, the signer named, 0.1.0's data carried over, Full Disk Access for the new id |
 | [`other-accounts.md`](./other-accounts.md)             | the disk card's line naming the Mac's other accounts: a sandbox with two, a real Mac with a second account, a Mac with one account               |

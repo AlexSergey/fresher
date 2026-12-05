@@ -199,7 +199,10 @@ const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   for (const name of ['caches', 'logs']) {
     await page.getByRole('checkbox', { name: new RegExp(`^Select Old JetBrains IDE ${name}`) }).check();
   }
-  const settings = await page.getByRole('heading', { level: 3, name: /^Old JetBrains IDE settings/u }).textContent();
+  const settings = await page
+    .locator('section[data-level]')
+    .getByRole('heading', { level: 3, name: /^Old JetBrains IDE settings/u })
+    .textContent();
   await tickItemsOf(page, settings ?? '');
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
@@ -290,7 +293,7 @@ test.describe('positive cases', () => {
     test('a finished scan', async ({ page }) => {
       await open(page, SCRIPTS.demo);
       await scan(page);
-      await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+      await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
 
       await looksTheSame(page, 'finished-scan.png');
     });
@@ -298,7 +301,7 @@ test.describe('positive cases', () => {
     test('a finished scan while High is withheld', async ({ page }) => {
       await open(page, firstRelease(SCRIPTS.demo));
       await scan(page);
-      await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+      await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
       await expect(page.getByRole('navigation').getByRole('button', { name: 'Largest' })).toHaveCount(0);
 
       await looksTheSame(page, 'finished-scan-withheld.png');
@@ -350,14 +353,14 @@ test.describe('positive cases', () => {
   });
 
   test.describe("a category's details", () => {
-    test('with a finding ticked and the line of what was left out', async ({ page }) => {
+    test('with a finding ticked, and nothing of what was left out', async ({ page }) => {
       await open(page, SCRIPTS.demo);
       await scan(page);
       await page.getByRole('checkbox', { name: 'Select Example downloads' }).check();
       await openDetails(page, 'Example caches');
       await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
       await expect(page.getByRole('region', { name: 'Selection' })).toContainText('2 items to review');
-      await expect(details(page)).toContainText('1 item left out (157.3 MB): The app that made it is open.');
+      await expect(details(page)).not.toContainText('left out');
 
       await looksTheSame(page, 'category-details.png');
     });
@@ -370,26 +373,29 @@ test.describe('positive cases', () => {
       ['devCachesXcodeOpen', "Gradle's caches", '1 item kept (35 MB)', 'category-details-dev-caches.png'],
       ['appCaches', 'App caches', '1 item left out (90 MB)', 'category-details-app-caches.png'],
       ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)', 'category-details-app-caches-browsers.png'],
-      [
-        'appCachesBrowsers',
-        'Web-based app caches',
-        'Redis Insight: GPUCache',
-        'category-details-app-caches-web-engine.png',
-      ],
       ['appLeftovers', 'Caches of removed apps', '1 item left out (220 MB)', 'category-details-app-leftovers.png'],
       ['downloads', 'Unfinished downloads', '1 item left out (48 MB)', 'category-details-downloads.png'],
       ['staleProjects', 'Packages of old projects', '2 items left out', 'category-details-stale-projects.png'],
       ['localAiModels', 'Hugging Face models', '1 item kept (300 MB)', 'category-details-local-ai-models.png'],
       ['unusedToolchains', 'Unused Node versions', '1 item kept (110 MB)', 'category-details-unused-toolchains.png'],
     ] as const) {
-      test(`of ${category}, with its left-out lines`, async ({ page }) => {
+      test(`of ${category}`, async ({ page }) => {
         await detailsAfter(page, SCRIPTS[script], category);
-        await expect(details(page)).toContainText(line);
+        // What the category left out is under Found, but left out on Scan, never here.
+        await expect(details(page)).not.toContainText(line);
         await expect(details(page).getByRole('checkbox').first()).toBeVisible();
 
         await looksTheSame(page, file);
       });
     }
+
+    test('of Web-based app caches', async ({ page }) => {
+      await detailsAfter(page, SCRIPTS.appCachesBrowsers, 'Web-based app caches');
+      await expect(details(page)).toContainText('Redis Insight: GPUCache');
+      await expect(details(page).getByRole('checkbox').first()).toBeVisible();
+
+      await looksTheSame(page, 'category-details-app-caches-web-engine.png');
+    });
 
     test('of the Xcode archives, at the High level', async ({ page }) => {
       await detailsAfter(page, SCRIPTS.xcode, 'Xcode archives');
@@ -449,9 +455,9 @@ test.describe('positive cases', () => {
       await expect(leftOut).toContainText('2 items left out (4.3 GB)');
       // The line is folded: its items list stays hidden until the toggle is opened.
       await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeHidden();
-      // The totals have arrived: Gradle's caches are a card, not a left-out row.
+      // The totals have arrived: Gradle's caches are a card, and what they keep is a tile here too.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(leftOut).not.toContainText("Gradle's caches");
+      await expect(leftOut).toContainText("Gradle's caches");
       await leftOut.scrollIntoViewIfNeeded();
 
       await looksTheSame(page, 'scan-left-out.png');

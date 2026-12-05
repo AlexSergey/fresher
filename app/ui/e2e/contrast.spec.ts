@@ -66,7 +66,7 @@ const scanned = async (page: Page): Promise<void> => {
   await mockCore(page, SCRIPTS.demo);
   await page.goto('/');
   await scanButton(page).click();
-  await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+  await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
   await page.getByRole('checkbox', { name: 'Select Example caches' }).check();
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();

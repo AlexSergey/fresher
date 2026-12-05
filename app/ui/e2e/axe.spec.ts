@@ -2,7 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
-import { details, openDetails, scanButton, scanFinished, tickAllInReview, tickItemsOf } from './support/cards';
+import {
+  details,
+  leftOutOf,
+  openDetails,
+  scanButton,
+  scanFinished,
+  tickAllInReview,
+  tickItemsOf,
+} from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
 import { openFirstRun, toNotYet, toOn, toWaiting } from './support/first-run';
 import { nextFrames } from './support/frames';
@@ -186,7 +194,10 @@ const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   for (const name of ['caches', 'logs']) {
     await page.getByRole('checkbox', { name: new RegExp(`^Select Old JetBrains IDE ${name}`) }).check();
   }
-  const settings = await page.getByRole('heading', { level: 3, name: /^Old JetBrains IDE settings/u }).textContent();
+  const settings = await page
+    .locator('section[data-level]')
+    .getByRole('heading', { level: 3, name: /^Old JetBrains IDE settings/u })
+    .textContent();
   await tickItemsOf(page, settings ?? '');
   await page.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
@@ -250,7 +261,7 @@ test.describe('positive cases', () => {
     test('the Scan screen after a scan', async ({ page }) => {
       await open(page, SCRIPTS.demo);
       await scan(page, '2.6 GB');
-      await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+      await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
 
       expect(await violations(page)).toStrictEqual([]);
     });
@@ -320,31 +331,42 @@ test.describe('positive cases', () => {
       ['jetbrains', 'Old JetBrains IDE settings', '2 items left out (600 MB)'],
       ['temp', 'Old temporary files', '4,712 items left out (790 MB)'],
       ['logs', 'Old app logs', '1 item left out (3 MB)'],
-      ['aiAssistants', 'Old AI assistant sessions', '1 item left out (2 MB)'],
+      ['aiAssistants', 'Old AI assistant sessions', '1 item left out (1 MB)'],
       ['devCachesXcodeOpen', "Gradle's caches", '1 item kept (35 MB)'],
       ['appCaches', 'App caches', '1 item left out (90 MB)'],
       ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)'],
-      ['appCachesBrowsers', 'Web-based app caches', 'Redis Insight: GPUCache'],
       ['appLeftovers', 'Caches of removed apps', '1 item left out (220 MB)'],
       ['downloads', 'Unfinished downloads', '1 item left out (48 MB)'],
       ['staleProjects', 'Packages of old projects', '2 items left out (1.3 GB)'],
       ['localAiModels', 'Hugging Face models', '1 item kept (300 MB)'],
       ['unusedToolchains', 'Unused Node versions', '1 item kept (110 MB)'],
     ] as const) {
-      test(`the details of ${category}, with its left-out lines`, async ({ page }) => {
-        await detailsAfter(page, SCRIPTS[script], category);
-        await expect(details(page)).toContainText(line);
-        await expect(details(page).getByRole('checkbox').first()).toBeVisible();
+      test(`the left-out tile of ${category} on Scan`, async ({ page }) => {
+        await mockCore(page, SCRIPTS[script]);
+        await page.goto('/');
+        await scanButton(page).click();
+        await scanFinished(page);
+        const tile = leftOutOf(page, category);
+        await expect(tile).toContainText(line);
+        await tile.scrollIntoViewIfNeeded();
 
         expect(await violations(page)).toStrictEqual([]);
         // Opened, the lines' items pass too.
-        const closed = details(page).locator('button[aria-expanded="false"]', { hasText: 'left out' });
+        const closed = tile.locator('button[aria-expanded="false"]', { hasText: 'left out' });
         for (let left = await closed.count(); left > 0; left -= 1) {
           await closed.first().click();
         }
         expect(await violations(page)).toStrictEqual([]);
       });
     }
+
+    test('the details of Web-based app caches', async ({ page }) => {
+      await detailsAfter(page, SCRIPTS.appCachesBrowsers, 'Web-based app caches');
+      await expect(details(page)).toContainText('Redis Insight: GPUCache');
+      await expect(details(page).getByRole('checkbox').first()).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
 
     test('the Scan screen with the described section', async ({ page }) => {
       await mockCore(page, SCRIPTS.docker);
@@ -386,9 +408,9 @@ test.describe('positive cases', () => {
       await scanFinished(page);
       const leftOut = page.getByRole('region', { name: 'Found, but left out' });
       await expect(leftOut).toContainText('2 items left out (4.3 GB)');
-      // The totals have arrived: Gradle's caches are a card, not a left-out row.
+      // The totals have arrived: Gradle's caches are a card, and what they keep is a tile here too.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(leftOut).not.toContainText("Gradle's caches");
+      await expect(leftOut).toContainText("Gradle's caches");
       await leftOut.scrollIntoViewIfNeeded();
 
       expect(await violations(page)).toStrictEqual([]);

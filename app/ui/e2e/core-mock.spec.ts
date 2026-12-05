@@ -468,7 +468,7 @@ test.describe('positive cases', () => {
     await mockCore(page, SCRIPTS.cleaningLeftOut);
     await page.goto('/');
     await scanButton(page).click();
-    await expect(page.getByRole('button', { name: 'Details' })).toHaveCount(2);
+    await expect(page.locator('section[data-level]').getByRole('button', { name: 'Details' })).toHaveCount(2);
 
     const plan = await call<CleanupPlanView>(page, COMMANDS.prepareCleanup, {
       selection: { categories: [{ category: 'demo.caches', except: [] }], findings: [2] },

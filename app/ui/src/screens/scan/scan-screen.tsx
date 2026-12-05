@@ -161,7 +161,7 @@ export const ScanScreen = (): JSX.Element => {
         ))}
         {scanned ? <SectionSeparator label={t('ui.screen.scan.separator')} /> : null}
         {scanned && overview !== null ? <ScanGroups access={categoryAccess} totals={totals} /> : null}
-        {scanned ? <LeftOutOnly cards={totals.map(({ category }) => category)} /> : null}
+        {scanned ? <LeftOutOnly /> : null}
         {scanned ? <NotLookedAt lines={unseen} /> : null}
         {scanned ? <DescribedOnly /> : null}
         {ignoredCount > 0 ? (
