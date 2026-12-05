@@ -472,8 +472,9 @@ pub(crate) fn path_of(finding: &Finding) -> Option<&Path> {
     }
 }
 
-/// A negative case: no finding at or below any of its paths, nor at a folder above them that only this case writes
-/// into (a look-alike file's folder is what a rule would offer).
+/// A negative case: no finding the app offers (one it can remove) at or below any of its paths, nor at a folder above
+/// them that only this case writes into (a look-alike file's folder is what a rule would offer). A finding the app
+/// cannot remove is shown apart, never offered, and stays in the report.
 fn check_not_offered(case: &Case, file: &CaseFile, sandbox: &Path, findings: &[Finding]) -> Result<(), Failure> {
     let others: Vec<&Path> = file
         .cases()
@@ -491,7 +492,8 @@ fn check_not_offered(case: &Case, file: &CaseFile, sandbox: &Path, findings: &[F
             .map(|folder| sandbox.join(folder))
             .collect();
         let offered = |found: &&Path| found.starts_with(&below) || folders.iter().any(|folder| found == folder);
-        if let Some(found) = findings.iter().filter_map(path_of).find(offered) {
+        let removable = findings.iter().filter(|finding| finding.removability().is_removable());
+        if let Some(found) = removable.filter_map(path_of).find(offered) {
             return Err(failure(case.name(), format!("offered: {}", relative(found, sandbox))));
         }
     }
@@ -686,14 +688,19 @@ fn finding_report(finding: &Finding, sandbox: &Path) -> Value {
         Subject::Path(path) => relative(path, sandbox),
         Subject::External { tool, id } => format!("{}:{id}", tool.as_str()),
     };
-    json!({
+    let mut report = json!({
         "subject": subject,
         "module": finding.module(),
         "category": inner.category(),
         "danger": inner.danger(),
         "logical": inner.sizes().logical,
         "app": inner.app(),
-    })
+    });
+    // Only what the app cannot remove says so: it is shown apart, never offered.
+    if !finding.removability().is_removable() {
+        report["removability"] = json!(finding.removability());
+    }
+    report
 }
 
 fn cleanup_report(

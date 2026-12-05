@@ -497,6 +497,7 @@ mod positive {
         app_caches_browsers_open => "app-caches-browsers-open",
         app_leftovers => "app-leftovers",
         app_leftovers_spotlight_off => "app-leftovers-spotlight-off",
+        cannot_remove => "cannot-remove",
         cleanup_guards => "cleanup-guards",
         dev_caches => "dev-caches",
         dev_caches_unsigned => "dev-caches-unsigned",

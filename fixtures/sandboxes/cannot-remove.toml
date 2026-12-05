@@ -1,0 +1,211 @@
+# What Fresher cannot remove (plan 060), with files of the sandbox instead of the demo module's made-up items: old
+# Node projects whose packages the stale-projects module offers, one owned by the system and one locked in Finder.
+# The engine reads them as not removable: they are in no card, no total and no cleanup, and the Scan screen lists them
+# in the block "Fresher cannot remove these", each with Show in Finder, which shows the real folder. An ordinary old
+# project's packages still go. The Debug group (the demo module) is hidden here, so only the sandbox's files show.
+#
+# Every folder of a project is a `[[case.dir]]` with an age, as in `stale-projects.toml`; `home/Code` is written once,
+# by the positive.
+feature = "cannot-remove"
+module = "stale-projects"
+
+[settings]
+"core.ignore.groups" = ["debug"]
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "an old project's packages owned by the system are shown, never offered"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/root-owned"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/root-owned/.git"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/root-owned/.git/refs"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/root-owned/.git/refs/heads"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/root-owned/src"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/root-owned/node_modules"
+age = "400d"
+changed = "400d"
+owner = "system"
+
+[[case.file]]
+path = "home/Code/root-owned/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/root-owned/src/index.ts"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/root-owned/node_modules/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/root-owned/.git/refs/heads/main"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "an old project's packages locked in Finder are shown, never offered"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/locked"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/locked/.git"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/locked/.git/refs"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/locked/.git/refs/heads"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/locked/src"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/locked/node_modules"
+age = "400d"
+changed = "400d"
+flags = ["user-lock"]
+
+[[case.file]]
+path = "home/Code/locked/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/locked/src/index.ts"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/locked/node_modules/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/locked/.git/refs/heads/main"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+# Then the positive case: an ordinary old project's packages go.
+
+[[case]]
+name = "an ordinary old project's packages go"
+kind = "positive"
+[[case.dir]]
+path = "home/Code"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/ordinary"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/ordinary/.git"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/ordinary/.git/refs"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/ordinary/.git/refs/heads"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/ordinary/src"
+age = "400d"
+changed = "400d"
+
+[[case.dir]]
+path = "home/Code/ordinary/node_modules"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/ordinary/package.json"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/ordinary/src/index.ts"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/ordinary/node_modules/x"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case.file]]
+path = "home/Code/ordinary/.git/refs/heads/main"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/ordinary/node_modules"
+category = "stale-projects.dependencies"
+danger = "low"
+after-cleanup = "in-trash"

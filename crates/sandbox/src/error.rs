@@ -217,8 +217,10 @@ pub enum CaseError {
     /// A `core.own-file` expectation in a case without `[case.largest]`: nothing would pick the file.
     #[error("case \"{case}\": `core.own-file` is picked on the Largest screen; add a `[case.largest]`")]
     OwnFileWithoutLargest { case: String },
-    /// A `[settings]` value that is not a bool, an integer or a string (a list of strings for `core.ignore.paths`).
-    #[error("the setting `{key}` must be a bool, an integer or a string (a list of strings for `core.ignore.paths`)")]
+    /// A `[settings]` value that is not a bool, an integer or a string (a list of strings for an ignore list).
+    #[error(
+        "the setting `{key}` must be a bool, an integer or a string (a list of strings for a `core.ignore.*` list)"
+    )]
     SettingValue { key: String },
     /// A `[[case.file]]` or `[[case.dir]]` states `changed` without an `age`: its change is its age's, unless stated
     /// later than it.

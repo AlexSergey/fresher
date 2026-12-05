@@ -141,16 +141,20 @@ fn write_settings(sandbox: &Sandbox, settings: BTreeMap<String, toml::Value>) ->
         return Ok(());
     }
     let home = sandbox.home();
-    let values = settings.into_iter().filter_map(|(key, value)| Some((key, stored(&value, &home)?))).collect();
+    let values =
+        settings.into_iter().filter_map(|(key, value)| Some((key.clone(), stored(&key, &value, &home)?))).collect();
     let refused = |reason: String| SandboxError::Settings { reason };
     let folder = DataFolder::open(sandbox.data_folder()).map_err(|error| refused(error.to_string()))?;
     FileSettingsStore::new(folder).save(&StoredSettings { values }).map_err(|error| refused(error.to_string()))
 }
 
-/// A setting's value as the settings file keeps it: a plain JSON value, a list of paths with its `~` filled in with the
-/// sandbox's `home`; `None` for a kind no case file may write.
-fn stored(value: &toml::Value, home: &Path) -> Option<serde_json::Value> {
+/// A setting's value as the settings file keeps it: a plain JSON value, a list of ids as it is, the list of paths with
+/// its `~` filled in with the sandbox's `home`; `None` for a kind no case file may write.
+fn stored(key: &str, value: &toml::Value, home: &Path) -> Option<serde_json::Value> {
     match value {
+        toml::Value::Array(ids) if key != fresher_core::IGNORE_PATHS => {
+            ids.iter().map(|id| id.as_str().map(serde_json::Value::from)).collect::<Option<Vec<_>>>().map(Into::into)
+        }
         toml::Value::Array(paths) => {
             let paths: Option<Vec<_>> = paths.iter().map(toml::Value::as_str).collect();
             let expanded = paths?.into_iter().map(|path| expand_home(Path::new(path), home));
@@ -631,6 +635,20 @@ name = "Mine"
             let stored = FileSettingsStore::new(data).load().unwrap();
             let expected = json!({ "core.ignore.paths": [home.join("Old-tools"), "/elsewhere"] });
             assert_eq!(serde_json::to_value(stored).unwrap(), expected);
+        }
+
+        #[test]
+        fn an_ignore_list_of_ids_is_written_as_it_is() {
+            let folder = tempfile::tempdir().unwrap();
+            let into = folder.path().join("sandbox");
+            let text = format!("{TRIAL}[settings]\n\"core.ignore.groups\" = [\"debug\"]\n");
+            let file = CaseFile::parse(&text).unwrap();
+
+            run(&[file], &into).unwrap();
+
+            let data = DataFolder::open(fs::canonicalize(&into).unwrap().join(".fresher-data")).unwrap();
+            let stored = FileSettingsStore::new(data).load().unwrap();
+            assert_eq!(serde_json::to_value(stored).unwrap(), json!({ "core.ignore.groups": ["debug"] }));
         }
 
         #[test]

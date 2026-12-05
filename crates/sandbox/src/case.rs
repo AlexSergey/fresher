@@ -508,8 +508,8 @@ fn has_parent_step(path: &str) -> bool {
     Path::new(path).components().any(|part| part == Component::ParentDir)
 }
 
-/// Every key is `<module>.<name>` in kebab case and every value a bool, an integer or a string; the list of paths to
-/// ignore (`core.ignore.paths`) is a list of strings.
+/// Every key is `<module>.<name>` in kebab case and every value a bool, an integer or a string; the ignore lists
+/// (`core.ignore.paths`, `.categories`, `.modules`, `.groups`) are lists of strings, no path stepping out of the home.
 fn check_settings(settings: &BTreeMap<String, toml::Value>) -> Result<(), CaseError> {
     for (key, value) in settings {
         if SettingKey::new(key.as_str()).is_err() {
@@ -523,9 +523,15 @@ fn check_settings(settings: &BTreeMap<String, toml::Value>) -> Result<(), CaseEr
         }
         let allowed = match value {
             toml::Value::Boolean(_) | toml::Value::Integer(_) | toml::Value::String(_) => true,
-            toml::Value::Array(paths) => {
-                key == fresher_core::IGNORE_PATHS
-                    && paths.iter().all(|path| path.as_str().is_some_and(|path| !has_parent_step(path)))
+            toml::Value::Array(entries) => {
+                let lists = [
+                    fresher_core::IGNORE_PATHS,
+                    fresher_core::IGNORE_CATEGORIES,
+                    fresher_core::IGNORE_MODULES,
+                    fresher_core::IGNORE_GROUPS,
+                ];
+                lists.contains(&key.as_str())
+                    && entries.iter().all(|entry| entry.as_str().is_some_and(|entry| !has_parent_step(entry)))
             }
             _ => false,
         };
@@ -1293,9 +1299,10 @@ after-cleanup = "in-trash"
         }
 
         #[test]
-        fn a_list_setting_other_than_the_ignored_paths_is_refused() {
+        fn a_list_setting_other_than_an_ignore_list_is_refused() {
             for (key, value) in [
                 ("demo.count", "[\"a\"]"),
+                ("core.ignore.groups", "[1]"),
                 ("core.ignore.paths", "[1]"),
                 ("core.ignore.paths", "[[\"a\"]]"),
                 ("core.ignore.paths", "{ a = \"b\" }"),

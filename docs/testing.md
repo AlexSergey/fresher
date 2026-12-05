@@ -1060,8 +1060,9 @@ error): the autotest then runs it with High withheld, as a build that withholds 
 
 A case file may also have a file-level `[settings]` table, beside `feature` and `module`: the values of the
 modules' settings, by key `<module>.<name>` in kebab case, each a bool, an integer or a string
-(`"unused-toolchains.node-versions" = true`; the one key `core.ignore.paths` takes a list of strings, its `~` the
-sandbox's home). A module's off-by-default switch is turned on this way. Like
+(`"unused-toolchains.node-versions" = true`; the ignore lists take a list of strings: `core.ignore.paths` with its `~`
+the sandbox's home, `core.ignore.categories`, `.modules` and `.groups` as ids, so `"core.ignore.groups" = ["debug"]`
+hides the demo module from a sandbox meant to show only its own files). A module's off-by-default switch is turned on this way. Like
 `[[case.running]]` the table is shared by every case of the file. The generator writes it into the sandbox's data
 folder's settings file, in the format the app's store reads, before the app starts (none is written when no file has the
 table), and the autotest runs the engine on it: a key the registered modules do not know or a value of the wrong kind
