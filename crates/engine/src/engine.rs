@@ -437,7 +437,7 @@ impl Engine {
         }
         self.shared.ports.system_ui.open_access_settings(capability).map_err(|error| match error {
             SystemUiError::Unsupported => no_pane(),
-            SystemUiError::Failed { .. } => {
+            SystemUiError::Failed { .. } | SystemUiError::NotThere => {
                 tracing::warn!(%error, capability = capability.id(), "the settings could not be opened");
                 CommandError::Internal
             }

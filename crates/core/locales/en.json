@@ -192,6 +192,7 @@
   "core.error.no-settings-pane": "There is no system setting to change for this.",
   "core.error.not-in-trash": "This item is no longer in the Trash.",
   "core.error.not-own-item": "This item cannot be chosen here.",
+  "core.error.not-there": "It is no longer where the scan found it. Scan again to see what is there now.",
   "core.error.not-running": "Nothing is running, so there is nothing to cancel.",
   "core.error.nothing-to-clean": "Nothing is selected. Pick the items to remove first.",
   "core.error.nothing-to-reveal": "This item is not a file or folder, so it cannot be shown in Finder.",

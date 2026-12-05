@@ -161,6 +161,9 @@ pub enum SystemUiError {
     /// This system has no such pane or action.
     #[error("the system does not support this")]
     Unsupported,
+    /// The path to show is not there.
+    #[error("the path is not there")]
+    NotThere,
     #[error("the system's interface failed: {reason}")]
     Failed { reason: String },
 }

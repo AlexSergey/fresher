@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use fresher_core::{CommandError, FindingId, NodeId, Subject};
+use fresher_core::{CommandError, FindingId, NodeId, Subject, SystemUiError};
 
 use crate::Engine;
 use crate::error::EngineError;
@@ -17,7 +17,7 @@ impl Engine {
         let Subject::Path(path) = finding.finding().subject() else {
             return Err(CommandError::NothingToReveal);
         };
-        self.shared.ports.system_ui.reveal(path).map_err(|error| EngineError::SystemUi(error).into())
+        self.shared.ports.system_ui.reveal(path).map_err(refusal)
     }
 
     /// Shows the row `node` of the last state in Finder, selected (Show in Finder of a Largest row): the UI names the
@@ -25,7 +25,7 @@ impl Engine {
     /// internal error.
     pub fn reveal_node(&self, node: NodeId) -> Result<(), CommandError> {
         let path = self.own_node_path(node)?;
-        self.shared.ports.system_ui.reveal(&path).map_err(|error| EngineError::SystemUi(error).into())
+        self.shared.ports.system_ui.reveal(&path).map_err(refusal)
     }
 
     /// The path of the row `node` of the last state, for Show in Finder and Ignore of a Largest row. `NoScan` before
@@ -42,6 +42,14 @@ impl Engine {
             return Err(CommandError::NotOwnItem);
         }
         Ok(path)
+    }
+}
+
+/// A path no longer there is the user's to know (`NotThere`); anything else the system could not do is internal.
+fn refusal(error: SystemUiError) -> CommandError {
+    match error {
+        SystemUiError::NotThere => CommandError::NotThere,
+        error => EngineError::SystemUi(error).into(),
     }
 }
 
@@ -205,6 +213,13 @@ mod tests {
 
             assert_eq!(engine.reveal_finding(FindingId::new(2)), Err(CommandError::NothingToReveal));
             assert_eq!(system_ui.calls(), []);
+        }
+
+        #[test]
+        fn reveal_of_an_item_no_longer_there_is_refused_as_not_there() {
+            let (engine, _) = scanned(FakeSystemUi::failing(SystemUiError::NotThere));
+
+            assert_eq!(engine.reveal_finding(FindingId::new(1)), Err(CommandError::NotThere));
         }
 
         #[test]

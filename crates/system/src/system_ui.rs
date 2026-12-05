@@ -51,10 +51,15 @@ impl SystemUi for MacSystemUi {
         self.open(&open_args(pane))
     }
 
+    /// Refuses a path that is not text, or not there (`lstat`, never opened), before anything runs: Finder would only
+    /// fail.
     fn reveal(&self, path: &Path) -> Result<(), SystemUiError> {
-        let [flag, path] = reveal_args(path);
+        let [flag, shown] = reveal_args(path);
         let not_text = || SystemUiError::Failed { reason: "the path is not valid UTF-8".into() };
-        let args = [flag.to_str().ok_or_else(not_text)?, path.to_str().ok_or_else(not_text)?];
+        let args = [flag.to_str().ok_or_else(not_text)?, shown.to_str().ok_or_else(not_text)?];
+        if path.symlink_metadata().is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
+            return Err(SystemUiError::NotThere);
+        }
         self.open(&args)
     }
 
@@ -112,6 +117,15 @@ mod tests {
         use crate::system_ui::WEBSITE;
 
         #[test]
+        fn reveal_of_a_path_that_is_not_there_runs_nothing() {
+            let temp = tempfile::tempdir().unwrap();
+            let runner = Arc::new(FakeCommandRunner::default());
+
+            assert_eq!(ui(&runner).reveal(&temp.path().join("gone")), Err(SystemUiError::NotThere));
+            assert_eq!(runner.calls(), Vec::<String>::new());
+        }
+
+        #[test]
         fn a_tool_has_no_settings_pane() {
             let runner = Arc::new(FakeCommandRunner::default());
             let tool = Capability::Tool(ToolId::new("docker").unwrap());
@@ -124,11 +138,14 @@ mod tests {
         fn a_failed_open_is_reported_as_a_system_ui_error() {
             let address = pane_address(Pane::FullDiskAccess);
             let exiting = Arc::new(FakeCommandRunner::default().exiting(&format!("/usr/bin/open {address}"), 1));
+            let temp = tempfile::tempdir().unwrap();
+            let item = std::fs::canonicalize(temp.path()).unwrap();
             let error = CommandRunError::Failed { program: "/usr/bin/open".into(), reason: "no".into() };
-            let failing = Arc::new(FakeCommandRunner::default().failing("/usr/bin/open -R /tmp/x", error));
+            let failing =
+                Arc::new(FakeCommandRunner::default().failing(&format!("/usr/bin/open -R {}", item.display()), error));
 
             let exited = ui(&exiting).open_access_settings(&Capability::AllFiles);
-            let failed = ui(&failing).reveal(Path::new("/tmp/x"));
+            let failed = ui(&failing).reveal(&item);
 
             assert!(matches!(exited, Err(SystemUiError::Failed { .. })), "{exited:?}");
             assert!(matches!(failed, Err(SystemUiError::Failed { .. })), "{failed:?}");
@@ -219,7 +236,6 @@ mod tests {
     }
 
     mod positive {
-        use std::path::Path;
         use std::sync::Arc;
 
         use fresher_core::{Capability, GuardedFolder, SystemUi, VolumeKind};
@@ -264,10 +280,14 @@ mod tests {
 
         #[test]
         fn reveal_runs_open_with_dash_r_and_the_path() {
-            let runner = Arc::new(FakeCommandRunner::default().answering("/usr/bin/open -R /Users/a b/it's", ""));
+            let temp = tempfile::tempdir().unwrap();
+            let item = std::fs::canonicalize(temp.path()).unwrap().join("a b it's");
+            std::fs::write(&item, "x").unwrap();
+            let call = format!("/usr/bin/open -R {}", item.display());
+            let runner = Arc::new(FakeCommandRunner::default().answering(&call, ""));
 
-            assert_eq!(ui(&runner).reveal(Path::new("/Users/a b/it's")), Ok(()));
-            assert_eq!(runner.calls(), ["/usr/bin/open -R /Users/a b/it's"]);
+            assert_eq!(ui(&runner).reveal(&item), Ok(()));
+            assert_eq!(runner.calls(), [call]);
         }
 
         #[test]
