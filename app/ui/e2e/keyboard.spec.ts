@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { mockCore, SCRIPTS } from './core-mock';
-import { details, openDetails, scanButton, scanFinished, tickAllInReview } from './support/cards';
+import { leftOutOf, scanButton, scanFinished, tickAllInReview } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { ASKING, firstRunHeading, notYetNote, ON, openFirstRun, toWaiting, WAITING } from './support/first-run';
 import { nextFrames } from './support/frames';
@@ -313,16 +313,18 @@ test.describe('positive cases', () => {
     await page.goto('/');
     await scanButton(page).click();
     await scanFinished(page);
-    await openDetails(page, 'Example caches');
-    const toggle = details(page).getByRole('button', {
+    // What a category left out is under Found, but left out on Scan, never in its card or its details.
+    const tile = leftOutOf(page, 'Example caches');
+    const toggle = tile.getByRole('button', {
       name: '1 item left out (157.3 MB): The app that made it is open. Quit the app, then scan again.',
     });
-    const items = details(page).getByRole('list', { name: 'The items left out' });
+    const items = tile.getByRole('list', { name: 'The items left out' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(items).toBeHidden();
 
-    // From the focused heading, Tab walks the screen's controls down to the line under the items.
-    for (let stop = 0; stop < 40 && !(await toggle.evaluate((element) => element === document.activeElement)); stop++) {
+    // From Scan again, Tab walks the screen's controls down to the line under the cards.
+    await page.getByRole('button', { exact: true, name: 'Scan again' }).focus();
+    for (let stop = 0; stop < 80 && !(await toggle.evaluate((element) => element === document.activeElement)); stop++) {
       await page.keyboard.press('Tab');
     }
     await expect(toggle).toBeFocused();
