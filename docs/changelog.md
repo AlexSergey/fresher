@@ -6,6 +6,12 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+The third release for testers: more of what developers leave behind (old AI assistant sessions, more kinds of old
+projects, test browsers and other tool caches), cards that hold only what can be removed, and the Mac's other accounts
+named on the disk card.
+
 ### Review
 
 - **What you tick one by one on a category's page or on Largest comes to Review ticked**, so you do not pick it twice;
@@ -27,7 +33,6 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   A folder holding a git repository is never offered, nor a marked folder unless it is named like a cache.
 - **Old AI assistant sessions**: Fresher offers Claude Code's old sessions, each named by its project, and never one
   an assistant is working on; a session written to after the scan is left alone.
-
 - **More developer caches**: Fresher finds the browsers Playwright and Puppeteer downloaded for tests, node-gyp's Node
   headers and TypeScript's type downloads per version, and Cursor's caches while Cursor is closed.
 
@@ -35,9 +40,15 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **Fresher now remembers each scan's totals**, for the history coming later: after a scan of your whole home it
   keeps the sizes of categories, apps and top-level folders, never a path inside them, in its own small file.
-
 - **The disk card names the Mac's other accounts** when space Fresher could not measure is most likely theirs, and
   says to run Fresher in each account; System Settings → General → Storage shows their space.
+
+### Fixes
+
+- **OrbStack's disk is found again**: OrbStack now keeps it under another name, and Fresher looks there.
+- **A long size fits inside the disk ring**, such as "982.3 MB" in the ring's centre.
+- **Show in Finder of an item no longer there says so**, "Scan again to see what is there now", instead of an error.
+- **The sidebar's marker no longer slides across the gap** when you go to or from Settings.
 
 ## [0.2.0] - 2026-11-30
 
@@ -185,6 +196,7 @@ The first release, for testers: please try it on your Mac and tell us what it go
 - **Not signed with an Apple Developer ID yet**: macOS asks you to allow the first launch
   ([release notes](./releases/0.1.0.md)).
 
-[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.3.0
 [0.2.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.1.0

@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-cleaner",
  "fresher-core",
@@ -1066,7 +1066,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-cleaner"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-macos",
@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "proptest",
  "serde",
@@ -1092,7 +1092,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-e2e"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-cleaner",
  "fresher-core",
@@ -1125,7 +1125,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1137,7 +1137,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-macos"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "libc",
@@ -1151,7 +1151,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-ai-assistants"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1163,7 +1163,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-app-caches"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1176,7 +1176,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-app-leftovers"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-demo"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1199,7 +1199,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-dev-caches"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1212,7 +1212,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-docker"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1225,7 +1225,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-downloads"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1239,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-jetbrains"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1252,7 +1252,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-local-ai-models"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1265,7 +1265,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-logs"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1276,7 +1276,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-stale-projects"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1289,7 +1289,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-temp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-trial"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-rules",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-unused-toolchains"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1323,7 +1323,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-module-xcode"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1336,7 +1336,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-rules"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-testing",
@@ -1348,7 +1348,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-sandbox"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-macos",
@@ -1364,7 +1364,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-scanner"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "fresher-core",
@@ -1380,7 +1380,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-store"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "crc32fast",
  "fresher-core",
@@ -1395,7 +1395,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-system"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "fresher-macos",
@@ -1408,7 +1408,7 @@ dependencies = [
 
 [[package]]
 name = "fresher-testing"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fresher-core",
  "libc",
