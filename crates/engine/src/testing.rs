@@ -171,6 +171,12 @@ impl TestModuleBuilder {
         self
     }
 
+    /// The module wants the entries [`ScriptedWalk::walked`] names and finds nothing on them: its findings, made in
+    /// `finish` about those paths, take the walk's facts, so the app can remove them.
+    pub(crate) fn walking(self) -> Self {
+        self.folder(WALKED).quiet_on_match()
+    }
+
     /// The module finds nothing on a match: what it finds, it finds in `finish`, about the entries it matched.
     pub(crate) const fn quiet_on_match(mut self) -> Self {
         self.on_match = OnMatch::Quiet;
@@ -206,7 +212,8 @@ impl TestModuleBuilder {
         for check in self.tool_checks {
             descriptor = descriptor.with_tool_check(check).unwrap();
         }
-        descriptor = descriptor.with_problems(self.problems).unwrap().with_kept(self.kept).unwrap();
+        let kinds = self.kept.into_iter().map(|key| (key, fresher_core::LeftOutKind::Kept)).collect();
+        descriptor = descriptor.with_problems(self.problems).unwrap().with_kinds(kinds).unwrap();
         if !self.choices.is_empty() {
             descriptor = descriptor.with_choices(self.choices).unwrap();
         }
@@ -254,6 +261,9 @@ impl Module for TestModule {
         (self.finish)(cx, out)
     }
 }
+
+/// The folder name of the entries [`ScriptedWalk::walked`] names.
+const WALKED: &str = "walked";
 
 pub(crate) fn text(key: &str) -> Text {
     Text::new(TextKey::new(key).unwrap())
@@ -381,6 +391,11 @@ impl ScriptedWalk {
             thread::yield_now();
         }
         Ok(())
+    }
+
+    /// The walk finds each of `paths`, the user's own and removable, for a module [`TestModuleBuilder::walking`].
+    pub(crate) fn walked(self, paths: &[&str]) -> Self {
+        paths.iter().fold(self, |walk, path| walk.folder(WALKED, path, Sizes::ZERO))
     }
 
     /// The walk finds a folder `name` at `path`, the user's own and removable.

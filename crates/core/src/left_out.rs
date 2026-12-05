@@ -17,7 +17,7 @@ pub const LEFT_OUT_SHOWN: usize = 10;
 pub struct LeftOutItem {
     pub category: CategoryId,
     /// Why it was not offered: one of the problems the module declares (`ModuleDescriptor::with_problems`); its kind
-    /// is the module's (`ModuleDescriptor::with_kept`).
+    /// is the module's (`ModuleDescriptor::with_kinds`).
     pub reason: TextKey,
     /// What the user would have freed.
     pub sizes: Sizes,
@@ -27,7 +27,8 @@ pub struct LeftOutItem {
     pub title: Text,
 }
 
-/// Why a module keeps what it left out: for good, or only while something passing holds it back.
+/// Why a module keeps what it left out: for good, only while something passing holds it back, or because Fresher
+/// cannot remove it (it needs an administrator, or the user locked it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum LeftOutKind {
@@ -37,6 +38,18 @@ pub enum LeftOutKind {
     /// The item would be offered, but a passing condition holds it back (an app is open, it changed lately, a list
     /// could not be read): each item is shown with what to do.
     ForNow,
+    /// Only an administrator can remove it (it is the system's or another user's): each item is shown, gathered with
+    /// every module's in one block, with what the user can do.
+    NeedsAdministrator,
+    /// The user locked it in Finder: each item is shown, gathered like `NeedsAdministrator`.
+    Locked,
+}
+
+impl LeftOutKind {
+    /// Whether the items of a count of this kind are listed by name and path.
+    pub const fn lists_items(self) -> bool {
+        !matches!(self, Self::Kept)
+    }
 }
 
 /// One item of a for-now count, as the UI lists it: its name, its path and its size.
@@ -58,8 +71,8 @@ pub struct LeftOutCount {
     pub kind: LeftOutKind,
     pub items: u32,
     pub sizes: Sizes,
-    /// The largest items of a for-now count, at most `LEFT_OUT_SHOWN`, the largest first, then by path; none of a
-    /// kept one. `items` counts the rest too.
+    /// The largest items of a count whose kind lists them, at most `LEFT_OUT_SHOWN`, the largest first, then by path;
+    /// none of a kept one. `items` counts the rest too.
     pub shown: Vec<LeftOutEntry>,
 }
 
@@ -70,7 +83,7 @@ impl LeftOutCount {
     }
 
     /// Counts one more item: the count and the sizes saturate instead of overflowing, and the weakest completeness is
-    /// kept. A for-now item is kept to be shown while it is among the `LEFT_OUT_SHOWN` largest.
+    /// kept. An item of a kind that lists them is kept to be shown while it is among the `LEFT_OUT_SHOWN` largest.
     pub fn add(&mut self, item: LeftOutItem) {
         self.items = self.items.saturating_add(1);
         let sizes = item.sizes;
@@ -81,7 +94,7 @@ impl LeftOutCount {
             reclaimable: saturating(self.sizes.reclaimable, sizes.reclaimable),
             completeness: self.sizes.completeness.max(sizes.completeness),
         };
-        if self.kind == LeftOutKind::ForNow {
+        if self.kind.lists_items() {
             self.keep(LeftOutEntry { title: item.title, path: item.path, sizes });
         }
     }
@@ -153,6 +166,17 @@ mod tests {
             sum.add(item("/a", of(1)));
 
             assert_eq!((sum.items, sum.shown.len()), (1, 0));
+        }
+
+        #[test]
+        fn a_count_of_what_needs_an_administrator_or_is_locked_shows_its_items() {
+            for kind in [LeftOutKind::NeedsAdministrator, LeftOutKind::Locked] {
+                let mut sum = count(kind);
+
+                sum.add(item("/a", of(1)));
+
+                assert_eq!(shown_paths(&sum), ["/a"], "{kind:?}");
+            }
         }
 
         #[test]

@@ -375,8 +375,8 @@ pub(crate) mod sample {
 
         /// This module, keeping for good what it leaves out for one of `keys`, which it declares.
         pub(crate) fn keeping(mut self, keys: &[&str]) -> Self {
-            let keys = keys.iter().map(|key| TextKey::new(*key).unwrap()).collect();
-            self.descriptor = self.descriptor.with_kept(keys).unwrap();
+            let kinds = keys.iter().map(|key| (TextKey::new(*key).unwrap(), fresher_core::LeftOutKind::Kept)).collect();
+            self.descriptor = self.descriptor.with_kinds(kinds).unwrap();
             self
         }
 

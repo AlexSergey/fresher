@@ -30,7 +30,7 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&temp()).for_now, ["locked", "app-open", "recent", "no-system"]);
+        assert_eq!(left_out_kinds(&temp()).for_now, ["app-open", "recent", "no-system"]);
     }
 }
 
@@ -86,6 +86,8 @@ mod positive {
 
     #[test]
     fn only_what_is_in_use_or_never_a_candidate_is_kept_for_good() {
-        assert_eq!(fresher_testing::left_out_kinds(&temp()).kept, ["system", "special", "lock"]);
+        assert_eq!(fresher_testing::left_out_kinds(&temp()).kept, ["special", "lock"]);
+        assert_eq!(fresher_testing::left_out_kinds(&temp()).needs_administrator, ["system"]);
+        assert_eq!(fresher_testing::left_out_kinds(&temp()).locked, ["locked"]);
     }
 }

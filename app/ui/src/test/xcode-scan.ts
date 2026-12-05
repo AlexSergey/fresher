@@ -189,6 +189,7 @@ export const XCODE_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   totals: XCODE_TOTALS,
+  unremovable: [],
 };
 
 // The module's settings: the core's generic switch, on by default.

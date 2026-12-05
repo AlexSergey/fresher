@@ -95,6 +95,7 @@ export const scanningOverviewOf = (findings: readonly Finding[]): Overview => ({
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   totals: [...totalsOf(findings, [...new Set(findings.map(({ category }) => category))])],
+  unremovable: [],
 });
 
 // `count` findings spread over `categories` categories (`demo.large-0`, `demo.large-1`, …) in turn.
@@ -148,6 +149,7 @@ export const largeScan = ({
       },
       status: { state: 'idle' },
       totals: [...totalsOf(findings, ids)],
+      unremovable: [],
     },
   };
 };

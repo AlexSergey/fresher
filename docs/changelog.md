@@ -14,6 +14,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Cards hold only what can be removed.** What Fresher found but does not offer is listed under "Found, but left out"
   on Scan, also for a category that has a card, and no longer at the bottom of its page; a session an AI assistant is
   working on now is not listed at all.
+- **What Fresher cannot remove is never offered.** Items that need an administrator, that you locked, or that macOS
+  protects are no longer in a card, in "can be freed" or in a cleanup of a whole category: they are gathered first
+  under "Found, but left out", in the block "Fresher cannot remove these", with what you can do and Show in Finder.
 
 ### What Fresher finds
 

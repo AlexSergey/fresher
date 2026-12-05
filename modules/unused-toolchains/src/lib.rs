@@ -94,7 +94,7 @@ impl UnusedToolchainsModule {
             locales,
         )?
         .with_problems(report.problems())?
-        .with_kept(report.kept())?;
+        .with_kinds(report.kinds())?;
         let toolchains = Toolchains::shipped()?;
         let interests = toolchains.interests()?;
         Ok(Self { descriptor, toolchains, interests, report, gathered: Gathered::default() })

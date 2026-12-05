@@ -103,7 +103,7 @@ mod tests {
         .unwrap()
         .with_problems(vec![key("alpha.left-out.open"), key("alpha.left-out.current")])
         .unwrap()
-        .with_kept(vec![key("alpha.left-out.current")])
+        .with_kinds(vec![(key("alpha.left-out.current"), fresher_core::LeftOutKind::Kept)])
         .unwrap()
     }
 

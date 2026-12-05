@@ -193,7 +193,10 @@ mod positive {
         let view = restarted.settings().unwrap();
         assert_eq!(view.file, SettingsFile::Loaded);
         assert_eq!(view.values.get(&count), Some(&SettingValue::Number(3)));
-        let page = restarted.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 100)).unwrap();
-        assert_eq!(page.total, 3);
+        // The demo's made-up items were never walked, so the app cannot remove them: they are counted apart.
+        let all = FindingsQuery::new(None, None, FindingOrder::Found, 0, 100);
+        let offered = restarted.findings(&all).unwrap().total;
+        let unremovable = restarted.findings(&all.of_set(fresher_core::FindingSet::Unremovable)).unwrap().total;
+        assert_eq!(offered + unremovable, 3);
     }
 }

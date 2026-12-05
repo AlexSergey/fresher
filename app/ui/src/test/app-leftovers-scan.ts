@@ -183,6 +183,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   totals,
+  unremovable: [],
 });
 
 export const APP_LEFTOVERS_OVERVIEW: Overview = overviewOf(2_484 * MB, APP_LEFTOVERS_TOTALS);

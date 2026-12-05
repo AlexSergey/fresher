@@ -132,6 +132,7 @@ export const AI_ASSISTANTS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   totals: [{ category: CATEGORY, count: 2, highestDanger: 'high', sizes: sized(223 * MB) }],
+  unremovable: [],
 };
 
 // The module's settings: its switch and the days a session must stay unwritten, from 7 (the check only gets stricter).

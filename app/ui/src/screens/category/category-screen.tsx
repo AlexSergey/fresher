@@ -19,6 +19,7 @@ import { summarizeBrought } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { accessOfCategories } from '../permission/category-access';
 import { useAccessStatus } from '../permission/use-access';
+import { blockedKind } from '../scan/cannot-remove';
 import { useAppInfo } from '../use-app-info';
 import { CategoryAbout } from './category-about';
 import { CategoryFindings } from './category-findings';
@@ -67,7 +68,8 @@ export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.E
   const name = textOf(`${category}.name`);
   const named = { name: { kind: 'text', value: name } } as const;
   const count = total?.count ?? 0;
-  const ownLeftOut = leftOut.filter((one) => one.category === category);
+  // What needs an administrator or is locked is listed apart on Scan, never here.
+  const ownLeftOut = leftOut.filter((one) => one.category === category && blockedKind(one) === undefined);
   // Everything found was left out: the header shows no "0 bytes / 0 items", the lines below say why.
   const allLeftOut = count === 0 && ownLeftOut.length > 0;
   const backRef = useRef<HTMLButtonElement>(null);

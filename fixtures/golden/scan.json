@@ -237,191 +237,6 @@
       }
     },
     {
-      "category": "demo.downloads",
-      "danger": "low",
-      "key": {
-        "identity": "example-archive.zip",
-        "module": "demo"
-      },
-      "module": "demo",
-      "reason": {
-        "args": {},
-        "key": "demo.finding.reason"
-      },
-      "removability": "needs-administrator",
-      "removal": {
-        "kind": "move-to-trash",
-        "value": "/demo/Downloads/example-archive.zip"
-      },
-      "sizes": {
-        "allocated": 52428800,
-        "completeness": "complete",
-        "logical": 52428800,
-        "reclaimable": 52428800
-      },
-      "subject": {
-        "kind": "path",
-        "value": "/demo/Downloads/example-archive.zip"
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "example-archive.zip"
-          }
-        },
-        "key": "demo.finding.title"
-      }
-    },
-    {
-      "category": "demo.downloads",
-      "danger": "low",
-      "key": {
-        "identity": "example-installer.dmg",
-        "module": "demo"
-      },
-      "module": "demo",
-      "reason": {
-        "args": {},
-        "key": "demo.finding.reason"
-      },
-      "removability": "needs-administrator",
-      "removal": {
-        "kind": "move-to-trash",
-        "value": "/demo/Downloads/example-installer.dmg"
-      },
-      "sizes": {
-        "allocated": 268435456,
-        "completeness": "complete",
-        "logical": 268435456,
-        "reclaimable": 268435456
-      },
-      "subject": {
-        "kind": "path",
-        "value": "/demo/Downloads/example-installer.dmg"
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "example-installer.dmg"
-          }
-        },
-        "key": "demo.finding.title"
-      }
-    },
-    {
-      "category": "demo.caches",
-      "danger": "safe",
-      "key": {
-        "identity": "com.example.browser",
-        "module": "demo"
-      },
-      "module": "demo",
-      "reason": {
-        "args": {},
-        "key": "demo.finding.reason"
-      },
-      "removability": "needs-administrator",
-      "removal": {
-        "kind": "empty-folder",
-        "value": "/demo/Library/Caches/com.example.browser"
-      },
-      "sizes": {
-        "allocated": 2147483648,
-        "completeness": "partial",
-        "logical": 2147483648,
-        "reclaimable": 2147483648
-      },
-      "subject": {
-        "kind": "path",
-        "value": "/demo/Library/Caches/com.example.browser"
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "com.example.browser"
-          }
-        },
-        "key": "demo.finding.title"
-      }
-    },
-    {
-      "category": "demo.caches",
-      "danger": "safe",
-      "key": {
-        "identity": "com.example.editor",
-        "module": "demo"
-      },
-      "module": "demo",
-      "reason": {
-        "args": {},
-        "key": "demo.finding.reason"
-      },
-      "removability": "needs-administrator",
-      "removal": {
-        "kind": "empty-folder",
-        "value": "/demo/Library/Caches/com.example.editor"
-      },
-      "sizes": {
-        "allocated": 734003200,
-        "completeness": "complete",
-        "logical": 734003200,
-        "reclaimable": 734003200
-      },
-      "subject": {
-        "kind": "path",
-        "value": "/demo/Library/Caches/com.example.editor"
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "com.example.editor"
-          }
-        },
-        "key": "demo.finding.title"
-      }
-    },
-    {
-      "category": "demo.caches",
-      "danger": "medium",
-      "key": {
-        "identity": "com.example.music",
-        "module": "demo"
-      },
-      "module": "demo",
-      "reason": {
-        "args": {},
-        "key": "demo.finding.reason"
-      },
-      "removability": "needs-administrator",
-      "removal": {
-        "kind": "move-to-trash",
-        "value": "/demo/Library/Caches/com.example.music"
-      },
-      "sizes": {
-        "allocated": 3221225472,
-        "completeness": "complete",
-        "logical": 3221225472,
-        "reclaimable": 3221225472
-      },
-      "subject": {
-        "kind": "path",
-        "value": "/demo/Library/Caches/com.example.music"
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "com.example.music"
-          }
-        },
-        "key": "demo.finding.title"
-      }
-    },
-    {
       "category": "probe.found",
       "danger": "low",
       "key": {
@@ -648,10 +463,10 @@
   ],
   "overview": {
     "found": {
-      "allocated": 9054244044,
-      "completeness": "partial",
-      "logical": 9120375532,
-      "reclaimable": 9054244044
+      "allocated": 2630667468,
+      "completeness": "complete",
+      "logical": 2696798956,
+      "reclaimable": 2630667468
     },
     "hiddenModules": [],
     "ignored": {
@@ -679,28 +494,6 @@
       "state": "idle"
     },
     "totals": [
-      {
-        "category": "demo.caches",
-        "count": 3,
-        "highestDanger": "medium",
-        "sizes": {
-          "allocated": 6102712320,
-          "completeness": "partial",
-          "logical": 6102712320,
-          "reclaimable": 6102712320
-        }
-      },
-      {
-        "category": "demo.downloads",
-        "count": 2,
-        "highestDanger": "low",
-        "sizes": {
-          "allocated": 320864256,
-          "completeness": "complete",
-          "logical": 320864256,
-          "reclaimable": 320864256
-        }
-      },
       {
         "category": "demo.images",
         "count": 2,
@@ -732,6 +525,18 @@
           "completeness": "complete",
           "logical": 66131488,
           "reclaimable": 0
+        }
+      }
+    ],
+    "unremovable": [
+      {
+        "count": 5,
+        "removability": "needs-administrator",
+        "sizes": {
+          "allocated": 6423576576,
+          "completeness": "partial",
+          "logical": 6423576576,
+          "reclaimable": 6423576576
         }
       }
     ]

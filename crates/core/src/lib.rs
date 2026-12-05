@@ -80,9 +80,9 @@ pub use cleanup::{
     SANDBOX_SIGNATURE, SkipCode, SkipReason, TrashLine, TrashState, TrashView, TrashedItem, VolumeSpace,
 };
 pub use command::{
-    CategoryInfo, CategoryTotal, ChoiceInfo, EngineStatus, FindingOrder, FindingsPage, FindingsQuery, HiddenBy,
-    HiddenModule, IgnoreTarget, IgnoredCount, IgnoredEntry, LastScan, Locale, ModuleInfo, Operation, Overview, OwnData,
-    SettingUpdate, SettingsFile, SettingsView,
+    CategoryInfo, CategoryTotal, ChoiceInfo, EngineStatus, FindingOrder, FindingSet, FindingsPage, FindingsQuery,
+    HiddenBy, HiddenModule, IgnoreTarget, IgnoredCount, IgnoredEntry, LastScan, Locale, ModuleInfo, Operation,
+    Overview, OwnData, SettingUpdate, SettingsFile, SettingsView, UnremovableTotal,
 };
 pub use coverage::{Coverage, NotEntered, UnreadableCount};
 pub use danger::{DangerLevel, HighLevel};

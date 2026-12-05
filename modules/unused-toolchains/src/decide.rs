@@ -38,7 +38,8 @@ impl Reason {
     /// read now.
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::Special | Self::NotYours => LeftOutKind::Kept,
+            Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::PartialScan | Self::DefaultUnknown | Self::PinUnknown => LeftOutKind::ForNow,
         }
     }

@@ -188,6 +188,7 @@ export const JETBRAINS_OVERVIEW: Overview = {
     { category: 'jetbrains.settings', count: 1, highestDanger: 'medium', sizes: sized(85 * MB) },
     { category: 'jetbrains.uninstalled', count: 2, highestDanger: 'medium', sizes: sized(420 * MB) },
   ],
+  unremovable: [],
 };
 
 // The by-meaning view: WebStorm's line holds the findings of the version you left (its caches, logs and settings);

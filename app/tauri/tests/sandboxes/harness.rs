@@ -14,8 +14,8 @@ use std::time::{Duration, Instant, SystemTime};
 use fresher_app::{SandboxMode, SandboxPorts, SandboxTrash, access_of, sandbox_engine};
 use fresher_core::{
     Access, BlockedReason, ByteSize, Capability, CleanupDetail, CleanupPlanView, CleanupSelection, CommandError,
-    Confirmation, DangerLevel, Event, Finding, FindingOrder, FindingsQuery, HighLevel, LeftOutCount, RecordedOutcome,
-    SANDBOX_MARKER, Subject, TrashState, VolumeFacts, VolumeId, Volumes,
+    Confirmation, DangerLevel, Event, Finding, FindingOrder, FindingSet, FindingsQuery, HighLevel, LeftOutCount,
+    RecordedOutcome, SANDBOX_MARKER, Subject, TrashState, VolumeFacts, VolumeId, Volumes,
 };
 use fresher_engine::{Engine, ScanMode};
 use fresher_macos::{current_user, protection, user_temp_dir};
@@ -444,16 +444,20 @@ pub(crate) fn until(
     }
 }
 
-/// Every finding of the scan, of every registered module, by subject and category, so the findings' ids never order
-/// the report.
+/// Every finding of the scan, of every registered module, those the app offers and those it cannot remove, by
+/// subject and category, so the findings' ids never order the report.
 pub(crate) fn findings(name: &str, engine: &Engine) -> Result<Vec<Finding>, Failure> {
-    let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000);
-    let mut page = engine.findings(&query).map_err(|error| failure(name, format!("{error:?}")))?;
-    if page.total as usize > page.findings.len() {
-        return Err(failure(name, format!("{} findings: more than one page", page.total)));
+    let mut findings = Vec::new();
+    for set in [FindingSet::Offered, FindingSet::Unremovable] {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(set);
+        let page = engine.findings(&query).map_err(|error| failure(name, format!("{error:?}")))?;
+        if page.total as usize > page.findings.len() {
+            return Err(failure(name, format!("{} findings: more than one page", page.total)));
+        }
+        findings.extend(page.findings);
     }
-    sort_findings(&mut page.findings);
-    Ok(page.findings)
+    sort_findings(&mut findings);
+    Ok(findings)
 }
 
 /// By subject and category, so the findings' ids never order the report.

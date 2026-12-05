@@ -77,6 +77,7 @@ const SCANNING: Overview = {
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   totals: DEMO_OVERVIEW.totals.filter(({ category }) => category === 'demo.downloads'),
+  unremovable: [],
 };
 
 // The demo modules with the downloads needing a folder: `unavailable` when it is required, `limited` when it only

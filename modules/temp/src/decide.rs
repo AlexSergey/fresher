@@ -58,8 +58,10 @@ impl Reason {
     /// a recent change, a lock the user can lift, the running apps not listed).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::System | Self::Special | Self::Lock => LeftOutKind::Kept,
-            Self::Locked | Self::AppOpen | Self::Recent | Self::NoSystem => LeftOutKind::ForNow,
+            Self::Special | Self::Lock => LeftOutKind::Kept,
+            Self::System => LeftOutKind::NeedsAdministrator,
+            Self::Locked => LeftOutKind::Locked,
+            Self::AppOpen | Self::Recent | Self::NoSystem => LeftOutKind::ForNow,
         }
     }
 }

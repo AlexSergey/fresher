@@ -95,6 +95,7 @@ mod positive {
 
     #[test]
     fn only_what_is_in_use_or_never_a_candidate_is_kept_for_good() {
-        assert_eq!(fresher_testing::left_out_kinds(&dev_caches()).kept, ["not-yours", "special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&dev_caches()).kept, ["special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&dev_caches()).needs_administrator, ["not-yours"]);
     }
 }

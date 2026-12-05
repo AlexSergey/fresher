@@ -155,6 +155,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   totals,
+  unremovable: [],
 });
 
 export const OLLAMA_OVERVIEW: Overview = overviewOf(10_900 * MB, OLLAMA_TOTALS);

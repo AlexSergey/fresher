@@ -21,6 +21,7 @@ import { XCODE_DICTIONARY } from '../src/test/xcode-scan';
 import { type CoreScript, firstRelease, mockCore, releaseScan, SCRIPTS, withheld } from './core-mock';
 import { acceptedVersions } from './support/agreement-mock';
 import {
+  cannotRemove,
   cardNames,
   details,
   detailsOf,
@@ -723,10 +724,12 @@ test.describe('negative cases', () => {
     await expect(details(page).getByText(/^0 (bytes|items)$/)).toHaveCount(0);
     await expect(details(page).getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to Scan' }).click();
-    await expect(leftOutOf(page, GRADLE)).toContainText(`1 item kept (35 MB): ${dev('left-out.not-yours')}`);
+    // Gradle's cache of another user is in the block of what the app cannot remove, not in a tile of its own.
+    await expect(cannotRemove(page)).toContainText('1 item (35 MB):');
+    await expect(leftOutOf(page, GRADLE)).toHaveCount(0);
     await openDetails(page, GRADLE);
 
-    await expect(details(page)).not.toContainText('kept');
+    await expect(details(page)).not.toContainText('35 MB');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('1 item to review');
     await expect(selectionBar(page)).not.toContainText('4.3 GB');
@@ -827,10 +830,10 @@ test.describe('negative cases', () => {
     await expect(details(page)).toContainText('Everything found here was left out. The lines below say why.');
     await expect(details(page).getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to Scan' }).click();
-    await expect(leftOutOf(page, AI_HF_MODELS)).toContainText(`1 item kept (300 MB): ${ai('left-out.not-yours')}`);
+    await expect(cannotRemove(page)).toContainText('1 item (300 MB):');
     await openDetails(page, AI_HF_MODELS);
 
-    await expect(details(page)).not.toContainText('kept');
+    await expect(details(page)).not.toContainText('300 MB');
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('300 MB');
@@ -852,11 +855,12 @@ test.describe('negative cases', () => {
 
   test('a Node version not owned by you is kept and cannot be selected', async ({ page }) => {
     await openUnusedToolchains(page);
+    await expect(cannotRemove(page)).toContainText('1 item (110 MB):');
+    await expect(cannotRemove(page).getByRole('checkbox')).toHaveCount(0);
 
     await openDetails(page, UT_NODE);
 
-    await expect(details(page)).toContainText(`1 item kept (110 MB): ${ut('left-out.not-yours')}`);
-    await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
+    await expect(details(page)).not.toContainText('110 MB');
     // A "Look before removing" category has no Select all: its items are ticked one by one.
     await expect(page.getByRole('checkbox', { name: /^Select all \d+$/ })).toHaveCount(0);
     const items = details(page).getByRole('checkbox', { name: /^Select /u });
@@ -2121,12 +2125,12 @@ test.describe('positive cases', () => {
   }) => {
     await openTemp(page);
 
-    await openDetails(page, TEMP_CATEGORY);
-
-    const category = details(page);
+    const category = leftOutOf(page, TEMP_CATEGORY);
     await expect(category).toContainText(`4,712 items left out (790 MB): ${tmp('left-out.recent')}`);
-    await expect(category).toContainText(`3 items kept (12 MB): ${tmp('left-out.system')}`);
     await expect(category).toContainText(`1 item kept (0 bytes): ${tmp('left-out.special')}`);
+    // The system's files are in the block of what the app cannot remove.
+    await expect(category).not.toContainText(tmp('left-out.system'));
+    await expect(cannotRemove(page)).toContainText('3 items (12 MB):');
   });
 
   test('the temporary findings go from the review to the Trash, and the cleanup is put back from the Cleanups', async ({

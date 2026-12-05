@@ -33,7 +33,8 @@ impl Reason {
     /// Whether the session is kept for what it is (a socket inside, not the user's) or for what goes on now.
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::Special | Self::NotYours => LeftOutKind::Kept,
+            Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::CannotTell | Self::Recent => LeftOutKind::ForNow,
         }
     }

@@ -82,7 +82,7 @@ impl AiAssistantsModule {
         let settings = vec![OLDER_THAN.descriptor(id)?];
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, vec![category], settings, locales)?
             .with_problems(report.problems())?
-            .with_kept(report.kept())?;
+            .with_kinds(report.kinds())?;
         // A bad table fails here, when the module is built.
         let table = Table::shipped()?;
         let interests = table.interests()?;

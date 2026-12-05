@@ -219,9 +219,11 @@ fn scan_coverage(engine: &Engine) -> fresher_core::Coverage {
 /// The removability of every `trial` finding, by path.
 fn removability(engine: &Engine) -> Vec<(PathBuf, fresher_core::Removability)> {
     let query = FindingsQuery::new(Some("trial".into()), None, FindingOrder::Found, 0, 1000);
-    let page = engine.findings(&query).unwrap();
-    page.findings
+    let offered = engine.findings(&query).unwrap().findings;
+    let unremovable = engine.findings(&query.of_set(fresher_core::FindingSet::Unremovable)).unwrap().findings;
+    offered
         .iter()
+        .chain(&unremovable)
         .filter_map(|finding| match finding.finding().subject() {
             Subject::Path(path) => Some((path.clone(), finding.removability())),
             Subject::External { .. } => None,

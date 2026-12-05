@@ -168,6 +168,7 @@ export const APP_CACHES_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   totals: APP_CACHES_TOTALS,
+  unremovable: [],
 };
 
 // The module's settings: the core's generic switch, on by default.

@@ -167,6 +167,7 @@ export const IDLE: Overview = {
   lastScan: null,
   status: { state: 'idle' },
   totals: [],
+  unremovable: [],
 };
 
 const complete = (bytes: number): Overview['found'] => ({
@@ -201,6 +202,7 @@ export const DEMO_OVERVIEW: Overview = {
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: complete(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
   ],
+  unremovable: [],
 };
 
 export const DEMO_DICTIONARY: Dictionary = {
@@ -261,6 +263,7 @@ export const DEMO_SCANNING: Overview = {
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   totals: FIRST_TOTALS,
+  unremovable: [],
 };
 
 // What the core streams when the live scan is stopped after its first batch, and the overview it answers then.
@@ -283,6 +286,7 @@ export const DEMO_STOPPED: Overview = {
   },
   status: { state: 'idle' },
   totals: FIRST_TOTALS,
+  unremovable: [],
 };
 
 // A scan that got through but could not read some folders no permission opens: every finding, the caches' size only
@@ -310,6 +314,7 @@ export const DEMO_PARTIAL: Overview = {
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: partial(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
   ],
+  unremovable: [],
 };
 
 const FAILURE = { args: {}, key: 'demo.error.failed' } as const;
@@ -343,6 +348,7 @@ export const DEMO_FAILED: Overview = {
   },
   status: { state: 'idle' },
   totals: FIRST_TOTALS,
+  unremovable: [],
 };
 
 // Settings of every kind: three of the core's (a number, a choice, folders) and the demo module's switch.

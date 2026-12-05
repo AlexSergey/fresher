@@ -514,7 +514,8 @@
           "reclaimable": 4096
         }
       }
-    ]
+    ],
+    "unremovable": []
   },
   "plan": {
     "groups": [

@@ -101,6 +101,7 @@ export const APP_CACHES_BROWSERS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   totals: APP_CACHES_BROWSERS_TOTALS,
+  unremovable: [],
 };
 
 export const APP_CACHES_BROWSERS_DICTIONARY: Dictionary = APP_CACHES_DICTIONARY;

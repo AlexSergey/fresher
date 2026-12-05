@@ -66,10 +66,10 @@ impl LeftOutKeys {
         Reason::ALL.into_iter().map(|reason| self.of(reason).clone()).collect()
     }
 
-    /// The keys of the reasons that keep an item for good.
-    fn kept(&self) -> Vec<TextKey> {
-        let kept = Reason::ALL.into_iter().filter(|reason| reason.kind() == LeftOutKind::Kept);
-        kept.map(|reason| self.of(reason).clone()).collect()
+    /// The kind of each reason that does not keep an item only for now.
+    fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
+        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
+        kinds.map(|reason| (self.of(reason).clone(), reason.kind())).collect()
     }
 }
 
@@ -136,7 +136,7 @@ impl TempModule {
         let left_out = LeftOutKeys::new()?;
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::System, vec![category.clone()], settings, locales)?
             .with_problems(left_out.all())?
-            .with_kept(left_out.kept())?;
+            .with_kinds(left_out.kinds())?;
         let interests = PLACES
             .into_iter()
             .map(|place| Interest::new(Pattern::Under(place.folder, "*".into()), Claim::Whole, vec![]))

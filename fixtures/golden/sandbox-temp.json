@@ -187,7 +187,7 @@
     {
       "category": "temp.old-files",
       "items": 1,
-      "kind": "for-now",
+      "kind": "locked",
       "reason": {
         "args": {},
         "key": "temp.left-out.locked"
@@ -363,12 +363,103 @@
     {
       "category": "temp.old-files",
       "items": 5,
-      "kind": "kept",
+      "kind": "needs-administrator",
       "reason": {
         "args": {},
         "key": "temp.left-out.system"
       },
-      "shown": [],
+      "shown": [
+        {
+          "path": "private/tmp/theirs",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "theirs"
+              }
+            },
+            "key": "temp.finding.title"
+          }
+        },
+        {
+          "path": "private/var/folders/xx/sandbox/T/com.apple.someagent",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 8192,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "com.apple.someagent"
+              }
+            },
+            "key": "temp.finding.title"
+          }
+        },
+        {
+          "path": "private/var/folders/xx/sandbox/T/daemon",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "daemon"
+              }
+            },
+            "key": "temp.finding.title"
+          }
+        },
+        {
+          "path": "private/var/folders/xx/sandbox/T/mixed",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 8192,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "mixed"
+              }
+            },
+            "key": "temp.finding.title"
+          }
+        },
+        {
+          "path": "private/var/folders/xx/sandbox/T/updater.pkg",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 1048576,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "updater.pkg"
+              }
+            },
+            "key": "temp.finding.title"
+          }
+        }
+      ],
       "sizes": {
         "allocated": 0,
         "completeness": "complete",

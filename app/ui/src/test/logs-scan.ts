@@ -151,6 +151,7 @@ export const LOGS_OVERVIEW: Overview = {
     { category: 'logs.app-logs', count: 2, highestDanger: 'safe', sizes: sized(APP_LOGS_BYTES) },
     { category: 'logs.crash-reports', count: 1, highestDanger: 'safe', sizes: sized(CRASH_BYTES) },
   ],
+  unremovable: [],
 };
 
 // The module's settings: its switch and the days a file must stay unchanged, from 7 (the check only gets stricter).

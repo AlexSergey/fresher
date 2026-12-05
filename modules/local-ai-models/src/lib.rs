@@ -83,7 +83,7 @@ impl LocalAiModelsModule {
         let locales = Locales { en: include_str!("../locales/en.json") };
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, categories, Vec::new(), locales)?
             .with_problems(report.problems())?
-            .with_kept(report.kept())?;
+            .with_kinds(report.kinds())?;
         let stores = Stores::shipped()?;
         let interests = stores.interests()?;
         let slots = stores.slots();

@@ -608,12 +608,13 @@ mod tests {
         #[test]
         fn a_category_whose_only_finding_is_empty_has_no_total() {
             let caches = category("alpha.caches", DangerLevel::Safe);
-            let module =
-                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+            let module = TestModule::builder("alpha").walking().category("alpha.caches", DangerLevel::Safe).on_finish(
+                move |_, out| {
                     out.push(finding(&caches, "/demo/empty", bytes(0)));
                     Ok(())
-                });
-            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+                },
+            );
+            let engine = Fixture::new(ScriptedWalk::new().walked(&["/demo/empty"])).module(module).engine();
             scan(&engine);
 
             let overview = engine.overview().unwrap();
@@ -1033,8 +1034,8 @@ mod tests {
         #[test]
         fn a_tool_finding_is_counted_whole_and_not_claimed() {
             let tools = category("alpha.images", DangerLevel::Low);
-            let module =
-                TestModule::builder("alpha").category("alpha.images", DangerLevel::Low).on_finish(move |_, out| {
+            let module = TestModule::builder("alpha").walking().category("alpha.images", DangerLevel::Low).on_finish(
+                move |_, out| {
                     let mut image = finding(&tools, "/unused", bytes(9));
                     image = fresher_core::NewFinding::new(
                         &tools,
@@ -1050,8 +1051,9 @@ mod tests {
                     );
                     out.push(image);
                     Ok(())
-                });
-            let walk = ScriptedWalk::new();
+                },
+            );
+            let walk = ScriptedWalk::new().walked(&["/unused"]);
             let commits = walk.commits();
             let engine = Fixture::new(walk).module(module).engine();
 
@@ -1197,6 +1199,45 @@ mod tests {
 
             assert_eq!(removabilities(&events), [Removability::Removable]);
             assert_eq!(engine.finding(id(1)).map(|found| found.removability()), Ok(Removability::Removable));
+        }
+
+        #[test]
+        fn a_finding_the_app_cannot_remove_is_in_no_total_and_is_summed_and_paged_apart() {
+            let not_yours = EntryFacts { owned_by_user: false, ..EntryFacts::REMOVABLE };
+            let walk = ScriptedWalk::new().folder("Caches", "/home/Caches", bytes(3)).folder_with(
+                "Caches",
+                "/home/Root/Caches",
+                bytes(5),
+                not_yours,
+            );
+            let module = TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).folder("Caches");
+            let engine = Fixture::new(walk).module(module).engine();
+            scan(&engine);
+
+            let overview = engine.overview().unwrap();
+            let all = FindingsQuery::new(None, None, FindingOrder::Found, 0, 100);
+            let offered = engine.findings(&all).unwrap();
+            let unremovable = engine.findings(&all.of_set(fresher_core::FindingSet::Unremovable)).unwrap();
+
+            assert_eq!(
+                overview.totals.iter().map(|total| (total.count, total.sizes)).collect::<Vec<_>>(),
+                [(1, bytes(3))]
+            );
+            assert_eq!(overview.found, bytes(3));
+            assert_eq!(
+                overview.unremovable,
+                [fresher_core::UnremovableTotal {
+                    removability: Removability::NeedsAdministrator,
+                    count: 1,
+                    sizes: bytes(5)
+                }]
+            );
+            assert_eq!(
+                offered.findings.iter().map(fresher_core::Finding::removability).collect::<Vec<_>>(),
+                [Removability::Removable]
+            );
+            assert_eq!(unremovable.total, 1);
+            assert_eq!(unremovable.findings[0].removability(), Removability::NeedsAdministrator);
         }
 
         #[test]
@@ -1428,6 +1469,7 @@ mod tests {
             let caches = category("alpha.caches", DangerLevel::Low);
             let logs = category("alpha.logs", DangerLevel::Safe);
             let module = TestModule::builder("alpha")
+                .walking()
                 .category("alpha.caches", DangerLevel::Low)
                 .category("alpha.logs", DangerLevel::Safe)
                 .category("alpha.empty", DangerLevel::Safe)
@@ -1439,7 +1481,8 @@ mod tests {
                     out.push(risky);
                     Ok(())
                 });
-            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+            let engine =
+                Fixture::new(ScriptedWalk::new().walked(&["/demo/a", "/demo/b", "/demo/log"])).module(module).engine();
             scan(&engine);
 
             let overview = engine.overview().unwrap();
@@ -1471,13 +1514,14 @@ mod tests {
         #[test]
         fn an_empty_finding_beside_a_sized_one_keeps_its_category() {
             let caches = category("alpha.caches", DangerLevel::Safe);
-            let module =
-                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+            let module = TestModule::builder("alpha").walking().category("alpha.caches", DangerLevel::Safe).on_finish(
+                move |_, out| {
                     out.push(finding(&caches, "/demo/empty", bytes(0)));
                     out.push(finding(&caches, "/demo/a", bytes(10)));
                     Ok(())
-                });
-            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+                },
+            );
+            let engine = Fixture::new(ScriptedWalk::new().walked(&["/demo/a", "/demo/empty"])).module(module).engine();
             scan(&engine);
 
             let totals = engine.overview().unwrap().totals;
@@ -1489,12 +1533,13 @@ mod tests {
         #[test]
         fn an_empty_category_of_partial_size_keeps_its_total() {
             let caches = category("alpha.caches", DangerLevel::Safe);
-            let module =
-                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+            let module = TestModule::builder("alpha").walking().category("alpha.caches", DangerLevel::Safe).on_finish(
+                move |_, out| {
                     out.push(finding(&caches, "/demo/a", Sizes { completeness: Completeness::Partial, ..bytes(0) }));
                     Ok(())
-                });
-            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+                },
+            );
+            let engine = Fixture::new(ScriptedWalk::new().walked(&["/demo/a"])).module(module).engine();
             scan(&engine);
 
             let totals = engine.overview().unwrap().totals;
@@ -1506,14 +1551,15 @@ mod tests {
         #[test]
         fn a_partial_size_makes_its_category_total_partial() {
             let caches = category("alpha.caches", DangerLevel::Safe);
-            let module =
-                TestModule::builder("alpha").category("alpha.caches", DangerLevel::Safe).on_finish(move |_, out| {
+            let module = TestModule::builder("alpha").walking().category("alpha.caches", DangerLevel::Safe).on_finish(
+                move |_, out| {
                     out.push(finding(&caches, "/demo/a", bytes(10)));
                     let partial = Sizes { completeness: Completeness::Partial, ..bytes(20) };
                     out.push(finding(&caches, "/demo/b", partial));
                     Ok(())
-                });
-            let engine = Fixture::new(ScriptedWalk::new()).module(module).engine();
+                },
+            );
+            let engine = Fixture::new(ScriptedWalk::new().walked(&["/demo/a", "/demo/b"])).module(module).engine();
             scan(&engine);
 
             let totals = engine.overview().unwrap().totals;

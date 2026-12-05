@@ -333,15 +333,25 @@ describe('CategoryScreen', () => {
     });
 
     it('a refused Show in Finder is shown like the other command failures', async () => {
-      core({ getFindings: withAdminItem, revealFinding: refuse(NOTHING_TO_REVEAL) });
+      core({ revealFinding: refuse(NOTHING_TO_REVEAL) });
       const { store } = await renderDetails('demo.caches');
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Show in Finder' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Options for Example: editor-cache' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Show in Finder' }));
 
       await vi.waitFor(() => {
         expect(store.getState().failure).toStrictEqual({ kind: 'refused', refusal: NOTHING_TO_REVEAL });
       });
     });
+    it('an item the app cannot remove is not listed: it is under Found, but left out on Scan', async () => {
+      core({ getFindings: withAdminItem });
+      await renderDetails('demo.caches');
+      await screen.findByRole('listitem', { name: /^Example: browser-cache/u });
+
+      expect(screen.queryByRole('listitem', { name: /^Example: editor-cache/u })).toBeNull();
+      expect(screen.queryByText('Needs an administrator')).toBeNull();
+    });
+
     it("a tool's object has no Show in Finder and no Ignore this item", async () => {
       core({ getFindings: withToolItem });
       await renderDetails('demo.caches');
@@ -547,7 +557,6 @@ describe('CategoryScreen', () => {
     it('Show in Finder asks the core to reveal the finding by its id, never its path', async () => {
       const revealed: unknown[] = [];
       core({
-        getFindings: withAdminItem,
         revealFinding: (args) => {
           revealed.push(args);
 
@@ -556,7 +565,8 @@ describe('CategoryScreen', () => {
       });
       await renderDetails('demo.caches');
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Show in Finder' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Options for Example: editor-cache' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Show in Finder' }));
 
       await vi.waitFor(() => {
         expect(revealed).toStrictEqual([{ finding: 1 }]);

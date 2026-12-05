@@ -229,6 +229,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   totals,
+  unremovable: [],
 });
 
 export const DOWNLOADS_OVERVIEW: Overview = overviewOf(15_795 * MB, DOWNLOADS_TOTALS);

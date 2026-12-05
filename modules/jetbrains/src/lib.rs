@@ -89,12 +89,12 @@ impl LeftOutKeys {
         }
     }
 
-    /// The keys of the reasons that keep a folder for good: it is in use, or an installed app may use it.
-    fn kept(&self) -> Vec<TextKey> {
+    /// The kind of each reason that does not keep an item only for now.
+    fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
         Reason::ALL
             .into_iter()
-            .filter(|reason| reason.kind() == LeftOutKind::Kept)
-            .map(|reason| self.of(reason).clone())
+            .filter(|reason| reason.kind() != LeftOutKind::ForNow)
+            .map(|reason| (self.of(reason).clone(), reason.kind()))
             .collect()
     }
 
@@ -186,7 +186,7 @@ impl JetBrainsModule {
         let settings = vec![UNINSTALLED_AFTER.descriptor(id)?];
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, listed, settings, locales)?
             .with_problems(left_out.all())?
-            .with_kept(left_out.kept())?;
+            .with_kinds(left_out.kinds())?;
         let interests = PLACES.into_iter().map(Place::interest).collect::<Result<_, _>>()?;
         Ok(Self {
             descriptor,

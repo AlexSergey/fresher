@@ -8,8 +8,8 @@ use std::sync::{Arc, OnceLock};
 
 use fresher_core::{
     BundleId, ByteSize, CategoryDescriptor, CategoryId, CategoryTotal, CleanupId, CommandError, Completeness,
-    DiskState, Finding, FindingId, FindingOrder, FindingsPage, HiddenBy, HiddenModule, IgnoredCount, LastScan, Method,
-    ModuleGroup, ModuleId, Place, Sizes, Subject,
+    DiskState, Finding, FindingId, FindingOrder, FindingSet, FindingsPage, HiddenBy, HiddenModule, IgnoredCount,
+    LastScan, Method, ModuleGroup, ModuleId, Place, Removability, Sizes, Subject, UnremovableTotal,
 };
 
 use crate::claims::Claims;
@@ -111,6 +111,7 @@ impl fmt::Debug for Results {
 pub(crate) struct Filter<'a> {
     pub(crate) module: Option<ModuleId>,
     pub(crate) category: Option<&'a str>,
+    pub(crate) set: FindingSet,
     pub(crate) order: FindingOrder,
     pub(crate) offset: u32,
     pub(crate) limit: u32,
@@ -272,6 +273,24 @@ impl Results {
 
     fn shown(&self) -> impl Iterator<Item = &Finding> + Clone {
         self.findings.iter().filter(|finding| self.is_shown(finding))
+    }
+
+    /// The shown findings the app can remove: the only ones it offers, counts and sums.
+    fn offered(&self) -> impl Iterator<Item = &Finding> + Clone {
+        self.shown().filter(|finding| finding.removability().is_removable())
+    }
+
+    /// The shown findings the app cannot remove, summed per removability in its order; none when there are none.
+    pub(crate) fn unremovable(&self) -> Vec<UnremovableTotal> {
+        let mut totals: BTreeMap<Removability, UnremovableTotal> = BTreeMap::new();
+        for finding in self.shown().filter(|finding| !finding.removability().is_removable()) {
+            let removability = finding.removability();
+            let total =
+                totals.entry(removability).or_insert(UnremovableTotal { removability, count: 0, sizes: Sizes::ZERO });
+            total.count = total.count.saturating_add(1);
+            total.sizes = add(total.sizes, finding.finding().sizes());
+        }
+        totals.into_values().collect()
     }
 
     /// Whether the user sees `finding`: the ignore lists do not hide it, and the High switch does not withhold it.
@@ -437,12 +456,12 @@ impl Results {
         self.volumes = volumes;
     }
 
-    /// What the findings the user sees explain under each of `roots` (absolute): each finding about a path adds its
+    /// What the findings the app offers explain under each of `roots` (absolute): each finding about a path adds its
     /// counted size to the deepest root that holds it; a finding under no root, or about a tool's object, adds
-    /// nothing.
+    /// nothing. What it cannot remove is not "can be freed".
     pub(crate) fn explained_under(&self, roots: &[PathBuf]) -> Vec<Sizes> {
         let mut explained = vec![Sizes::ZERO; roots.len()];
-        for finding in self.shown() {
+        for finding in self.offered() {
             let Some(path) = path(finding) else { continue };
             let holder = roots
                 .iter()
@@ -465,8 +484,13 @@ impl Results {
     }
 
     pub(crate) fn page(&self, filter: Filter<'_>) -> FindingsPage {
+        let set = match filter.set {
+            FindingSet::Offered => true,
+            FindingSet::Unremovable => false,
+        };
         let matching = self.shown().filter(|finding| {
-            filter.module.is_none_or(|module| finding.module() == module)
+            finding.removability().is_removable() == set
+                && filter.module.is_none_or(|module| finding.module() == module)
                 && filter.category.is_none_or(|category| finding.finding().category().as_str() == category)
         });
         let skip = usize::try_from(filter.offset).unwrap_or(usize::MAX);
@@ -483,7 +507,8 @@ impl Results {
         FindingsPage { findings, offset: filter.offset, total }
     }
 
-    /// One total per category that has something to show, in the order of `categories`, and every finding summed. Once
+    /// One total per category that has something to offer, in the order of `categories`, and every offered finding
+    /// summed (what the app cannot remove is in neither). Once
     /// the claims are resolved, a finding adds its counted size, so a path claimed twice or nested in another finding is
     /// counted once. A category the scan's access limited is partial, and so is the sum. A category whose findings add
     /// up to nothing, every size zero and completely known, has no total: its findings are still there by id.
@@ -502,7 +527,7 @@ impl Results {
     ) -> (Vec<CategoryTotal>, Sizes) {
         let mut totals: BTreeMap<CategoryId, CategoryTotal> = BTreeMap::new();
         let mut found = Sizes::ZERO;
-        for finding in self.shown().filter(|finding| counts(finding)) {
+        for finding in self.offered().filter(|finding| counts(finding)) {
             let new = finding.finding();
             let total = totals.entry(new.category()).or_insert(CategoryTotal {
                 category: new.category(),
@@ -690,7 +715,8 @@ mod tests {
     }
 
     fn page_ids(results: &Results, order: FindingOrder, offset: u32, limit: u32) -> Vec<u32> {
-        let filter = Filter { module: None, category: None, order, offset, limit };
+        let filter =
+            Filter { module: None, category: None, set: fresher_core::FindingSet::Offered, order, offset, limit };
         results.page(filter).findings.iter().map(|finding| finding.id().get()).collect()
     }
 
@@ -817,7 +843,14 @@ mod tests {
             let results = results(&[(&alpha(), sizes(1)), (&alpha(), sizes(2))]);
 
             for order in [FindingOrder::Found, FindingOrder::Largest] {
-                let page = results.page(Filter { module: None, category: None, order, offset: 5, limit: 10 });
+                let page = results.page(Filter {
+                    module: None,
+                    category: None,
+                    set: fresher_core::FindingSet::Offered,
+                    order,
+                    offset: 5,
+                    limit: 10,
+                });
 
                 assert_eq!(page.findings, []);
                 assert_eq!(page.offset, 5);
@@ -925,6 +958,7 @@ mod tests {
             let page = results.page(Filter {
                 module: None,
                 category: Some("alpha.caches"),
+                set: fresher_core::FindingSet::Offered,
                 order: FindingOrder::Largest,
                 offset: 0,
                 limit: 10,

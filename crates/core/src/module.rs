@@ -36,7 +36,7 @@ pub struct ModuleDescriptor {
     locales: Locales,
     tool_checks: Vec<ToolCommand>,
     problems: Vec<TextKey>,
-    kept: Vec<TextKey>,
+    kinds: Vec<(TextKey, LeftOutKind)>,
     choices: Vec<ModuleChoice>,
 }
 
@@ -105,8 +105,8 @@ pub enum DescriptorError {
     ForeignProblem { key: String, module: String },
     #[error("problem `{key}` is listed twice")]
     DuplicateProblem { key: String },
-    #[error("kept reason `{key}` is not a declared problem, or is listed twice")]
-    KeptReason { key: String },
+    #[error("the kind of reason `{key}` is given for a reason not declared, or twice")]
+    ReasonKind { key: String },
     #[error("choice `{name}` is not a kebab-case name, or is listed twice")]
     ChoiceName { name: String },
     #[error("choice `{name}` selects no category")]
@@ -146,7 +146,7 @@ impl ModuleDescriptor {
             locales,
             tool_checks: Vec::new(),
             problems: Vec::new(),
-            kept: Vec::new(),
+            kinds: Vec::new(),
             choices: Vec::new(),
         })
     }
@@ -185,17 +185,18 @@ impl ModuleDescriptor {
         Ok(self)
     }
 
-    /// This descriptor with the left-out reasons that keep an item for good (`LeftOutKind::Kept`): it is in use, or
-    /// never a candidate by its nature. Every other left-out reason keeps an item for now. Refused when a key is not
-    /// one of the declared problems (`with_problems` comes first) or is listed twice.
-    pub fn with_kept(mut self, keys: Vec<TextKey>) -> Result<Self, DescriptorError> {
+    /// This descriptor with the kind of each left-out reason that does not keep an item only for now: kept for good
+    /// (in use, or never a candidate by its nature), needs an administrator, or locked by the user. A reason not
+    /// listed keeps an item for now. Refused when a key is not one of the declared problems (`with_problems` comes
+    /// first) or is listed twice.
+    pub fn with_kinds(mut self, kinds: Vec<(TextKey, LeftOutKind)>) -> Result<Self, DescriptorError> {
         let mut seen = BTreeSet::new();
-        for key in &keys {
+        for (key, _) in &kinds {
             if !self.problems.contains(key) || !seen.insert(key) {
-                return Err(DescriptorError::KeptReason { key: key.as_str().into() });
+                return Err(DescriptorError::ReasonKind { key: key.as_str().into() });
             }
         }
-        self.kept = keys;
+        self.kinds = kinds;
         Ok(self)
     }
 
@@ -260,14 +261,14 @@ impl ModuleDescriptor {
         &self.problems
     }
 
-    /// The left-out reasons that keep an item for good, in the order the module declared them.
-    pub fn kept(&self) -> &[TextKey] {
-        &self.kept
+    /// The kind `with_kinds` gives each left-out reason, in the order the module declared them.
+    pub fn kinds(&self) -> &[(TextKey, LeftOutKind)] {
+        &self.kinds
     }
 
-    /// Whether a left-out for `reason` is kept for good (one of `with_kept`) or for now (any other).
+    /// The kind of a left-out for `reason`: the one `with_kinds` gives it, or for now.
     pub fn left_out_kind(&self, reason: &TextKey) -> LeftOutKind {
-        if self.kept.contains(reason) { LeftOutKind::Kept } else { LeftOutKind::ForNow }
+        self.kinds.iter().find(|(key, _)| key == reason).map_or(LeftOutKind::ForNow, |(_, kind)| *kind)
     }
 
     /// The choices of the module's page, in the order it declared them; empty for a module without.
@@ -691,31 +692,39 @@ mod tests {
         }
 
         #[test]
-        fn a_kept_reason_that_is_not_declared_or_is_listed_twice_is_refused() {
+        fn a_reason_kind_that_is_not_declared_or_is_listed_twice_is_refused() {
             let descriptor = ModuleDescriptor::new(demo(), crate::ModuleGroup::Debug, vec![], vec![], LOCALES)
                 .unwrap()
                 .with_problems(vec![key("demo.left-out.open")])
                 .unwrap();
 
-            let undeclared = descriptor.clone().with_kept(vec![key("demo.left-out.current")]);
-            let twice = descriptor.with_kept(vec![key("demo.left-out.open"), key("demo.left-out.open")]);
+            let kept = crate::LeftOutKind::Kept;
+            let undeclared = descriptor.clone().with_kinds(vec![(key("demo.left-out.current"), kept)]);
+            let twice = descriptor.with_kinds(vec![
+                (key("demo.left-out.open"), kept),
+                (key("demo.left-out.open"), crate::LeftOutKind::Locked),
+            ]);
 
-            assert_eq!(undeclared, Err(DescriptorError::KeptReason { key: "demo.left-out.current".into() }));
-            assert_eq!(twice, Err(DescriptorError::KeptReason { key: "demo.left-out.open".into() }));
+            assert_eq!(undeclared, Err(DescriptorError::ReasonKind { key: "demo.left-out.current".into() }));
+            assert_eq!(twice, Err(DescriptorError::ReasonKind { key: "demo.left-out.open".into() }));
         }
 
         #[test]
-        fn a_reason_not_kept_for_good_is_kept_for_now() {
+        fn a_reason_given_no_kind_is_kept_for_now() {
             let descriptor = ModuleDescriptor::new(demo(), crate::ModuleGroup::Debug, vec![], vec![], LOCALES)
                 .unwrap()
-                .with_problems(vec![key("demo.left-out.open"), key("demo.left-out.current")])
+                .with_problems(vec![key("demo.left-out.open"), key("demo.left-out.current"), key("demo.left-out.root")])
                 .unwrap()
-                .with_kept(vec![key("demo.left-out.current")])
+                .with_kinds(vec![
+                    (key("demo.left-out.current"), crate::LeftOutKind::Kept),
+                    (key("demo.left-out.root"), crate::LeftOutKind::NeedsAdministrator),
+                ])
                 .unwrap();
 
             assert_eq!(descriptor.left_out_kind(&key("demo.left-out.open")), crate::LeftOutKind::ForNow);
             assert_eq!(descriptor.left_out_kind(&key("demo.left-out.unknown")), crate::LeftOutKind::ForNow);
             assert_eq!(descriptor.left_out_kind(&key("demo.left-out.current")), crate::LeftOutKind::Kept);
+            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.root")), crate::LeftOutKind::NeedsAdministrator);
         }
 
         #[test]

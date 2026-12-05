@@ -50,7 +50,10 @@ pub(crate) fn expand<'a>(
             .find(|category| category.as_str() == pick.category())
             .ok_or_else(|| CommandError::UnknownCategory { id: pick.category().to_owned() })?;
         let except = pick.except().iter().map(|&id| known(id).map(Finding::id)).collect::<Result<HashSet<_>, _>>()?;
-        let of_category = findings.iter().filter(|finding| finding.finding().category() == *category);
+        // A category picked whole brings what the app can remove: the rest was never offered.
+        let of_category = findings
+            .iter()
+            .filter(|finding| finding.finding().category() == *category && finding.removability().is_removable());
         picked.extend(of_category.map(Finding::id).filter(|id| !except.contains(id)));
     }
     if picked.is_empty() {
@@ -452,7 +455,7 @@ mod tests {
         }
 
         #[test]
-        fn a_category_selection_leaves_out_an_item_that_is_not_removable() {
+        fn a_category_selection_brings_no_item_that_is_not_removable_and_one_picked_by_id_is_left_out() {
             let admin = fresher_core::Finding::new(
                 FindingId::new(2),
                 crate::testing::finding(&alpha(), "/home/b", crate::testing::bytes(1)),
@@ -460,9 +463,11 @@ mod tests {
             );
             let findings = [found(1, &alpha(), "/home/a", 1), admin];
 
-            let selected = expand(&select(&[], &[("alpha.caches", &[])]), &findings).unwrap();
+            let whole = expand(&select(&[], &[("alpha.caches", &[])]), &findings).unwrap();
+            let by_id = expand(&select(&[2], &[]), &findings).unwrap();
 
-            assert_eq!(selected, [1, 2], "the whole category is selected");
+            assert_eq!(whole, [1], "the category brings only what the app can remove");
+            assert_eq!(by_id, [2]);
             let needs_administrator = SkipReason::NotRemovable { removability: Removability::NeedsAdministrator };
             assert_eq!(sorted(&findings, &[]), [(1, None), (2, Some(needs_administrator))]);
         }

@@ -14,6 +14,12 @@ export const keptCount = (category: string, key: string, items: number, sizes: S
 
 // A count held back for now with the items the engine lists, the largest first; `items` counts the ones it did not
 // list too (more than `LEFT_OUT_SHOWN`).
+// A count of what only an administrator can remove: the core lists it in the block of what the app cannot remove.
+export const adminCount = (category: string, key: string, items: number, sizes: Sizes): LeftOutCount => ({
+  ...keptCount(category, key, items, sizes),
+  kind: 'needs-administrator',
+});
+
 export const forNowCount = (
   category: string,
   key: string,

@@ -411,10 +411,10 @@
   ],
   "overview": {
     "found": {
-      "allocated": 9054244044,
-      "completeness": "partial",
-      "logical": 9054244044,
-      "reclaimable": 9054244044
+      "allocated": 2630667468,
+      "completeness": "complete",
+      "logical": 2630667468,
+      "reclaimable": 2630667468
     },
     "hiddenModules": [],
     "ignored": {
@@ -443,28 +443,6 @@
     },
     "totals": [
       {
-        "category": "demo.caches",
-        "count": 3,
-        "highestDanger": "medium",
-        "sizes": {
-          "allocated": 6102712320,
-          "completeness": "partial",
-          "logical": 6102712320,
-          "reclaimable": 6102712320
-        }
-      },
-      {
-        "category": "demo.downloads",
-        "count": 2,
-        "highestDanger": "low",
-        "sizes": {
-          "allocated": 320864256,
-          "completeness": "complete",
-          "logical": 320864256,
-          "reclaimable": 320864256
-        }
-      },
-      {
         "category": "demo.images",
         "count": 2,
         "highestDanger": "medium",
@@ -484,6 +462,18 @@
           "completeness": "complete",
           "logical": 536870912,
           "reclaimable": 536870912
+        }
+      }
+    ],
+    "unremovable": [
+      {
+        "count": 5,
+        "removability": "needs-administrator",
+        "sizes": {
+          "allocated": 6423576576,
+          "completeness": "partial",
+          "logical": 6423576576,
+          "reclaimable": 6423576576
         }
       }
     ]

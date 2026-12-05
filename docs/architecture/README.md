@@ -636,10 +636,11 @@ The rules of the shape:
 A module that recognizes an item and does not offer it reports
 `out.left_out(LeftOutItem { category, reason, sizes, path, title })` (the name `LeftOut` is taken by a cleanup plan's
 view): the item's path and its title as its finding would carry it. Every reason has a kind (`LeftOutKind`), declared
-by the module with `ModuleDescriptor::with_kept`: **kept for good** (`Kept`: in use or never a candidate by its nature,
-such as the version you use, a socket, the system's file) or **for now** (`ForNow`, every other reason: an app is open,
-it changed lately, a list could not be read); the kinds by module are in
-[`../categories/README.md`](../categories/README.md), "Left out: for now, or kept for good". The engine sums the
+by the module with `ModuleDescriptor::with_kinds`: **kept for good** (`Kept`: in use or never a candidate by its
+nature, such as the version you use or a socket), **needs an administrator** (`NeedsAdministrator`: the system's or
+another user's item), **locked** (`Locked`: by the user in Finder) or **for now** (`ForNow`, every other reason: an
+app is open, it changed lately, a list could not be read); the kinds by module are in
+[`../categories/README.md`](../categories/README.md), "Left out: for now, kept for good, or not Fresher's to remove". The engine sums the
 left-outs per (category, reason) into `LeftOutCount` (saturating, the weakest completeness) in
 `crates/engine/src/left_outs.rs`, with the reason's kind, and keeps the `LEFT_OUT_SHOWN` (10) largest items of a for-now
 count as `shown` (`LeftOutEntry`: title, path, sizes; the larger first, then by path); a kept count lists none, so the
@@ -658,6 +659,16 @@ whether it has a card or not, its for-now lines folded (the sentence is a toggle
 path from `~`, full path in the tooltip, and size, then "And N more items") and its kept counts as one quiet line each
 ("3 items kept (1.4 GB): This is the version you use."), after them. Only a category with no offered item shows its
 lines in its details, as folded bars, and no size and count in its header.
+
+What Fresher cannot remove is never offered (plan 060). A finding whose removability is not `removable` (it needs an
+administrator, the user locked it, macOS protects it) is in no category total, no `found`, no "can be freed" on the map
+and no plan of a whole category: `Overview.unremovable` sums it per removability and `get_findings` pages it with
+`set: unremovable`; a plan naming it by id still refuses it. A module's left-out reason may be of the kinds
+`needs-administrator` or `locked` (`ModuleDescriptor::with_kinds`); those counts list their items like the for-now
+ones. The Scan screen gathers both first under "Found, but left out", in the block "Fresher cannot remove these": a
+tile in the attention colour led by a key icon, one folded line per reason with what the user can do, each finding with
+Show in Finder (by its id). Nothing in it can be ticked, and the module tiles and the details no longer show those
+lines.
 
 ### Insights
 

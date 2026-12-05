@@ -61,10 +61,10 @@ impl LeftOutKeys {
         Reason::ALL.into_iter().map(|reason| self.of(reason).clone()).collect()
     }
 
-    /// The keys of the reasons that keep a cache for good.
-    fn kept(&self) -> Vec<TextKey> {
-        let kept = Reason::ALL.into_iter().filter(|reason| reason.kind() == LeftOutKind::Kept);
-        kept.map(|reason| self.of(reason).clone()).collect()
+    /// The kind of each reason that does not keep an item only for now.
+    fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
+        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
+        kinds.map(|reason| (self.of(reason).clone(), reason.kind())).collect()
     }
 }
 
@@ -140,7 +140,7 @@ impl DevCachesModule {
         let locales = Locales { en: include_str!("../locales/en.json") };
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, categories, Vec::new(), locales)?
             .with_problems(left_out.all())?
-            .with_kept(left_out.kept())?;
+            .with_kinds(left_out.kinds())?;
         let map = tools.interests()?;
         Ok(Self {
             descriptor,

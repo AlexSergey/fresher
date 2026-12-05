@@ -9,6 +9,7 @@ import { LeftOutLines } from '../../product/left-out-lines/left-out-lines';
 import { useNavigation } from '../../state/navigation';
 import { useCore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
+import { blockedKind, CannotRemove } from './cannot-remove';
 import styles from './left-out-only.module.css';
 
 type Row = { readonly category: CategoryId; readonly counts: readonly LeftOutCount[] };
@@ -18,28 +19,29 @@ const NONE: readonly string[] = [];
 // The ids an ignore list holds; none until the settings are loaded.
 const idsOf = (value: SettingValue | undefined): readonly string[] => (value?.kind === 'ids' ? value.value : NONE);
 
-// Every category of the last scan with something left out, whether it has a card or not: a card holds only what can be
-// cleaned, so what cannot is listed here, held back for now and kept for good alike. A hidden module's and an ignored
-// category's left-outs, kept from the scan's events, leave with their findings.
-const rowsOf = (
+// The left-out counts of the last scan the user sees: a hidden module's and an ignored category's, kept from the scan's
+// events, leave with their findings.
+const shownCounts = (
   finished: readonly { readonly leftOut: readonly LeftOutCount[]; readonly module: string }[],
   hidden: readonly string[],
   ignored: readonly string[],
-): readonly Row[] => {
+): readonly LeftOutCount[] =>
+  finished
+    .filter(({ module }) => !hidden.includes(module))
+    .flatMap(({ leftOut }) => leftOut)
+    .filter((count) => !ignored.includes(count.category));
+
+// Every category with something left out for its own reasons, whether it has a card or not: a card holds only what can
+// be cleaned, so what cannot is listed here, held back for now and kept for good alike. What needs an administrator or
+// is locked is in the block above them instead.
+const rowsOf = (counts: readonly LeftOutCount[]): readonly Row[] => {
   const rows = new Map<CategoryId, LeftOutCount[]>();
 
-  for (const { leftOut, module } of finished) {
-    if (hidden.includes(module)) {
-      continue;
-    }
-    for (const count of leftOut) {
-      if (!ignored.includes(count.category)) {
-        rows.set(count.category, [...(rows.get(count.category) ?? []), count]);
-      }
-    }
+  for (const count of counts) {
+    rows.set(count.category, [...(rows.get(count.category) ?? []), count]);
   }
 
-  return [...rows].map(([category, counts]) => ({ category, counts }));
+  return [...rows].map(([category, held]) => ({ category, counts: held }));
 };
 
 const LeftOutRow = ({ category, counts }: Row): JSX.Element => {
@@ -75,7 +77,8 @@ const LeftOutRow = ({ category, counts }: Row): JSX.Element => {
 
 // What the last scan found but does not offer, under the groups: a heading like theirs, then one tile per category,
 // with its lines, each folded over its items held back (name, path, size), and Details.
-// Nothing before a scan, during one, or when nothing was left out.
+// First, standing out, what the app cannot remove, from every module. Nothing before a scan, during one, or when
+// nothing was left out.
 export const LeftOutOnly = (): JSX.Element | null => {
   const headingId = useId();
   const scanning = useCore((state) => state.status.state === 'scanning');
@@ -83,9 +86,12 @@ export const LeftOutOnly = (): JSX.Element | null => {
   const overview = useCore((state) => state.overview);
   const ignored = useCore((state) => state.settings?.values['core.ignore.categories']);
   const hidden = (overview?.hiddenModules ?? []).map(({ module }) => module);
-  const rows = rowsOf(finished, hidden, idsOf(ignored));
+  const counts = shownCounts(finished, hidden, idsOf(ignored));
+  const blocked = counts.filter((count) => blockedKind(count) !== undefined);
+  const rows = rowsOf(counts.filter((count) => blockedKind(count) === undefined));
+  const unremovable = overview?.unremovable ?? [];
 
-  if (scanning || rows.length === 0) {
+  if (scanning || (rows.length === 0 && blocked.length === 0 && unremovable.length === 0)) {
     return null;
   }
 
@@ -99,11 +105,14 @@ export const LeftOutOnly = (): JSX.Element | null => {
           {t('ui.screen.scan.group-line', { line: { kind: 'text', value: t('ui.screen.scan.left-out.text') } })}
         </p>
       </div>
-      <ul className={styles.rows}>
-        {rows.map((row) => (
-          <LeftOutRow category={row.category} counts={row.counts} key={row.category} />
-        ))}
-      </ul>
+      <CannotRemove counts={blocked} unremovable={unremovable} />
+      {rows.length === 0 ? null : (
+        <ul className={styles.rows}>
+          {rows.map((row) => (
+            <LeftOutRow category={row.category} counts={row.counts} key={row.category} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 };

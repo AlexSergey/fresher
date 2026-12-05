@@ -81,6 +81,7 @@ mod positive {
 
     #[test]
     fn only_what_is_in_use_or_never_a_candidate_is_kept_for_good() {
-        assert_eq!(fresher_testing::left_out_kinds(&downloads()).kept, ["newer-macos", "special", "not-yours"]);
+        assert_eq!(fresher_testing::left_out_kinds(&downloads()).kept, ["newer-macos", "special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&downloads()).needs_administrator, ["not-yours"]);
     }
 }

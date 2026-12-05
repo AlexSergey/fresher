@@ -40,6 +40,10 @@ export const openDetails = async (page: Page, name: string): Promise<void> => {
 export const leftOutOf = (page: Page, name: string): Locator =>
   page.getByRole('region', { name: 'Found, but left out' }).getByRole('listitem', { exact: true, name });
 
+// The block of what the app cannot remove, first under "Found, but left out" on Scan.
+export const cannotRemove = (page: Page): Locator =>
+  page.getByRole('region', { exact: true, name: 'Fresher cannot remove these' });
+
 // The open category's details, for what they say: the screen the app shows, not the one fading out.
 export const details = (page: Page): Locator => page.locator('[data-screen^="category:"]:not([aria-hidden])');
 

@@ -62,7 +62,8 @@ impl Reason {
     /// what goes on now (an app runs, it changed lately, a list or a place could not be read).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::InstalledElsewhere | Self::Special | Self::NotYours => LeftOutKind::Kept,
+            Self::InstalledElsewhere | Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::NoSystem
             | Self::AppsUnread
             | Self::Running

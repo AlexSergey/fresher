@@ -80,6 +80,7 @@ mod positive {
 
     #[test]
     fn only_what_is_in_it_or_not_the_users_is_kept_for_good() {
-        assert_eq!(fresher_testing::left_out_kinds(&ai_assistants()).kept, ["special", "not-yours"]);
+        assert_eq!(fresher_testing::left_out_kinds(&ai_assistants()).kept, ["special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&ai_assistants()).needs_administrator, ["not-yours"]);
     }
 }

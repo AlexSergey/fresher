@@ -43,10 +43,10 @@ impl Report {
         self.left_out.iter().map(|(_, key)| key.clone()).collect()
     }
 
-    /// The keys of the reasons that keep a session for good.
-    pub(crate) fn kept(&self) -> Vec<TextKey> {
-        let kept = self.left_out.iter().filter(|(reason, _)| reason.kind() == LeftOutKind::Kept);
-        kept.map(|(_, key)| key.clone()).collect()
+    /// The kind of each reason that does not keep an item only for now.
+    pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
+        let kinds = self.left_out.iter().filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow);
+        kinds.map(|(reason, key)| (key.clone(), reason.kind())).collect()
     }
 
     /// Reports `verdict` on `session` of `row`, whose project is `project`: a finding, a left-out, or nothing (not claimed, or busy). A

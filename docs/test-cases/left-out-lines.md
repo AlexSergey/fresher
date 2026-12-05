@@ -31,3 +31,12 @@ With Xcode open, scan. Xcode's build data has no card; it is under "Found, but l
 items open from it. Open its Details: the header shows the name and the group, with no size and no "0 items"; a title
 says "Nothing to clean here now", the text under it says "Everything found here was left out. The lines below say
 why.", and the folded line is below it.
+
+### LO-03 What Fresher cannot remove is in its own block
+
+`npm run dev:sandbox -- stale-projects` (a development build: the demo module's made-up caches were never walked, so
+they need an administrator). Scan. "Found, but left out" starts with the block "Fresher cannot remove these", in the
+attention colour with a key icon; no card shows the made-up caches and "can be freed" does not count them. The line
+"5 items (…): Fresher works with your account's rights …" opens to the made-up items, each with Show in Finder; nothing
+can be ticked. On a real Mac, an item of the system's or another user's in a scanned place shows the same way, and its
+category's own tile no longer has the "Some of it belongs to macOS or another user" line.

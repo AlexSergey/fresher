@@ -44,7 +44,8 @@ impl Reason {
     /// is open, a list could not be read, Ollama downloads or misses a file).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::NotYours | Self::Special => LeftOutKind::Kept,
+            Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::AppOpen | Self::NoSystem | Self::OllamaUnreadable | Self::OllamaDownload | Self::OllamaIncomplete => {
                 LeftOutKind::ForNow
             }

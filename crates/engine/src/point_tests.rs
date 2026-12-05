@@ -67,6 +67,7 @@ fn fixture_of(walk: ScriptedWalk, app_name: &str, settings: MemorySettings) -> F
     let caches = category("alpha.caches", DangerLevel::Safe).with_icon(CategoryIcon::Cache).with_revision(2);
     let found = caches.clone();
     let alpha = TestModule::builder("alpha")
+        .walking()
         .described(caches)
         .locales(r#"{"alpha.caches.name": "Alpha caches", "alpha.enabled.label": "Alpha"}"#)
         .on_finish(move |_, out| {
@@ -87,9 +88,12 @@ fn fixture_of(walk: ScriptedWalk, app_name: &str, settings: MemorySettings) -> F
         .settings(settings)
 }
 
-/// The walk of `home()`: `node_modules` matched, the state committed.
+/// The walk of `home()`: `node_modules` matched, the app's cache walked, the state committed.
 fn walk() -> ScriptedWalk {
-    ScriptedWalk::new().folder("node_modules", "/home/Projects/node_modules", kb(1)).committing(vec![Arc::new(home())])
+    ScriptedWalk::new()
+        .folder("node_modules", "/home/Projects/node_modules", kb(1))
+        .walked(&["/home/Library/Caches/com.example.app"])
+        .committing(vec![Arc::new(home())])
 }
 
 fn fixture(settings: MemorySettings) -> Fixture {

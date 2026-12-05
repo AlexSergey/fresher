@@ -64,7 +64,7 @@
     {
       "category": "logs.app-logs",
       "items": 1,
-      "kind": "for-now",
+      "kind": "locked",
       "reason": {
         "args": {},
         "key": "logs.left-out.locked"
@@ -99,12 +99,31 @@
     {
       "category": "logs.app-logs",
       "items": 1,
-      "kind": "kept",
+      "kind": "needs-administrator",
       "reason": {
         "args": {},
         "key": "logs.left-out.not-yours"
       },
-      "shown": [],
+      "shown": [
+        {
+          "path": "home/Library/Logs/Daemon/root.log",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "name": {
+                "kind": "text",
+                "value": "root.log"
+              }
+            },
+            "key": "logs.title"
+          }
+        }
+      ],
       "sizes": {
         "allocated": 4096,
         "completeness": "complete",

@@ -89,6 +89,12 @@ export type Overview = { status: EngineStatus, lastScan: LastScan | null, totals
  */
 found: Sizes, 
 /**
+ * The findings the app cannot remove (it needs an administrator, the user locked it, macOS protects it), per
+ * removability, in `Removability` order: they are in no total, no `found` and no plan of a category, and the
+ * UI lists them apart. Ignored findings are left out of it.
+ */
+unremovable: Array<UnremovableTotal>, 
+/**
  * How many entries the ignore lists hold.
  */
 ignored: IgnoredCount, 
@@ -215,9 +221,10 @@ export type ChoiceInfo = { name: string, categories: Array<CategoryId>, };
 export type Availability = { "kind": "ready" } | { "kind": "limited", missing: Array<Capability>, } | { "kind": "unavailable", missing: Array<Capability>, };
 
 /**
- * The input of `get_findings`: a page of the last scan's findings, optionally of one module or category.
+ * The input of `get_findings`: a page of the last scan's findings, optionally of one module or category; the offered
+ * ones unless `set` says otherwise.
  */
-export type FindingsQuery = { module: string | null, category: string | null, order: FindingOrder, offset: number, limit: number, };
+export type FindingsQuery = { module: string | null, category: string | null, set?: FindingSet, order: FindingOrder, offset: number, limit: number, };
 
 /**
  * The order of a page of findings.
@@ -261,11 +268,6 @@ export type FindingKey = { module: ModuleId, identity: string, };
  * The thing a finding is about: a file or folder, or an object of an external tool (a Docker image).
  */
 export type Subject = { "kind": "path", "value": string } | { "kind": "external", "value": { tool: ToolId, id: string, } };
-
-/**
- * Whether the app can remove an item, and if not, what stands in the way.
- */
-export type Removability = "removable" | "needs-administrator" | "locked" | "protected-by-system";
 
 /**
  * How the cleaner removes a finding once the user confirmed it.
@@ -325,8 +327,8 @@ export type ModuleOutcome = { "kind": "completed" } | { "kind": "failed", reason
  */
 export type LeftOutCount = { category: CategoryId, reason: Text, kind: LeftOutKind, items: number, sizes: Sizes, 
 /**
- * The largest items of a for-now count, at most `LEFT_OUT_SHOWN`, the largest first, then by path; none of a
- * kept one. `items` counts the rest too.
+ * The largest items of a count whose kind lists them, at most `LEFT_OUT_SHOWN`, the largest first, then by path;
+ * none of a kept one. `items` counts the rest too.
  */
 shown: Array<LeftOutEntry>, };
 
@@ -336,9 +338,10 @@ shown: Array<LeftOutEntry>, };
 export type LeftOutEntry = { title: Text, path: string, sizes: Sizes, };
 
 /**
- * Why a module keeps what it left out: for good, or only while something passing holds it back.
+ * Why a module keeps what it left out: for good, only while something passing holds it back, or because Fresher
+ * cannot remove it (it needs an administrator, or the user locked it).
  */
-export type LeftOutKind = "kept" | "for-now";
+export type LeftOutKind = "kept" | "for-now" | "needs-administrator" | "locked";
 
 /**
  * Space a module describes and never offers (`FindingSink::describe`): never selectable, never counted in a total,
@@ -1402,3 +1405,18 @@ export type AppState = "scan-finished" | "cleanup-finished";
  * How a played scenario ended, as the UI reports it.
  */
 export type DemoOutcome = { "kind": "finished", elapsedMs: number, } | { "kind": "failed", step: number, reason: string, };
+
+/**
+ * Whether the app can remove an item, and if not, what stands in the way. Ordered as declared.
+ */
+export type Removability = "removable" | "needs-administrator" | "locked" | "protected-by-system";
+
+/**
+ * The findings of one removability the app cannot remove, summed.
+ */
+export type UnremovableTotal = { removability: Removability, count: number, sizes: Sizes, };
+
+/**
+ * Which findings a page holds: those the app offers (it can remove them), or those it cannot remove.
+ */
+export type FindingSet = "offered" | "unremovable";

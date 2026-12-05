@@ -455,9 +455,11 @@ test.describe('positive cases', () => {
       await expect(leftOut).toContainText('2 items left out (4.3 GB)');
       // The line is folded: its items list stays hidden until the toggle is opened.
       await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeHidden();
-      // The totals have arrived: Gradle's caches are a card, and what they keep is a tile here too.
+      // The totals have arrived: Gradle's caches are a card, and their cache of another user is in the block.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(leftOut).toContainText("Gradle's caches");
+      await expect(leftOut.getByRole('region', { name: 'Fresher cannot remove these' })).toContainText(
+        '1 item (35 MB):',
+      );
       await leftOut.scrollIntoViewIfNeeded();
 
       await looksTheSame(page, 'scan-left-out.png');

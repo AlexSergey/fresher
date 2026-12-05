@@ -274,9 +274,10 @@ impl Engine {
         let status = lock(&self.shared.machine)?.status();
         let results = lock(&self.shared.results)?;
         let (totals, found) = results.totals(self.shared.registry.categories());
+        let unremovable = results.unremovable();
         let ignored = results.ignored_count();
         let hidden_modules = results.hidden_modules(self.shared.registry.module_groups());
-        Ok(Overview { status, last_scan: results.last(), totals, found, ignored, hidden_modules })
+        Ok(Overview { status, last_scan: results.last(), totals, found, unremovable, ignored, hidden_modules })
     }
 
     /// A page of the current findings, by module and category. An unknown module is refused; a category nobody
@@ -291,6 +292,7 @@ impl Engine {
         let filter = Filter {
             module,
             category: query.category(),
+            set: query.set(),
             order: query.order(),
             offset: query.offset(),
             limit: query.limit(),

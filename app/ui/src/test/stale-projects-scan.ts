@@ -218,6 +218,7 @@ export const STALE_PROJECTS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   totals: STALE_PROJECTS_TOTALS,
+  unremovable: [],
 };
 
 // The module's settings: its switch and the days a project must be unchanged before its folders are offered.

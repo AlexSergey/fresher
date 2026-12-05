@@ -81,6 +81,7 @@ export const DEMO_PARTIAL: Overview = {
     settingsChanged: false,
   },
   totals: DEMO_OVERVIEW.totals.map((total, index) => (index === 0 ? { ...total, sizes: partial(total.sizes) } : total)),
+  unremovable: [],
 };
 
 const complete = (bytes: number): Sizes => ({
@@ -101,6 +102,7 @@ export const DEMO_RUNNING: Overview = {
     { category: 'demo.caches', count: 1, highestDanger: 'safe', sizes: complete(1_500_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
   ],
+  unremovable: [],
 };
 
 // A finished scan that found nothing.

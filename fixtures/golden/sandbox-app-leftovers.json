@@ -162,12 +162,31 @@
     {
       "category": "app-leftovers.caches",
       "items": 1,
-      "kind": "kept",
+      "kind": "needs-administrator",
       "reason": {
         "args": {},
         "key": "app-leftovers.left-out.not-yours"
       },
-      "shown": [],
+      "shown": [
+        {
+          "path": "home/Library/Saved Application State/com.example.Root.savedState",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 8192,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "id": {
+                "kind": "text",
+                "value": "com.example.Root"
+              }
+            },
+            "key": "app-leftovers.title.saved-state"
+          }
+        }
+      ],
       "sizes": {
         "allocated": 0,
         "completeness": "complete",

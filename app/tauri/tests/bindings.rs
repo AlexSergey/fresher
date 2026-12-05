@@ -17,16 +17,16 @@ mod support {
         CategoryTotal, ChildOrder, ChoiceInfo, CleanupDetail, CleanupId, CleanupItemRef, CleanupItemView,
         CleanupPlanView, CleanupReport, CleanupSelection, CleanupSummary, CleanupsPage, CleanupsQuery, CommandError,
         Completeness, Confirmation, Coverage, DangerLevel, Dictionary, Ended, EngineStatus, Event, Figure, Finding,
-        FindingId, FindingKey, FindingOrder, FindingsPage, FindingsQuery, GuardedFolder, HiddenBy, HiddenModule,
-        HighLevel, IdOf, IgnoreTarget, IgnoredCount, IgnoredEntry, Insight, InsightPart, ItemOutcome, ItemReport,
-        LastScan, LeftOut, LeftOutCount, LeftOutEntry, LeftOutKind, Locale, Method, ModuleGroup, ModuleId, ModuleInfo,
-        ModuleOutcome, Need, NeedKind, NodeId, NodeInfo, NodeKind, NodePage, NotEntered, NotScanned, Operation,
-        OutcomeCounts, Overview, OwnData, PlanGroup, PlanId, PlanItemView, PlanSummary, PutBackItem, PutBackOutcome,
-        PutBackReport, PutBackRequest, RecordedOutcome, Refusal, Removability, Removal, ScanId, ScanKind, ScanOutcome,
-        SettingDescriptor, SettingEffect, SettingGroup, SettingKey, SettingKind, SettingProblem, SettingUpdate,
-        SettingValue, SettingsFile, SettingsView, ShownCommand, Simulated, Sizes, SkipCode, SkipReason, StateId,
-        Subject, Text, TextArg, TextKey, Timestamp, ToolCommand, ToolId, TrashLine, TrashState, TrashView, Unit,
-        Unreadable, UnreadableCount, UnreadablePlace, VolumeKind,
+        FindingId, FindingKey, FindingOrder, FindingSet, FindingsPage, FindingsQuery, GuardedFolder, HiddenBy,
+        HiddenModule, HighLevel, IdOf, IgnoreTarget, IgnoredCount, IgnoredEntry, Insight, InsightPart, ItemOutcome,
+        ItemReport, LastScan, LeftOut, LeftOutCount, LeftOutEntry, LeftOutKind, Locale, Method, ModuleGroup, ModuleId,
+        ModuleInfo, ModuleOutcome, Need, NeedKind, NodeId, NodeInfo, NodeKind, NodePage, NotEntered, NotScanned,
+        Operation, OutcomeCounts, Overview, OwnData, PlanGroup, PlanId, PlanItemView, PlanSummary, PutBackItem,
+        PutBackOutcome, PutBackReport, PutBackRequest, RecordedOutcome, Refusal, Removability, Removal, ScanId,
+        ScanKind, ScanOutcome, SettingDescriptor, SettingEffect, SettingGroup, SettingKey, SettingKind, SettingProblem,
+        SettingUpdate, SettingValue, SettingsFile, SettingsView, ShownCommand, Simulated, Sizes, SkipCode, SkipReason,
+        StateId, Subject, Text, TextArg, TextKey, Timestamp, ToolCommand, ToolId, TrashLine, TrashState, TrashView,
+        Unit, Unreadable, UnreadableCount, UnreadablePlace, UnremovableTotal, VolumeKind,
     };
     use fresher_core::{
         AppDetail, AppId, AppOffer, AppSummary, AppsQuery, AppsView, ChoiceView, FootprintItem, FootprintKind,
@@ -95,7 +95,6 @@ mod support {
             declaration::<FindingId>(&config),
             declaration::<FindingKey>(&config),
             declaration::<Subject>(&config),
-            declaration::<Removability>(&config),
             declaration::<Removal>(&config),
             declaration::<ToolCommand>(&config),
             declaration::<ToolId>(&config),
@@ -158,7 +157,17 @@ mod support {
         declarations.extend(cleanup_declarations(&config));
         declarations.extend(apps_declarations(&config));
         declarations.extend(demo_declarations(&config));
+        declarations.extend(unremovable_declarations(&config));
         declarations
+    }
+
+    /// What the app cannot remove: summed per removability in the overview, and a page of its own.
+    fn unremovable_declarations(config: &Config) -> Vec<Declaration> {
+        vec![
+            declaration::<Removability>(config),
+            declaration::<UnremovableTotal>(config),
+            declaration::<FindingSet>(config),
+        ]
     }
 
     /// What a module tells at its end: its outcome, its left-outs and its insights.

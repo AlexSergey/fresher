@@ -166,11 +166,14 @@ pub fn check_texts_used(module: &dyn Module, runs: &[ModuleRun]) -> Vec<Contract
 }
 
 /// The left-out reasons `module` declares (its problems named `<module>.left-out.<reason>`), split by their kind, each
-/// part in the declared order: what a module test compares with the reasons it keeps for good and for now.
-#[derive(Debug, PartialEq, Eq)]
+/// part in the declared order: what a module test compares with the reasons it keeps for good, for now, because only
+/// an administrator can remove the item, or because the user locked it.
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct LeftOutKinds {
     pub kept: Vec<String>,
     pub for_now: Vec<String>,
+    pub needs_administrator: Vec<String>,
+    pub locked: Vec<String>,
 }
 
 /// The kinds of the left-out reasons of `module`.
@@ -178,10 +181,17 @@ pub fn left_out_kinds(module: &dyn Module) -> LeftOutKinds {
     let descriptor = module.descriptor();
     let prefix = format!("{}.left-out.", descriptor.id().as_str());
     let reasons = descriptor.problems().iter().filter_map(|key| Some((key, key.as_str().strip_prefix(&prefix)?)));
-    let (kept, for_now): (Vec<_>, Vec<_>) =
-        reasons.partition(|(key, _)| descriptor.left_out_kind(key) == fresher_core::LeftOutKind::Kept);
-    let names = |keys: Vec<(&TextKey, &str)>| keys.into_iter().map(|(_, name)| name.to_owned()).collect();
-    LeftOutKinds { kept: names(kept), for_now: names(for_now) }
+    let mut kinds = LeftOutKinds::default();
+    for (key, name) in reasons {
+        let part = match descriptor.left_out_kind(key) {
+            fresher_core::LeftOutKind::Kept => &mut kinds.kept,
+            fresher_core::LeftOutKind::ForNow => &mut kinds.for_now,
+            fresher_core::LeftOutKind::NeedsAdministrator => &mut kinds.needs_administrator,
+            fresher_core::LeftOutKind::Locked => &mut kinds.locked,
+        };
+        part.push(name.to_owned());
+    }
+    kinds
 }
 
 /// Fails the test with every problem [`check_texts_used`] finds.
@@ -820,7 +830,11 @@ mod tests {
 
             assert_eq!(
                 left_out_kinds(&module),
-                crate::LeftOutKinds { kept: vec!["current".into()], for_now: vec!["open".into()] }
+                crate::LeftOutKinds {
+                    kept: vec!["current".into()],
+                    for_now: vec!["open".into()],
+                    ..crate::LeftOutKinds::default()
+                }
             );
         }
 

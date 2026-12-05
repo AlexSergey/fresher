@@ -14,7 +14,7 @@ import aiTexts from '../../../../modules/local-ai-models/locales/en.json' with {
 import { iconOf } from './category-icons';
 import { FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, keptCount, leftOutEntry } from './left-out';
+import { adminCount, forNowCount, leftOutEntry } from './left-out';
 
 // A scan of the local AI models module as the core streams it: two Hugging Face models and a dataset, an LM Studio
 // model are offered; one more Hugging Face model is left out (its folder is not the user's). The second scan has
@@ -144,7 +144,7 @@ export const LOCAL_AI_MODELS_MODULES: readonly ModuleInfo[] = [
 ];
 
 // A Hugging Face model whose folder belongs to another user: kept for good.
-const NOT_YOURS = keptCount(HUGGING_FACE_MODELS, 'local-ai-models.left-out.not-yours', 1, sized(300 * MB));
+const NOT_YOURS = adminCount(HUGGING_FACE_MODELS, 'local-ai-models.left-out.not-yours', 1, sized(300 * MB));
 
 export const LOCAL_AI_MODELS_LEFT_OUT: readonly LeftOutCount[] = [NOT_YOURS];
 
@@ -207,6 +207,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   totals,
+  unremovable: [],
 });
 
 export const LOCAL_AI_MODELS_OVERVIEW: Overview = overviewOf(8_448 * MB, LOCAL_AI_MODELS_TOTALS);

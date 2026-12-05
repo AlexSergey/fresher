@@ -252,12 +252,31 @@
     {
       "category": "dev-caches.xcode-derived-data",
       "items": 1,
-      "kind": "kept",
+      "kind": "needs-administrator",
       "reason": {
         "args": {},
         "key": "dev-caches.left-out.not-yours"
       },
-      "shown": [],
+      "shown": [
+        {
+          "path": "home/Library/Developer/Xcode/DerivedData/Root-abcdefghijklmnopqrstuvwxyzab",
+          "sizes": {
+            "allocated": 0,
+            "completeness": "complete",
+            "logical": 8192,
+            "reclaimable": 0
+          },
+          "title": {
+            "args": {
+              "project": {
+                "kind": "text",
+                "value": "Root"
+              }
+            },
+            "key": "dev-caches.title.xcode-derived-data"
+          }
+        }
+      ],
       "sizes": {
         "allocated": 0,
         "completeness": "complete",

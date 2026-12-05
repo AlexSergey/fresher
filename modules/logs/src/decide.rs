@@ -52,8 +52,10 @@ impl Reason {
     /// lock the user can lift).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::Special | Self::NotYours => LeftOutKind::Kept,
-            Self::Locked | Self::Recent => LeftOutKind::ForNow,
+            Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
+            Self::Locked => LeftOutKind::Locked,
+            Self::Recent => LeftOutKind::ForNow,
         }
     }
 }

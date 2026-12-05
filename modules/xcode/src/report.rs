@@ -97,10 +97,10 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.of(reason).clone()).collect()
     }
 
-    /// The keys of the reasons that keep a folder for good.
-    pub(crate) fn kept(&self) -> Vec<TextKey> {
-        let kept = Reason::ALL.into_iter().filter(|reason| reason.kind() == LeftOutKind::Kept);
-        kept.map(|reason| self.left_out.of(reason).clone()).collect()
+    /// The kind of each reason that does not keep an item only for now.
+    pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
+        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
+        kinds.map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
     }
 
     /// Reports `verdict` on `candidate`, a folder of `row`'s place: a finding, a left-out in the row's category, or

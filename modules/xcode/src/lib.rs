@@ -80,7 +80,7 @@ impl XcodeModule {
         let locales = Locales { en: include_str!("../locales/en.json") };
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, categories, Vec::new(), locales)?
             .with_problems(report.problems())?
-            .with_kept(report.kept())?;
+            .with_kinds(report.kinds())?;
         // A bad table fails here, when the module is built.
         let places = Places::shipped()?;
         let interests = places.interests()?;

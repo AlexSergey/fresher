@@ -15,7 +15,7 @@ import type {
 import devCachesTexts from '../../../../modules/dev-caches/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, keptCount, leftOutEntry } from './left-out';
+import { adminCount, forNowCount, leftOutEntry } from './left-out';
 
 // Scans of the developer caches module as the core streams them. The module's own texts are read from its locale
 // file, so a changed text changes the tests. Shared by the e2e files.
@@ -183,7 +183,7 @@ const openProject = (name: string, bytes: number): LeftOutEntry =>
 
 // One project that is not the user's (root's files after a command run with sudo): kept for good.
 export const DEV_CACHES_LEFT_OUT: readonly LeftOutCount[] = [
-  keptCount('dev-caches.xcode-derived-data', 'dev-caches.left-out.not-yours', 1, sized(410 * MB)),
+  adminCount('dev-caches.xcode-derived-data', 'dev-caches.left-out.not-yours', 1, sized(410 * MB)),
 ];
 
 // Xcode open: both projects wait for it to quit, and one Gradle folder is not the user's.
@@ -192,7 +192,7 @@ export const DEV_CACHES_XCODE_OPEN_LEFT_OUT: readonly LeftOutCount[] = [
     openProject('Weather', 3_100 * MB),
     openProject('Notes', 1_160 * MB),
   ]),
-  keptCount('dev-caches.gradle', 'dev-caches.left-out.not-yours', 1, sized(35 * MB)),
+  adminCount('dev-caches.gradle', 'dev-caches.left-out.not-yours', 1, sized(35 * MB)),
 ];
 
 const scanOf = (findings: readonly Finding[], leftOut: readonly LeftOutCount[]): readonly Event[] => [
@@ -232,6 +232,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   totals,
+  unremovable: [],
 });
 
 const DOWNLOAD_TOTALS: Overview['totals'] = [

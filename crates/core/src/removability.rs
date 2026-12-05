@@ -9,8 +9,8 @@ use ts_rs::TS;
 
 use crate::{Removal, TextKey};
 
-/// Whether the app can remove an item, and if not, what stands in the way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, TS)]
+/// Whether the app can remove an item, and if not, what stands in the way. Ordered as declared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum Removability {
     /// The app can move it to the Trash, or its tool can remove it.

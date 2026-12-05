@@ -102,6 +102,7 @@ mod positive {
 
     #[test]
     fn only_what_is_in_use_or_never_a_candidate_is_kept_for_good() {
-        assert_eq!(fresher_testing::left_out_kinds(&local_ai_models()).kept, ["not-yours", "special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&local_ai_models()).kept, ["special"]);
+        assert_eq!(fresher_testing::left_out_kinds(&local_ai_models()).needs_administrator, ["not-yours"]);
     }
 }

@@ -106,4 +106,4 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 057 | [The analyzer: a report of the whole disk](./057-analyzer/readme.md) | ✔️ done | 0.3.0 | tools, scripts, docs |
 | 058 | [Other accounts on the Mac, named on the map](./058-other-accounts/readme.md) | ✔️ done | 0.3.0 | core, system, engine, testing, app/tauri, app/ui, sandbox, e2e, docs |
 | 059 | [Groundwork for themes](./059-theme-groundwork/readme.md) | ✔️ done | 0.3.0 | app/ui, docs |
-| 060 | [What Fresher cannot remove is not offered](./060-what-fresher-cannot-remove/readme.md) | 📝 draft | 0.3.0 | core, engine, app/tauri, app/ui, e2e, docs |
+| 060 | [What Fresher cannot remove is not offered](./060-what-fresher-cannot-remove/readme.md) | 🔨 in progress | 0.3.0 | core, engine, app/tauri, app/ui, e2e, docs |

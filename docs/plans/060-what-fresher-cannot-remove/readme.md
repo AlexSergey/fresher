@@ -1,9 +1,10 @@
 # 060 — What Fresher cannot remove is not offered
 
-**Status:** 📝 draft · **Version:** 0.3.0 · **Date:** 2026-12-05 · **Modules:** core, engine, app/tauri, app/ui, e2e,
+**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-05 · **Modules:** core, engine, app/tauri, app/ui, e2e,
 docs
 
-Drafted on 2026-12-05 from the user's walk of 0.3.0. A draft in one file, the recommended decisions taken.
+Drafted on 2026-12-05 from the user's walk of 0.3.0. Approved by the user the same day as this one file ("yes, let's
+do it now"), the wording left to the agent; built on `feat/060-what-fresher-cannot-remove`.
 
 ## Intent
 
@@ -68,7 +69,9 @@ the agent's.
 
 ## Decisions
 
-- Before 0.3.0: "can be freed" must not count what cannot be freed (the agent's recommendation; the user to confirm).
+- Before 0.3.0: "can be freed" must not count what cannot be freed (the user, 2026-12-05).
+- Every item that needs an administrator, whichever module found it, is in the block, and the block stands out (the
+  user, 2026-12-05).
 
 ## Agent's calls (to check)
 
@@ -84,4 +87,22 @@ the agent's.
 
 ## Conclusions
 
-Not built yet.
+**Built on 2026-12-05** on `feat/060-what-fresher-cannot-remove`; closes after the user's look (LO-03 in
+`test-cases/left-out-lines.md`).
+
+- **Core:** `LeftOutKind` gained `NeedsAdministrator` and `Locked`, whose counts list their items like the for-now ones;
+  `ModuleDescriptor::with_kinds` replaced `with_kept`. `Overview.unremovable` (`UnremovableTotal` per removability) and
+  `FindingsQuery.set` (`FindingSet::Offered` by default, or `Unremovable`) are new; `Removability` is ordered.
+- **Engine:** one rule in `Results::offered`: the shown findings the app can remove. Totals, `found`, the map's
+  explained part ("can be freed") and the default pages use it; `Results::unremovable` sums the rest. A category picked
+  whole brings only removable findings; one picked by id is still refused with its reason.
+- **Modules:** `not-yours` (and temp's `system`) need an administrator; logs' and temp's `locked` are locked. The
+  contract tests list every kind.
+- **UI:** `screens/scan/cannot-remove.tsx`: the block, first under "Found, but left out", a tile of the "Look before
+  removing" colours led by a key icon, one folded line per reason, Show in Finder on each finding; the module tiles
+  and the details drop those kinds. The mock pager knows the set.
+- **Tests:** engine tests whose findings were made in `finish` about paths never walked now walk them
+  (`ScriptedWalk::walked`, `TestModuleBuilder::walking`), since such a finding needs an administrator. The goldens
+  changed as expected: the demo module's made-up findings moved to `unremovable`, and the sandbox reports of logs,
+  temp, dev-caches and app-leftovers name the new kinds.
+- **Agent's calls taken as written:** 1 to 5 above. The demo's made-up caches now show the block in development builds.

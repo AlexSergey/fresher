@@ -1,0 +1,150 @@
+/* What the app cannot remove, first under "Found, but left out": a tile in the attention colour led by a key icon,
+   then one folded line per reason, each a toggle that unfolds its items. The chevron turns by transform. */
+@layer components {
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--level-medium-icon-bg);
+    color: var(--level-medium-fg);
+  }
+
+  .heading {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-1);
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+  }
+
+  .text {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .lines {
+    display: grid;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+    list-style: none;
+  }
+
+  .line {
+    display: grid;
+    min-width: 0;
+    padding: 10px var(--space-3-5);
+    border: 1px solid var(--tile-divider-medium);
+    border-radius: var(--radius-md);
+    gap: var(--space-2);
+  }
+
+  .toggle {
+    display: flex;
+    align-items: flex-start;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    gap: var(--space-1);
+    text-align: start;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle:hover {
+    color: var(--text-primary);
+  }
+
+  .toggle:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+  }
+
+  .sentence {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .count {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .chevron {
+    display: inline-flex;
+    flex: none;
+    align-self: center;
+    color: var(--text-tertiary);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+
+  .items[hidden] {
+    display: none;
+  }
+
+  .items {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    gap: var(--space-1);
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .names {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .size {
+    flex: none;
+    color: var(--text-primary);
+  }
+
+  .more {
+    color: var(--text-tertiary);
+  }
+}

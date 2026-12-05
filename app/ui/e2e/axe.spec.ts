@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
 import {
+  cannotRemove,
   details,
   leftOutOf,
   openDetails,
@@ -332,14 +333,11 @@ test.describe('positive cases', () => {
       ['temp', 'Old temporary files', '4,712 items left out (790 MB)'],
       ['logs', 'Old app logs', '1 item left out (3 MB)'],
       ['aiAssistants', 'Old AI assistant sessions', '1 item left out (1 MB)'],
-      ['devCachesXcodeOpen', "Gradle's caches", '1 item kept (35 MB)'],
       ['appCaches', 'App caches', '1 item left out (90 MB)'],
       ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)'],
       ['appLeftovers', 'Caches of removed apps', '1 item left out (220 MB)'],
       ['downloads', 'Unfinished downloads', '1 item left out (48 MB)'],
       ['staleProjects', 'Packages of old projects', '2 items left out (1.3 GB)'],
-      ['localAiModels', 'Hugging Face models', '1 item kept (300 MB)'],
-      ['unusedToolchains', 'Unused Node versions', '1 item kept (110 MB)'],
     ] as const) {
       test(`the left-out tile of ${category} on Scan`, async ({ page }) => {
         await mockCore(page, SCRIPTS[script]);
@@ -359,6 +357,21 @@ test.describe('positive cases', () => {
         expect(await violations(page)).toStrictEqual([]);
       });
     }
+
+    test('the block of what the app cannot remove, opened', async ({ page }) => {
+      await mockCore(page, SCRIPTS.temp);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      const block = cannotRemove(page);
+      await expect(block).toContainText('3 items (12 MB):');
+      await block.scrollIntoViewIfNeeded();
+
+      expect(await violations(page)).toStrictEqual([]);
+      await block.getByRole('button', { name: /^3 items/u }).click();
+      await expect(block.getByRole('list', { name: 'The items Fresher cannot remove' })).toBeVisible();
+      expect(await violations(page)).toStrictEqual([]);
+    });
 
     test('the details of Web-based app caches', async ({ page }) => {
       await detailsAfter(page, SCRIPTS.appCachesBrowsers, 'Web-based app caches');
@@ -408,9 +421,9 @@ test.describe('positive cases', () => {
       await scanFinished(page);
       const leftOut = page.getByRole('region', { name: 'Found, but left out' });
       await expect(leftOut).toContainText('2 items left out (4.3 GB)');
-      // The totals have arrived: Gradle's caches are a card, and what they keep is a tile here too.
+      // The totals have arrived: Gradle's caches are a card, and their cache of another user is in the block.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(leftOut).toContainText("Gradle's caches");
+      await expect(cannotRemove(page)).toContainText('1 item (35 MB):');
       await leftOut.scrollIntoViewIfNeeded();
 
       expect(await violations(page)).toStrictEqual([]);

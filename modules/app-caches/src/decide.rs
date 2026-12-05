@@ -37,7 +37,8 @@ impl Reason {
     /// open, the open apps could not be listed).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::Special | Self::NotYours => LeftOutKind::Kept,
+            Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::NoSystem | Self::AppOpen => LeftOutKind::ForNow,
         }
     }

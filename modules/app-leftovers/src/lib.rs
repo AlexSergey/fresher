@@ -132,11 +132,11 @@ impl AppLeftoversModule {
             .collect::<Result<Vec<_>, _>>()?;
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Apps, categories, settings, locales)?
             .with_problems(left_out.iter().map(|(_, key)| key.clone()).collect())?
-            .with_kept(
+            .with_kinds(
                 left_out
                     .iter()
-                    .filter(|(reason, _)| reason.kind() == LeftOutKind::Kept)
-                    .map(|(_, key)| key.clone())
+                    .filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow)
+                    .map(|(reason, key)| (key.clone(), reason.kind()))
                     .collect(),
             )?
             .with_choices(choices)?;

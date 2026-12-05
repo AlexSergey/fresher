@@ -9,8 +9,8 @@ use ts_rs::TS;
 use crate::settings::schema::ENABLED;
 use crate::{
     AccessStatus, Availability, ByteSize, CategoryDescriptor, CategoryId, CleanupId, CommandError, Coverage,
-    DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, NodeId, ResolvedSettings, ScanId,
-    ScanKind, ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes,
+    DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, NodeId, Removability, ResolvedSettings,
+    ScanId, ScanKind, ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes,
     Timestamp,
 };
 
@@ -51,10 +51,22 @@ pub struct Overview {
     /// Every finding of the current scan summed, a path counted once; the weakest completeness wins. Ignored findings
     /// are left out of it and of the totals.
     pub found: Sizes,
+    /// The findings the app cannot remove (it needs an administrator, the user locked it, macOS protects it), per
+    /// removability, in `Removability` order: they are in no total, no `found` and no plan of a category, and the
+    /// UI lists them apart. Ignored findings are left out of it.
+    pub unremovable: Vec<UnremovableTotal>,
     /// How many entries the ignore lists hold.
     pub ignored: IgnoredCount,
     /// The registered modules the ignore lists hide, each with the reason, in registration order.
     pub hidden_modules: Vec<HiddenModule>,
+}
+
+/// The findings of one removability the app cannot remove, summed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+pub struct UnremovableTotal {
+    pub removability: Removability,
+    pub count: u32,
+    pub sizes: Sizes,
 }
 
 /// A module whose findings the ignore lists hide.
@@ -197,11 +209,23 @@ pub enum FindingOrder {
     Largest,
 }
 
-/// The input of `get_findings`: a page of the last scan's findings, optionally of one module or category.
+/// Which findings a page holds: those the app offers (it can remove them), or those it cannot remove.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Deserialize, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum FindingSet {
+    #[default]
+    Offered,
+    Unremovable,
+}
+
+/// The input of `get_findings`: a page of the last scan's findings, optionally of one module or category; the offered
+/// ones unless `set` says otherwise.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
 pub struct FindingsQuery {
     module: Option<String>,
     category: Option<String>,
+    #[ts(optional)]
+    set: Option<FindingSet>,
     order: FindingOrder,
     offset: u32,
     limit: u32,
@@ -218,7 +242,18 @@ impl FindingsQuery {
         offset: u32,
         limit: u32,
     ) -> Self {
-        Self { module, category, order, offset, limit }
+        Self { module, category, set: None, order, offset, limit }
+    }
+
+    /// This query, of the findings of `set`.
+    #[must_use]
+    pub const fn of_set(mut self, set: FindingSet) -> Self {
+        self.set = Some(set);
+        self
+    }
+
+    pub fn set(&self) -> FindingSet {
+        self.set.unwrap_or_default()
     }
 
     pub fn module(&self) -> Option<&str> {
@@ -478,6 +513,7 @@ mod tests {
                 last_scan: None,
                 totals: Vec::new(),
                 found: Sizes::ZERO,
+                unremovable: Vec::new(),
                 ignored: crate::IgnoredCount::default(),
                 hidden_modules: Vec::new(),
             };

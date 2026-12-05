@@ -73,7 +73,8 @@ impl Reason {
     /// goes on now (a browser is open, it changed lately, a list or the file could not be read, an app not updated).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
-            Self::NewerMacos | Self::Special | Self::NotYours => LeftOutKind::Kept,
+            Self::NewerMacos | Self::Special => LeftOutKind::Kept,
+            Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::NoSystem | Self::AppsUnread | Self::BrowserOpen | Self::Recent | Self::NotOlder | Self::ScanAgain => {
                 LeftOutKind::ForNow
             }

@@ -97,10 +97,10 @@ impl LogsModule {
             .map(|reason| TextKey::new(reason.key()).map(|key| (reason, key)))
             .collect::<Result<Vec<_>, _>>()?;
         let problems = left_out.iter().map(|(_, key)| key.clone()).collect();
-        let kept = left_out
+        let kinds = left_out
             .iter()
-            .filter(|(reason, _)| reason.kind() == LeftOutKind::Kept)
-            .map(|(_, key)| key.clone())
+            .filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow)
+            .map(|(reason, key)| (key.clone(), reason.kind()))
             .collect();
         let descriptor = ModuleDescriptor::new(
             id,
@@ -110,7 +110,7 @@ impl LogsModule {
             locales,
         )?
         .with_problems(problems)?
-        .with_kept(kept)?;
+        .with_kinds(kinds)?;
         let interests = (1..=MAX_DEPTH)
             .map(|depth| {
                 Interest::new(Pattern::Under(KnownFolder::Logs, vec!["*"; depth].join("/")), Claim::Item, vec![])
