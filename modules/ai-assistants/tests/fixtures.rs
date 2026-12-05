@@ -69,11 +69,11 @@ mod negative {
     }
 
     #[test]
-    fn an_assistant_working_through_a_linked_project_folder_leaves_out_every_session() {
+    fn an_assistant_working_through_a_linked_project_folder_offers_no_session_and_says_nothing() {
         let (_tree, run) = linked_in_use();
 
         assert_eq!(run.findings, Vec::<NewFinding>::new());
-        assert_eq!(left_out(&run), [("in-use", 2)]);
+        assert_eq!(left_out(&run), []);
     }
 }
 
@@ -143,24 +143,22 @@ mod positive {
     }
 
     #[test]
-    fn an_assistant_working_in_the_shop_leaves_out_its_sessions_and_the_other_project_stays_offered() {
+    fn an_assistant_working_in_the_shop_hides_its_sessions_and_the_other_project_stays_offered() {
         let (_tree, run) = old_in_use();
 
-        assert_eq!(left_out(&run), [("in-use", 1)]);
+        assert_eq!(left_out(&run), []);
         assert_eq!(run.findings.len(), 1);
         assert!(find(&run, GONE).is_some());
     }
 
     #[test]
-    fn the_busy_home_leaves_out_the_open_session_and_the_ones_in_use_and_offers_the_other_project() {
+    fn the_busy_home_hides_the_open_session_and_the_ones_in_use_and_offers_the_other_project() {
         let (_tree, run) = busy();
 
-        assert_eq!(left_out(&run), [("in-use", 2), ("open", 1)]);
+        assert_eq!(left_out(&run), []);
         assert_eq!(run.findings.len(), 1);
         let offered = run.findings.first().unwrap();
         assert!(offered.key().identity().contains("-Users-gone-proj"));
-        let open = run.left_out.iter().find(|item| item.reason.as_str() == "ai-assistants.left-out.open").unwrap();
-        assert!(open.path.to_string_lossy().ends_with(&format!("{SHOP}.jsonl")));
     }
 
     #[test]

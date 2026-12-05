@@ -649,10 +649,10 @@ test.describe('negative cases', () => {
     await openDetails(page, AI_CATEGORY);
 
     const category = details(page);
-    await expect(category).toContainText(`1 item left out (2 MB): ${aa('left-out.in-use')}`);
-    await expect(category).toContainText('busy: Claude Code session of');
+    await expect(category).toContainText(`1 item left out (1 MB): ${aa('left-out.recent')}`);
+    await expect(category).toContainText('shop: Claude Code session of Jun 1, 2024');
     await expect(category.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
-    await expect(category.getByRole('checkbox', { name: /busy/ })).toHaveCount(0);
+    await expect(category.getByRole('checkbox', { name: /Jun 1, 2024/ })).toHaveCount(0);
     await category.getByRole('checkbox', { name: /^Select shop: Claude Code session of Nov 19, 2024$/ }).check();
     await expect(selectionBar(page)).toContainText('1 item to review');
   });

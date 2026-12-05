@@ -85,7 +85,7 @@ module:
 
 | Module              | Kept for good                                            | For now                                                                                                          |
 | ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `ai-assistants`     | `special`, `not-yours`                                   | `cannot-tell`, `open`, `in-use`, `recent`                                                                        |
+| `ai-assistants`     | `special`, `not-yours`                                   | `cannot-tell`, `recent` (a session the assistant works on now is kept and not shown)                              |
 | `app-caches`        | `special`, `not-yours`                                   | `no-system`, `app-open`                                                                                          |
 | `app-leftovers`     | `installed-elsewhere`, `special`, `not-yours`            | `no-system`, `apps-unread`, `running`, `scan-again`, `used-recently`, `spotlight-unread`                         |
 | `dev-caches`        | `not-yours`, `special`                                   | `app-open`, `no-system`                                                                                          |

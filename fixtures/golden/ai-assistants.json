@@ -58,92 +58,6 @@
         }
       }
     ],
-    "leftOut": [
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl",
-        "reason": "ai-assistants.left-out.open",
-        "sizes": {
-          "allocated": 8192,
-          "completeness": "complete",
-          "logical": 8192,
-          "reclaimable": 8192
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "shop"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      },
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/{dashed:home/work/shop}/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl",
-        "reason": "ai-assistants.left-out.in-use",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 4096,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "shop"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      },
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/{dashed:home/work/shop}/2c3d4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f.jsonl",
-        "reason": "ai-assistants.left-out.in-use",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 4096,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "shop"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      }
-    ],
     "outcome": {
       "kind": "completed"
     }
@@ -333,64 +247,6 @@
   },
   "linked-in-use": {
     "findings": [],
-    "leftOut": [
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl",
-        "reason": "ai-assistants.left-out.in-use",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 4096,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "-Users-gone-proj"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      },
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/-Users-moved-shop/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl",
-        "reason": "ai-assistants.left-out.in-use",
-        "sizes": {
-          "allocated": 8192,
-          "completeness": "complete",
-          "logical": 8192,
-          "reclaimable": 8192
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "-Users-moved-shop"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      }
-    ],
     "outcome": {
       "kind": "completed"
     }
@@ -574,36 +430,6 @@
             "project": {
               "kind": "text",
               "value": "-Users-gone-proj"
-            }
-          },
-          "key": "ai-assistants.title"
-        }
-      }
-    ],
-    "leftOut": [
-      {
-        "category": "ai-assistants.sessions",
-        "path": ".claude/projects/{dashed:home/work/shop}/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl",
-        "reason": "ai-assistants.left-out.in-use",
-        "sizes": {
-          "allocated": 16384,
-          "completeness": "complete",
-          "logical": 11264,
-          "reclaimable": 16384
-        },
-        "title": {
-          "args": {
-            "assistant": {
-              "kind": "text",
-              "value": "Claude Code"
-            },
-            "date": {
-              "kind": "date",
-              "value": 1764633600
-            },
-            "project": {
-              "kind": "text",
-              "value": "shop"
             }
           },
           "key": "ai-assistants.title"

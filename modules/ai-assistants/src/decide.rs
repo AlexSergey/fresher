@@ -14,14 +14,11 @@ pub(crate) enum Reason {
     Special,
     NotYours,
     CannotTell,
-    Open,
-    InUse,
     Recent,
 }
 
 impl Reason {
-    pub(crate) const ALL: [Self; 6] =
-        [Self::Special, Self::NotYours, Self::CannotTell, Self::Open, Self::InUse, Self::Recent];
+    pub(crate) const ALL: [Self; 4] = [Self::Special, Self::NotYours, Self::CannotTell, Self::Recent];
 
     /// The key of the reason's sentence.
     pub(crate) const fn key(self) -> &'static str {
@@ -29,8 +26,6 @@ impl Reason {
             Self::Special => "ai-assistants.left-out.special",
             Self::NotYours => "ai-assistants.left-out.not-yours",
             Self::CannotTell => "ai-assistants.left-out.cannot-tell",
-            Self::Open => "ai-assistants.left-out.open",
-            Self::InUse => "ai-assistants.left-out.in-use",
             Self::Recent => "ai-assistants.left-out.recent",
         }
     }
@@ -39,7 +34,7 @@ impl Reason {
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
             Self::Special | Self::NotYours => LeftOutKind::Kept,
-            Self::CannotTell | Self::Open | Self::InUse | Self::Recent => LeftOutKind::ForNow,
+            Self::CannotTell | Self::Recent => LeftOutKind::ForNow,
         }
     }
 }
@@ -51,6 +46,9 @@ pub(crate) enum Verdict {
     NotClaimed,
     /// Recognized, kept, and reported as left out with the reason.
     LeftOut(Reason),
+    /// Recognized and kept without a word: the assistant works on it now (the session is open, or an assistant works
+    /// in its project). There is nothing the user can do about it here, so it is not shown.
+    Busy,
     Offered,
 }
 
@@ -62,10 +60,9 @@ pub(crate) enum Verdict {
 /// 3. a socket, a pipe or a device inside a part: `Special`;
 /// 4. a part, or an entry inside it, is not the user's, locked or a system file: `NotYours`;
 /// 5. what the assistant works on cannot be told: `CannotTell`;
-/// 6. its id is a running session's: `Open`;
-/// 7. an assistant works in its project: `InUse`;
-/// 8. no part has a known time, or the newest is at most `days` days before `now`: `Recent`;
-/// 9. offered.
+/// 6. its id is a running session's, or an assistant works in its project: `Busy`;
+/// 7. no part has a known time, or the newest is at most `days` days before `now`: `Recent`;
+/// 8. offered.
 pub(crate) fn decide(session: &Session, live: &Live, in_use: bool, now: Timestamp, days: u32) -> Verdict {
     if session.transcript.kind != EntryKind::File || parts(session).any(|part| part.kind == EntryKind::Symlink) {
         return Verdict::NotClaimed;
@@ -89,11 +86,8 @@ pub(crate) fn decide(session: &Session, live: &Live, in_use: bool, now: Timestam
         return Verdict::LeftOut(Reason::NotYours);
     }
     let Live::Known { sessions, .. } = live else { return Verdict::LeftOut(Reason::CannotTell) };
-    if sessions.contains(&session.id) {
-        return Verdict::LeftOut(Reason::Open);
-    }
-    if in_use {
-        return Verdict::LeftOut(Reason::InUse);
+    if in_use || sessions.contains(&session.id) {
+        return Verdict::Busy;
     }
     let span = u64::from(days).saturating_mul(SECONDS_PER_DAY);
     match newest(session) {

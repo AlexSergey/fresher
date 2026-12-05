@@ -18,7 +18,7 @@ mod positive {
         assert_eq!(setting.key().as_str(), "ai-assistants.older-than-days");
         assert_eq!(setting.default(), &SettingValue::Number(14));
         assert!(matches!(setting.kind(), SettingKind::Number { min: 7, max: 3650, .. }));
-        assert_eq!(descriptor.problems().len(), 6);
+        assert_eq!(descriptor.problems().len(), 4);
         assert_eq!(descriptor.kept().len(), 2);
     }
 }

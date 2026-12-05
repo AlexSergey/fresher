@@ -187,13 +187,13 @@ mod flows {
         assert_eq!(contents(&flow.sandbox.trash()).len(), 2, "only the other two transcripts moved");
     }
 
-    /// An assistant working in the shop leaves its session out `in-use`; a cleanup of everything offered leaves every
-    /// part of it.
+    /// An assistant working in the shop keeps its session without a word (nothing is left out); a cleanup of
+    /// everything offered leaves every part of it.
     pub(crate) fn a_session_of_a_project_an_assistant_works_in_is_never_offered() {
         let flow = Flow::running(|sandbox| vec![assistant(7, WorkingFolder::At(sandbox.join("home/work/shop")))]);
         let events = flow.scan();
 
-        assert_eq!(left_out(&events), [("ai-assistants.left-out.in-use".to_owned(), 1)]);
+        assert_eq!(left_out(&events), Vec::<(String, u32)>::new());
         let others = vec![(SESSIONS.to_owned(), GONE.to_owned()), (SESSIONS.to_owned(), LATER.to_owned())];
         assert_eq!(flow.findings(), others);
         let files = [shop_transcript(&flow), subagent(&flow), format!("{SNAPSHOTS}/a@v1")];

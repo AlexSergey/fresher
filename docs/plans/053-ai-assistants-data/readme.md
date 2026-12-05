@@ -107,6 +107,12 @@ The full list with the reasons: [`00-design.md`](./00-design.md), "Agent's calls
 **Built on 2026-12-01, autonomously with subagents; merged before the user's walk (the user's word).** Thirteen tasks,
 each reviewed, a whole-branch review and one fix wave; the workspace's 5685 tests and the pre-push checks pass.
 
+**Changed during the walk (2026-12-05, the user):** a session the assistant works on now (open in it, or of a project
+it works in) is no longer shown as left out: the card of old sessions was tickable as a whole and its Details listed
+those sessions, so they read as if they would go too. They are kept and not reported (`Verdict::Busy`); the reasons
+`open` and `in-use` are gone. What cannot be removed is to show as information in Suggestions
+([idea](../../ideas/suggestions.md)). AA-02 and AA-04 changed with it.
+
 **Waiting on the user:** the walk of AA-01 to AA-05 (the sandboxes `ai-assistants`, `ai-assistants-working`,
 `ai-assistants-cannot-tell`; `npm run dev` on the developer's Mac with Claude Code running; a session written to after
 the scan is skipped). Then the plan is closed here.

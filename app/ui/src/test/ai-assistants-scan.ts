@@ -17,8 +17,7 @@ import { FINDING_DICTIONARY } from './finding-fixtures';
 import { forNowCount, leftOutEntry } from './left-out';
 
 // A scan of the AI assistants module as the core streams it: two old Claude Code sessions, one of a project that is
-// still there and one of a project Fresher did not find, and two sessions left out (one of a project the assistant
-// works in now, one written to recently). The texts are the module's own and the core's, read from their locale
+// still there and one of a project Fresher did not find, and one session left out (written to recently). The texts are the module's own and the core's, read from their locale
 // files. Shared by the unit tests and the e2e mock.
 
 const MB = 1_000_000;
@@ -96,15 +95,9 @@ export const AI_ASSISTANTS_MODULES: readonly ModuleInfo[] = [
   },
 ];
 
-// What the module recognised and left out: a session of the project the assistant works in now, and a recent one.
+// What the module recognised and left out: a session written to recently. A session the assistant works on now is
+// not reported at all.
 export const AI_ASSISTANTS_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount(CATEGORY, 'ai-assistants.left-out.in-use', sized(2 * MB), [
-    leftOutEntry(
-      titleOf('busy', NOV_19_2024),
-      '/Users/demo/.claude/projects/-Users-demo-busy/1b2c.jsonl',
-      sized(2 * MB),
-    ),
-  ]),
   forNowCount(CATEGORY, 'ai-assistants.left-out.recent', sized(1 * MB), [
     leftOutEntry(titleOf('shop', JUN_1_2024), `${SHOP_FOLDER}/2c3d.jsonl`, sized(1 * MB)),
   ]),

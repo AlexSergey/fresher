@@ -34,7 +34,7 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&ai_assistants()).for_now, ["cannot-tell", "open", "in-use", "recent"]);
+        assert_eq!(left_out_kinds(&ai_assistants()).for_now, ["cannot-tell", "recent"]);
     }
 }
 
@@ -70,7 +70,7 @@ mod positive {
         let given: BTreeSet<&str> =
             runs.iter().flat_map(|run| &run.left_out).map(|item| item.reason.as_str()).collect();
         assert_eq!(given, declared);
-        assert_eq!(declared.len(), 6);
+        assert_eq!(declared.len(), 4);
     }
 
     #[test]

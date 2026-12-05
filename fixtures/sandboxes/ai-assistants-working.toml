@@ -1,7 +1,8 @@
 # The ai-assistants module while an assistant works: a world of its own, since a process is shared by every case of a
 # file. Claude Code (`claude.exe`) works in `home/work/busy`, and a second process (`node`, pid 4242) wrote a file in
-# `home/.claude/sessions` naming one session as open. The first is left out as `in-use`, the open one as `open`; a
-# session of a third project is offered. The running session's file also holds a `name`, which the module never reads.
+# `home/.claude/sessions` naming one session as open. Neither is offered nor shown as left out (the user can do
+# nothing about them here); a session of a third project is offered. The running session's file also holds a `name`,
+# which the module never reads.
 feature = "ai-assistants-working"
 module = "ai-assistants"
 
@@ -26,10 +27,6 @@ size = 4096
 age = "30d"
 changed = "30d"
 fill = "data"
-[[case.left-out]]
-category = "ai-assistants.sessions"
-reason = "ai-assistants.left-out.in-use"
-items = 1
 
 [[case]]
 name = "a session an assistant has open is kept, whatever project it names"
@@ -45,10 +42,6 @@ path = "home/.claude/sessions/4242.json"
 text = '{"pid":4242,"sessionId":"9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f","cwd":"/nowhere/else","name":"never read"}'
 age = "1d"
 changed = "1d"
-[[case.left-out]]
-category = "ai-assistants.sessions"
-reason = "ai-assistants.left-out.open"
-items = 1
 
 # Then the positive case: the assistant works elsewhere, so this session is offered.
 

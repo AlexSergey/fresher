@@ -33,6 +33,13 @@ app feature left unused.
   Docker's cards, and "Measured, not for Fresher to remove", the big holders) move into Suggestions then, so no
   advice is in two places.
 
+- What a module recognized but cannot offer goes here as information, never into a cleanup list (the user,
+  2026-12-05): an item that cannot be removed has no place among the ones that can. First case: plan 053 showed an AI
+  assistant's sessions it is working on now as "left out" lines under the card of old sessions, the card was tickable
+  as a whole, and the lines read as if they would go too; since 2026-12-05 such sessions are not shown at all. Later,
+  Suggestions may say "Claude Code is working in 2 projects; their sessions (12 MB) are kept", with nothing to tick.
+  The other "left out" lines of every module (recent, could not tell, not yours) are to be weighed the same way.
+
 Candidates to collect, each to be checked on a real install before it becomes a row:
 
 - An app feature left unused with a big download: the assistant's machine image (above).

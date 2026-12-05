@@ -41,10 +41,9 @@ applies:
 | 3   | a socket, a pipe or a device inside a part                                                   | kept for good: a program may be using it           |
 | 4   | a part, or something inside it, is not yours, locked, restricted or a system file            | kept for good: removing it needs an administrator  |
 | 5   | the process list, a running session's file or an assistant's working folder cannot be read   | left out: Fresher cannot tell (every session of that assistant) |
-| 6   | the session's id is a running session's                                                      | left out: it is open in the assistant              |
-| 7   | an assistant works in the session's project, or in a folder below it                         | left out: close the assistant there                |
-| 8   | the newest write to any part is at most the setting's days ago (14 by default, 7 at least)   | left out: written to lately                        |
-| 9   | otherwise                                                                                    | **offered**                                        |
+| 6   | the session's id is a running session's, or an assistant works in its project or below it    | kept, not shown: there is nothing to do about it   |
+| 7   | the newest write to any part is at most the setting's days ago (14 by default, 7 at least)   | left out: written to lately                        |
+| 8   | otherwise                                                                                    | **offered**                                        |
 
 What "an assistant works there" means, and when Fresher keeps everything:
 
@@ -56,7 +55,7 @@ What "an assistant works there" means, and when Fresher keeps everything:
   when the project folder itself was not found.
 - A process id that is reused counts as running: it keeps, never frees.
 - A project folder that is a link is never followed or offered; when an assistant works in a folder of the link's name,
-  or below it, every session of that assistant is left out, as the link's target is not read.
+  or below it, every session of that assistant is kept and not shown, as the link's target is not read.
 - A `.json` entry of the running sessions' folder that is not a regular file named by a process id is "cannot tell".
 
 Never offered: anything that is not a session (settings, instructions, history, memory, skills, plugins, agents,

@@ -15,7 +15,5 @@
   "ai-assistants.left-out.special": "A running program may be using it, so it is kept.",
   "ai-assistants.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "ai-assistants.left-out.cannot-tell": "Fresher could not tell what the assistant is working on now, so none of its sessions is offered. Scan again; if it stays, close the assistant first.",
-  "ai-assistants.left-out.open": "This session is open in the assistant now.",
-  "ai-assistants.left-out.in-use": "The assistant is working in this project now. Close it there to have this session offered.",
   "ai-assistants.left-out.recent": "Written in the last days; you may come back to it."
 }

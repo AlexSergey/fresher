@@ -32,9 +32,9 @@ back from Cleanups: byte for byte.
 
 ### AA-02 What an assistant works on now
 
-`ai-assistants-working`. Scan. The project an assistant works in has none of its sessions offered, each left out with
-"The assistant is working in this project now", and the session open in the running assistant is left out with "This
-session is open in the assistant now". A session of another project that is old enough is still offered.
+`ai-assistants-working`. Scan. No session of the project an assistant works in is offered, nor the session open in the
+running assistant, and neither is shown as left out: the card and its Details name only the offered session of the
+other project. Clean it: the two working sessions are still there.
 
 ### AA-03 What cannot be told
 
@@ -43,8 +43,8 @@ not tell what the assistant is working on now", and the card says nothing is to 
 
 ### AA-04 The developer's Mac, Claude Code running
 
-`npm run dev`, scan, no confirmation. The sessions of the projects Claude Code runs in are left out `in-use` or `open`;
-the ones open are named by their projects. Nothing of `memory/`, settings, skills or the prompt history is offered. The
+`npm run dev`, scan, no confirmation. No session of a project Claude Code runs in, nor an open one, is offered or shown
+as left out. Nothing of `memory/`, settings, skills or the prompt history is offered. The
 titles name the real projects. **No "could not tell" line appears while Claude Code runs normally.** Nothing is
 removed.
 

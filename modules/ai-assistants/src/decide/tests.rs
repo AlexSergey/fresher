@@ -110,16 +110,16 @@ mod negative {
     }
 
     #[test]
-    fn an_open_session_is_left_out() {
+    fn an_open_session_is_kept_without_a_word() {
         let open = Live::Known { sessions: [SessionId::parse(ID).unwrap()].into(), folders: BTreeSet::new() };
         let now = Timestamp::from_secs(NOW);
-        assert_eq!(decide(&session(300), &open, false, now, DAYS), Verdict::LeftOut(Reason::Open));
+        assert_eq!(decide(&session(300), &open, false, now, DAYS), Verdict::Busy);
     }
 
     #[test]
-    fn a_session_of_a_project_in_use_is_left_out_with_every_part() {
+    fn a_session_of_a_project_in_use_is_kept_without_a_word() {
         let now = Timestamp::from_secs(NOW);
-        assert_eq!(decide(&session(300), &idle(), true, now, DAYS), Verdict::LeftOut(Reason::InUse));
+        assert_eq!(decide(&session(300), &idle(), true, now, DAYS), Verdict::Busy);
     }
 
     #[test]

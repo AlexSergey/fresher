@@ -49,7 +49,7 @@ impl Report {
         kept.map(|(_, key)| key.clone()).collect()
     }
 
-    /// Reports `verdict` on `session` of `row`, whose project is `project`: a finding, a left-out, or nothing. A
+    /// Reports `verdict` on `session` of `row`, whose project is `project`: a finding, a left-out, or nothing (not claimed, or busy). A
     /// session without a known time is dated `now` (it is only ever left out as recent).
     pub(crate) fn tell(
         &self,
@@ -61,7 +61,7 @@ impl Report {
         out: &mut dyn FindingSink,
     ) {
         let reason = match verdict {
-            Verdict::NotClaimed => return,
+            Verdict::NotClaimed | Verdict::Busy => return,
             Verdict::LeftOut(reason) => Some(reason),
             Verdict::Offered => None,
         };

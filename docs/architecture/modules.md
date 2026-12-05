@@ -409,8 +409,9 @@ folder (`file-history`, `session-env`) and the registry of running sessions (`Cl
 only gathers; `finish` groups the matches into sessions by the id in their names (a session is a transcript
 `<uuid>.jsonl` with its own folder and the folders of the same id, joined only within its project, so settings,
 memory, history and every other name are never claimed), reads what each assistant works on once (`Live`) and decides
-each session by a pure function of nine rows, in this order: not claimed (the transcript is not a regular file, a part
-is a link, a folder was not read in full), `special`, `not-yours`, `cannot-tell`, `open`, `in-use`, `recent`, else
+each session by a pure function of eight rows, in this order: not claimed (the transcript is not a regular file, a
+part is a link, a folder was not read in full), `special`, `not-yours`, `cannot-tell`, busy (open in an assistant or
+of a project an assistant works in: kept and not reported, as the user can do nothing about it), `recent`, else
 offered. `Live` is the process table, the running sessions' files and the working folder of each process that can be
 the assistant (its short name is in the row, or unreadable). It fails safe: a process table that cannot be listed, a
 registry place the walk did not read in full, a running session's file that cannot be read or parsed (only `sessionId`

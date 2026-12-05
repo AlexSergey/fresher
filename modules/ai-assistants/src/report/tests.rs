@@ -92,12 +92,20 @@ mod negative {
     use super::*;
 
     #[test]
+    fn a_busy_session_says_nothing() {
+        let sink = tell(&session(), &found(), Verdict::Busy);
+
+        assert_eq!(sink.findings.len(), 0);
+        assert_eq!(sink.left_out.len(), 0);
+    }
+
+    #[test]
     fn a_left_out_session_carries_its_projects_title() {
-        let sink = tell(&session(), &found(), Verdict::LeftOut(Reason::InUse));
+        let sink = tell(&session(), &found(), Verdict::LeftOut(Reason::Recent));
 
         assert_eq!(sink.findings.len(), 0);
         let item = one(&sink.left_out);
-        assert_eq!(item.reason.as_str(), "ai-assistants.left-out.in-use");
+        assert_eq!(item.reason.as_str(), "ai-assistants.left-out.recent");
         assert_eq!(item.path, transcript());
         assert_eq!(item.sizes.logical, ByteSize::new(7));
         assert_eq!(item.title.key().as_str(), "ai-assistants.title");
