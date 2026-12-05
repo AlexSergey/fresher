@@ -1,10 +1,10 @@
 # 053 — AI coding assistants' data
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
 cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs
 
-> Built and squash-merged into `main` on 2026-12-01 on the user's word, before their walk; closes after the user runs
-> the test cases AA-01 to AA-05 ([`../../test-cases/ai-assistants.md`](../../test-cases/ai-assistants.md)).
+> Built and squash-merged into `main` on 2026-12-01 on the user's word, before their walk; closed on 2026-12-05 after
+> the user ran the test cases AA-01 to AA-05 ([`../../test-cases/ai-assistants.md`](../../test-cases/ai-assistants.md)).
 
 Drafted on 2026-11-30, the headline of 0.3.0. Approved by the user on 2026-12-01 with every agent's call of the draft,
 and a requirement that leads the design: never remove what an assistant has in progress or works with now, and show
@@ -104,6 +104,9 @@ The full list with the reasons: [`00-design.md`](./00-design.md), "Agent's calls
 
 ## Conclusions
 
+**Done on 2026-12-05, after the user's walk of AA-01 to AA-05 and the two UI fixes (the sidebar's Settings, the size
+inside the disk ring).** The user's word (translated): "items 1, 4, 5, 6 I checked, all good, these plans can be closed".
+
 **Built on 2026-12-01, autonomously with subagents; merged before the user's walk (the user's word).** Thirteen tasks,
 each reviewed, a whole-branch review and one fix wave; the workspace's 5685 tests and the pre-push checks pass.
 
@@ -113,11 +116,10 @@ those sessions, so they read as if they would go too. They are kept and not repo
 `open` and `in-use` are gone. What cannot be removed is to show as information in Suggestions
 ([idea](../../ideas/suggestions.md)). AA-02 and AA-04 changed with it.
 
-**Waiting on the user:** the walk of AA-01 to AA-05 (the sandboxes `ai-assistants`, `ai-assistants-working`,
-`ai-assistants-cannot-tell`; `npm run dev` on the developer's Mac with Claude Code running; a session written to after
-the scan is skipped). Then the plan is closed here.
+Also from the walk, for every module: a card and its details hold only what can be removed; every left-out line is
+under "Found, but left out" on Scan (commit e2c3d6f9, `docs/architecture/README.md`).
 
-**Learned so far:**
+**Learned:**
 
 - A strict reading of "cannot tell" made the module useless on a real Mac: 173 of 455 processes belonged to other
   users, with no readable name or owner. A process is now named by its executable when its short name cannot be read,

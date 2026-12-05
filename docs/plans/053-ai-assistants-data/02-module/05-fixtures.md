@@ -1,6 +1,6 @@
 # 053/02/05 — Fixtures and registration
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules, testing, app/tauri, e2e,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules, testing, app/tauri, e2e,
 docs
 
 `fixtures/homes/ai-assistants-*.toml` (negatives first: the never-offered places, recent, open, in use, cannot

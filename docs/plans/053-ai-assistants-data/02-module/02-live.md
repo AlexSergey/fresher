@@ -1,6 +1,6 @@
 # 053/02/02 — What runs now
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
 
 `src/live.rs`: `Live::{Known { sessions, folders }, CannotTell}` from the process table, the running sessions' files
 and each assistant process's working folder, the five rows of design 3; `src/registry.rs`: a running session's file

@@ -1,6 +1,6 @@
 # 056/01 — The point
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri (composition only), e2e
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri (composition only), e2e
 
 `ScanPoint` in the core, `points.jsonl` in the store, and the engine writing one at the end of a full-scope scan
 the user started. The design: [`../00-design.md`](../00-design.md), sections 1 to 4.

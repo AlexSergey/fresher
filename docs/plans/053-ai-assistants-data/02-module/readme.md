@@ -1,6 +1,6 @@
 # 053/02 — The module
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules, testing, app/tauri,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules, testing, app/tauri,
 e2e (registration), docs
 
 The module `ai-assistants` (`modules/ai-assistants`, `fresher-module-ai-assistants`), in the shape of `xcode`: a

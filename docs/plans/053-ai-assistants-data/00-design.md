@@ -1,6 +1,6 @@
 # 053 — AI coding assistants' data: the design
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
 cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs
 
 ## Intent

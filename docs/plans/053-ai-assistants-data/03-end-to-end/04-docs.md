@@ -1,6 +1,6 @@
 # 053/03/04 — Docs and the walk
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** docs
 
 `docs/categories/ai-assistants-sessions.md` and its catalogue row; `docs/restrictions/privacy.md`, "AI assistants'
 sessions"; `docs/architecture/README.md` (the facts, check 12) and `docs/architecture/modules.md` checked;

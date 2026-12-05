@@ -1,6 +1,6 @@
 # 056/01/01 — The point and its port
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core
 
 `crates/core/src/point.rs`: `ScanPoint`, `PointOutcome`, `PointVolume`, `PointCategory`, `PointModule`,
 `PointApp`, `PointFolder`, `PointSize`, `PointRest` as in design 1, plain data with no serde; the consts

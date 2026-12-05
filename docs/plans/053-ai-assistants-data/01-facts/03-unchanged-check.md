@@ -1,6 +1,6 @@
 # 053/01/03 — Check 12: unchanged since the scan
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, cleaner, app/ui (bindings, texts)
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, cleaner, app/ui (bindings, texts)
 
 `NewFinding::unchanged_since(Timestamp)` (opt-in, not serialized), carried by `PlanItem::new`; `SkipReason::Changed`
 and `SkipCode::Changed` with `core.cleanup.skip.changed` and `.how`; the cleaner's check 12 after check 11, at

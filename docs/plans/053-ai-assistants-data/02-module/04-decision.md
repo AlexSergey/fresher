@@ -1,6 +1,6 @@
 # 053/02/04 — The decision and the report
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
 
 `src/decide.rs`: the nine rows of design 4 on one session, its `Live`, its project, the clock's now and the days;
 `src/report.rs`: an offered session's finding (title, reason, sizes as the sum of its parts, `MoveToTrash` of the

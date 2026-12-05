@@ -1,6 +1,6 @@
 # 056/01/02 — The points file
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** store
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** store
 
 `crates/store/src/points/` (`mod.rs` the `FileScanPoints` and its `ScanPoints` impl, `lines.rs` the file's own
 forms and the header, `trim.rs` the rewrite, `tests.rs`), exported `FileScanPoints` and `PointsRead` from `lib.rs`:

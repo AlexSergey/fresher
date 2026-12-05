@@ -1,6 +1,6 @@
 # 053/03 — End to end and docs
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** sandbox, e2e, app/ui, docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** sandbox, e2e, app/ui, docs
 
 The sandbox's case files and their walks, the core e2e with the real scanner and cleaner, the interface's path, the
 category's page and every doc. The design: [`../00-design.md`](../00-design.md), sections 8 to 10.

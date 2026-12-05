@@ -1,6 +1,6 @@
 # 053/03/01 — The case files
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** sandbox, fixtures
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** sandbox, fixtures
 
 `fixtures/sandboxes/ai-assistants.toml` (negatives first: settings, memory, skills, plugins, `history.jsonl`,
 `paste-cache`, `shell-snapshots`, a running session's file, a non-UUID transcript, a recent session; then an old

@@ -1,6 +1,6 @@
 # 059 — Groundwork for themes
 
-**Status:** 🔨 in progress (built; closes after the user's look) · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** app/ui, docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** app/ui, docs
 
 Approved as this one file (the user, 2026-12-04): the work is small enough that this file is its design and its one
 step; no `00-design.md` and no plan folders.
@@ -91,6 +91,8 @@ stay in i18n).
    the gallery gets a switch in that plan.
 
 ## Conclusions
+
+**Done on 2026-12-05, after the user's look: nothing on the screens changed.** The user's word (translated): "items 1, 4, 5, 6 I checked, all good, these plans can be closed".
 
 - Built on `feat/059-theme-groundwork`. The theme slot is `data-theme="graphite"` on the root of `index.html` and
   `gallery.html`; graphite stays the default block of `semantic.css`, whose header says how another theme is written.

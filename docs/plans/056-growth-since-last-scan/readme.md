@@ -1,6 +1,6 @@
 # 056 — Points: each scan's totals, kept for later
 
-**Status:** 🔨 in progress (built; closes after the user's look) · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri
 (composition only), e2e, docs
 
 Drafted and approved on 2026-12-04; designed the same day from a read of the code on `feat/056-points`. The design,
@@ -106,7 +106,7 @@ scan after a restart reading anything at start (nothing is read before the first
 - Another scan can start while an append is pending (the engine is idle before it); the store's lock keeps the
   appends one after another.
 
-**Waiting on the user:** to look at the result. Nothing is shown in the app by design; the file is in the data
-folder. Then the plan is closed here.
+**Done on 2026-12-05, after the user's look:** one full scan of a sandbox wrote its point to
+`<sandbox>/.fresher-data/points.jsonl`, and nothing changed in the app. The user's word (translated): "items 1, 4, 5, 6 I checked, all good, these plans can be closed".
 
 The rulings made while building are agent's calls 13 to 19 in [`00-design.md`](./00-design.md).

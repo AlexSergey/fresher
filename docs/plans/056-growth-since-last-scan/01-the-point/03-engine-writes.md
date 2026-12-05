@@ -1,6 +1,6 @@
 # 056/01/03 — The engine builds and writes it
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** engine, app/tauri (composition only)
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** engine, app/tauri (composition only)
 
 `Ports.points: Arc<dyn ScanPoints>`. `crates/engine/src/point.rs`: the builder of design 3 from `Results` (totals,
 committed state, `AppPlaces`, volumes) and the registry (names from the dictionary, kinds, revisions, groups), the

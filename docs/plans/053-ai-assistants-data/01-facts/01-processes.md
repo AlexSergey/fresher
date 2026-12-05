@@ -1,6 +1,6 @@
 # 053/01/01 — Processes and working folders
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, testing
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, testing
 
 `RunningApps` (`crates/core/src/system/running.rs`) gains `processes()` and `working_folder(pid)` with fail-safe
 defaults (an error; `WorkingFolder::Unknown`), with `ProcessEntry` and `WorkingFolder` (design 5).

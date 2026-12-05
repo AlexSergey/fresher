@@ -1,6 +1,6 @@
 # 053/02/03 — The project of a session
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
 
 `src/project.rs`: `encode(&Path) -> String` (every character that is not an ASCII letter or digit made `-`),
 `project_of(folder_name, candidates, walked) -> Project::{Found { path }, NotFound { name }}` in the order of design

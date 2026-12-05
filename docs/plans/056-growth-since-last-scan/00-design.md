@@ -1,6 +1,6 @@
 # 056 — Points: each scan's totals, kept for later: the design
 
-**Status:** 🔨 in progress (built; closes after the user's look) · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri
 (composition only), e2e, docs
 
 ## Intent

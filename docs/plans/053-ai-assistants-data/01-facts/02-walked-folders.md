@@ -1,6 +1,6 @@
 # 053/01/02 — The folders the walk saw
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, engine, testing
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, engine, testing
 
 `SystemFacts::set_walk(Arc<dyn DiskWalk>)` (set once, after a walk that was not cancelled, beside `set_projects`) and
 `SystemFacts::walked_folder(&Path) -> bool` (`DiskWalk::subtrees` with no skip; `false` before it is set) (design 6).

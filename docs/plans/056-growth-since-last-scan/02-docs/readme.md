@@ -1,6 +1,6 @@
 # 056/02 — Docs
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** docs
 
 What a point holds, where it lives and how it is written, in the docs the change touches; the plan's conclusions.
 The design: [`../00-design.md`](../00-design.md), section 5.

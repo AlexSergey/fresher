@@ -1,6 +1,6 @@
 # 056/02/01 — Docs and conclusions
 
-**Status:** ✅ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-04 · **Modules:** docs
 
 - `docs/restrictions/privacy.md`, "Local data only": a point holds names of categories, modules, apps and top-level
   folders of the home with their ids, sizes, a time and versions; never a deeper path, a file's content, an item's

@@ -1,6 +1,6 @@
 # 053/01/04 — The sandbox's processes and the dashed path
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** testing, sandbox, app/tauri
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** testing, sandbox, app/tauri
 
 `[[case.process]]` in a case file and `[[process]]` in `world.toml` (`name`, `pid`, `folder`, `other-user`);
 `World::running_apps()` answers them through `FakeRunningApps::with_processes`, never the Mac's; `EXPECTED.md` names

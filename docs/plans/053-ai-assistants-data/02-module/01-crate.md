@@ -1,6 +1,6 @@
 # 053/02/01 — The crate, the table and the texts
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** modules
 
 `modules/ai-assistants/`: `Cargo.toml` (workspace fields, `[lints] workspace = true`, `fresher-core`, `serde`,
 `serde_json`, `toml`, `thiserror`; `fresher-testing` for tests), `assistants.toml` (the Claude Code row, design 1),

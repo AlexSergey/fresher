@@ -1,6 +1,6 @@
 # 053/01 — The facts and the re-check
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** core, macos, system, engine,
 cleaner, testing, sandbox, app/tauri, app/ui (bindings, texts)
 
 What the module needs from the rest of the app, built before it: the processes and their working folders, the folders

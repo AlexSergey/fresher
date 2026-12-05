@@ -1,6 +1,6 @@
 # 053/03/02 — The core e2e
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** e2e, fixtures
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-01 · **Modules:** e2e, fixtures
 
 `crates/e2e/tests/ai_assistants.rs` with `crates/e2e/tests/ai_assistants_home/` (model: `logs.rs`): the engine, the
 real scanner, the module and the real cleaner on a sandbox home. Negatives first: `a_transcript_written_after_the_scan_is_skipped_changed`,
