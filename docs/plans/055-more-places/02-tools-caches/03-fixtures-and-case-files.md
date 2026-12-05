@@ -1,6 +1,6 @@
 # 055/02/03 — Fixtures and case files
 
-**Status:** 🔨 built · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, sandbox
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, sandbox
 
 The fixture homes `fixtures/homes/dev-caches-{similar-names,unsigned,caches,kept}.toml` gain the new places (design
 5), the tests of `modules/dev-caches/tests/fixtures.rs` their identities and left-outs, and the golden

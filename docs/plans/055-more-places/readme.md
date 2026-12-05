@@ -1,6 +1,6 @@
 # 055 — More places: tools' caches, apps' caches, toolchains, runtimes
 
-**Status:** 🔨 in progress (built and merged; closes after the user's walk) · **Version:** 0.3.0 · **Date:**
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:**
 2026-12-03 · **Modules:** modules, testing, sandbox, app/ui, docs
 
 Drafted on 2026-11-30; approved by the user on 2026-12-03 with every agent's call of the draft taken as recommended.
@@ -91,10 +91,10 @@ back, in the shape's commit; Cursor's "not installed" negative is a separate tes
 **Built on 2026-12-03, autonomously with subagents, in parallel with plan 054; merged before the user's walk (the
 user's word).** Six tasks, a whole-branch review and one fix wave; the pre-push checks pass.
 
-**Waiting on the user:** the walk of MP-01 to MP-04 (`docs/test-cases/more-places.md`; the sandboxes `dev-caches`
-and `app-caches-browsers`). Then the plan is closed here.
+**Done on 2026-12-05, after the user's walk of MP-01 to MP-04.** The user's word (translated): "item 3 tested, all
+fine, the plan can be closed".
 
-**Learned so far:**
+**Learned:**
 
 - Only places present on the developer's Mac were built (call 1): most candidates of the draft were not installed
   there and stay deferred, named in their files.

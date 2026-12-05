@@ -1,6 +1,6 @@
 # 055/05/02 — Test cases and the walk
 
-**Status:** 🔨 built · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs, sandbox
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs, sandbox
 
 `docs/test-cases/more-places.md` (MP-01 to MP-04, the shape of `other-accounts.md`) and its rows in
 `docs/test-cases/README.md`; `docs/manual-testing.md`'s walk items. Then the walk: `npm run dev:sandbox --

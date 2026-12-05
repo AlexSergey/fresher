@@ -1,6 +1,6 @@
 # 055/02 — Tools' caches
 
-**Status:** 🔨 built · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox, app/ui
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox, app/ui
 
 Five new rows in `modules/dev-caches/tools.toml` and the two small additions they need. The design:
 [`../00-design.md`](../00-design.md), sections 1, 2, 4 and 5.

@@ -1,6 +1,6 @@
 # 055 — More places: tools' caches, apps' caches, toolchains, runtimes: the design
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox,
 app/ui, docs
 
 ## Intent

@@ -1,6 +1,6 @@
 # 055/05/01 — The catalogue, deferred files and ideas
 
-**Status:** 🔨 built · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs
 
 `docs/categories/dev-caches-{test-browsers,node-gyp,typescript}.md` (the shape of `dev-caches-npm.md`) and their
 rows in `docs/categories/README.md`; Cursor in `app-caches-web-engine.md`'s table; `docs/architecture/modules.md`'s

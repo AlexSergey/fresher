@@ -1,6 +1,6 @@
 # 055/02/01 — The `version` shape and the `install` way back
 
-**Status:** 🔨 built · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules
 
 `modules/dev-caches`: `NameShape::Version` (`tools.rs`, TOML `name = "version"`) with `name::version(&OsStr) ->
 Option<&str>` (two or three groups of ASCII digits joined by `.`, the first of 1 to 3 digits, the others of 1 to 9); `decide.rs`' `fits` takes it; `lib.rs`'
