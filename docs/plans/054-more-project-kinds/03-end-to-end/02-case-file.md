@@ -1,6 +1,6 @@
 # 054/03/02 — The case file
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** sandbox, testing
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** sandbox, testing
 
 `fixtures/sandboxes/stale-projects.toml`: the negatives and positives of the design, section 8, in the file's shape
 (every folder dated, a project per case under `home/Code/<case>`, negatives first); `fill = "cachedir-tag"` for a

@@ -1,6 +1,6 @@
 # 054/01/02 — A file inside the folder
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, testing, sandbox,
 e2e
 
 `table.rs`: `RawRow.inside: Option<String>` (`#[serde(default)]`), `Row.inside`, refused as

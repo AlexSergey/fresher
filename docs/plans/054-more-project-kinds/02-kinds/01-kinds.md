@@ -1,6 +1,6 @@
 # 054/02/01 — The kinds and their rows
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, modules
 
 One commit, because the module's table must list every artifact of the core. `crates/core/src/system/projects.rs`:
 `DotNet`, `Php`, `Elixir`, `Haskell`, `CMake`, `Zig` after `Dart` in `ALL`; their markers and artifacts and

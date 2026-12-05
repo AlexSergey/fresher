@@ -1,6 +1,6 @@
 # 054 — More kinds of project artifacts
 
-**Status:** 🔨 in progress (built and merged; closes after the user's walk) · **Version:** 0.3.0 · **Date:**
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:**
 2026-12-03 · **Modules:** core, modules, testing, sandbox, e2e, app/ui, docs
 
 Drafted on 2026-11-30 as one file; approved by the user on 2026-12-03 with every agent's call of the draft. Designed
@@ -82,9 +82,9 @@ The full list with the reasons: [`00-design.md`](./00-design.md), "Agent's calls
 user's word).** Ten tasks, a review of the core tasks, a whole-branch review and one fix wave; the pre-push checks
 pass.
 
-**Waiting on the user:** the walk of SP-01 to SP-04 (`docs/test-cases/stale-projects.md`; the sandbox
-`stale-projects`), and one scan on the developer's Mac to see that the new item interests (`bin`, `deps`, `vendor`,
-`obj`, `.git`) do not slow the scan. Then the plan is closed here.
+**Done on 2026-12-05, after the user's walk of SP-01 to SP-04.** The user's word (translated): "everything works perfectly, I checked it all; you can close the plans". The walk led to plan 060: the
+demo module's made-up items, picked with everything in this sandbox, opened the cleanup on "Nothing here can be
+removed".
 
 **Learned so far:**
 

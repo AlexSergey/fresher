@@ -1,6 +1,6 @@
 # 054/03/01 — The module's fixtures
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, modules
 
 `fixtures/homes/stale-projects-not-claimed.toml`: a `.venv` without `pyvenv.cfg`, a CMake `build` without
 `CMakeCache.txt`, the Node tools' caches, a tagged `dist`, an unsigned tag, a `vendor` beside `composer.json` alone,

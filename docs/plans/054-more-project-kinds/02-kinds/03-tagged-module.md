@@ -1,6 +1,6 @@
 # 054/02/03 — Tagged folders in the module
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules
 
 `modules/stale-projects`: a `MarkerFile("CACHEDIR.TAG")` interest, last; `Gathered` keeps the folders whose tag is
 `Valid`; `decide_group` decides each member's tagged folders after its artifacts, with `decide::artifact`, in

@@ -1,6 +1,6 @@
 # 054 — More kinds of project artifacts: the design
 
-**Status:** 🔨 in progress (built; closes after the user's walk) · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, modules, testing,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, modules, testing,
 sandbox, e2e, app/ui, docs
 
 ## Intent

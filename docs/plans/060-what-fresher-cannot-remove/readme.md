@@ -1,6 +1,6 @@
 # 060 — What Fresher cannot remove is not offered
 
-**Status:** 🔨 in progress · **Version:** 0.3.0 · **Date:** 2026-12-05 · **Modules:** core, engine, app/tauri, app/ui, e2e,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-05 · **Modules:** core, engine, app/tauri, app/ui, e2e,
 docs
 
 Drafted on 2026-12-05 from the user's walk of 0.3.0. Approved by the user the same day as this one file ("yes, let's
@@ -87,8 +87,8 @@ the agent's.
 
 ## Conclusions
 
-**Built on 2026-12-05** on `feat/060-what-fresher-cannot-remove`; closes after the user's look (LO-03 in
-`test-cases/left-out-lines.md`).
+**Built on 2026-12-05** on `feat/060-what-fresher-cannot-remove`, squash-merged into `main` (e3401ddc). **Done the same
+day, after the user's look (LO-03).** The user's word (translated): "everything works perfectly, I checked it all; you can close the plans".
 
 - **Core:** `LeftOutKind` gained `NeedsAdministrator` and `Locked`, whose counts list their items like the for-now ones;
   `ModuleDescriptor::with_kinds` replaced `with_kept`. `Overview.unremovable` (`UnremovableTotal` per removability) and
@@ -105,4 +105,9 @@ the agent's.
   (`ScriptedWalk::walked`, `TestModuleBuilder::walking`), since such a finding needs an administrator. The goldens
   changed as expected: the demo module's made-up findings moved to `unremovable`, and the sandbox reports of logs,
   temp, dev-caches and app-leftovers name the new kinds.
+- **After the merge, from the user's look:** Show in Finder of an item no longer there gave "Something went wrong"
+  (the demo's paths do not exist): the Finder adapter now refuses such a path before it runs `open`, and the engine
+  says `not-there` ("It is no longer where the scan found it. Scan again to see what is there now."). The demo module
+  was replaced in the walk by the sandbox `cannot-remove` (real files stated as the system's or locked; the Debug
+  group hidden by the case file's `core.ignore.groups`, which a case file may now set).
 - **Agent's calls taken as written:** 1 to 5 above. The demo's made-up caches now show the block in development builds.

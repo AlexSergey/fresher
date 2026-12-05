@@ -1,6 +1,6 @@
 # 054/03 — End to end and docs
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, sandbox, e2e, app/ui,
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** testing, sandbox, e2e, app/ui,
 docs
 
 The module's fixture homes and golden report, the sandbox's case file and its walk, the core e2e with the real

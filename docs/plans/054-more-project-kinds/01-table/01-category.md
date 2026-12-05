@@ -1,6 +1,6 @@
 # 054/01/01 — The category and its texts
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** modules, docs
 
 `modules/stale-projects`: `Category::ToolCaches` (`tool-caches`, id `stale-projects.tool-caches`, **Safe**), fifth in
 `Category::ALL`, accepted by `of_table`; `report.rs` builds its descriptor (icon `Project`) and its reason key.

@@ -1,6 +1,6 @@
 # 054/03/03 — The core e2e
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** e2e, testing
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** e2e, testing
 
 `fixtures/homes/stale-projects-flow.toml` gains, in a stale project, a `.pytest_cache` and a tagged `tools/.cache`;
 `crates/e2e/tests/stale_projects.rs`: negative `an_unsigned_tag_in_a_stale_project_is_never_offered`, positive

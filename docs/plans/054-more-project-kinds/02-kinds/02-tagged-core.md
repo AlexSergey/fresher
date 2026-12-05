@@ -1,6 +1,6 @@
 # 054/02/02 — Tagged folders in the core
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, testing, engine, modules
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** core, testing, engine, modules
 
 `finder.rs`: `Look::Tagged` for `MarkerFile("CACHEDIR.TAG")`, kept only with `Match::marker == Some(Valid)`; each
 kept project's tagged folders (design, section 2: the deepest root holding it, never the root, an artifact or inside

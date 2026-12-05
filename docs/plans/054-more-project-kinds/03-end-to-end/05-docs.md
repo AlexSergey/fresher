@@ -1,6 +1,6 @@
 # 054/03/05 — Docs and the walk
 
-**Status:** 🔨 built, closes after the user's walk · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.3.0 · **Date:** 2026-12-03 · **Modules:** docs
 
 `docs/categories/stale-projects-tool-caches.md` and its catalogue row; the other three stale-projects category pages
 (where each lives, how the app decides: `inside`, the .NET `obj`, tagged folders); `README.md`'s catalogue

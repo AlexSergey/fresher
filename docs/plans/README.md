@@ -100,10 +100,10 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 051 | [Ignore on Largest](./051-largest-ignore/readme.md) | ✔️ done | 0.2.0 | engine, app/tauri, app/ui, e2e, docs |
 | 052 | [Remove a folder from Largest](./052-largest-folder-picks/readme.md) | ✔️ done | 0.2.0 | core, engine, cleaner, app/tauri, app/ui, e2e, docs |
 | 053 | [AI coding assistants' data](./053-ai-assistants-data/readme.md) | ✔️ done | 0.3.0 | core, macos, system, engine, cleaner, testing, sandbox, modules, e2e, app/tauri, app/ui, docs |
-| 054 | [More kinds of project artifacts](./054-more-project-kinds/readme.md) | 🔨 in progress (built and merged; closes after the user's walk) | 0.3.0 | core, modules, testing, sandbox, e2e, app/ui, docs |
+| 054 | [More kinds of project artifacts](./054-more-project-kinds/readme.md) | ✔️ done | 0.3.0 | core, modules, testing, sandbox, e2e, app/ui, docs |
 | 055 | [More places: tools' caches, apps' caches, toolchains, runtimes](./055-more-places/readme.md) | ✔️ done | 0.3.0 | modules, testing, sandbox, app/ui, docs |
 | 056 | [Points: each scan's totals, kept for later](./056-growth-since-last-scan/readme.md) | ✔️ done | 0.3.0 | core, store, engine, app/tauri, e2e, docs |
 | 057 | [The analyzer: a report of the whole disk](./057-analyzer/readme.md) | ✔️ done | 0.3.0 | tools, scripts, docs |
 | 058 | [Other accounts on the Mac, named on the map](./058-other-accounts/readme.md) | ✔️ done | 0.3.0 | core, system, engine, testing, app/tauri, app/ui, sandbox, e2e, docs |
 | 059 | [Groundwork for themes](./059-theme-groundwork/readme.md) | ✔️ done | 0.3.0 | app/ui, docs |
-| 060 | [What Fresher cannot remove is not offered](./060-what-fresher-cannot-remove/readme.md) | 🔨 in progress | 0.3.0 | core, engine, app/tauri, app/ui, e2e, docs |
+| 060 | [What Fresher cannot remove is not offered](./060-what-fresher-cannot-remove/readme.md) | ✔️ done | 0.3.0 | core, engine, app/tauri, app/ui, e2e, docs |
