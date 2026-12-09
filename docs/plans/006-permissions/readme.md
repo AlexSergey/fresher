@@ -1,6 +1,6 @@
 # 006 — Permissions and privileges
 
-**Status:** 🔨 in progress (the user's runs by hand are pending) · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** core, macos, system, engine, testing,
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-12-09 · **Modules:** core, macos, system, engine, testing,
 app, app/ui, app-leftovers
 
 ## Goal
@@ -22,7 +22,7 @@ plans [003](../003-base-ui/readme.md) and [005](../005-settings/readme.md) (comp
 
 | #   | Plan                                                    | Status         | Depends on                                    | What                                                                                                     |
 | --- | ------------------------------------------------------- | -------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 01  | [Probe the system](./01-probe-the-system/readme.md)     | ✅ approved    | —                                             | the user's run by hand: probes in `NO_COMMIT/` that verify "Probe results" (filled from documentation, 2026-11-19) |
+| 01  | [Probe the system](./01-probe-the-system/readme.md)     | ✔️ done        | —                                             | the user's run by hand: probes in `NO_COMMIT/` that verify "Probe results" (filled from documentation, 2026-11-19) |
 | 02  | [Capability model](./02-capability-model/readme.md)     | ✔️ done        | — (02/04: 004/03)                             | core types and ports, fakes, availability, tool checks, opt-ins, coverage                                |
 | 03  | [macOS adapter and shell](./03-macos-adapter/readme.md) | ✔️ done        | 01 (results), 02/01, 004/02 (03/04: 02)       | `fresher-macos::privacy`, the adapters in `fresher-system`, `app-leftovers` containers, commands, focus re-check, `Info.plist` |
 | 04  | [UI](./04-ui/readme.md)                                 | ✔️ done        | 02, 03/04, 003, 005/03                        | the store, coverage notices, disabled sections, the Permissions group                                    |
@@ -131,8 +131,10 @@ with the macOS version, in the Conclusions below.
 
 ## Conclusions
 
-Everything an agent can build and check is built; what is open is the user's run on a real Mac (see "By hand"
-above), so the plan stays 🔨 in progress until it is done and the user has looked at the result.
+Everything an agent can build and check is built. **Closed 2026-12-09:** the user checked the permissions on a real
+Mac with the released app and reported that everything works ("I checked, everything is fine"); no row of "By hand"
+disagreed, so `PLACES`, `FDA_CANDIDATES` and `ADDRESSES` stay as built. The separate probes of plan 01 were not run as
+scripts: the user's check of the shipped behaviour took their place.
 
 **What was built**
 
@@ -150,7 +152,7 @@ above), so the plan stays 🔨 in progress until it is done and the user has loo
   shown without a checkbox and with "Show in Finder", and the docs ([`architecture/permissions.md`](../../architecture/permissions.md),
   "No administrator rights" in [`restrictions/deletion-safety.md`](../../restrictions/deletion-safety.md)).
 
-**Not verified on a real Mac.** The "Probe results" of the design, and so the constants built on them (`PLACES`,
+**Not verified on a real Mac (as built, 2026-11-19; the user checked it on 2026-12-09, above).** The "Probe results" of the design, and so the constants built on them (`PLACES`,
 `FDA_CANDIDATES`, `ADDRESSES`), are from documentation. Whether "Reopen Fresher" is needed is assumed. No prompt,
 pane or grant was seen by an agent. Plans 03 and 04 were built and tested on fakes and fixtures only.
 

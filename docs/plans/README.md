@@ -54,7 +54,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 003 | [Base UI](./003-base-ui/readme.md)                                   | ✔️ done        | 0.2.0   | app/ui, app/tauri, core, engine                   |
 | 004 | [Fast scan and search](./004-fast-scan/readme.md)                    | ✔️ done        | 0.3.0   | core, macos, scanner, store, engine, testing, app |
 | 005 | [Settings](./005-settings/readme.md)                                 | ✔️ done        | 0.5.5   | core, engine, app, app/ui                         |
-| 006 | [Permissions and privileges](./006-permissions/readme.md)            | 🔨 in progress | 0.4.0   | core, macos, engine, testing, app, app/ui         |
+| 006 | [Permissions and privileges](./006-permissions/readme.md)            | ✔️ done        | 0.1.0   | core, macos, engine, testing, app, app/ui         |
 | 007 | [Safe development](./007-safe-development/readme.md)                 | ✔️ done       | 0.1.0   | testing, sandbox, cleaner, core, app, app/ui, repo |
 | 008 | [Safe removal and the cleanup journal](./008-safe-removal/readme.md) | ✔️ done        | 0.5.0   | core, cleaner, macos, store, engine               |
 | 009 | [System knowledge](./009-system-knowledge/readme.md)                 | ✔️ done        | 0.5.5   | core, macos, system, engine, cleaner, testing     |

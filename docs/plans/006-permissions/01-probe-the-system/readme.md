@@ -1,6 +1,6 @@
 # 006/01 — Probe the system
 
-**Status:** ✅ approved · **Version:** 0.1.0 · **Date:** 2026-11-19 · **Modules:** NO_COMMIT, docs
+**Status:** ✔️ done · **Version:** 0.1.0 · **Date:** 2026-12-09 · **Modules:** NO_COMMIT, docs
 
 Throwaway probes that settle, on a real Mac, what the design can only assume: which places make macOS prompt and which
 only refuse, which file tells Full Disk Access without a prompt, whether a grant applies without a relaunch, the System
