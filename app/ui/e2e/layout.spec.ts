@@ -21,7 +21,7 @@ test.afterEach(async ({ page }) => {
   await expectNoCspViolation(page);
 });
 
-const NAV_ITEMS = ['Scan', 'Largest', 'Apps', 'Review', 'Cleanups', 'Settings'] as const;
+const NAV_ITEMS = ['Clean up', 'Suggestions', 'Largest', 'Apps', 'Review', 'History', 'Settings'] as const;
 
 test.describe('negative cases', () => {
   test("at the window's minimum, 900 × 600, no sidebar item is hidden", async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('positive cases', () => {
     const sidebar = page.getByRole('navigation', { name: 'Screens' });
     const settings = sidebar.getByRole('button', { name: 'Settings' });
 
-    await sidebar.getByRole('button', { exact: true, name: 'Scan' }).focus();
+    await sidebar.getByRole('button', { exact: true, name: 'Clean up' }).focus();
     for (let press = 0; press < NAV_ITEMS.length - 1; press += 1) {
       await page.keyboard.press('Tab');
     }

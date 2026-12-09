@@ -90,7 +90,7 @@
     {
       "category": "local-ai-models.ollama",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "local-ai-models.left-out.ollama-incomplete"
@@ -120,6 +120,15 @@
         "completeness": "complete",
         "logical": 2883,
         "reclaimable": 12288
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 12288
+          }
+        },
+        "key": "local-ai-models.left-out.ollama-incomplete.step"
       }
     }
   ],

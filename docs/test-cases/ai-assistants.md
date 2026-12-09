@@ -28,7 +28,7 @@ name that is not a session id, or a recent session is offered. The two old sessi
 ("Only if you are sure") as one finding each, titled by their projects with the day they were last written, and the
 reason names the project's folder or says Fresher did not find it. Select them, review (High is named), confirm to the
 Trash: both sessions are in the sandbox's Trash with their folders; every file never offered is still there. Put them
-back from Cleanups: byte for byte.
+back from History: byte for byte.
 
 ### AA-02 What an assistant works on now
 

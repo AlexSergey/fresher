@@ -25,6 +25,8 @@
       "identity": "docker-desktop",
       "notes": [],
       "parts": [],
+      "section": "tool",
+      "size": 4194304,
       "summary": {
         "args": {
           "runtime": {

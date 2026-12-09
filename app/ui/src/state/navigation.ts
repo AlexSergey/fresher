@@ -13,8 +13,9 @@ export type Navigation = {
 
 // The screen the app shows; no router: the app frame renders the one that is current. `category` is a category's
 // details, opened from its card on Scan; Scan's `from` is the category whose details the user comes back from, so the
-// focus returns to that card (`fromInsight`: the same for an insight, `module/identity`). `cleanups` is the history of cleanups, `cleanup` one of them, `largest`
-// the largest files and folders, `apps` the installed apps and `app` one of them.
+// focus returns to that card. `cleanups` is the history of cleanups, `cleanup` one of them, `largest` the largest files
+// and folders, `suggestions` what Fresher suggests (`fromInsight`: the tool's card to return the focus to,
+// `module/identity`), `apps` the installed apps and `app` one of them.
 // Settings opens on a page (General without one); `tab` opens its Ignored page on that tab; `focus` is the setting
 // whose control takes the focus.
 export type Screen =
@@ -22,7 +23,8 @@ export type Screen =
   | { readonly category: CategoryId; readonly kind: 'category' }
   | { readonly cleanup: CleanupId; readonly kind: 'cleanup' }
   | { readonly focus?: SettingKey; readonly kind: 'settings'; readonly page?: SettingsPage; readonly tab?: IgnoredTab }
-  | { readonly from?: CategoryId; readonly fromInsight?: string; readonly kind: 'scan' }
+  | { readonly from?: CategoryId; readonly kind: 'scan' }
+  | { readonly fromInsight?: string; readonly kind: 'suggestions' }
   | { readonly identity: string; readonly kind: 'insight'; readonly module: ModuleId }
   | { readonly kind: 'apps' }
   | { readonly kind: 'cleanups' }

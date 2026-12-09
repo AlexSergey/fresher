@@ -21,12 +21,39 @@ fn left_out(run: &ModuleRun) -> Vec<(&str, &str, usize)> {
     counts.into_iter().map(|((category, reason), count)| (category, reason, count)).collect()
 }
 
-/// The identities of the run's findings, sorted.
+/// The identities of the run's findings offered plainly, sorted.
 fn identities(run: &ModuleRun) -> Vec<&str> {
-    let mut identities: Vec<&str> = run.findings.iter().map(|finding| finding.key().identity()).collect();
+    let mut identities: Vec<&str> = run
+        .findings
+        .iter()
+        .filter(|finding| finding.hold().is_none())
+        .map(|finding| finding.key().identity())
+        .collect();
     identities.sort_unstable();
     identities
 }
+
+/// The identities of the run's findings held back, sorted; each is checked to be held for being recent, at High, with
+/// its time, and to give the recent left-out text as its reason.
+fn held(run: &ModuleRun) -> Vec<&str> {
+    let mut held: Vec<&str> = run
+        .findings
+        .iter()
+        .filter(|finding| finding.hold().is_some())
+        .inspect(|finding| {
+            assert_eq!(finding.hold(), Some(fresher_core::Hold::Recent));
+            assert_eq!(finding.danger(), fresher_core::DangerLevel::High);
+            assert!(finding.changed_after().is_some());
+            assert_eq!(finding.reason().key().as_str(), "downloads.left-out.recent");
+        })
+        .map(|finding| finding.key().identity())
+        .collect();
+    held.sort_unstable();
+    held
+}
+
+/// What the kept home holds back with any system: the unfinished file and the big file changed 3 days ago.
+const HELD: [&str; 2] = ["large-untouched/recent.mov", "unfinished/b.opdownload"];
 
 const UNFINISHED: &str = "downloads.unfinished";
 const SAFARI: &str = "downloads.safari-resumable";
@@ -39,7 +66,7 @@ mod negative {
     use fresher_testing::{FakeInstallRecords, FakeInstalledApps, FakeRunningApps};
 
     use crate::support::{System, kept, kept_apps, kept_with, not_claimed, offered_with};
-    use crate::{INSTALLERS, LARGE, MACOS, SAFARI, UNFINISHED, left_out};
+    use crate::{HELD, INSTALLERS, MACOS, SAFARI, UNFINISHED, held, identities, left_out};
 
     #[test]
     fn nothing_in_the_not_claimed_home_is_claimed_or_left_out() {
@@ -51,15 +78,15 @@ mod negative {
     }
 
     #[test]
-    fn each_kept_item_is_left_out_with_its_reason() {
+    fn each_kept_item_is_left_out_with_its_reason_and_a_recent_one_held_back() {
         let (_tree, run) = kept();
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
+        assert_eq!(held(&run), HELD);
         assert_eq!(
             left_out(&run),
             [
                 (INSTALLERS, "not-older", 2),
-                (LARGE, "recent", 1),
                 (MACOS, "newer-macos", 1),
                 (SAFARI, "not-yours", 1),
                 (SAFARI, "special", 1),
@@ -73,15 +100,15 @@ mod negative {
     fn failing_running_apps_keep_the_unfinished_as_no_system() {
         let (_tree, run) = kept_with(System::kept().running(FakeRunningApps::failing("no process list")));
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
+        assert_eq!(held(&run), ["large-untouched/recent.mov"]);
         assert_eq!(
             left_out(&run),
             [
                 (INSTALLERS, "not-older", 2),
-                (LARGE, "recent", 1),
                 (MACOS, "newer-macos", 1),
                 (SAFARI, "no-system", 2),
-                (UNFINISHED, "no-system", 2),
+                (UNFINISHED, "no-system", 3)
             ]
         );
     }
@@ -92,12 +119,12 @@ mod negative {
 
         let (_tree, run) = kept_with(System::kept().apps(apps));
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
+        assert_eq!(held(&run), HELD);
         assert_eq!(
             left_out(&run),
             [
                 (INSTALLERS, "apps-unread", 2),
-                (LARGE, "recent", 1),
                 (MACOS, "newer-macos", 1),
                 (SAFARI, "not-yours", 1),
                 (SAFARI, "special", 1),
@@ -111,7 +138,7 @@ mod negative {
     fn a_failing_app_list_keeps_installers_as_no_system() {
         let (_tree, run) = kept_with(System::kept().apps(FakeInstalledApps::failing("no app list")));
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
         assert_eq!(
             left_out(&run).iter().filter(|(category, ..)| *category == INSTALLERS).collect::<Vec<_>>(),
             [&(INSTALLERS, "no-system", 2)]
@@ -124,7 +151,7 @@ mod negative {
 
         let (_tree, run) = kept_with(System::kept().installs(installs));
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
         assert_eq!(
             left_out(&run).iter().filter(|(category, ..)| *category == MACOS).collect::<Vec<_>>(),
             [&(MACOS, "no-system", 1)]
@@ -156,7 +183,7 @@ mod positive {
     use fresher_core::{BundleId, DangerLevel, Removal, StoredSettings, Subject};
 
     use crate::support::{System, fixtures, kept, not_claimed, offered, offered_with, scan_with};
-    use crate::{INSTALLERS, LARGE, MACOS, SAFARI, UNFINISHED, identities, left_out};
+    use crate::{INSTALLERS, LARGE, MACOS, SAFARI, UNFINISHED, held, identities, left_out};
 
     /// Per finding: its identity, its category, its danger, the key of its reason and its file under `Downloads`.
     const EXPECTED: [(&str, &str, DangerLevel, &str, &str); 11] = [
@@ -218,6 +245,7 @@ mod positive {
         let mut expected: Vec<&str> = EXPECTED.iter().map(|(identity, ..)| *identity).collect();
         expected.sort_unstable();
         assert_eq!(identities(&run), expected);
+        assert_eq!(held(&run), Vec::<&str>::new());
         assert_eq!(left_out(&run), []);
         for (identity, category, danger, reason, file) in EXPECTED {
             let found = run.findings.iter().find(|finding| finding.key().identity() == identity).unwrap();
@@ -264,7 +292,18 @@ mod positive {
 
         let (_tree, run) = scan_with("downloads-offered", System::offered(), settings);
 
-        assert_eq!(left_out(&run), [(SAFARI, "recent", 1), (UNFINISHED, "recent", 4)]);
+        assert_eq!(left_out(&run), []);
+        assert_eq!(
+            held(&run),
+            [
+                "safari-resumable/trip.zip.download",
+                "unfinished/doc.pdf.partial",
+                "unfinished/movie.mp4.crdownload",
+                "unfinished/song.flac.opdownload",
+                "unfinished/video.mkv.part",
+            ],
+            "a held .part brings no placeholder"
+        );
         assert_eq!(
             identities(&run),
             [

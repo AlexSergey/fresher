@@ -289,15 +289,16 @@ size = 1048576
         }
 
         #[test]
-        fn a_scenery_case_with_an_expect_a_map_a_left_out_or_an_insight_is_refused() {
+        fn a_scenery_case_with_an_expect_a_map_a_left_out_a_held_or_an_insight_is_refused() {
             let expect = "[case.expect]\nitem = \"home/Library\"\ncategory = \"trial.caches\"\ndanger = \"low\"\n\
                           after-cleanup = \"in-trash\"\n";
             let map = "[case.map]\npart = \"explained\"\n";
             let left_out =
                 "[[case.left-out]]\ncategory = \"trial.caches\"\nreason = \"trial.error.failed\"\nitems = 1\n";
             let insight = "[[case.insight]]\nidentity = \"orbstack\"\nfigures = 1\nparts = 0\ncommands = 0\n";
+            let held = "[[case.held]]\ncategory = \"trial.caches\"\nitems = 1\n";
 
-            for extra in [expect, map, left_out, insight] {
+            for extra in [expect, map, left_out, held, insight] {
                 let error = refused(&world(HEADER, &[&format!("{SCENERY}{extra}")]));
 
                 assert!(

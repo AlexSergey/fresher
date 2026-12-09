@@ -64,12 +64,10 @@ impl Reason {
         match self {
             Self::InstalledElsewhere | Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::NoSystem
-            | Self::AppsUnread
-            | Self::Running
-            | Self::ScanAgain
-            | Self::UsedRecently
-            | Self::SpotlightUnread => LeftOutKind::ForNow,
+            Self::NoSystem | Self::AppsUnread | Self::Running | Self::ScanAgain | Self::SpotlightUnread => {
+                LeftOutKind::NeedsStep
+            }
+            Self::UsedRecently => LeftOutKind::Recent,
         }
     }
 }
@@ -85,12 +83,13 @@ pub(crate) enum Search {
 }
 
 /// What becomes of every leftover of an id.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum IdVerdict {
     /// Not recognized as an app's leftovers: nothing is said.
     NotClaimed,
-    /// Recognized, every leftover kept and reported as left out with the reason.
-    LeftOut(Reason),
+    /// Recognized, every leftover kept and reported as left out with the reason. The second part is the name of the
+    /// running app that keeps them, for `Running`.
+    LeftOut(Reason, Option<String>),
     /// Each leftover is decided on its own (`decide_item`).
     Offer,
 }
@@ -146,26 +145,26 @@ pub(crate) fn decide_id(
     if !leftovers.iter().any(|leftover| is_proof(leftover, rows)) {
         return IdVerdict::NotClaimed;
     }
-    let Ok(installed) = facts.installed else { return IdVerdict::LeftOut(Reason::NoSystem) };
+    let Ok(installed) = facts.installed else { return IdVerdict::LeftOut(Reason::NoSystem, None) };
     if installed.iter().any(|app| is_app_of(app, id)) {
         return IdVerdict::NotClaimed;
     }
     if !facts.complete {
-        return IdVerdict::LeftOut(Reason::AppsUnread);
+        return IdVerdict::LeftOut(Reason::AppsUnread, None);
     }
-    let Ok(running) = facts.running else { return IdVerdict::LeftOut(Reason::NoSystem) };
-    if running.apps().iter().any(|app| app.bundle_ids.iter().any(|open| related(open, id))) {
-        return IdVerdict::LeftOut(Reason::Running);
+    let Ok(running) = facts.running else { return IdVerdict::LeftOut(Reason::NoSystem, None) };
+    if let Some(app) = running.apps().iter().find(|app| app.bundle_ids.iter().any(|open| related(open, id))) {
+        return IdVerdict::LeftOut(Reason::Running, Some(app.name.clone()));
     }
     if !facts.places_complete || leftovers.iter().any(|leftover| !is_read(leftover)) {
-        return IdVerdict::LeftOut(Reason::ScanAgain);
+        return IdVerdict::LeftOut(Reason::ScanAgain, None);
     }
     if !leftovers.iter().all(|leftover| is_old(leftover, facts.now, facts.days)) {
-        return IdVerdict::LeftOut(Reason::UsedRecently);
+        return IdVerdict::LeftOut(Reason::UsedRecently, None);
     }
     match search(id) {
-        Search::Unread => IdVerdict::LeftOut(Reason::SpotlightUnread),
-        Search::Found => IdVerdict::LeftOut(Reason::InstalledElsewhere),
+        Search::Unread => IdVerdict::LeftOut(Reason::SpotlightUnread, None),
+        Search::Found => IdVerdict::LeftOut(Reason::InstalledElsewhere, None),
         Search::NotFound => IdVerdict::Offer,
     }
 }

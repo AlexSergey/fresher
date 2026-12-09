@@ -124,6 +124,9 @@ pub enum CaseError {
     /// A `[[case.left-out]]` with `items = 0`: it expects nothing.
     #[error("case \"{case}\": a left-out of `{category}` needs `items` of at least 1")]
     LeftOutWithoutItems { case: String, category: String },
+    /// A `[[case.held]]` with `items = 0`: it expects nothing.
+    #[error("case \"{case}\": a held finding of `{category}` needs `items` of at least 1")]
+    HeldWithoutItems { case: String, category: String },
     /// A `[[case.left-out]]` reason that is not one of the problems its category's module declares.
     #[error("case \"{case}\": `{reason}` is not a problem the module of `{category}` declares")]
     UndeclaredReason { case: String, category: String, reason: String },
@@ -254,11 +257,11 @@ pub enum CaseError {
     /// A scenery case in a case file without a `[demo]` header.
     #[error("case \"{case}\": a scenery case belongs to a demo world; its case file needs a `[demo]` header")]
     SceneryOutsideDemo { case: String },
-    /// A scenery case with `[case.expect]`, `[case.map]`, `[case.uninstall]`, `[[case.left-out]]` or
-    /// `[[case.insight]]`: nothing it shows is checked.
+    /// A scenery case with `[case.expect]`, `[case.map]`, `[case.uninstall]`, `[[case.left-out]]`, `[[case.held]]`
+    /// or `[[case.insight]]`: nothing it shows is checked.
     #[error(
-        "case \"{case}\": a scenery case is not checked; remove its `expect`, `map`, `uninstall`, `left-out` and \
-         `insight`"
+        "case \"{case}\": a scenery case is not checked; remove its `expect`, `map`, `uninstall`, `left-out`, \
+         `held` and `insight`"
     )]
     SceneryWithExpectation { case: String },
     /// The `[demo]` header breaks a check; the reason names the field.
@@ -302,6 +305,9 @@ pub enum SandboxError {
     /// Two demo worlds state different volumes: one sandbox is on one disk.
     #[error("the demo worlds state two volumes, {first} and {second}; a sandbox is on one")]
     VolumesDiffer { first: String, second: String },
+    /// Two case files state different `[system]` headers: one sandbox is one Mac.
+    #[error("the case files state two systems, {first} and {second}; a sandbox is one Mac")]
+    SystemsDiffer { first: String, second: String },
     /// Two cases state different macOS versions: one sandbox has one.
     #[error("the cases state two macOS versions, {first} and {second}; a sandbox has one")]
     MacosVersions { first: String, second: String },

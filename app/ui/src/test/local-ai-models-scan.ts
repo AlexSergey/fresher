@@ -14,7 +14,7 @@ import aiTexts from '../../../../modules/local-ai-models/locales/en.json' with {
 import { iconOf } from './category-icons';
 import { FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { adminCount, forNowCount, leftOutEntry } from './left-out';
+import { adminCount, leftOutEntry, needsStepCount } from './left-out';
 
 // A scan of the local AI models module as the core streams it: two Hugging Face models and a dataset, an LM Studio
 // model are offered; one more Hugging Face model is left out (its folder is not the user's). The second scan has
@@ -151,7 +151,7 @@ export const LOCAL_AI_MODELS_LEFT_OUT: readonly LeftOutCount[] = [NOT_YOURS];
 // LM Studio is open: its one model is kept until it quits.
 export const LOCAL_AI_MODELS_LM_STUDIO_OPEN_LEFT_OUT: readonly LeftOutCount[] = [
   NOT_YOURS,
-  forNowCount(LM_STUDIO, 'local-ai-models.left-out.app-open', sized(4_700 * MB), [
+  needsStepCount(LM_STUDIO, 'local-ai-models.left-out.app-open', sized(4_700 * MB), [
     leftOutEntry(
       { args: { name: text('pub/model-a') }, key: 'local-ai-models.title' },
       `${HOME}/.lmstudio/models/pub/model-a`,
@@ -206,6 +206,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals,
   unremovable: [],
 });

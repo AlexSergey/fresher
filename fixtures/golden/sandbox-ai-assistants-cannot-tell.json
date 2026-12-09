@@ -8,7 +8,7 @@
     {
       "category": "ai-assistants.sessions",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "ai-assistants.left-out.cannot-tell"
@@ -72,6 +72,15 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 8192
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 8192
+          }
+        },
+        "key": "ai-assistants.left-out.cannot-tell.step"
       }
     }
   ],

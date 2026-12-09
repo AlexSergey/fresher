@@ -14,7 +14,7 @@ Found in the sandbox run by hand before 0.1.0 (`npm run dev:sandbox -- trial --r
 - **No Put Back.** A file moved out of an emptied folder (`keep/Old sample downloads/entry.bin`, `Removal::EmptyFolder`)
   had no Put Back in Finder at all, while a whole folder moved in the same cleanup had one.
 
-Fresher's own put back (the Cleanups screen) restored every item to its own place.
+Fresher's own put back (the History screen) restored every item to its own place.
 
 ## Cause
 
@@ -29,5 +29,5 @@ Nothing beyond the run above.
 
 ## Options left
 
-- Tell users to put back from the Cleanups screen (the release notes and the changelog promise only that).
+- Tell users to put back from the History screen (the release notes and the changelog promise only that).
 - Find out what Finder's record needs and whether the Trash call can leave it right.

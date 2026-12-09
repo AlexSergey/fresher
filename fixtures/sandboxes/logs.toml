@@ -10,32 +10,30 @@ module = "logs"
 # Negative cases first, as in every test of the repository.
 
 [[case]]
-name = "a fresh log is kept"
+name = "a fresh log is held back"
 kind = "negative"
 [[case.file]]
 path = "home/Library/Logs/Notes/notes.log"
 size = 4096
 age = "1d"
 changed = "1d"
-[[case.left-out]]
+[[case.held]]
 category = "logs.app-logs"
-reason = "logs.left-out.recent"
 items = 1
 [case.map]
 part = "your-folders"
 at = "home/Library/Logs/Notes"
 
 [[case]]
-name = "six days old is kept"
+name = "six days old is held back"
 kind = "negative"
 [[case.file]]
 path = "home/Library/Logs/Notes2/six.log"
 size = 4096
 age = "6d"
 changed = "6d"
-[[case.left-out]]
+[[case.held]]
 category = "logs.app-logs"
-reason = "logs.left-out.recent"
 items = 1
 
 [[case]]

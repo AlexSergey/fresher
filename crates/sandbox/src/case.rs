@@ -4,7 +4,8 @@ use std::time::{Duration, SystemTime};
 
 use fresher_core::{
     Access, BundleId, Capability, CategoryDescriptor, CategoryId, DangerLevel, GuardedFolder, HighLevel, IdError,
-    ModuleId, OWN_FILE_ID, RunningApp, SettingKey, SkipCode, SystemVersion, TextKey, is_kebab_case, own_file,
+    InsightSection, LeftOutKind, ModuleId, OWN_FILE_ID, RunningApp, SettingKey, SkipCode, SystemVersion, TextKey,
+    is_kebab_case, own_file,
 };
 use fresher_testing::{AppBundle, TreeDescription, time_at_age};
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::demo::RawDemo;
 use crate::largest::{LargestExpectation, RawLargest};
 use crate::stated_process::StatedProcess;
+use crate::stated_system::StatedSystem;
 use crate::uninstall::{RawUninstall, UninstallExpectation};
 use crate::world::{StatedTool, ToolProblem};
 use crate::{CaseError, Demo};
@@ -28,6 +30,9 @@ pub struct CaseFile {
     high: HighLevel,
     /// The file's `[settings]`: the values of the modules' settings, shared by every case of the file.
     settings: BTreeMap<String, toml::Value>,
+    /// The file's `[system]`: the swap in use and the waiting macOS update its sandbox's Mac holds; `None` when it
+    /// states neither.
+    system: Option<StatedSystem>,
     cases: Vec<Case>,
 }
 
@@ -69,6 +74,7 @@ pub struct Case {
     largest: Option<LargestExpectation>,
     uninstall: Option<UninstallExpectation>,
     left_out: Vec<LeftOutExpectation>,
+    held: Vec<HeldExpectation>,
     insights: Vec<InsightExpectation>,
 }
 
@@ -98,6 +104,16 @@ pub struct LeftOutExpectation {
     category: CategoryId,
     reason: TextKey,
     items: u32,
+    /// `kind`: how the module files the reason, which decides the Suggestions section; unchecked when absent.
+    kind: Option<LeftOutKind>,
+}
+
+/// What a case expects the module to hold back: `items` findings of `category` the app can remove, held back for now,
+/// shown apart and planned only when picked. The harness adds up every case's expectations and compares them exactly.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldExpectation {
+    category: CategoryId,
+    items: u32,
 }
 
 /// What a case expects its file's module to describe and never offer: the insight called `identity`, with `figures`
@@ -108,6 +124,8 @@ pub struct InsightExpectation {
     figures: u32,
     parts: u32,
     commands: u32,
+    /// `section`: the Suggestions section that shows it; unchecked when absent.
+    section: Option<InsightSection>,
 }
 
 /// Where the storage map's by-place view must show a case's files: in which part, under which folder.
@@ -145,13 +163,14 @@ struct RawCaseFile {
     high: Option<RawHigh>,
     #[serde(default)]
     settings: BTreeMap<String, toml::Value>,
+    system: Option<StatedSystem>,
     #[serde(default, rename = "case")]
     cases: Vec<RawCase>,
 }
 
 // Its files are every key but `name`, `kind`, `spotlight`, `access`, `macos`, `expect`, `map`, `largest`, `uninstall`,
-// `left-out`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool` and `insight` (`[[case.running]]`,
-// `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
+// `left-out`, `held`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool` and `insight`
+// (`[[case.running]]`, `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
 // `[[case.insight]]`, taken out first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
 #[derive(Deserialize)]
 struct RawCase {
@@ -166,6 +185,8 @@ struct RawCase {
     uninstall: Option<RawUninstall>,
     #[serde(default, rename = "left-out")]
     left_out: Vec<RawLeftOut>,
+    #[serde(default)]
+    held: Vec<RawHeld>,
     #[serde(flatten)]
     files: toml::Table,
 }
@@ -192,6 +213,54 @@ struct RawMap {
 struct RawLeftOut {
     category: String,
     reason: String,
+    items: u32,
+    kind: Option<RawLeftOutKind>,
+}
+
+/// A left-out's `kind`, as a case file writes it.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum RawLeftOutKind {
+    Kept,
+    Recent,
+    NeedsStep,
+    NeedsAdministrator,
+    Locked,
+}
+
+impl RawLeftOutKind {
+    const fn kind(self) -> LeftOutKind {
+        match self {
+            Self::Kept => LeftOutKind::Kept,
+            Self::Recent => LeftOutKind::Recent,
+            Self::NeedsStep => LeftOutKind::NeedsStep,
+            Self::NeedsAdministrator => LeftOutKind::NeedsAdministrator,
+            Self::Locked => LeftOutKind::Locked,
+        }
+    }
+}
+
+/// An insight's `section`, as a case file writes it.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum RawInsightSection {
+    Tool,
+    Holder,
+}
+
+impl RawInsightSection {
+    const fn section(self) -> InsightSection {
+        match self {
+            Self::Tool => InsightSection::Tool,
+            Self::Holder => InsightSection::Holder,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawHeld {
+    category: String,
     items: u32,
 }
 
@@ -246,6 +315,7 @@ struct RawInsight {
     figures: u32,
     parts: u32,
     commands: u32,
+    section: Option<RawInsightSection>,
 }
 
 /// A `[[case.tool]]`: a call of a program and its answer; checked once read.
@@ -392,6 +462,11 @@ impl CaseFile {
                     .into_iter()
                     .map(|pending| pending.into_expectation(&case.name))
                     .collect::<Result<_, _>>()?;
+                case.held = pending
+                    .held
+                    .into_iter()
+                    .map(|pending| pending.into_expectation(&case.name))
+                    .collect::<Result<_, _>>()?;
                 Ok(case)
             })
             .collect::<Result<_, CaseError>>()?;
@@ -399,14 +474,23 @@ impl CaseFile {
             Some(RawHigh::Withheld) => HighLevel::Withheld,
             None => HighLevel::Offered,
         };
-        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, cases })
+        let system = raw.system.filter(|system| !system.is_empty());
+        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, system, cases })
     }
 
     /// Checks every expectation against the categories and the declared problems of the modules: the category
     /// exists and the danger is not below its level; a left-out's category exists and its reason is a problem of
-    /// that category's module.
+    /// that category's module; a held expectation's category exists.
     pub fn check(&self, categories: &[CategoryDescriptor], problems: &[TextKey]) -> Result<(), CaseError> {
         for case in &self.cases {
+            for held in &case.held {
+                if !categories.iter().any(|descriptor| descriptor.id() == held.category) {
+                    return Err(CaseError::UnknownCategory {
+                        case: case.name.clone(),
+                        category: held.category.to_string(),
+                    });
+                }
+            }
             for left_out in &case.left_out {
                 if !categories.iter().any(|descriptor| descriptor.id() == left_out.category) {
                     return Err(CaseError::UnknownCategory {
@@ -454,6 +538,19 @@ impl CaseFile {
         sums
     }
 
+    /// What the file's cases expect to be held back, added up per category, sorted by it.
+    pub fn held(&self) -> Vec<HeldExpectation> {
+        let mut sums: Vec<HeldExpectation> = Vec::new();
+        for expected in self.cases.iter().flat_map(|case| &case.held) {
+            match sums.iter_mut().find(|sum| sum.category == expected.category) {
+                Some(sum) => sum.items = sum.items.saturating_add(expected.items),
+                None => sums.push(expected.clone()),
+            }
+        }
+        sums.sort_by(|a, b| a.category.as_str().cmp(b.category.as_str()));
+        sums
+    }
+
     /// Every case's files as one tree.
     pub fn tree(&self) -> Result<TreeDescription, CaseError> {
         merge_trees(self.cases.iter())
@@ -477,6 +574,11 @@ impl CaseFile {
     /// The `[demo]` header of a demo world; `None` for a test's case file.
     pub const fn demo(&self) -> Option<&Demo> {
         self.demo.as_ref()
+    }
+
+    /// The `[system]` header: what its sandbox's Mac holds outside the files; `None` when it states nothing.
+    pub const fn system(&self) -> Option<&StatedSystem> {
+        self.system.as_ref()
     }
 
     /// The cases, negatives first.
@@ -574,6 +676,7 @@ impl Case {
                 || raw.map.is_some()
                 || raw.uninstall.is_some()
                 || !raw.left_out.is_empty()
+                || !raw.held.is_empty()
                 || !insights.is_empty())
         {
             return Err(CaseError::SceneryWithExpectation { case: name });
@@ -598,6 +701,7 @@ impl Case {
         }
         let left_out =
             raw.left_out.into_iter().map(|raw| PendingLeftOut::from_raw(&name, raw)).collect::<Result<_, _>>()?;
+        let held = raw.held.into_iter().map(|raw| PendingHeld::from_raw(&name, raw)).collect::<Result<_, _>>()?;
         let spotlight_off = matches!(raw.spotlight, Some(RawSpotlight::Off));
         let access = raw
             .access
@@ -631,9 +735,10 @@ impl Case {
             largest,
             uninstall,
             left_out: vec![],
+            held: vec![],
             insights,
         };
-        Ok((case, Pending { expect, left_out }))
+        Ok((case, Pending { expect, left_out, held }))
     }
 
     /// The case's name, unique in its file: a failure names the case by it.
@@ -712,6 +817,11 @@ impl Case {
         &self.left_out
     }
 
+    /// What the case expects the module to hold back.
+    pub fn held(&self) -> &[HeldExpectation] {
+        &self.held
+    }
+
     /// Where the storage map must show the case's files, when the case says.
     pub const fn map(&self) -> Option<&MapExpectation> {
         self.map.as_ref()
@@ -752,6 +862,11 @@ impl InsightExpectation {
     /// How many of its parts carry a command.
     pub const fn commands(&self) -> u32 {
         self.commands
+    }
+
+    /// The Suggestions section that shows it, when the case states one.
+    pub const fn section(&self) -> Option<InsightSection> {
+        self.section
     }
 }
 
@@ -798,6 +913,7 @@ impl MapExpectation {
 struct Pending {
     expect: Option<PendingExpectation>,
     left_out: Vec<PendingLeftOut>,
+    held: Vec<PendingHeld>,
 }
 
 /// A checked left-out expectation whose category id is not kept yet.
@@ -805,6 +921,7 @@ struct PendingLeftOut {
     category: String,
     reason: TextKey,
     items: u32,
+    kind: Option<LeftOutKind>,
 }
 
 impl PendingLeftOut {
@@ -819,7 +936,7 @@ impl PendingLeftOut {
         })?;
         let reason = TextKey::new(raw.reason.as_str())
             .map_err(|_| CaseError::LeftOutReason { case: case.into(), reason: raw.reason })?;
-        Ok(Self { category: raw.category, reason, items: raw.items })
+        Ok(Self { category: raw.category, reason, items: raw.items, kind: raw.kind.map(RawLeftOutKind::kind) })
     }
 
     fn into_expectation(self, case: &str) -> Result<LeftOutExpectation, CaseError> {
@@ -828,7 +945,7 @@ impl PendingLeftOut {
             category: self.category,
             source,
         })?;
-        Ok(LeftOutExpectation { category, reason: self.reason, items: self.items })
+        Ok(LeftOutExpectation { category, reason: self.reason, items: self.items, kind: self.kind })
     }
 }
 
@@ -844,6 +961,52 @@ impl LeftOutExpectation {
     }
 
     /// How many items.
+    pub const fn items(&self) -> u32 {
+        self.items
+    }
+
+    /// How the module files the reason, when the case states it.
+    pub const fn kind(&self) -> Option<LeftOutKind> {
+        self.kind
+    }
+}
+
+/// A checked held expectation whose category id is not kept yet.
+struct PendingHeld {
+    category: String,
+    items: u32,
+}
+
+impl PendingHeld {
+    fn from_raw(case: &str, raw: RawHeld) -> Result<Self, CaseError> {
+        if raw.items == 0 {
+            return Err(CaseError::HeldWithoutItems { case: case.into(), category: raw.category });
+        }
+        check_category(&raw.category).map_err(|source| CaseError::CategoryId {
+            case: case.into(),
+            category: raw.category.clone(),
+            source,
+        })?;
+        Ok(Self { category: raw.category, items: raw.items })
+    }
+
+    fn into_expectation(self, case: &str) -> Result<HeldExpectation, CaseError> {
+        let category = category_id(leak(self.category.clone())).map_err(|source| CaseError::CategoryId {
+            case: case.into(),
+            category: self.category,
+            source,
+        })?;
+        Ok(HeldExpectation { category, items: self.items })
+    }
+}
+
+impl HeldExpectation {
+    /// The category whose findings are held back.
+    pub const fn category(&self) -> CategoryId {
+        self.category
+    }
+
+    /// How many findings.
     pub const fn items(&self) -> u32 {
         self.items
     }
@@ -1077,14 +1240,20 @@ fn take_insights(case: &str, files: &mut toml::Table) -> Result<Vec<InsightExpec
     entries
         .into_iter()
         .map(|entry| {
-            let RawInsight { identity, figures, parts, commands } = entry;
+            let RawInsight { identity, figures, parts, commands, section } = entry;
             if !is_kebab_case(&identity) {
                 return Err(CaseError::InsightIdentity { case: case.into(), identity });
             }
             if commands > parts {
                 return Err(CaseError::InsightCommands { case: case.into(), identity, commands, parts });
             }
-            Ok(InsightExpectation { identity, figures, parts, commands })
+            Ok(InsightExpectation {
+                identity,
+                figures,
+                parts,
+                commands,
+                section: section.map(RawInsightSection::section),
+            })
         })
         .collect()
 }
@@ -1235,6 +1404,10 @@ after-cleanup = "in-trash"
         format!("[[case.left-out]]\ncategory = \"{category}\"\nreason = \"{reason}\"\nitems = {items}\n")
     }
 
+    fn held(category: &str, items: u32) -> String {
+        format!("[[case.held]]\ncategory = \"{category}\"\nitems = {items}\n")
+    }
+
     const DOCKER: &str = "Applications/OrbStack.app/Contents/MacOS/xbin/docker";
 
     /// A `[[case.tool]]` of `program` with `extra` lines (its `args` included).
@@ -1255,7 +1428,7 @@ after-cleanup = "in-trash"
 
     mod negative {
         use super::{
-            DOCKER, NEGATIVE, cache, file, insight, left_out, positive, tool, trial_categories, trial_problems,
+            DOCKER, NEGATIVE, cache, file, held, insight, left_out, positive, tool, trial_categories, trial_problems,
             with_app,
         };
         use crate::{CaseError, CaseFile, MapPartName, merged_settings};
@@ -1946,8 +2119,54 @@ after-cleanup = "in-trash"
         }
 
         #[test]
+        fn a_left_out_kind_or_an_insight_section_the_app_does_not_know_is_refused() {
+            let kind =
+                file(&[&format!("{NEGATIVE}{}kind = \"later\"\n", left_out("trial.caches", "trial.error.failed", 1))]);
+            let section = file(&[&format!(
+                "{NEGATIVE}[[case.insight]]\nidentity = \"x\"\nfigures = 1\nparts = 0\ncommands = 0\nsection = \"steps\"\n"
+            )]);
+
+            assert!(matches!(refused(&kind), CaseError::Parse { .. }));
+            assert!(matches!(refused(&section), CaseError::Files { .. } | CaseError::Parse { .. }));
+        }
+
+        #[test]
+        fn a_system_header_with_an_unknown_key_is_refused() {
+            let text = file(&[NEGATIVE]).replacen("[[case]]", "[system]\nmemory = 1\n[[case]]", 1);
+
+            assert!(matches!(refused(&text), CaseError::Parse { .. }));
+        }
+
+        #[test]
         fn a_left_out_of_an_unknown_category_is_refused() {
             let text = file(&[&format!("{NEGATIVE}{}", left_out("trial.logs", "trial.error.failed", 1))]);
+
+            let error = CaseFile::parse(&text).unwrap().check(&trial_categories(), &trial_problems()).unwrap_err();
+
+            assert!(matches!(error, CaseError::UnknownCategory { category, .. } if category == "trial.logs"));
+        }
+
+        #[test]
+        fn a_held_expectation_with_no_items_is_refused() {
+            let text = file(&[&format!("{NEGATIVE}{}", held("trial.caches", 0))]);
+
+            assert!(
+                matches!(refused(&text), CaseError::HeldWithoutItems { category, .. } if category == "trial.caches")
+            );
+        }
+
+        #[test]
+        fn a_held_expectation_with_a_malformed_category_or_an_unknown_field_is_refused() {
+            let category = file(&[&format!("{NEGATIVE}{}", held("Trial", 1))]);
+            let field = file(&[&format!("{NEGATIVE}{}reason = \"trial.error.failed\"\n", held("trial.caches", 1))]);
+
+            assert!(matches!(refused(&category), CaseError::CategoryId { .. }));
+            assert!(matches!(refused(&field), CaseError::Parse { .. }));
+        }
+
+        #[test]
+        fn a_held_expectation_of_an_unknown_category_is_refused() {
+            let text = file(&[&format!("{NEGATIVE}{}", held("trial.logs", 1))]);
 
             let error = CaseFile::parse(&text).unwrap().check(&trial_categories(), &trial_problems()).unwrap_err();
 
@@ -2008,7 +2227,7 @@ after-cleanup = "in-trash"
         use fresher_testing::FIXTURE_NOW;
 
         use super::{
-            DOCKER, NEGATIVE, cache, file, insight, left_out, tool, trial_categories, trial_problems, with_app,
+            DOCKER, NEGATIVE, cache, file, held, insight, left_out, tool, trial_categories, trial_problems, with_app,
         };
         use crate::world::StatedTool;
         use crate::{AfterCleanup, Case, CaseFile, CaseKind, MapPartName, merged_settings};
@@ -2126,6 +2345,27 @@ after-cleanup = "in-trash"
             let text = file(&[&format!("{NEGATIVE}{}", left_out("trial.caches", "trial.error.failed", 1))]);
 
             CaseFile::parse(&text).unwrap().check(&trial_categories(), &trial_problems()).unwrap();
+        }
+
+        #[test]
+        fn held_expectations_add_up_per_category_and_pass_the_check() {
+            let other = NEGATIVE.replace("bare", "other").replace("a trial folder", "another folder");
+            let first = format!("{NEGATIVE}{}", held("trial.caches", 2));
+            let second = format!("{other}{}", held("trial.caches", 3));
+            let parsed = CaseFile::parse(&file(&[&first, &second])).unwrap();
+
+            let sums: Vec<_> = parsed.held().iter().map(|sum| (sum.category().as_str(), sum.items())).collect();
+
+            assert_eq!(sums, [("trial.caches", 5)]);
+            assert_eq!(parsed.cases()[0].held().len(), 1);
+            parsed.check(&trial_categories(), &trial_problems()).unwrap();
+        }
+
+        #[test]
+        fn a_file_with_no_held_expectation_has_none() {
+            let parsed = CaseFile::parse(&file(&[NEGATIVE, &cache("low")])).unwrap();
+
+            assert_eq!(parsed.held(), []);
         }
 
         #[test]

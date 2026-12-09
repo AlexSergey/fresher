@@ -1,10 +1,11 @@
 //! The matches of one scan, gathered while the walk runs and decided in `finish`: per runtime, whether its socket was
-//! seen and its disk file's sizes. Nothing here reads the disk.
+//! seen and its disk file's sizes; and what the last `finish` saw, kept for a check again. Nothing here reads the disk.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use fresher_core::{CancelToken, EntryKind, Sizes};
 
+use crate::decide::Disk;
 use crate::runtimes::Watched;
 
 /// What one match showed of a runtime.
@@ -77,6 +78,37 @@ impl Gathered {
     /// The lock, even after a panic while it was held: what it guards is a plain list.
     fn lock(&self) -> MutexGuard<'_, Option<(CancelToken, Vec<Spotted>)>> {
         self.scan.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// What the last walk saw, per runtime in the table's order, kept by `finish` for a check again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Walked {
+    pub(crate) seen: Seen,
+    /// What the walk saw of each row's disk file, by the row's index.
+    pub(crate) disks: Vec<Disk>,
+}
+
+/// The last `finish`'s [`Walked`]: none before any `finish`.
+#[derive(Debug, Default)]
+pub(crate) struct LastWalk {
+    walked: Mutex<Option<Walked>>,
+}
+
+impl LastWalk {
+    /// Keeps `walked` in place of what an earlier `finish` saw.
+    pub(crate) fn keep(&self, walked: Walked) {
+        *self.lock() = Some(walked);
+    }
+
+    /// What the last `finish` saw; `None` before any.
+    pub(crate) fn get(&self) -> Option<Walked> {
+        self.lock().clone()
+    }
+
+    /// The lock, even after a panic while it was held: what it guards is plain data.
+    fn lock(&self) -> MutexGuard<'_, Option<Walked>> {
+        self.walked.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

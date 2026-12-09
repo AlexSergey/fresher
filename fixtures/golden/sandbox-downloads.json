@@ -112,6 +112,14 @@
     {
       "app": null,
       "category": "downloads.unfinished",
+      "danger": "high",
+      "logical": 4096,
+      "module": "downloads",
+      "subject": "home/Downloads/fresh.zip.crdownload"
+    },
+    {
+      "app": null,
+      "category": "downloads.unfinished",
       "danger": "low",
       "logical": 4096,
       "module": "downloads",
@@ -124,6 +132,14 @@
       "logical": 2147483648,
       "module": "downloads",
       "subject": "home/Downloads/old-backup.iso"
+    },
+    {
+      "app": null,
+      "category": "downloads.large-untouched",
+      "danger": "high",
+      "logical": 2147483648,
+      "module": "downloads",
+      "subject": "home/Downloads/recent.iso"
     },
     {
       "app": null,
@@ -154,7 +170,7 @@
     {
       "category": "downloads.installers",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "downloads.left-out.not-older"
@@ -202,41 +218,15 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 0
-      }
-    },
-    {
-      "category": "downloads.large-untouched",
-      "items": 1,
-      "kind": "for-now",
-      "reason": {
-        "args": {},
-        "key": "downloads.left-out.recent"
       },
-      "shown": [
-        {
-          "path": "home/Downloads/recent.iso",
-          "sizes": {
-            "allocated": 0,
-            "completeness": "complete",
-            "logical": 2147483648,
-            "reclaimable": 0
-          },
-          "title": {
-            "args": {
-              "name": {
-                "kind": "text",
-                "value": "recent.iso"
-              }
-            },
-            "key": "downloads.title"
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
           }
-        }
-      ],
-      "sizes": {
-        "allocated": 0,
-        "completeness": "complete",
-        "logical": 2147483648,
-        "reclaimable": 0
+        },
+        "key": "downloads.left-out.not-older.step"
       }
     },
     {
@@ -248,41 +238,6 @@
         "key": "downloads.left-out.newer-macos"
       },
       "shown": [],
-      "sizes": {
-        "allocated": 0,
-        "completeness": "complete",
-        "logical": 4096,
-        "reclaimable": 0
-      }
-    },
-    {
-      "category": "downloads.unfinished",
-      "items": 1,
-      "kind": "for-now",
-      "reason": {
-        "args": {},
-        "key": "downloads.left-out.recent"
-      },
-      "shown": [
-        {
-          "path": "home/Downloads/fresh.zip.crdownload",
-          "sizes": {
-            "allocated": 0,
-            "completeness": "complete",
-            "logical": 4096,
-            "reclaimable": 0
-          },
-          "title": {
-            "args": {
-              "name": {
-                "kind": "text",
-                "value": "fresh.zip.crdownload"
-              }
-            },
-            "key": "downloads.title"
-          }
-        }
-      ],
       "sizes": {
         "allocated": 0,
         "completeness": "complete",

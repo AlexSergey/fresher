@@ -59,7 +59,7 @@ app/ui (React)  ──typed IPC (generated types)──▶  app/tauri: commands,
 | `fresher-store`       | `crates/store`   | the only crate that touches the app's data folder: atomic versioned files, `settings.json`, the scan cache, the cleanup journal, the scan points                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | core                        |
 | `fresher-cleaner`     | `crates/cleaner` | the only code that removes: rehearses and executes a confirmed plan through its guard, Trash first, puts back ([`removal.md`](./removal.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | core, macos                 |
 | `fresher-engine`      | `crates/engine`  | module registry, event bus, one operation at a time, the scan session, settings, the disk queries, the plan builder, the cleanup and its history, the Apps view and the uninstall plan (`apps/`, plan 036)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | core                        |
-| `fresher-module-<id>` | `modules/<id>`   | one feature: descriptor, rules or code, texts; `jetbrains` (older IDE versions' folders); `temp` (old items of the temporary folders); `logs` (the old log files and crash reports of the user's `~/Library/Logs`, one finding per file, group System); `dev-caches` (the package managers', Go's and Xcode's caches); `app-leftovers` (the data of apps no longer installed, group Apps); `app-caches` (the `Caches/<bundle id>` folders of installed apps, emptied while the app is closed, and the cache folders a table ties to an installed browser or web-engine app, group System); `downloads` (unfinished downloads, installers of installed apps, old macOS installers and big files not opened in `~/Downloads`, group Your files, only once the folder is allowed); `stale-projects` (the artifact folders and tool caches of projects nothing changed in for a year, among them the folders a tool tagged as its cache, and the Rust build caches unused for a week, group Development; decided from the projects in `finish`); `local-ai-models` (the models of Hugging Face, LM Studio and Ollama, group Development; one finding per model, decided in `finish`; an Ollama model is one finding of several paths, its manifests and the layers no other model names); `unused-toolchains` (the rustup toolchains and, behind a switch off by default, the nvm Node versions nothing points at, group Development; decided in `finish` from the pointer and pin files it reads); `xcode` (Xcode's device support, previews, simulator caches and archives, group Development; four categories, decided in `finish` while Xcode and the Simulator are closed); `ai-assistants` (the old sessions of terminal coding assistants such as Claude Code, one finding per session titled by its project, group Development; decided in `finish` from the processes and the running sessions' files, and never one an assistant works on now); `demo` and `trial` are dev-only (debug builds) | core, rules                 |
+| `fresher-module-<id>` | `modules/<id>`   | one feature: descriptor, rules or code, texts; `jetbrains` (older IDE versions' folders); `temp` (old items of the temporary folders); `logs` (the old log files and crash reports of the user's `~/Library/Logs`, one finding per file, group System); `dev-caches` (the package managers', Go's and Xcode's caches); `app-leftovers` (the data of apps no longer installed, group Apps); `app-caches` (the `Caches/<bundle id>` folders of installed apps, emptied while the app is closed, and the cache folders a table ties to an installed browser or web-engine app, group System); `downloads` (unfinished downloads, installers of installed apps, old macOS installers and big files not opened in `~/Downloads`, group Your files, only once the folder is allowed); `stale-projects` (the artifact folders and tool caches of projects nothing changed in for a year, among them the folders a tool tagged as its cache, and the Rust build caches unused for a week, group Development; decided from the projects in `finish`); `local-ai-models` (the models of Hugging Face, LM Studio and Ollama, group Development; one finding per model, decided in `finish`; an Ollama model is one finding of several paths, its manifests and the layers no other model names); `user-data` (the Photos library, Mail and Messages' attachments, described as holders with the place where the user frees each and never offered, group Your files; sized in `finish` from the walk's tree); `unused-toolchains` (the rustup toolchains and, behind a switch off by default, the nvm Node versions nothing points at, group Development; decided in `finish` from the pointer and pin files it reads); `xcode` (Xcode's device support, previews, simulator caches and archives, group Development; four categories, decided in `finish` while Xcode and the Simulator are closed); `ai-assistants` (the old sessions of terminal coding assistants such as Claude Code, one finding per session titled by its project, group Development; decided in `finish` from the processes and the running sessions' files, and never one an assistant works on now); `demo` and `trial` are dev-only (debug builds) | core, rules                 |
 | `fresher-testing`     | `crates/testing` | fixture trees, fakes of the ports, the module harness and the category contract (dev only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | core                        |
 | `fresher-sandbox`     | `crates/sandbox` | the case files of a feature, their checks, the sandbox layout and its generator (a binary); also the demo worlds and the scenarios of the recordings (plan 038, exported to the UI with `ts-rs`); dev only, a dependency of the app and the tests alone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | core, testing, macos, store |
 | `fresher-e2e`         | `crates/e2e`     | end-to-end and golden tests of the core (tests only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | anything                    |
@@ -157,11 +157,12 @@ Rules of the layout:
 | `InstalledApps`  | `fresher-system`'s `MacInstalledApps` (the apps folders and one below, the older JetBrains Toolbox's folder four below; an app link read where it points; `Info.plist`, code signature; what it cannot read in `unread`; `find` by bundle id through Spotlight, `mdfind`, or a sandbox's declared apps; `bundle`: one bundle's facts (the measure by `lstat`, the entry's owner and flags, Spotlight's last-used date, the Homebrew cask that links it) through `BundleReader`, `BundleReader::stated` in sandbox mode; `launch_agents`: the regular `*.plist` files of the user's `~/Library/LaunchAgents` whose top-level `Program` is an absolute path (`fresher_system::launch_agents`, at most `MAX_PLIST` each, a link never followed; in sandbox mode the stated folder's); `is_as_listed`: the canonical-path check of the uninstall; `search_complete`: Spotlight knows the Finder and every mounted volume is indexed, `mdutil -s` through its own 10 s runner, a network volume never asked) | `FakeInstalledApps` (`partial`, `failing_search`), `installed_app`                         |
 | `UserGroups`     | `fresher-system`'s `IdGroups` (`id -G` through the `CommandRunner`, read at first use and kept; a failure kept until the next run of the bundle facts, a cancelled read not kept); one shared by the bundle reader and the cleaner's check 8; `IdGroups::none()` in sandbox mode | `FixedGroups` |
 | `Accounts`       | `fresher-system`'s `MacAccounts` (the entries of `/Users` and their owners, uid 501 or more, not the current user; no root, no program, nothing opened inside a home) | `FakeAccounts` (a list of names) |
+| `SwapUsage`      | `fresher-system`'s `MacSwap` (`fresher-macos`'s `sysctlbyname("vm.swapusage")`: no root, no program; read only)                                                       | `FakeSwap` (`unknown()`: cannot read, the default; `used(size)`)|
 | `RunningApps`    | `fresher-system`'s `MacRunningApps` (`fresher-macos`'s process table, each executable's bundles)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `FakeRunningApps` (a script), `running_app`                                                |
 | `InstallRecords` | `fresher-system`'s `MacInstallRecords` (the installer receipts in `/var/db/receipts`, read only; the version of macOS from its own version file)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `FakeInstallRecords`, `changed_at`                                                         |
 | `Cleaner`        | `fresher-cleaner`'s `DiskCleaner`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `FakeCleaner` (records the executed plan)                                                  |
 | `CleanupJournal` | `fresher-store`'s `FileCleanupJournal`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `MemoryCleanupJournal`                                                                     |
-| `DiskWalk`       | `fresher-scanner`'s `Scanner`, with the macOS reader in the app; `subtrees` answers what the last walk saw below a folder (sizes, newest folder time) before the commit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `NaiveWalk` on a fixture tree                                                              |
+| `DiskWalk`       | `fresher-scanner`'s `Scanner`, with the macOS reader in the app; `subtrees` answers what the last walk saw below a folder (sizes, newest folder time, newest file time) before the commit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `NaiveWalk` on a fixture tree                                                              |
 | `FolderReader`   | `fresher-macos`'s `MacFolderReader` (bulk read; a folder past `PATH_MAX` is opened one name at a time from `/`, only up to 64 names: a deeper one is unreadable, so a hostile deep tree cannot make the walk quadratic); `fresher-scanner`'s portable `StdReader`; in sandbox mode `MacFolderReader` through `FactsLens`                                                                                                                                                                                                                                                                                                                                                                                                                     | `StdReader` on a fixture tree, through `FactsLens` for its stated facts                    |
 | `SmallFiles`     | `fresher-core`'s `ReaderFiles` over the scanner's reader, as the app composes it (in sandbox mode over its stated lens); behind `SystemFacts::small_file`: a regular text file of at most 4 KiB, never a link                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `DiskFiles` (the standard library, on a fixture tree), `NoFiles` (every read `Unreadable`) |
 | `ChangeJournal`  | `fresher-macos`'s `MacChangeJournal` (FSEvents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `FakeChangeJournal` (a script)                                                             |
@@ -443,7 +444,7 @@ capacity. The core holds the types (`StorageMap`, `VolumeMap`, `MapPart`, `PartK
 
 Plan [036](../plans/036-uninstall/readme.md): the user picks an installed app, sees everything tied to it by bundle id
 and uninstalls it as one item. An engine view over the last committed scan, like the storage map; not a module (an app
-is not junk, and a module's findings land on Scan). The core holds the types and the texts (`crates/core/src/apps/`:
+is not junk, and a module's findings land on Clean up). The core holds the types and the texts (`crates/core/src/apps/`:
 `AppSummary`, `AppDetail`, `FootprintItem`, `PartKind`, `KeptReason`, `NotOffered`, `UninstallChoice`, the two
 categories), the engine builds them (`crates/engine/src/apps/`), the UI renders them.
 
@@ -489,7 +490,7 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   category `core.uninstall-keep-data` (Medium, the default choice) or `core.uninstall-everything` (High): the bundle,
   then the parts the choice takes, as one item that moves together (`MoveTogether`; a bundle alone is a plain move to
   the Trash). At most 64 paths, else the uninstall is refused, never truncated. The finding is never in the results, on
-  Scan or in a total; the ordinary prepare, rehearsal, confirmation, journal and put back run unchanged. On the
+  Clean up or in a total; the ordinary prepare, rehearsal, confirmation, journal and put back run unchanged. On the
   carrier, Everything also takes each other copy's bundle (`FootprintKind::OtherCopy`, listed right after the bundle,
   counted in the choice and never in the row), in the same item; a non-carrier offers one choice, "Remove this copy"
   (`KeepData` relabelled, `ChoiceView::this_copy`), and its Everything is refused (`NotOffered::OtherCopy`). The other
@@ -510,16 +511,15 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   session from the outcome (`apps/management.rs`; [`permissions.md`](./permissions.md)).
 - **The commands** are `get_apps(query)`, `get_app(app)`, `reveal_app(app)` and `prepare_uninstall(app, choice)`
   (`app/tauri/src/apps_commands.rs`); the engine reveals only a listed app's own path.
-- **UI**: the screens `apps` (the list, filters, "not used for"; while a scan runs, the Scan screen's scanning card,
-  `screens/scan/scan-progress-card.tsx`; then "Measuring your apps · n of m" with its bar from `AppsMeasuring`, the
-  line alone before the first count and after the last; an offered row has its own **Uninstall…** button, outside
-  its open action) and `app` (the footprint item by item, the notice, Uninstall…); both open the uninstall dialog
+- **UI**: the screens `apps` (the list, filters, "not used for"; while a scan runs, Clean up's scanning card,
+  `screens/scan/scan-progress-card.tsx`; then "Measuring your apps · n of m" with its bar from `AppsMeasuring`, the line
+  alone before the first count and after the last; an offered row has its own **Uninstall…** button, outside its open
+  action) and `app` (the footprint item by item, the notice, Uninstall…); both open the uninstall dialog
   (`product/uninstall-dialog/`, plan 045): the choice at its top, then the plan's bar by kind and its items. Opening it
-  prepares keep-data and a switch prepares the other choice again; each prepare has its request token, and an answer
-  to an older request is dropped, so the plan shown is the one confirmed. The sidebar lists Scan, Largest, Apps,
-  Review, Cleanups and Settings. The
-  cleanup state carries an `origin` (`selection` or `uninstall`): a finished uninstall keeps the Scan selection, and a
-  refusal of the confirmation shows on Review for either origin.
+  prepares keep-data and a switch prepares the other choice again; each prepare has its request token, and an answer to
+  an older request is dropped, so the plan shown is the one confirmed. The sidebar lists Clean up, Suggestions, Largest,
+  Apps, Review, History and Settings. The cleanup state carries an `origin` (`selection` or `uninstall`): a finished
+  uninstall keeps the Clean up selection, and a refusal of the confirmation shows on Review for either origin.
 - **While High is withheld** (plan 042): an app's page offers only "Keep my settings" and lists no file of a High
   kind, an Apps row shows no part of a High kind nor counts its bytes, and an uninstall of everything is refused.
 
@@ -584,15 +584,15 @@ the user can choose one. The core judges, the UI renders.
   (`Engine::reveal_node`, through the system UI port): the UI names the id, the engine holds the path; it removes
   nothing. `ignore` takes a row too, `IgnoreTarget::Node { node }` (plan 051): the engine resolves the node as
   `reveal_node` does (`NoScan`, `Busy`, `StaleNode`, `NotOwnItem` for the home, a path outside it or one removed) and
-  adds `IgnoredEntry::Path`, the entry Scan's "Ignore this item" adds; its findings leave Scan, and Settings → Ignored
-  restores it on both screens.
+  adds `IgnoredEntry::Path`, the entry Clean up's "Ignore this item" adds; its findings leave Clean up, and Settings →
+  Ignored restores it on both screens.
 - **UI**: the screen `screens/largest/` (`Screen` `largest`; Files, Folders and Browse as tabs; the filters and a
   selection bar for Files' picks; `folders-list.tsx` with the usage bar and the three tiles, `browse-view.tsx` with no
-  tick, only Open) and the components `product/own-item-row/`,
-  `product/folder-row/` (`FolderRow`) and `product/middle-path/` (a long place is cut in the middle, the last two
-  segments whole); the sidebar lists Scan, Largest, Apps (plan 036), Review, Cleanups and Settings. Every row of
-  Files, Folders and Browse ends with the ⚙ menu of Scan's rows (`screens/use-largest-row-menu.ts`, plan 051): Show in
-  Finder, a separator, Ignore this item, both by the row's node; the lists are asked again on an ignore change.
+  tick, only Open) and the components `product/own-item-row/`, `product/folder-row/` (`FolderRow`) and
+  `product/middle-path/` (a long place is cut in the middle, the last two segments whole); the sidebar lists Clean up,
+  Suggestions, Largest, Apps (plan 036), Review, History and Settings. Every row of Files, Folders and Browse ends with
+  the ⚙ menu of Clean up's rows (`screens/use-largest-row-menu.ts`, plan 051): Show in Finder, a separator, Ignore this
+  item, both by the row's node; the lists are asked again on an ignore change.
 - **Shown while the build's `largest` flag is `shown`** (plan 043): the sidebar and the navigation leave Largest out
   otherwise. Largest is shown in 0.2.0 (hidden in 0.1.0). A pick is High, so its files are removable only while the
   build offers High: the core refuses `pick_own_item` (`HighWithheld`) while High is withheld. The two queries are
@@ -630,45 +630,69 @@ The rules of the shape:
 | `BlockedReason`   | the cleanup plan builder                  | the review screen, per item                              |
 | `ModuleOutcome`   | the engine, per module (`ModuleFinished`) | the module section, through `ProblemText`                |
 | `LeftOutCount`    | the engine, summed from `out.left_out`    | `LeftOutLines` under the category, from `ModuleFinished` |
+| `Hold`            | a module, on a finding (`NewFinding::held`) | the held-back findings (`FindingSet::HeldBack`), at High |
 
 ### Left-outs
 
-A module that recognizes an item and does not offer it reports
-`out.left_out(LeftOutItem { category, reason, sizes, path, title })` (the name `LeftOut` is taken by a cleanup plan's
-view): the item's path and its title as its finding would carry it. Every reason has a kind (`LeftOutKind`), declared
-by the module with `ModuleDescriptor::with_kinds`: **kept for good** (`Kept`: in use or never a candidate by its
-nature, such as the version you use or a socket), **needs an administrator** (`NeedsAdministrator`: the system's or
-another user's item), **locked** (`Locked`: by the user in Finder) or **for now** (`ForNow`, every other reason: an
-app is open, it changed lately, a list could not be read); the kinds by module are in
-[`../categories/README.md`](../categories/README.md), "Left out: for now, kept for good, or not Fresher's to remove". The engine sums the
-left-outs per (category, reason) into `LeftOutCount` (saturating, the weakest completeness) in
-`crates/engine/src/left_outs.rs`, with the reason's kind, and keeps the `LEFT_OUT_SHOWN` (10) largest items of a for-now
-count as `shown` (`LeftOutEntry`: title, path, sizes; the larger first, then by path); a kept count lists none, so the
-event stays bounded by the module's categories and reasons. It sends them with `ModuleFinished.left_out`, sorted by
-category, then by reason key, for every outcome (completed, failed, cancelled, panicked). A left-out whose category is
-not the module's own is dropped and logged once as a warning, and the contract refuses it (`ForeignLeftOutCategory`);
-an undeclared reason is counted (for now) and logged once. A left-out of a category in the scan's ignore list, or of an
-ignored module or a module of an ignored group, is not counted, and a category's details drop a left-out-only category
-once it, its module or its group is ignored. The paths stay on the Mac like a finding's (rule 6); the dev-run record
-carries them as it carries findings. Left-outs are event-only: they are not in the scan cache; the app starts with no
-result, so they come with the scan the user starts. The rules engine reports none yet.
+A module that recognizes an item and does not offer it reports `out.left_out(LeftOutItem { category, reason, sizes,
+path, title, subject })` (the name `LeftOut` is taken by a cleanup plan's view): the item's path and its title as its
+finding would carry it, and its `subject`, the open app's name when the reason is about one app (a plain name, data, not
+a text). Every reason has a kind (`LeftOutKind`), declared by the module with `ModuleDescriptor::with_kinds`: **kept for
+good** (`Kept`: in use or never a candidate by its nature, such as the version you use or a socket), **needs an
+administrator** (`NeedsAdministrator`: the system's or another user's item), **locked** (`Locked`: by the user in
+Finder), **recent** (`Recent`: held back only by time: changed within the days set in Settings, an app removed lately, a
+log written lately) or **needs a step** (`NeedsStep`: held back until the user does something: an app is open, a
+download runs, a list could not be read, Fresher could not tell, a partial scan). Every module lists every reason; a
+reason it does not list needs a step (shown, never offered). The kinds by module are in
+[`../categories/README.md`](../categories/README.md), "Left out: held back, kept for good, or not Fresher's to remove".
+The engine sums the left-outs per (category, reason, subject) into `LeftOutCount` (saturating, the weakest completeness)
+in `crates/engine/src/left_outs.rs`, with the reason's kind, and keeps the `LEFT_OUT_SHOWN` (10) largest items of a
+count of any kind but kept as `shown` (`LeftOutEntry`: title, path, sizes; the larger first, then by path); a kept count
+lists none, so the event stays bounded by the module's categories and reasons. Once summed, a needs-a-step count gets
+its `step` (`LeftOutCount::finish_step`): the title of what the user can do, built by the engine, never the UI, from the
+text `<reason>.step` (`step_key`) with the count's allocated size as `size` and its subject, when known, as `subject`
+("Quit Xcode to free 1.2 GB"); a count of another kind has none. The open-app reasons of Xcode, app caches, dev caches,
+local AI models, temp, downloads, JetBrains and app leftovers give the running app's name as the subject. The contract
+requires the step text of every needs-a-step reason (`MissingStep`), lets it name only `{size}` and `{subject}`
+(`StepArgs`), and refuses a `{subject}` in it when a run leaves out an item of that reason without a subject
+(`StepWithoutSubject`). It sends them with `ModuleFinished.left_out`, sorted by category, then by reason key, then by
+subject (none first), for every outcome (completed, failed, cancelled, panicked). A left-out whose category is not the
+module's own is dropped and logged once as a warning, and the contract refuses it (`ForeignLeftOutCategory`); an
+undeclared reason is counted (as needing a step) and logged once. A left-out of a category in the scan's ignore list, or
+of an ignored module or a module of an ignored group, is not counted, and a category's details drop a left-out-only
+category once it, its module or its group is ignored. The paths stay on the Mac like a finding's (rule 6); the dev-run
+record carries them as it carries findings. Left-outs are event-only: they are not in the scan cache; the app starts
+with no result, so they come with the scan the user starts. The rules engine reports none yet.
 
 A card and a category's details with something offered hold only what can be cleaned (the user, 2026-12-05). Every
-left-out count is on the Scan screen under "Found, but left out", after the groups: a tile per category with left-outs,
-whether it has a card or not, its for-now lines folded (the sentence is a toggle that opens its items by name, short
-path from `~`, full path in the tooltip, and size, then "And N more items") and its kept counts as one quiet line each
-("3 items kept (1.4 GB): This is the version you use."), after them. Only a category with no offered item shows its
-lines in its details, as folded bars, and no size and count in its header.
+left-out count is on Suggestions (plan 061), none on Clean up: a step line under "Needs a step from you" and a
+held-back line under "Held back for now" (the sentence is a toggle that opens its items by name, short path from `~`,
+full path in the tooltip, and size, then "And N more items"), and its kept counts as one quiet line each ("3 items
+kept (1.4 GB): This is the version you use."). Only a category with no offered item shows its lines in its details, as
+folded bars, and no size and count in its header.
 
 What Fresher cannot remove is never offered (plan 060). A finding whose removability is not `removable` (it needs an
 administrator, the user locked it, macOS protects it) is in no category total, no `found`, no "can be freed" on the map
 and no plan of a whole category: `Overview.unremovable` sums it per removability and `get_findings` pages it with
 `set: unremovable`; a plan naming it by id still refuses it. A module's left-out reason may be of the kinds
-`needs-administrator` or `locked` (`ModuleDescriptor::with_kinds`); those counts list their items like the for-now
-ones. The Scan screen gathers both first under "Found, but left out", in the block "Fresher cannot remove these": a
-tile in the attention colour led by a key icon, one folded line per reason with what the user can do, each finding with
-Show in Finder (by its id). Nothing in it can be ticked, and the module tiles and the details no longer show those
-lines.
+`needs-administrator` or `locked` (`ModuleDescriptor::with_kinds`); those counts list their items like the recent and
+needs-a-step ones. Suggestions gathers both under "Only you can remove": a card in the attention colour led by a key
+icon, one folded line per reason with what the user can do, each finding with Show in Finder (by its id). Nothing in it
+can be ticked, and the module tiles and the details no longer show those lines.
+
+A finding may be **held back** by time (plan 061): a module reports an item it would offer but for its age as a
+finding marked `NewFinding::held(Hold::Recent, newest)` instead of a `Recent` left-out. `held` sets the hold, the
+finding's `unchanged_since(newest)` (so a held item cannot be made without the time it is held by, and the cleaner's
+check 12 skips it when anything in it changed after the scan) and raises its danger to High, so Review, the plan's
+highest level, the confirmation's High tick and the High switch all treat it as High with no other code; with High
+withheld it is withheld like any High finding. The engine keeps a held finding out of every category total, `found`,
+"can be freed" (the map and `explained_under`), the claims (`resolve_claims` takes only the unheld findings, so the
+map's shares are as they were for the left-out; nor is its path among the raised paths the High switch hides from the
+map), the Apps pages and the map's apps, and the whole-category branch of the plan builder; a removable held finding
+is not in `Overview.unremovable` either. It stays in the findings by id, so it is
+planned only when the user picks it by id, and the cleaner checks it again like any finding. `get_findings` pages
+it with `set: held-back`; removability wins over a hold, so a held finding the app cannot remove is on the
+`unremovable` page and in `Overview.unremovable` like any finding it cannot remove.
 
 ### Insights
 
@@ -676,7 +700,55 @@ A module may also describe space it does not offer (`out.describe(Insight)`, pla
 them per module and sends them with `ModuleFinished.insights`, whatever the outcome, dropping a repeated identity of one
 module with a warning. An insight is text and numbers: never a finding, never in a total, the storage map, the scan
 cache or the journal, and nothing in it can be selected; the UI keeps the last scan's insights per module from the
-event. The shown commands are text; no code path of the app runs one.
+event. An insight also says its section (`Tool`, a tool's card, or `Holder`, what a part of the disk keeps), where a
+holder's space is freed (`place`, a text) and what it stands for on the disk (`size`, zero when unknown; Docker sets its
+"On your disk" figure). The shown commands are text; no code path of the app runs one.
+
+The user's own holders (the Photos library, Mail, Messages' attachments) are the module `user-data`'s, sized from the
+walk's tree ([modules](./modules.md)). The system's holders are the engine's, not a module's (plan 061;
+`crates/engine/src/holders.rs`): at the end of a scan
+the user started that got through (never a stopped one), after the modules' `ModuleFinished` and before
+`ScanCoverage`, the engine reads the swap in use (`SwapUsage`, a counter of the system, no root) and the start-up
+disk's `Update` neighbour from the volumes the scan read at its start, and describes each at or above 1 GiB as a
+`Holder` insight of the core (`SystemHolder`: "Swap in use", "A macOS update waiting", each with its place). It keeps
+them in its results under the core's module id `core` and sends them with `InsightsChanged { scan, module, insights }`,
+even when there is none; the results and the UI ignore the event of another scan, and the UI replaces that module's
+insights (adding an entry for `core`). Nothing of it leaves the Mac.
+
+Check again (plan 061; `crates/engine/src/recheck.rs`): a module whose descriptor says `with_recheck()` may describe
+again, only when the user presses a card's button, through `Module::recheck` (the default describes nothing). Docker
+keeps what its last `finish` saw of each runtime's socket and disk file and asks the running runtimes again with it,
+through the same read-only CLI call as in a scan. `Engine::check_insights(module)` refuses while a scan or a cleanup
+runs (`Busy`), before any scan (`NoScan`) and for a module unknown or that does not recheck (`UnknownModule`); it runs
+nothing for a module that is off or described nothing in the last scan. It builds a fresh context (the system's facts
+gathered anew, the module's settings, its own cancel token), keeps only the insights the module describes (a finding
+or a left-out is dropped with a warning), withholds parts as the High switch says, replaces the module's insights in
+the results while the last scan is still the same, and sends them with `InsightsChanged`. A module's failure keeps the
+old insights and is only logged: the card itself says its tool's state.
+
+### Suggestions
+
+What Fresher found but does not tick is summed in `Overview.suggestions` (plan 061; `crates/engine/src/suggestions.rs`),
+so the sidebar's count, the Suggestions ring and the Clean up tile read one figure. The engine keeps each module's last
+left-out counts and insights in its results from `ModuleFinished` (memory only, never stored, cached or journalled;
+forgotten when the next scan begins) and sums, per section in order, the lines the section draws and their allocated
+sizes:
+
+| Section     | A line is                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `step`      | a `NeedsStep` count, or a place the last scan did not enter (not for a tool, nor a `not-applicable` access) |
+| `tool`      | a `Tool` insight, adding its `size`                                                                         |
+| `held-back` | a removable held finding, or a `Recent` count                                                               |
+| `only-you`  | a reason the app cannot remove something for, its findings and counts merged: at most three                 |
+| `holder`    | a `Holder` insight, a module's or the system's, adding its `size`                                           |
+
+A section with no line is left out, and so are `Kept` counts, hidden modules, ignored categories and ignored findings
+(the current ignore lists; the High switch through the findings and left-outs it already withholds). A held finding
+inside another finding about a path adds its line but not its size (what holds it counts it already), and a held
+finding holding others adds its size less the outermost of them that are not held back, so no byte is counted twice.
+While a scan runs, the last scan's coverage adds no step. Nothing of it is in `found` or "can be freed".
+`Overview.suggestionsTotal` is every section together (the lines and the sizes added, the weakest completeness wins;
+zero before a scan): the sidebar's count and the summary's centre read it, so the UI adds nothing up.
 
 ### A failed start
 
@@ -697,6 +769,8 @@ status), `probe_system_access` (the first-run screen's Check again: the focus's 
 while a cleanup runs, otherwise the engine is shut down and the app restarts). `reveal_finding` ("Show in Finder" on
 an item the app may not remove) takes a finding's id, never a path: the engine shows that finding's own path through
 `SystemUi::reveal`, and refuses an id of another scan (`unknown-finding`) and a tool's object (`nothing-to-reveal`).
+`check_insights` (a suggestion card's Check again) takes a module id: the engine checks that module's tool again and
+publishes `insights-changed`; refused while a scan runs, before any scan and for an unknown module.
 `open_website` (Settings → Updates, "Open getfresher.app") takes no argument: the engine asks
 `SystemUi::open_website`, which opens the website's download section in the default browser at an address the core
 holds; the app itself makes no request ([`../restrictions/privacy.md`](../restrictions/privacy.md), "No network").
@@ -774,28 +848,31 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   overview and again when a scan starts or ends; the UI draws only each volume's five-part summary
   (`VolumeMap.summary`). The detailed parts stay in the core for its by-meaning and place queries; no screen asks
   for them now.
-- **Scan** (`screens/scan/`, plan 042): a toolbar ("Scan", when the last scan finished as "2 minutes ago",
-  formatted by `i18n/relative-time.ts` from the core's time and an injected wall clock, `state/wall-clock.ts`, which
-  in a sandbox follows the core's clock (`AppInfo.now`, its world's) so a fresh scan reads "now"; Scan again, or Stop while scanning), then **the disk card** (`product/disk-card/`): the ring of the home volume made of
-  the summary's four used parts with Free as the track, "<size> can be freed" in its centre (Scan before the first
-  scan), the disk's name and "<free> free of <capacity>", and a two-column legend with an "i" per part holding the
-  core's description; hovering a legend row or its arc highlights the other; a part too small to see gets a minimum
+- **Clean up** (`screens/scan/`, plans 042 and 061; the screen kind is still `scan`): a toolbar ("Scan", when the last
+  scan finished as "2 minutes ago", formatted by `i18n/relative-time.ts` from the core's time and an injected wall
+  clock, `state/wall-clock.ts`, which in a sandbox follows the core's clock (`AppInfo.now`, its world's) so a fresh scan
+  reads "now"; Scan again, or Stop while scanning), then **the disk card** (`product/disk-card/`): the ring of the home
+  volume made of the summary's four used parts with Free as the track, "<size> can be freed" in its centre (Scan before
+  the first scan), the disk's name and "<free> free of <capacity>", and a two-column legend with an "i" per part holding
+  the core's description; hovering a legend row or its arc highlights the other; a part too small to see gets a minimum
   arc. Other volumes are compact disk cards under it. **While scanning** the disk card gives way to the scanning card
   (`product/scanning-card/`): the swoosh (`design/data/swoosh-progress/`) fills to `ScanProgress.expected`, the core's
-  estimate of what the scan walks (`screens/scan/progress.ts`: bytes against it, clamped and held at 99 % until the
-  scan ends, the share of modules finished without an estimate), with the percent, "Looking at <module>" (the modules
-  still running take turns every 2.5 s on the injected clock, `screens/scan/use-looking-at.ts`, a new name fading in
-  and its colour breathing between the tertiary and the primary text colour every 1.2 s, with full motion only) and the size found so far; nothing below it looks finished: the tiles wait for the scan's
-  end. Once it has ended (completed, partial or stopped), **the separator** "What you can remove"
-  (`design/layout/section-separator/`) and **the groups** (`screens/scan/scan-groups.tsx`), one per level, its
-  heading the core's `core.danger.<level>.zone` and `.meaning` with the group's icon; Safe and Usually safe have a
-  "Select all" (its description in a tooltip), Look before removing has none. **Tiles**
-  (`product/category-tile/` on `design/layout/tile/`, two columns in `product/category-grid/`): the category's icon
-  badge (`product/category-icon/`, the core's `CategoryIcon` mapped to one `lucide-react` shape), its name and its
-  `.line`, a checkbox, the size and count, Details and the `⋯` menu; the border tinted by the group. "Found, but left
-  out" and "Shown, never removed" (insights) follow the groups. The selection bar (`product/selection-bar/`) floats
-  at the bottom on Scan and on a category's details; it counts what is brought to Review (`summarizeBrought`: a Safe or
-  Low category whole, a pick as one item) and the "Look before removing" categories to check there.
+  estimate of what the scan walks (`screens/scan/progress.ts`: bytes against it, clamped and held at 99 % until the scan
+  ends, the share of modules finished without an estimate), with the percent, "Looking at <module>" (the modules still
+  running take turns every 2.5 s on the injected clock, `screens/scan/use-looking-at.ts`, a new name fading in and its
+  colour breathing between the tertiary and the primary text colour every 1.2 s, with full motion only) and the size
+  found so far; nothing below it looks finished: the tiles wait for the scan's end. Once it has ended (completed,
+  partial or stopped), **the separator** "What you can remove" (`design/layout/section-separator/`) and **the groups**
+  (`screens/scan/scan-groups.tsx`), one per level, its heading the core's `core.danger.<level>.zone` and `.meaning` with
+  the group's icon; Safe and Usually safe have a "Select all" (its description in a tooltip), Look before removing has
+  none. **Tiles** (`product/category-tile/` on `design/layout/tile/`, two columns in `product/category-grid/`): the
+  category's icon badge (`product/category-icon/`, the core's `CategoryIcon` mapped to one `lucide-react` shape), its
+  name and its `.line`, a checkbox, the size and count, Details and the `⋯` menu; the border tinted by the group. After
+  the groups, one tile "N suggestions" (`ui.screen.scan.suggestions.*`) with a bar by section and **Open Suggestions**;
+  it reads `Overview.suggestionsTotal`, and nothing of Suggestions is listed here. The selection bar
+  (`product/selection-bar/`) floats at the bottom on Clean up and on a category's details; it counts what is brought to
+  Review (`summarizeBrought`: a Safe or Low category whole, a pick as one item) and the "Look before removing"
+  categories to check there.
 - **Lists are paged**: `state/findings.ts` keeps at most 10 pages of 100 findings per app, least recently used
   dropped, but never a page with rows on screen of a mounted list: with more lists on screen than that (Review with
   every category selected) it keeps their pages and no more. `useFindings(view)` gives a virtualised list its total
@@ -854,17 +931,34 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   Quit (⌘Q, an item of the app's own in `app/tauri/src/shell.rs`) publishes `quit-requested`, and the UI asks; **Stop
   and quit** stops after the item in flight. The Dock's Quit cannot be held
   ([`../known-issues/app-quit-during-cleanup.md`](../known-issues/app-quit-during-cleanup.md)).
-- **Described, not cleaned** (plan 032; `screens/scan/described-only.tsx`, `product/insight-card/`,
-  `screens/insight/`): under the groups, a section of one card per insight of the last scan (the core's title,
-  summary and figures; no checkbox, nothing selectable, not counted in the groups, the selection bar or the ring). A
-  card has Details, which opens the insight screen (`Screen.insight`, a module and an identity): the figures, one block
-  per part with its detail, effect, danger level as wording and its command with **Copy** (the web view's clipboard;
-  the text stays selectable as the fallback, and a failed copy says so), and the notes. Every sentence is the core's;
-  the UI owns only the section's heading and sentence, Details, Back, Copy, Copied and Could-not-copy. The screen
-  returns to Scan when the insight is no longer in the last scan.
-- **A category's details** (`screens/category/`, plan 042): Back to Scan; the name, the group (a dot and its name),
+- **Suggestions** (`screens/suggestions/`, plan 061; screen kind `suggestions`): the sidebar's second entry, with the
+  count `Overview.suggestionsTotal` beside it. It reads nothing itself: it draws `Overview.suggestions`. A summary card
+  (`summary-card.tsx`: a ring by section, the size "yours to decide", a legend), the separator "What you can do", then
+  one `Section` (`section.tsx`; its colour, icon and title in `sections.ts`) per section the core counted, in its order:
+  **Needs a step from you** (`step-tiles.tsx`: what to quit or open, and the coverage steps such as "Turn on Full Disk
+  Access"), **Your tools** (below), **Held back for now** (`held-rows.tsx`), **Only you can remove**
+  (`cannot-remove.tsx`) and **Your data and the system** (`holder-tiles.tsx`: swap, a waiting macOS update, Photos, Mail
+  and Messages). A held-back row has a checkbox, unticked until the user clicks it: ticking it brings the finding to
+  Review by its id, ticked there, and the confirmation applies the High tick like any High item. Every other line is
+  information: no step, tool, holder or only-you line can be selected. Before a scan it says "Not scanned yet"; opening
+  it starts no scan and reads nothing.
+- **Your tools** (plans 032 and 061; `screens/suggestions/tool-cards.tsx`, `product/insight-card/`, `screens/insight/`):
+  Suggestions' "Your tools" section, one card per `tool` insight of the last scan (the section's icon, the core's title
+  and summary, its parts as a bar of the core's sizes, the figures, and the first command the core gives on its parts
+  with **Copy**, `screens/insight/command-copy.tsx`, shared with the insight screen), then a hint to check again after
+  running a command (no checkbox, nothing selectable, not counted in the groups, the selection bar or the ring). A card
+  has **Check again** (`screens/suggestions/use-check-insights.ts`): only on the press, the core reads the module's tool
+  again (`check_insights`); every card of that module dims its bar, figures and command (`aria-busy` on the figures) and
+  says "Asking {name}…" until the command answers, the new figures arriving with `insights-changed`; a refusal is the
+  frame's toast. A card has Details, which opens the insight screen (`Screen.insight`, a module and an identity): the
+  figures, one block per part with its detail, effect, danger level as wording and its command with **Copy** (the web
+  view's clipboard; the text stays selectable as the fallback, and a failed copy says so), and the notes. Every sentence
+  is the core's; the UI owns only the section's heading and sentence, the hint, Check again, Asking, Details, Back,
+  Copy, Copied and Could-not-copy. Back returns to Suggestions, the focus on the card's Details; the screen returns to
+  Clean up when the insight is no longer in the last scan.
+- **A category's details** (`screens/category/`, plan 042): Back to Clean up; the name, the group (a dot and its name),
   size and count; three answers side by side (What it is, with who makes it under it; If you remove it; Comes back?);
-  each line held back for now as an "i" bar with its items, each kept for good as one quiet line
+  each line held back by time or a step as an "i" bar with its items, each kept for good as one quiet line
   (`product/left-out-lines/`); the module's choices ("Remove everything", "Keep
   settings"); the items (`FindingRow` variant `details`: the name first, the path small under it, no level badge),
   with "Select all" for Safe and Usually safe only. It replaced the module pages.
@@ -872,7 +966,7 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   Ignore this item (rows with a path), a separator, Ignore all <category>; the pointed item
   fills with the accent colour; an item carries only its label, no hint, and no menu turns a module off (Settings
   does). A tool's object has only the category item. The same menu is on the details' rows,
-  Review's rows and Scan's tiles; Largest's rows have its first two items (`screens/use-largest-row-menu.ts`).
+  Review's rows and Clean up's tiles; Largest's rows have its first two items (`screens/use-largest-row-menu.ts`).
 - **Settings** (`screens/settings/`, plan 042): a second sidebar (`settings-sidebar.tsx`): the search, then General,
   Scan, Ignored, Permissions, About, then "What it looks for", the module groups as a tree that opens and closes
   (`product/module-groups.ts`, texts `core.group.<group>.name`; a group holding the current page stays open), each

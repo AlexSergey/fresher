@@ -1,0 +1,117 @@
+/*
+ * "Your data and the system" in two columns (one below 480 px of its container): each holder a tile edged in the
+ * section's colour, its icon on the section's tint, the title over the summary, the size big, then the place where it
+ * is freed on the section's tint with an arrow in the section's colour. The last tile alone on its row spans both
+ * columns, its size beside its words.
+ */
+@layer components {
+  .frame {
+    container-type: inline-size;
+  }
+
+  .grid {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    list-style: none;
+  }
+
+  .tile {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    padding: var(--space-4) 18px;
+    border: 1px solid var(--section-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-tile);
+    box-shadow: var(--elevation-1-shadow);
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container (min-width: 480px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tile:last-child:nth-child(odd) {
+      align-items: center;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .tile:last-child:nth-child(odd) .place {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .icon {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    background: var(--section-tint);
+    color: var(--section-fg);
+  }
+
+  .words {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(14rem / 13);
+    font-weight: 600;
+    line-height: var(--type-body-line);
+  }
+
+  .summary {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .size {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .place {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    padding: var(--space-2) 10px;
+    border-radius: var(--radius-md);
+    background: var(--section-tint);
+    color: var(--text-primary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+  }
+
+  .place > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--section-fg);
+  }
+
+  .where {
+    color: var(--text-secondary);
+  }
+}

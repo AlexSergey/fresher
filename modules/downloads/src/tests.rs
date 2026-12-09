@@ -104,6 +104,10 @@ impl System {
         Self { installs: Arc::new(installs), ..self }
     }
 
+    fn running(self, running: FakeRunningApps) -> Self {
+        Self { running: Arc::new(running), ..self }
+    }
+
     /// Hands `matches` to a new module in their order, then calls `finish`.
     fn run(&self, matches: &[Match]) -> Recorded {
         let (module, cancel) = (DownloadsModule::new().unwrap(), CancelToken::new());
@@ -171,12 +175,82 @@ fn every_kind_system() -> System {
 }
 
 mod negative {
-    use fresher_core::{CancelToken, EntryKind, Module as _, ModuleError};
+    use fresher_core::{CancelToken, EntryKind, Inside, Match, Module as _, ModuleError, Timestamp};
     use fresher_testing::FakeInstalledApps;
 
-    use super::{GIGABYTE, Recorded, System, bundle, entry, every_kind, file};
+    use super::{DAY, GIGABYTE, NOW, Recorded, System, bundle, entry, every_kind, file};
     use crate::DownloadsModule;
     use crate::gathered::FILES;
+
+    /// `download`, changed 3 days ago, with `inside`.
+    fn lately(inside: Inside) -> Match {
+        let three_days = Some(Timestamp::from_secs(NOW - 3 * DAY));
+        Match {
+            inside: Some(Inside { newest_change: three_days, ..inside }),
+            ..bundle("trip.zip.download", "Info.plist", 3)
+        }
+    }
+
+    #[test]
+    fn a_recent_item_that_fails_a_later_row_gets_that_rows_reason() {
+        let chrome = fresher_testing::running_app("Google Chrome", &["com.google.Chrome"]).unwrap();
+        let system = System::new().running(fresher_testing::FakeRunningApps::new(vec![chrome]));
+
+        let recorded =
+            system.run(&[file("movie.mp4.crdownload", 700, 1), lately(Inside { special: true, ..Inside::EMPTY })]);
+        let unread = System::new().run(&[lately(Inside { complete: false, ..Inside::EMPTY })]);
+        let foreign = System::new().run(&[lately(Inside { foreign: true, ..Inside::EMPTY })]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(
+            recorded.left_out(),
+            [
+                ("downloads.unfinished", "downloads.left-out.browser-open"),
+                ("downloads.safari-resumable", "downloads.left-out.special"),
+            ]
+        );
+        assert_eq!(unread.left_out(), [("downloads.safari-resumable", "downloads.left-out.scan-again")]);
+        assert_eq!(foreign.left_out(), [("downloads.safari-resumable", "downloads.left-out.not-yours")]);
+        assert_eq!((unread.findings.len(), foreign.findings.len()), (0, 0));
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let future = Some(Timestamp::from_secs(NOW + DAY));
+
+        let recorded = System::new().run(&[
+            Match { changed: None, ..file("movie.mp4.crdownload", 700, 1) },
+            Match { modified: future, ..file("video.mov", 2 * GIGABYTE, 400) },
+            Match { inside: Some(Inside { newest_change: future, ..Inside::EMPTY }), ..lately(Inside::EMPTY) },
+        ]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(
+            recorded.left_out(),
+            [
+                ("downloads.unfinished", "downloads.left-out.recent"),
+                ("downloads.safari-resumable", "downloads.left-out.recent"),
+                ("downloads.large-untouched", "downloads.left-out.recent"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_held_part_brings_no_placeholder() {
+        let recorded = System::new().run(&[file("setup.dmg.part", 300, 3), file("setup.dmg", 0, 3)]);
+
+        assert_eq!(recorded.identities(), ["unfinished/setup.dmg.part"]);
+        assert!(recorded.findings[0].hold().is_some());
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let recorded = System::new().run(&[Match { changed: None, ..file("movie.mp4.crdownload", 700, 1) }]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject, None);
+    }
 
     #[test]
     fn nothing_is_asked_of_the_system_without_a_candidate() {
@@ -236,12 +310,75 @@ mod negative {
 
 mod positive {
     use fresher_core::{
-        BundleId, Claim, GuardedFolder, KnownFolder, Module as _, Need, Pattern, Removal, TextArg, Timestamp,
+        BundleId, ByteSize, CategoryDescriptor, CategoryId, Claim, DangerLevel, GuardedFolder, Hold, KnownFolder,
+        Module as _, ModuleId, Need, NewFinding, Pattern, Removal, Sizes, Subject, Text, TextArg, TextKey, Timestamp,
     };
     use fresher_testing::{FakeInstallRecords, FakeInstalledApps, changed_at, installed_app};
 
-    use super::{DAY, NOW, System, every_kind, every_kind_system, file};
+    use super::{DAY, GIGABYTE, NOW, System, bundle, every_kind, every_kind_system, file};
     use crate::DownloadsModule;
+
+    #[test]
+    fn a_recent_item_is_held_at_high() {
+        let recorded = System::new().run(&[
+            file("movie.mp4.crdownload", 700, 3),
+            bundle("trip.zip.download", "Info.plist", 3),
+            file("video.mov", 2 * GIGABYTE, 29),
+        ]);
+
+        let path = std::path::PathBuf::from("/home/Downloads/movie.mp4.crdownload");
+        let category = CategoryDescriptor::new(
+            CategoryId::new(ModuleId::new("downloads").unwrap(), "downloads.unfinished").unwrap(),
+            DangerLevel::Low,
+        );
+        let title = Text::new(TextKey::new("downloads.title").unwrap())
+            .with("name", TextArg::Text("movie.mp4.crdownload".into()));
+        let reason = Text::new(TextKey::new("downloads.left-out.recent").unwrap());
+        let bytes = ByteSize::new(700);
+        let newest = Timestamp::from_secs(NOW - 3 * DAY);
+        let expected = NewFinding::new(
+            &category,
+            "unfinished/movie.mp4.crdownload",
+            Subject::Path(path.clone()),
+            Sizes::complete(bytes, bytes),
+            title,
+            reason,
+            Removal::MoveToTrash(path),
+        )
+        .held(Hold::Recent, newest);
+        assert_eq!(recorded.findings[0], expected);
+        assert_eq!(
+            recorded.identities(),
+            ["unfinished/movie.mp4.crdownload", "safari-resumable/trip.zip.download", "large-untouched/video.mov"]
+        );
+        let held: Vec<_> = recorded
+            .findings
+            .iter()
+            .map(|finding| (finding.hold(), finding.danger(), finding.changed_after(), finding.reason().key().as_str()))
+            .collect();
+        let days_ago = |days: u64| Some(Timestamp::from_secs(NOW - days * DAY));
+        let recent = "downloads.left-out.recent";
+        assert_eq!(
+            held,
+            [
+                (Some(Hold::Recent), DangerLevel::High, days_ago(3), recent),
+                (Some(Hold::Recent), DangerLevel::High, days_ago(3), recent),
+                (Some(Hold::Recent), DangerLevel::High, days_ago(29), recent),
+            ]
+        );
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let chrome = fresher_testing::running_app("Google Chrome", &["com.google.Chrome"]).unwrap();
+        let system = System::new().running(fresher_testing::FakeRunningApps::new(vec![chrome]));
+
+        let recorded = system.run(&[file("movie.mp4.crdownload", 700, 40)]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("Google Chrome"));
+    }
 
     #[test]
     fn every_category_needs_downloads() {

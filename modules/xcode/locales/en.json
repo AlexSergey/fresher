@@ -37,5 +37,7 @@
   "xcode.left-out.special": "A running program may be using it, so it is kept.",
   "xcode.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "xcode.left-out.no-system": "Fresher could not list your open apps, so it keeps this. Scan again.",
-  "xcode.left-out.app-open": "Xcode or the Simulator is open and may be using this. Quit them and scan again."
+  "xcode.left-out.no-system.step": "Scan again to free {size}",
+  "xcode.left-out.app-open": "Xcode or the Simulator is open and may be using this. Quit them and scan again.",
+  "xcode.left-out.app-open.step": "Quit {subject} to free {size}"
 }

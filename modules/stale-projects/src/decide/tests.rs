@@ -20,7 +20,12 @@ fn scan() -> Scan {
 /// A folder of 100 bytes, read in full, last changed as `last_change` says.
 fn folder(last_change: LastChange) -> Artifact {
     let size = ByteSize::new(100);
-    Artifact { path: "/home/Code/app/target".into(), sizes: Sizes::complete(size, size), last_change }
+    Artifact {
+        path: "/home/Code/app/target".into(),
+        sizes: Sizes::complete(size, size),
+        last_change,
+        newest_file: None,
+    }
 }
 
 fn partial(folder: Artifact) -> Artifact {
@@ -33,23 +38,56 @@ mod negative {
     use super::{NOW, ago, folder, partial, scan};
     use crate::decide::{Reason, Staleness, Verdict, artifact, cache, group_activity, staleness};
 
-    #[test]
-    fn a_project_changed_within_the_days_is_active() {
-        for activity in [LastChange::Known(ago(364)), LastChange::AtLeast(ago(364)), LastChange::Known(ago(0))] {
-            let group = staleness(activity, &scan());
-
-            assert_eq!(group, Staleness::Active, "{activity:?}");
-            assert_eq!(artifact(&folder(activity), true, group, &scan()), Verdict::LeftOut(Reason::Recent));
-        }
+    fn held(reason: Reason, newest: Timestamp) -> Verdict {
+        Verdict::Held { reason, newest }
     }
 
     #[test]
-    fn a_project_changed_in_the_future_is_active() {
+    fn a_recent_item_of_unknown_time_stays_left_out() {
         let future = Timestamp::from_secs(NOW + 10 * super::DAY);
+        let active = staleness(LastChange::Known(future), &scan());
+        let stale = Staleness::Stale { since: ago(800) };
 
-        for activity in [LastChange::Known(future), LastChange::AtLeast(future)] {
-            assert_eq!(staleness(activity, &scan()), Staleness::Active, "{activity:?}");
+        assert_eq!(active, Staleness::Active { last: future });
+        assert_eq!(
+            artifact(&folder(LastChange::Known(ago(800))), true, active, &scan()),
+            Verdict::LeftOut(Reason::Recent)
+        );
+        let ahead = folder(LastChange::Known(future));
+        assert_eq!(artifact(&ahead, true, stale, &scan()), Verdict::LeftOut(Reason::Recent));
+        assert_eq!(
+            artifact(&ahead, true, Staleness::Active { last: ago(3) }, &scan()),
+            Verdict::LeftOut(Reason::Recent)
+        );
+        assert_eq!(cache(&ahead, true, &scan()), Verdict::LeftOut(Reason::CacheRecent));
+    }
+
+    #[test]
+    fn a_held_folder_holding_a_file_of_a_future_time_stays_left_out() {
+        let future = Some(Timestamp::from_secs(NOW + super::DAY));
+        let ahead = fresher_core::Artifact { newest_file: future, ..folder(LastChange::Known(ago(3))) };
+
+        let active = Staleness::Active { last: ago(3) };
+        assert_eq!(artifact(&ahead, true, active, &scan()), Verdict::LeftOut(Reason::Recent));
+        assert_eq!(cache(&ahead, true, &scan()), Verdict::LeftOut(Reason::CacheRecent));
+    }
+
+    #[test]
+    fn a_recent_item_that_fails_a_later_row_gets_that_rows_reason() {
+        let active = Staleness::Active { last: ago(3) };
+        let stale = Staleness::Stale { since: ago(800) };
+        let unread = Verdict::LeftOut(Reason::Unread);
+
+        for activity in [LastChange::AtLeast(ago(3)), LastChange::AtLeast(Timestamp::from_secs(NOW + super::DAY))] {
+            assert_eq!(staleness(activity, &scan()), Staleness::Unread, "a group not read in full: {activity:?}");
         }
+        assert_eq!(artifact(&partial(folder(LastChange::Known(ago(800)))), true, active, &scan()), unread);
+        assert_eq!(artifact(&folder(LastChange::AtLeast(ago(800))), true, active, &scan()), unread);
+        assert_eq!(artifact(&folder(LastChange::Unknown), true, active, &scan()), unread);
+        assert_eq!(artifact(&partial(folder(LastChange::Known(ago(3)))), true, stale, &scan()), unread);
+        assert_eq!(artifact(&folder(LastChange::AtLeast(ago(3))), true, stale, &scan()), unread);
+        assert_eq!(cache(&partial(folder(LastChange::Known(ago(3)))), true, &scan()), unread);
+        assert_eq!(cache(&folder(LastChange::AtLeast(ago(3))), true, &scan()), unread);
     }
 
     #[test]
@@ -82,19 +120,27 @@ mod negative {
     }
 
     #[test]
-    fn an_artifact_changed_within_the_days_is_kept_even_in_a_stale_project() {
+    fn an_artifact_changed_within_the_days_is_held_back_even_in_a_stale_project() {
         let group = Staleness::Stale { since: ago(800) };
-        let future = Timestamp::from_secs(NOW + super::DAY);
 
-        for time in [ago(0), ago(7), ago(364), future] {
-            for last_change in [LastChange::Known(time), LastChange::AtLeast(time)] {
-                assert_eq!(
-                    artifact(&folder(last_change), true, group, &scan()),
-                    Verdict::LeftOut(Reason::Recent),
-                    "{last_change:?}"
-                );
-            }
+        for time in [ago(0), ago(7), ago(364)] {
+            assert_eq!(
+                artifact(&folder(LastChange::Known(time)), true, group, &scan()),
+                held(Reason::Recent, time),
+                "{time:?}"
+            );
         }
+    }
+
+    #[test]
+    fn an_artifact_of_an_active_project_is_held_by_the_newer_of_its_own_and_its_projects_time() {
+        let active = Staleness::Active { last: ago(30) };
+
+        assert_eq!(artifact(&folder(LastChange::Known(ago(3))), true, active, &scan()), held(Reason::Recent, ago(3)));
+        assert_eq!(
+            artifact(&folder(LastChange::Known(ago(800))), true, active, &scan()),
+            held(Reason::Recent, ago(30))
+        );
     }
 
     #[test]
@@ -112,7 +158,7 @@ mod negative {
 
     #[test]
     fn an_artifact_the_module_did_not_match_is_not_claimed() {
-        for group in [Staleness::Active, Staleness::Unread, Staleness::Stale { since: ago(800) }] {
+        for group in [Staleness::Active { last: ago(3) }, Staleness::Unread, Staleness::Stale { since: ago(800) }] {
             assert_eq!(artifact(&folder(LastChange::Known(ago(800))), false, group, &scan()), Verdict::NotClaimed);
         }
     }
@@ -123,11 +169,9 @@ mod negative {
     }
 
     #[test]
-    fn a_cache_built_within_seven_days_is_kept() {
-        let future = Timestamp::from_secs(NOW + super::DAY);
-
-        for time in [ago(0), ago(6), future] {
-            assert_eq!(cache(&folder(LastChange::Known(time)), true, &scan()), Verdict::LeftOut(Reason::CacheRecent));
+    fn a_cache_built_within_seven_days_is_held_back() {
+        for time in [ago(0), ago(6)] {
+            assert_eq!(cache(&folder(LastChange::Known(time)), true, &scan()), held(Reason::CacheRecent, time));
         }
     }
 
@@ -146,13 +190,6 @@ mod negative {
     }
 
     #[test]
-    fn an_at_least_cache_time_within_seven_days_is_kept() {
-        let recent = folder(LastChange::AtLeast(ago(3)));
-
-        assert_eq!(cache(&recent, true, &scan()), Verdict::LeftOut(Reason::CacheRecent));
-    }
-
-    #[test]
     fn a_member_that_cannot_be_dated_keeps_its_group_from_being_stale() {
         let unread = [
             group_activity([LastChange::Known(ago(800)), LastChange::Unknown]),
@@ -167,17 +204,58 @@ mod negative {
 
     #[test]
     fn a_nested_member_changed_lately_keeps_its_group_active() {
-        let members = [LastChange::Known(ago(800)), LastChange::Known(ago(3)), LastChange::Unknown];
+        let members = [LastChange::Known(ago(800)), LastChange::Known(ago(3))];
+        let undated = [LastChange::Known(ago(800)), LastChange::Known(ago(3)), LastChange::Unknown];
 
-        assert_eq!(staleness(group_activity(members), &scan()), Staleness::Active);
+        assert_eq!(staleness(group_activity(members), &scan()), Staleness::Active { last: ago(3) });
+        assert_eq!(staleness(group_activity(undated), &scan()), Staleness::Unread, "not read in full comes first");
     }
 }
 
 mod positive {
-    use fresher_core::{ByteSize, Completeness, LastChange, Sizes};
+    use fresher_core::{Artifact, ByteSize, Completeness, LastChange, Sizes, Timestamp};
 
     use super::{ago, folder, scan};
-    use crate::decide::{Staleness, Verdict, artifact, cache, group_activity, less, staleness};
+    use crate::decide::{Reason, Staleness, Verdict, artifact, cache, group_activity, less, staleness};
+
+    fn held(reason: Reason, newest: Timestamp) -> Verdict {
+        Verdict::Held { reason, newest }
+    }
+
+    #[test]
+    fn a_project_changed_within_the_days_is_active_and_holds_its_artifacts_back() {
+        for time in [ago(364), ago(0)] {
+            let group = staleness(LastChange::Known(time), &scan());
+
+            assert_eq!(group, Staleness::Active { last: time });
+            let old = folder(LastChange::Known(ago(800)));
+            assert_eq!(artifact(&old, true, group, &scan()), held(Reason::Recent, time), "{time:?}");
+        }
+    }
+
+    #[test]
+    fn a_file_inside_a_held_folder_newer_than_its_folders_bounds_it() {
+        let rewritten = Artifact { newest_file: Some(ago(1)), ..folder(LastChange::Known(ago(800))) };
+        let cache_rewritten = Artifact { newest_file: Some(ago(1)), ..folder(LastChange::Known(ago(3))) };
+        let older_file = Artifact { newest_file: Some(ago(900)), ..folder(LastChange::Known(ago(3))) };
+
+        let active = Staleness::Active { last: ago(30) };
+        assert_eq!(artifact(&rewritten, true, active, &scan()), held(Reason::Recent, ago(1)));
+        assert_eq!(cache(&cache_rewritten, true, &scan()), held(Reason::CacheRecent, ago(1)));
+        assert_eq!(cache(&older_file, true, &scan()), held(Reason::CacheRecent, ago(3)), "a file older bounds nothing");
+    }
+
+    #[test]
+    fn a_file_time_never_turns_an_offer_into_a_hold() {
+        let stale = Staleness::Stale { since: ago(800) };
+        let rewritten = Artifact { newest_file: Some(ago(1)), ..folder(LastChange::Known(ago(800))) };
+
+        assert_eq!(artifact(&rewritten, true, stale, &scan()), Verdict::Offered);
+        assert_eq!(
+            cache(&Artifact { newest_file: Some(ago(1)), ..folder(LastChange::Known(ago(30))) }, true, &scan()),
+            Verdict::Offered
+        );
+    }
 
     #[test]
     fn an_artifact_of_a_stale_project_is_offered() {
@@ -282,6 +360,31 @@ mod positive {
 
                 if !offered(artifact(&folder(last_change), true, group, &scan)) {
                     prop_assert!(!offered(artifact(&folder(moved(last_change, later)), true, group, &scan)));
+                }
+            }
+
+            #[test]
+            fn an_item_is_held_exactly_when_the_same_item_older_is_offered(
+                first in activity(), second in activity(), own in activity(), complete in any::<bool>(),
+                days in 30..3650u32,
+            ) {
+                let scan = Scan { days, ..scan() };
+                let back = |activity: LastChange, by: u32| match activity {
+                    LastChange::Known(time) => LastChange::Known(Timestamp::from_secs(time.secs() - u64::from(by) * DAY)),
+                    LastChange::AtLeast(time) => LastChange::AtLeast(Timestamp::from_secs(time.secs() - u64::from(by) * DAY)),
+                    LastChange::Unknown => LastChange::Unknown,
+                };
+                let sized = |last_change: LastChange| {
+                    let item = folder(last_change);
+                    if complete { item } else { fresher_core::Artifact { sizes: fresher_core::Sizes { completeness: fresher_core::Completeness::Partial, ..item.sizes }, ..item } }
+                };
+                let now = artifact(&sized(own), true, staleness(group_activity([first, second]), &scan), &scan);
+                let older = artifact(&sized(back(own, days)), true, staleness(group_activity([back(first, days), back(second, days)]), &scan), &scan);
+                let cache_now = cache(&sized(own), true, &scan);
+                let cache_older = cache(&sized(back(own, crate::CACHE_UNUSED_DAYS)), true, &scan);
+
+                for (now, older) in [(now, older), (cache_now, cache_older)] {
+                    prop_assert_eq!(matches!(now, Verdict::Held { .. } | Verdict::Offered), offered(older), "{:?} then {:?}", now, older);
                 }
             }
 

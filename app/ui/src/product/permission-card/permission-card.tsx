@@ -16,6 +16,8 @@ export type PermissionCardProps = {
   readonly onOpenSettings: () => void;
   // Given once System Settings was opened: a grant applies after the app reopens.
   readonly onReopen?: () => void;
+  // The card's title in place of what the app cannot see: the step itself, where a list of steps shows it.
+  readonly title?: string;
 };
 
 const TEXTS = {
@@ -31,11 +33,16 @@ export const PermissionCard = ({
   how,
   onOpenSettings,
   onReopen,
+  title,
 }: PermissionCardProps): JSX.Element => {
-  const { title, tone } = TEXTS[access];
+  const texts = TEXTS[access];
 
   return (
-    <Notice action={{ label: t('ui.coverage.open-settings'), onClick: onOpenSettings }} title={t(title)} tone={tone}>
+    <Notice
+      action={{ label: t('ui.coverage.open-settings'), onClick: onOpenSettings }}
+      title={title ?? t(texts.title)}
+      tone={texts.tone}
+    >
       <div className={styles.body}>
         {children}
         <details className={styles.how}>

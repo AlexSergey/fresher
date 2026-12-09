@@ -44,8 +44,8 @@ another folder too. **Review** shows both under "Your own files" as "Only if you
 checked"); `old-app`'s line says it is a project folder that may hold work you have not committed or pushed. Untick
 one and see it stay listed, then tick it again. Press **Move to the Trash**: the confirmation
 asks the High tick, disabled until ticked; the Trash is chosen, not a permanent delete. Confirm: `old-app` is whole in
-the sandbox's `home/.Trash`, it leaves Folders (the tiles count one folder less) and Files. **Cleanups**: **Put back**
-returns `old-app` whole to `~/Code`. A folder whose row cannot be chosen (one holding what Scan explains, or one
+the sandbox's `home/.Trash`, it leaves Folders (the tiles count one folder less) and Files. **History**: **Put back**
+returns `old-app` whole to `~/Code`. A folder whose row cannot be chosen (one holding what Clean up explains, or one
 holding an ignored path, which the list leaves out) has no checkbox and says why in place of its age.
 
 ### LF-03 The settings
@@ -73,7 +73,7 @@ says "A standard folder of your Mac. Open it to choose what is inside." and stil
 2. **Browse**: open `Code`. `old-app` is not listed; `Code` itself, back in **Home**, keeps its whole size and still
    opens. **Files** lists nothing from `~/Code/old-app`.
 3. `large-files`: on **Files**, ignore the largest file from its ⚙ menu. It leaves Files and, in **Browse**, its folder;
-   the folder's size does not change. If Scan shows a finding at or under that path, it leaves Scan too.
+   the folder's size does not change. If Clean up shows a finding at or under that path, it leaves Clean up too.
 4. **Settings → Ignored → Ignored items** lists both paths. Press **Restore** on each: back on **Largest**, the file
    and `old-app` are listed again in Files, Folders and Browse, without a new scan.
 

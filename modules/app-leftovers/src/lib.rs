@@ -18,7 +18,7 @@ mod places;
 
 use fresher_core::{
     BundleId, CategoryDescriptor, CategoryIcon, CategoryId, DaySetting, DescriptorError, EntryKind, FindingSink,
-    IdError, Interest, InterestError, LeftOutItem, LeftOutKind, Locales, Match, Module, ModuleChoice, ModuleContext,
+    IdError, Interest, InterestError, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
     ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, NewFinding, Removal, SettingError, Subject, Text, TextArg,
     TextKey, TextKeyError, Timestamp,
 };
@@ -132,13 +132,7 @@ impl AppLeftoversModule {
             .collect::<Result<Vec<_>, _>>()?;
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Apps, categories, settings, locales)?
             .with_problems(left_out.iter().map(|(_, key)| key.clone()).collect())?
-            .with_kinds(
-                left_out
-                    .iter()
-                    .filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow)
-                    .map(|(reason, key)| (key.clone(), reason.kind()))
-                    .collect(),
-            )?
+            .with_kinds(left_out.iter().map(|(reason, key)| (key.clone(), reason.kind())).collect())?
             .with_choices(choices)?;
         let interests = places.interests()?;
         Ok(Self {
@@ -166,8 +160,8 @@ impl AppLeftoversModule {
         })
     }
 
-    /// Reports every one of `leftovers` as left out with `reason`, in its row's category.
-    fn leave_out(&self, leftovers: &[Leftover], reason: Reason, out: &mut dyn FindingSink) {
+    /// Reports every one of `leftovers` as left out with `reason`, in its row's category; `subject` is the open app.
+    fn leave_out(&self, leftovers: &[Leftover], reason: Reason, subject: Option<&str>, out: &mut dyn FindingSink) {
         let Some(key) = self.key_of(reason) else { return };
         for leftover in leftovers {
             let Some(texts) = self.rows.get(leftover.row) else { continue };
@@ -177,6 +171,7 @@ impl AppLeftoversModule {
                 sizes: leftover.sizes,
                 path: leftover.path.clone(),
                 title: title(texts, &leftover.id),
+                subject: subject.map(str::to_owned),
             });
         }
     }
@@ -273,11 +268,13 @@ impl Module for AppLeftoversModule {
                 .collect();
             match verdict {
                 IdVerdict::NotClaimed => {}
-                IdVerdict::LeftOut(reason) => self.leave_out(&shown, reason, out),
+                IdVerdict::LeftOut(reason, subject) => self.leave_out(&shown, reason, subject.as_deref(), out),
                 IdVerdict::Offer => {
                     for leftover in &shown {
                         match decide_item(leftover) {
-                            ItemVerdict::LeftOut(reason) => self.leave_out(std::slice::from_ref(leftover), reason, out),
+                            ItemVerdict::LeftOut(reason) => {
+                                self.leave_out(std::slice::from_ref(leftover), reason, None, out);
+                            }
                             ItemVerdict::Offered => {
                                 if let Some(finding) = self.finding(&id, leftover, days) {
                                     out.push(finding);

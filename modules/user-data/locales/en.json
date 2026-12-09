@@ -1,0 +1,14 @@
+{
+  "user-data.enabled.label": "Photos, Mail and Messages",
+  "user-data.enabled.description": "Shows how much space your Photos library, Mail and Messages' attachments take, and where you make them smaller. Fresher never removes any of it.",
+  "user-data.figure.size": "On your disk",
+  "user-data.photos-library.title": "Photos library",
+  "user-data.photos-library.summary": "Your photos and videos. If you use iCloud Photos, your Mac can keep smaller copies and leave the originals in iCloud.",
+  "user-data.photos-library.place": "Photos › Settings › iCloud › Optimize Mac Storage",
+  "user-data.mail.title": "Mail",
+  "user-data.mail.summary": "Your mail and its attachments, kept on this Mac.",
+  "user-data.mail.place": "Mail › Settings › Accounts › Download Attachments",
+  "user-data.messages-attachments.title": "Messages' attachments",
+  "user-data.messages-attachments.summary": "Photos, videos and files sent in your conversations.",
+  "user-data.messages-attachments.place": "Messages › Settings › General › Keep messages"
+}

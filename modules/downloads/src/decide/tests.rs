@@ -96,14 +96,24 @@ mod negative {
     use crate::name::Named;
 
     fn kept(reason: Reason) -> Verdict {
-        Verdict::LeftOut(reason)
+        Verdict::LeftOut(reason, None)
+    }
+
+    /// Held back by the newest change `days` days ago.
+    fn held(days: u64) -> Verdict {
+        Verdict::Held { newest: days_ago(days) }
+    }
+
+    /// Kept because the browser `name` runs.
+    fn kept_open(name: &str) -> Verdict {
+        Verdict::LeftOut(Reason::BrowserOpen, Some(name.to_owned()))
     }
 
     #[test]
     fn an_unfinished_file_of_an_open_browser_is_kept() {
         let part = file("movie.mp4.crdownload", 40);
 
-        assert_eq!(unfinished(&part, &row(".crdownload"), Ok(&chrome()), &scan()), kept(Reason::BrowserOpen));
+        assert_eq!(unfinished(&part, &row(".crdownload"), Ok(&chrome()), &scan()), kept_open("Google Chrome"));
     }
 
     #[test]
@@ -116,11 +126,11 @@ mod negative {
     }
 
     #[test]
-    fn an_unfinished_file_changed_within_the_days_is_kept() {
+    fn an_unfinished_file_changed_within_the_days_is_held_not_offered() {
         for days in [0, 3, 29] {
             let part = file("movie.mp4.part", days);
 
-            assert_eq!(unfinished(&part, &row(".part"), Ok(&[]), &scan()), kept(Reason::Recent), "{days}");
+            assert_eq!(unfinished(&part, &row(".part"), Ok(&[]), &scan()), held(days), "{days}");
         }
     }
 
@@ -163,12 +173,48 @@ mod negative {
     }
 
     #[test]
-    fn a_resumable_download_of_an_open_safari_or_changed_lately_is_kept() {
+    fn a_resumable_download_of_an_open_safari_is_kept_and_one_changed_lately_held() {
         let download = bundle("trip.zip.download", "Info.plist", 40);
         let lately = bundle("trip.zip.download", "Info.plist", 3);
 
-        assert_eq!(resumable(&download, &row(".download"), Ok(&safari()), &scan()), kept(Reason::BrowserOpen));
-        assert_eq!(resumable(&lately, &row(".download"), Ok(&[]), &scan()), kept(Reason::Recent));
+        assert_eq!(resumable(&download, &row(".download"), Ok(&safari()), &scan()), kept_open("Safari"));
+        assert_eq!(resumable(&lately, &row(".download"), Ok(&[]), &scan()), held(3));
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let future = Some(Timestamp::from_secs(NOW + 10));
+        let part = Entry { changed: None, ..file("a.part", 3) };
+        let video = Entry { modified: future, ..file_of("video.mov", 3, 2 * GIGABYTE) };
+        let undated = bundle("trip.zip.download", "Info.plist", 3);
+        let undated =
+            Entry { inside: undated.inside.map(|inside| Inside { newest_change: None, ..inside }), ..undated };
+        let ahead = Entry {
+            inside: undated.inside.map(|inside| Inside { newest_change: future, ..inside }),
+            ..undated.clone()
+        };
+
+        assert_eq!(unfinished(&part, &row(".part"), Ok(&[]), &scan()), kept(Reason::Recent));
+        assert_eq!(large(&video, &scan()), kept(Reason::Recent));
+        assert_eq!(resumable(&undated, &row(".download"), Ok(&[]), &scan()), kept(Reason::Recent));
+        assert_eq!(resumable(&ahead, &row(".download"), Ok(&[]), &scan()), kept(Reason::Recent));
+    }
+
+    #[test]
+    fn a_recent_item_that_fails_a_later_row_gets_that_rows_reason() {
+        let lately = |inside: Inside| {
+            let download = bundle("trip.zip.download", "Info.plist", 3);
+            Entry { inside: Some(Inside { newest_change: Some(days_ago(3)), ..inside }), ..download }
+        };
+        let resume = |entry: &Entry| resumable(entry, &row(".download"), Ok(&[]), &scan());
+
+        assert_eq!(resume(&lately(Inside { special: true, ..Inside::EMPTY })), kept(Reason::Special));
+        assert_eq!(resume(&lately(Inside { foreign: true, ..Inside::EMPTY })), kept(Reason::NotYours));
+        assert_eq!(resume(&lately(Inside { complete: false, ..Inside::EMPTY })), kept(Reason::ScanAgain));
+        assert_eq!(
+            resume(&Entry { inside: None, ..bundle("trip.zip.download", "Info.plist", 3) }),
+            kept(Reason::ScanAgain)
+        );
     }
 
     #[test]
@@ -311,11 +357,11 @@ mod negative {
     }
 
     #[test]
-    fn a_big_file_changed_within_the_days_is_kept() {
+    fn a_big_file_changed_within_the_days_is_held_not_offered() {
         let video = file_of("video.mov", 5, 2 * GIGABYTE);
         let unknown = Entry { changed: None, ..file_of("video.mov", 400, 2 * GIGABYTE) };
 
-        assert_eq!(large(&video, &scan()), kept(Reason::Recent));
+        assert_eq!(large(&video, &scan()), held(5));
         assert_eq!(large(&unknown, &scan()), kept(Reason::Recent));
     }
 
@@ -336,7 +382,7 @@ mod negative {
 
             assert_eq!(
                 unfinished(&part, &row(".crdownload"), Ok(&chrome()), &super::super::scan()),
-                Verdict::LeftOut(Reason::BrowserOpen)
+                Verdict::LeftOut(Reason::BrowserOpen, Some("Google Chrome".into()))
             );
         }
     }
@@ -400,6 +446,39 @@ mod negative {
                 }
                 if !offered(&unfinished(&part_before, &row(".part"), Ok(&[]), &scan)) {
                     prop_assert!(!offered(&unfinished(&part_after, &row(".part"), Ok(&[]), &scan)));
+                }
+            }
+
+            #[test]
+            fn an_entry_is_held_exactly_when_the_same_entry_older_is_offered(
+                modified in time(), changed in time(), running in running(), days in 7..400u32,
+                special in any::<bool>(), foreign in any::<bool>(), complete in any::<bool>(),
+            ) {
+                let scan = crate::decide::Scan { days, ..scan() };
+                let back = |time: Option<Timestamp>| time.map(|time| Timestamp::from_secs(time.secs() - u64::from(days) * super::super::DAY));
+                let inside = fresher_core::Inside { newest_change: changed, special, foreign, complete, ..fresher_core::Inside::EMPTY };
+                let download = Entry { modified, changed, inside: Some(inside), ..super::super::bundle("t.download", "Info.plist", 0) };
+                let part = Entry { modified, changed, ..file("a.part", 0) };
+                let video = Entry { modified, changed, ..file_of("video.mov", 0, 2 * GIGABYTE) };
+                let older = |entry: &Entry| Entry {
+                    modified: back(entry.modified),
+                    changed: back(entry.changed),
+                    inside: entry.inside.map(|inside| fresher_core::Inside { newest_change: back(inside.newest_change), ..inside }),
+                    ..entry.clone()
+                };
+                let (part_row, bundle_row) = (row(".part"), row(".download"));
+                let pairs = [
+                    (unfinished(&part, &part_row, Ok(&running), &scan), unfinished(&older(&part), &part_row, Ok(&running), &scan), part.newest_change()),
+                    (resumable(&download, &bundle_row, Ok(&running), &scan), resumable(&older(&download), &bundle_row, Ok(&running), &scan), changed),
+                    (large(&video, &scan), large(&older(&video), &scan), video.newest_change()),
+                ];
+
+                for (now, later, newest) in pairs {
+                    let held_or_offered = matches!(now, Verdict::Held { .. } | Verdict::Offered { .. });
+                    prop_assert_eq!(held_or_offered, offered(&later), "{:?} then {:?}", now, later);
+                    if let Verdict::Held { newest: held } = now {
+                        prop_assert_eq!(Some(held), newest);
+                    }
                 }
             }
 

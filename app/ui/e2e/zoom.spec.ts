@@ -107,7 +107,7 @@ for (const zoom of [125, 150]) {
       test('the cleanups cut no text, break no number and do not scroll sideways', async ({ browserName, page }) => {
         await mockCore(page, SCRIPTS.cleaning);
         await page.goto('/');
-        await page.getByRole('button', { name: 'Cleanups' }).click();
+        await page.getByRole('button', { name: 'History' }).click();
         await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
         expect(await cutText(page)).toStrictEqual([]);

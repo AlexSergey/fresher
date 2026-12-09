@@ -43,34 +43,35 @@ later in Settings, Permissions." No sidebar. No scan starts, and no prompt of ma
 
 ### FR-02 Skip for now
 
-From FR-01, press **Skip for now**: the Scan screen shows with **Scan** ready, not started. Quit Fresher and open it
-again: it opens on Scan, not on the first-run screen. Press **Scan**: once it ends, "Some folders were not scanned"
-shows the access notice "Fresher cannot see every folder", as in 0.1.0.
+From FR-01, press **Skip for now**: Clean up shows with **Scan** ready, not started. Quit Fresher and open it
+again: it opens on Clean up, not on the first-run screen. Press **Scan**: once it ends, Clean up says "Some folders were not
+scanned. Suggestions says how to open them." with **Open Suggestions**; Suggestions shows the access notice "Fresher
+cannot see every folder" under "Needs a step from you".
 
 ### FR-03 Grant, and let macOS reopen Fresher
 
 A first run. Press **Open System Settings**: System Settings opens at Privacy & Security, Full Disk Access. Fresher may
 or may not be listed under Full Disk Access: write down which, and add it with **+** if it is not. The screen now says
 "Turn on Fresher in the list" with three steps. Turn Fresher on; when macOS offers to quit and reopen it, accept.
-Fresher opens on Scan with **Scan** ready, not on the first-run screen. A scan ends with no access notice. Settings,
+Fresher opens on Clean up with **Scan** ready, not on the first-run screen. A scan ends with no access notice. Settings,
 Permissions: Full Disk Access says "Allowed". Write down the words of macOS's dialog, and whether it offered one at all.
 
 ### FR-04 Grant, come back, Check again
 
 A first run. Press **Open System Settings**; Fresher may or may not be listed under Full Disk Access: write down which,
 and add it with **+** if it is not. Turn Fresher on, and decline macOS's offer to quit and reopen ("Later"). Back in
-Fresher, press **Check again**. Either "Full Disk Access is on" shows with **Continue**, which lands on Scan with
+Fresher, press **Check again**. Either "Full Disk Access is on" shows with **Continue**, which lands on Clean up with
 **Scan** ready; or "Not on yet. If you turned it on, Fresher sees it after it reopens." shows with **Reopen Fresher**,
-which reopens Fresher on Scan. Write down which one happened, and whether "Full Disk Access is on" showed before Check
+which reopens Fresher on Clean up. Write down which one happened, and whether "Full Disk Access is on" showed before Check
 again was pressed (the window's focus checks it too).
 
 ### FR-05 Already granted
 
-Full Disk Access left on for Fresher (after FR-03 or FR-04), the settings file moved aside: Fresher opens on Scan, with
+Full Disk Access left on for Fresher (after FR-03 or FR-04), the settings file moved aside: Fresher opens on Clean up, with
 no first-run screen.
 
 ### FR-06 A fresh sandbox
 
 `npm run dev:sandbox -- trial`: the window opens on the first-run screen, as `sandbox/trial/EXPECTED.md`'s header says
-("A fresh sandbox opens on the first-run screen: Skip for now goes on to Scan."). **Skip for now** goes on to Scan;
+("A fresh sandbox opens on the first-run screen: Skip for now goes on to Clean up."). **Skip for now** goes on to Clean up;
 the scan finds the trial's items as `EXPECTED.md` lists them.

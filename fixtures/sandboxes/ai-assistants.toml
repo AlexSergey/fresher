@@ -1,7 +1,7 @@
 # The ai-assistants module: the old sessions of Claude Code under `home/.claude/projects`, each offered as one finding
 # with its own folder, file snapshots and environment folder (High, the user's decision). The assistant's settings,
 # instructions, history, memory and pasted text, and a file that is not a session's transcript, are never claimed; a
-# session written to lately is left out (`recent`). No process runs in this world, so nothing is open. A session of
+# session written to lately is held back (`recent`). No process runs in this world, so nothing is open. A session of
 # `home/work/shop` is titled by its project, one of a project that is not found by the name of its folder. Every
 # path is used by one case only and every name is apart from every other case file's (the working and cannot-tell
 # worlds are files of their own, since a process is shared by every case of a file).
@@ -55,7 +55,7 @@ changed = "30d"
 fill = "data"
 
 [[case]]
-name = "a session written to lately is kept"
+name = "a session written to lately is held back"
 kind = "negative"
 [[case.file]]
 path = "home/.claude/projects/-Users-recent-proj/5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b.jsonl"
@@ -63,9 +63,8 @@ size = 4096
 age = "2d"
 changed = "2d"
 fill = "data"
-[[case.left-out]]
+[[case.held]]
 category = "ai-assistants.sessions"
-reason = "ai-assistants.left-out.recent"
 items = 1
 
 # Then the positive cases: each session goes to the Trash with its own folders.

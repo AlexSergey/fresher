@@ -35,6 +35,7 @@ export const LIMITS: Readonly<Record<string, number>> = {
   'made-by': 160,
   name: 48,
   other: 240,
+  step: 64,
   title: 64,
   what: 220,
 };
@@ -75,6 +76,9 @@ export const EXEMPT: ReadonlyMap<string, string> = new Map<string, string>([
   ['ui.screen.category.what', 'the label of a part of the category screen, not a category text'],
   ['ui.screen.scan.left-out.title', 'a heading of a section, not a sentence'],
 ]);
+
+// Key kinds that are a title: they never end with a full stop. A `step` is one even under a sentence segment.
+const TITLE_KINDS: readonly string[] = ['line', 'step'];
 
 const PLURAL_SEGMENTS: ReadonlySet<string> = new Set(['one', 'other']);
 const PART_SEGMENTS: readonly string[] = ['what', 'made-by', 'if-removed', 'comes-back'];
@@ -173,10 +177,10 @@ const checkForm = ({ kind, segments, text }: Context): Finding[] => {
   if (text.includes('  ') || text !== text.trim()) {
     found.push({ message: 'has a double space or a space at an end', rule: 'form' });
   }
-  if (kind === 'line' && text.endsWith('.')) {
-    found.push({ message: 'is a line and ends with a full stop', rule: 'form' });
+  if (TITLE_KINDS.includes(kind) && text.endsWith('.')) {
+    found.push({ message: `is a ${kind} and ends with a full stop`, rule: 'form' });
   }
-  if (segments.some((s) => SENTENCE_KINDS.includes(s)) && !SENTENCE_END.test(text)) {
+  if (kind !== 'step' && segments.some((s) => SENTENCE_KINDS.includes(s)) && !SENTENCE_END.test(text)) {
     found.push({ message: 'does not end with ".", "…" or ":"', rule: 'sentence' });
   }
 

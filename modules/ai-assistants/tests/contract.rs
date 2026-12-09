@@ -34,7 +34,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&ai_assistants()).for_now, ["cannot-tell", "recent"]);
+        let kinds = left_out_kinds(&ai_assistants());
+
+        assert_eq!(kinds.recent, ["recent"]);
+        assert_eq!(kinds.needs_step, ["cannot-tell"]);
     }
 }
 

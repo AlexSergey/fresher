@@ -8,7 +8,7 @@
     {
       "category": "jetbrains.caches",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "jetbrains.left-out.vendor-app-open"
@@ -42,6 +42,15 @@
         "completeness": "complete",
         "logical": 1048576,
         "reclaimable": 0
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          }
+        },
+        "key": "jetbrains.left-out.vendor-app-open.step"
       }
     }
   ],

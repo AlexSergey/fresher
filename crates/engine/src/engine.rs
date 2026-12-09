@@ -47,6 +47,8 @@ pub struct Ports {
     pub accounts: Arc<dyn fresher_core::Accounts>,
     /// Where each finished scan over the whole scope leaves its totals.
     pub points: Arc<dyn fresher_core::ScanPoints>,
+    /// The swap in use, read without root, for the Suggestions.
+    pub swap: Arc<dyn fresher_core::SwapUsage>,
 }
 
 impl std::fmt::Debug for Ports {
@@ -277,7 +279,22 @@ impl Engine {
         let unremovable = results.unremovable();
         let ignored = results.ignored_count();
         let hidden_modules = results.hidden_modules(self.shared.registry.module_groups());
-        Ok(Overview { status, last_scan: results.last(), totals, found, unremovable, ignored, hidden_modules })
+        let last_scan = results.last();
+        // While a scan runs, the last scan's coverage is not of the findings shown: its places are no step yet.
+        let coverage = last_scan.as_ref().filter(|_| !results.is_scanning()).map(|last| &last.coverage);
+        let suggestions = results.suggestions(coverage);
+        let suggestions_total = crate::suggestions::together(&suggestions);
+        Ok(Overview {
+            status,
+            last_scan,
+            totals,
+            found,
+            unremovable,
+            ignored,
+            hidden_modules,
+            suggestions,
+            suggestions_total,
+        })
     }
 
     /// A page of the current findings, by module and category. An unknown module is refused; a category nobody

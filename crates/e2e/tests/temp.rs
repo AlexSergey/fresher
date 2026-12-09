@@ -30,8 +30,8 @@ mod flows {
     use std::time::{Duration, SystemTime};
 
     use fresher_core::{
-        CommandError, DangerLevel, HiddenBy, IgnoreTarget, IgnoredEntry, ItemOutcome, ModuleGroup, PartKind,
-        PutBackOutcome, SettingUpdate, SettingValue, SkipCode, SkipReason,
+        CommandError, DangerLevel, FindingOrder, FindingSet, FindingsQuery, HiddenBy, IgnoreTarget, IgnoredEntry,
+        ItemOutcome, ModuleGroup, PartKind, PutBackOutcome, SettingUpdate, SettingValue, SkipCode, SkipReason, Subject,
     };
     use fresher_testing::{FIXTURE_NOW, TreeReport, make_pipe};
     use serde_json::{Value, json};
@@ -50,8 +50,29 @@ mod flows {
     /// How long a flow on real sockets and pipes may take before it counts as blocked.
     const NEVER_BLOCKS: Duration = Duration::from_secs(60);
 
+    /// The fresh file of the flow home, held back.
+    const FRESH: &str = "private/var/folders/xx/sandbox/T/fresh.tmp";
+
     fn offered(paths: &[&str]) -> Vec<(String, String)> {
         paths.iter().map(|path| (CATEGORY.to_owned(), (*path).to_owned())).collect()
+    }
+
+    /// The findings held back, as `Flow::findings` gives the offered ones; each is checked to be High.
+    fn held(flow: &Flow) -> Vec<(String, String)> {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let page = flow.engine.findings(&query).unwrap();
+        let mut held: Vec<(String, String)> = page
+            .findings
+            .iter()
+            .map(|finding| {
+                let finding = finding.finding();
+                assert_eq!(finding.danger(), DangerLevel::High);
+                let Subject::Path(path) = finding.subject() else { unreachable!("a temporary item is a path") };
+                (finding.category().as_str().to_owned(), flow.relative_path(path))
+            })
+            .collect();
+        held.sort();
+        held
     }
 
     fn reasons(pairs: &[(&str, u32)]) -> Vec<(String, u32)> {
@@ -90,7 +111,8 @@ mod flows {
         let events = flow.scan();
 
         assert_eq!(flow.findings(), offered(&OLD));
-        assert_eq!(left_out(&events), reasons(&[("recent", 1), ("system", 1)]));
+        assert_eq!(held(&flow), offered(&[FRESH]));
+        assert_eq!(left_out(&events), reasons(&[("system", 1)]));
         let module = flow.engine.modules().into_iter().find(|module| module.id.as_str() == "temp").unwrap();
         assert_eq!(module.group, ModuleGroup::System);
         let before: Vec<_> = OLD.iter().map(|old| contents(&flow.path(old))).collect();
@@ -105,7 +127,7 @@ mod flows {
         let outcomes = flow.outcomes(&view, &cleaned);
         assert!(outcomes.iter().all(|(_, outcome)| *outcome == ItemOutcome::Moved), "{outcomes:?}");
         assert!(OLD.iter().all(|old| !flow.path(old).exists()));
-        assert!(flow.path(&format!("{USER_TEMP}/fresh.tmp")).is_file(), "the fresh file stays");
+        assert!(flow.path(FRESH).is_file(), "the fresh file, held back, is in no category's plan and stays");
         assert!(flow.path(&format!("{USER_TEMP}/updater.pkg")).is_file(), "the system's package stays");
         assert_eq!(flow.findings(), []);
         assert_eq!(fs::read_dir(flow.sandbox.trash()).unwrap().count(), 3);
@@ -120,6 +142,7 @@ mod flows {
         assert_eq!(after, before, "put back byte for byte");
         let report = json!({
             "findings": offered(&OLD),
+            "held": offered(&[FRESH]),
             "leftOut": left_out(&events),
             "plan": view,
             "outcomes": outcomes,
@@ -146,8 +169,32 @@ mod flows {
         entries.into()
     }
 
-    /// Flow 2, first half: an unpacked folder with 2019 modification times, set on the real disk, is kept, its status
-    /// change a day ago; nothing is stated.
+    /// Flow 10: the fresh file, held back, is in no whole-category plan; picked by its id it is planned at High, asks
+    /// the High tick, and goes to the Trash after the cleaner's checks.
+    pub(crate) fn held_picked_by_id() -> Value {
+        let flow = Flow::new(Home::Flow);
+        flow.scan();
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let ids: Vec<_> =
+            flow.engine.findings(&query).unwrap().findings.iter().map(fresher_core::Finding::id).collect();
+        assert_eq!(ids.len(), 1);
+
+        let picked = serde_json::from_value(json!({ "findings": ids, "categories": [] })).unwrap();
+        let view = flow.engine.prepare_cleanup(&picked).unwrap();
+
+        assert_eq!(view.summary.count, 1);
+        assert_eq!(view.summary.highest, DangerLevel::High);
+        assert_eq!(flow.planned(&view), [FRESH]);
+        let (_, cleaned) = flow.clean(&view);
+        let outcomes = flow.outcomes(&view, &cleaned);
+        assert_eq!(outcomes, [(FRESH.to_owned(), ItemOutcome::Moved)]);
+        assert!(!flow.path(FRESH).exists());
+        assert!(OLD.iter().all(|old| flow.path(old).exists()), "nothing else went");
+        json!({ "outcomes": outcomes })
+    }
+
+    /// Flow 2, first half: an unpacked folder with 2019 modification times, set on the real disk, is held back, its
+    /// status change a day ago; nothing is stated.
     pub(crate) fn real_times_kept() -> (Flow, u64, Value) {
         let mut flow = Flow::new(Home::Bare);
         let changed = newest_change(&unpacked(&flow));
@@ -157,8 +204,9 @@ mod flows {
 
         assert!(flow.stated.is_empty());
         assert_eq!(flow.findings(), []);
-        assert_eq!(left_out(&events), reasons(&[("recent", 1)]));
-        let report = json!({ "findings": flow.findings(), "leftOut": left_out(&events) });
+        assert_eq!(held(&flow), offered(&["private/var/folders/xx/sandbox/T/unpacked"]));
+        assert_eq!(left_out(&events), []);
+        let report = json!({ "findings": flow.findings(), "held": held(&flow), "leftOut": left_out(&events) });
         (flow, changed, report)
     }
 
@@ -169,6 +217,7 @@ mod flows {
         let events = flow.scan();
 
         assert_eq!(flow.findings(), offered(&["private/var/folders/xx/sandbox/T/unpacked"]));
+        assert_eq!(held(&flow), []);
         assert_eq!(left_out(&events), []);
         json!({ "findings": flow.findings(), "leftOut": left_out(&events) })
     }
@@ -254,7 +303,7 @@ mod flows {
         json!({ "refused": refused.unwrap_err(), "value": value })
     }
 
-    /// Flow 6, second half: fourteen days keeps the item ten days old as recent.
+    /// Flow 6, second half: fourteen days hold the item ten days old back as recent.
     pub(crate) fn more_days_keep_more() -> Value {
         let flow = Flow::new(Home::Flow);
         flow.engine.update_setting(days_setting(14)).unwrap();
@@ -262,8 +311,9 @@ mod flows {
         let events = flow.scan();
 
         assert_eq!(flow.findings(), offered(&OLD[1..]));
-        assert_eq!(left_out(&events), reasons(&[("recent", 2), ("system", 1)]));
-        json!({ "findings": flow.findings(), "leftOut": left_out(&events) })
+        assert_eq!(held(&flow), offered(&[OLD[0], FRESH]));
+        assert_eq!(left_out(&events), reasons(&[("system", 1)]));
+        json!({ "findings": flow.findings(), "held": held(&flow), "leftOut": left_out(&events) })
     }
 
     /// Flow 7: ignoring the module, then the group System, hides every answer; restoring brings it back.
@@ -351,7 +401,7 @@ mod negative {
     };
 
     #[test]
-    fn an_unpacked_folder_with_old_modification_times_is_kept_by_its_status_change() {
+    fn an_unpacked_folder_with_old_modification_times_is_held_back_by_its_status_change() {
         real_times_kept();
     }
 
@@ -383,9 +433,9 @@ mod negative {
 
 mod positive {
     use crate::flows::{
-        changed_before_the_act, clean_and_put_back, fewer_days_refused, ignoring, more_days_keep_more,
-        place_no_longer_walked, place_walked_again, real_sockets_and_pipes_within_timeout, real_times_kept,
-        real_times_later, storage_map,
+        changed_before_the_act, clean_and_put_back, fewer_days_refused, held_picked_by_id, ignoring,
+        more_days_keep_more, place_no_longer_walked, place_walked_again, real_sockets_and_pipes_within_timeout,
+        real_times_kept, real_times_later, storage_map,
     };
     use crate::support::check_golden;
 
@@ -402,7 +452,12 @@ mod positive {
     }
 
     #[test]
-    fn fourteen_days_keep_the_item_ten_days_old() {
+    fn a_held_item_picked_by_its_id_goes_at_high() {
+        held_picked_by_id();
+    }
+
+    #[test]
+    fn fourteen_days_hold_the_item_ten_days_old_back() {
         more_days_keep_more();
     }
 
@@ -434,6 +489,7 @@ mod positive {
             "storageMap": storage_map(),
             "placeNoLongerWalked": refused,
             "placeWalkedAgain": place_walked_again(no_longer, cleanup),
+            "heldPickedById": held_picked_by_id(),
         });
 
         check_golden("temp-flow", &report);

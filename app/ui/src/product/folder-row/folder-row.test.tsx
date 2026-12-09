@@ -35,7 +35,7 @@ describe('FolderRow', () => {
       inList(<FolderRow menu={MENU} onToggle={vi.fn()} row={WITHHELD} />);
 
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-      expect(screen.getByText('Part of it is on Scan. Open it to choose the rest.')).toBeVisible();
+      expect(screen.getByText('Part of it is on Clean up. Open it to choose the rest.')).toBeVisible();
       expect(screen.queryByText(/Not changed for/u)).not.toBeInTheDocument();
       expect(screen.getByRole('listitem')).not.toHaveAttribute('data-selected');
     });

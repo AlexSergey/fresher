@@ -27,6 +27,8 @@ export const DEMO_INSIGHT: Insight = {
     part('images', 3_221_225_472, 'low', 'demo-tool image prune --all'),
     part('volumes', 1_073_741_824, 'high', null),
   ],
+  section: 'tool',
+  size: 21474836480,
   summary: text('demo.insight.summary'),
   title: text('demo.insight.title'),
 };
@@ -37,6 +39,8 @@ export const DEMO_INSIGHT_STOPPED: Insight = {
   identity: 'demo-tool-stopped',
   notes: [],
   parts: [],
+  section: 'tool',
+  size: 21474836480,
   summary: text('demo.insight.stopped.summary'),
   title: text('demo.insight.stopped.title'),
 };
@@ -47,6 +51,8 @@ export const DEMO_INSIGHT_UNKNOWN: Insight = {
   identity: 'demo-tool-unknown',
   notes: [],
   parts: [],
+  section: 'tool',
+  size: 0,
   summary: text('demo.insight.unknown.summary'),
   title: text('demo.insight.unknown.title'),
 };

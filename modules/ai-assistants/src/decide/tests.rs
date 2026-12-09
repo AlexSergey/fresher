@@ -123,11 +123,28 @@ mod negative {
     }
 
     #[test]
-    fn a_session_written_within_the_days_is_recent() {
-        assert_eq!(verdict(&session(3)), Verdict::LeftOut(Reason::Recent));
+    fn a_session_written_within_the_days_is_held_by_its_newest_time() {
+        assert_eq!(verdict(&session(3)), Verdict::Held { newest: at(3) });
         let mut one_part = session(30);
         one_part.keyed[0].inside.as_mut().unwrap().newest_change = Some(at(2));
-        assert_eq!(verdict(&one_part), Verdict::LeftOut(Reason::Recent));
+        assert_eq!(verdict(&one_part), Verdict::Held { newest: at(2) });
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let mut future = session(30);
+        future.transcript.changed = Some(Timestamp::from_secs(NOW + DAY));
+        let mut future_inside = session(3);
+        future_inside.keyed[0].inside.as_mut().unwrap().newest_change = Some(Timestamp::from_secs(NOW + 60));
+        let mut timeless = session(3);
+        timeless.folder = None;
+        timeless.keyed.clear();
+        timeless.transcript.modified = None;
+        timeless.transcript.changed = None;
+
+        for session in [future, future_inside, timeless] {
+            assert_eq!(verdict(&session), Verdict::LeftOut(Reason::Recent), "{session:?}");
+        }
     }
 
     #[test]
@@ -141,8 +158,8 @@ mod negative {
     }
 
     #[test]
-    fn the_day_boundary_is_kept() {
-        assert_eq!(verdict(&session(u64::from(DAYS))), Verdict::LeftOut(Reason::Recent));
+    fn the_day_boundary_is_held() {
+        assert_eq!(verdict(&session(u64::from(DAYS))), Verdict::Held { newest: at(u64::from(DAYS)) });
     }
 }
 

@@ -213,11 +213,28 @@ impl Scan {
         cancel: &CancelToken,
         out: &mut dyn fresher_core::FindingSink,
     ) -> Result<(), ModuleError> {
-        let module = DockerModule::new().unwrap();
+        self.finish_with(&DockerModule::new().unwrap(), matches, cancel, out)
+    }
+
+    /// Hands `matches` to `module`, then calls its `finish` with the scan's places.
+    fn finish_with(
+        &self,
+        module: &DockerModule,
+        matches: &[Match],
+        cancel: &CancelToken,
+        out: &mut dyn fresher_core::FindingSink,
+    ) -> Result<(), ModuleError> {
         for found in matches {
-            self.with_context(&module, cancel, |cx| module.on_match(found, &cx, out))?;
+            self.with_context(module, cancel, |cx| module.on_match(found, &cx, out))?;
         }
-        self.with_context(&module, cancel, |cx| module.finish(&cx.with_places(&self.places), out))
+        self.with_context(module, cancel, |cx| module.finish(&cx.with_places(&self.places), out))
+    }
+
+    /// Checks `module` again with this system and these commands, as the engine does: no place known.
+    fn recheck(&self, module: &DockerModule) -> Recorded {
+        let mut out = Recorded::default();
+        self.with_context(module, &CancelToken::new(), |cx| module.recheck(&cx, &mut out)).unwrap();
+        out
     }
 
     fn with_context<T>(
@@ -279,9 +296,9 @@ mod negative {
     use fresher_testing::{FakeCommandRunner, FakeInstalledApps, FakeRunningApps};
 
     use super::{
-        ANSWER, CancelledRead, DESKTOP_DISK, DESKTOP_DISK_PLACE, DESKTOP_TEAM, DOCKER_DESKTOP, ORBSTACK, ORBSTACK_CLI,
-        ORBSTACK_DISK, ORBSTACK_READ, ORBSTACK_SOCKET, Recorded, Scan, desktop, desktop_disk, desktop_socket,
-        disk_sizes, entry, notes, orbstack, orbstack_disk, orbstack_socket, running,
+        ANSWER, CancelledRead, DESKTOP_DISK, DESKTOP_DISK_PLACE, DESKTOP_TEAM, DOCKER_DESKTOP, DockerModule, ORBSTACK,
+        ORBSTACK_CLI, ORBSTACK_DISK, ORBSTACK_READ, ORBSTACK_SOCKET, Recorded, Scan, desktop, desktop_disk,
+        desktop_socket, disk_sizes, entry, notes, orbstack, orbstack_disk, orbstack_socket, running,
     };
 
     /// A bundle claiming `OrbStack`'s id at `path`: any program can write one.
@@ -393,6 +410,36 @@ mod negative {
             assert_eq!(recorded.left_out, Vec::<LeftOutItem>::new());
             assert_ne!(recorded.insights, Vec::<Insight>::new());
         }
+    }
+
+    #[test]
+    fn a_recheck_before_a_scan_describes_nothing() {
+        let scan = Scan::new(vec![orbstack()], vec![running(ORBSTACK)])
+            .commands(FakeCommandRunner::default().answering(ORBSTACK_READ, ANSWER));
+
+        let recorded = scan.recheck(&DockerModule::new().unwrap());
+
+        assert_eq!(recorded.insights, Vec::<Insight>::new());
+        assert_eq!(scan.commands.calls(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_stopped_runtime_says_so_again() {
+        let module = DockerModule::new().unwrap();
+        let first = Scan::new(vec![orbstack()], vec![running(ORBSTACK)])
+            .commands(FakeCommandRunner::default().answering(ORBSTACK_READ, ANSWER));
+        first
+            .finish_with(&module, &[orbstack_socket(), orbstack_disk()], &CancelToken::new(), &mut Recorded::default())
+            .unwrap();
+        let stopped = Scan::new(vec![orbstack()], Vec::new())
+            .commands(FakeCommandRunner::default().answering(ORBSTACK_READ, ANSWER));
+
+        let recorded = stopped.recheck(&module);
+
+        assert_eq!(recorded.summaries(), ["docker.summary.stopped"]);
+        assert_eq!(stopped.commands.calls(), Vec::<String>::new());
+        assert_eq!(recorded.findings, Vec::<NewFinding>::new());
+        assert_eq!(recorded.left_out, Vec::<LeftOutItem>::new());
     }
 
     /// Records the insights, and cancels the scan once the first is described.
@@ -516,6 +563,24 @@ mod positive {
     use crate::answer::parse;
     use crate::decide::{Disk, State};
     use crate::report;
+
+    #[test]
+    fn a_recheck_asks_the_runtime_again() {
+        let module = DockerModule::new().unwrap();
+        let first = Scan::new(vec![orbstack()], vec![running(ORBSTACK)]).place(ORBSTACK_DISK, PlaceSeen::Unread);
+        let mut scanned = super::Recorded::default();
+        first.finish_with(&module, &[orbstack_socket()], &fresher_core::CancelToken::new(), &mut scanned).unwrap();
+        let again = Scan::new(vec![orbstack()], vec![running(ORBSTACK)])
+            .commands(FakeCommandRunner::default().answering(ORBSTACK_READ, ANSWER));
+
+        let recorded = again.recheck(&module);
+
+        assert!(module.descriptor().rechecks());
+        assert_eq!(scanned.summaries(), ["docker.summary.no-answer"]);
+        assert_eq!(recorded.summaries(), ["docker.summary.answered"]);
+        assert_eq!(again.commands.calls(), [ORBSTACK_READ]);
+        assert!(notes(&recorded.insights[0]).contains(&"docker.note.disk-unseen"));
+    }
 
     #[test]
     fn the_descriptor_has_no_category_no_setting_and_no_problem() {

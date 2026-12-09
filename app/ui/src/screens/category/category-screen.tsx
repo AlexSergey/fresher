@@ -19,7 +19,7 @@ import { summarizeBrought } from '../../state/selection-summary';
 import { useCore, useCoreStore } from '../../state/store';
 import { accessOfCategories } from '../permission/category-access';
 import { useAccessStatus } from '../permission/use-access';
-import { blockedKind } from '../scan/cannot-remove';
+import { blockedKind } from '../suggestions/cannot-remove';
 import { useAppInfo } from '../use-app-info';
 import { CategoryAbout } from './category-about';
 import { CategoryFindings } from './category-findings';
@@ -166,7 +166,7 @@ export const CategoryScreen = ({ category, module }: CategoryScreenProps): JSX.E
             </div>
           </section>
         )}
-        {/* A category with something to clean shows only that; what it left out is under "Found, but left out". */}
+        {/* A category with something to clean shows only that; what it left out is on Suggestions. */}
         {count === 0 ? <LeftOutLines bar counts={ownLeftOut} home={home} /> : null}
       </div>
       <SelectionBar

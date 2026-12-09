@@ -34,7 +34,7 @@ projects" ("Safe to remove"); `obj` of a .NET project, `vendor` of a PHP project
 ### SP-02 Confirm everything and put it back
 
 `stale-projects`. Select everything; Review names Medium; confirm to the Trash: the folders are in the sandbox's Trash
-and every folder never offered is still there. Put them back from Cleanups: byte for byte.
+and every folder never offered is still there. Put them back from History: byte for byte.
 
 ### SP-03 A real Mac, a dry run
 

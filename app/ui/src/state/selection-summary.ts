@@ -2,6 +2,7 @@ import type { CategoryId, CategoryTotal, DangerLevel, FindingId, Sizes } from '.
 import type { Picked, Selection } from './selection';
 
 import { BY_HAND } from '../product/danger-zone/zones';
+import { isHeld } from './selection';
 
 // What the selection adds up to: what goes (Review), or what is brought to Review (the selection bar). The
 // confirmation shows only what the core's cleanup plan says (plan 008).
@@ -58,7 +59,9 @@ const toCheckOf = (selection: Selection, totals: readonly CategoryTotal[]): Sele
     const total = totals.find((one) => one.category === category);
 
     if (total !== undefined) {
-      const ticked = [...selection.findings.values()].filter((picked) => picked.category === category).length;
+      const ticked = [...selection.findings.values()].filter(
+        (picked) => picked.category === category && !isHeld(picked),
+      ).length;
       toCheck = { categories: toCheck.categories + 1, unticked: toCheck.unticked + Math.max(total.count - ticked, 0) };
     }
   }
@@ -121,7 +124,8 @@ const byHand = (totals: readonly CategoryTotal[], category: CategoryId): boolean
 
 // What is brought to Review, as the selection bar and the sidebar tell it: a Safe or Low category brought counts whole
 // (less what is ticked off in it), a finding brought one by one counts as one, and a "Look before removing" category
-// is to check, counting only what of it is ticked. Nothing of it goes until it is ticked in Review (`summarize`).
+// is to check, counting only what of it is ticked. Nothing of it goes until it is ticked in Review (`summarize`). A
+// held-back pick counts as one: no category stands for it.
 export const summarizeBrought = (selection: Selection, totals: readonly CategoryTotal[]): SelectionSummary => {
   const whole = [...selection.toCheck].filter((category) => !byHand(totals, category));
   const categories = new Map([
@@ -129,7 +133,9 @@ export const summarizeBrought = (selection: Selection, totals: readonly Category
     ...whole.map((category): [CategoryId, ReadonlyMap<FindingId, Picked>] => [category, new Map()]),
   ]);
   const findings = new Map(
-    [...selection.findings, ...selection.brought].filter(([, picked]) => !categories.has(picked.category)),
+    [...selection.findings, ...selection.brought].filter(
+      ([, picked]) => isHeld(picked) || !categories.has(picked.category),
+    ),
   );
 
   return summarize(

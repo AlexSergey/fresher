@@ -43,6 +43,11 @@ fn left_out(reason: Reason) -> Verdict {
     Verdict::LeftOut(reason)
 }
 
+/// Held by the newest change `secs` seconds ago.
+fn held(secs: u64) -> Verdict {
+    Verdict::Held { newest: Timestamp::from_secs(NOW - secs) }
+}
+
 fn facts(change: impl FnOnce(&mut EntryFacts)) -> EntryFacts {
     let mut facts = EntryFacts::REMOVABLE;
     change(&mut facts);
@@ -52,7 +57,7 @@ fn facts(change: impl FnOnce(&mut EntryFacts)) -> EntryFacts {
 mod negative {
     use fresher_core::{EntryKind, Timestamp};
 
-    use super::{DAY, N, NOW, aged, facts, file, left_out, scan, verdict};
+    use super::{DAY, N, NOW, aged, facts, file, held, left_out, scan, verdict};
     use crate::decide::{Item, Reason, Verdict, decide};
 
     #[test]
@@ -94,8 +99,8 @@ mod negative {
     }
 
     #[test]
-    fn exactly_the_days_old_is_recent() {
-        assert_eq!(verdict(&aged(N)), left_out(Reason::Recent));
+    fn exactly_the_days_old_is_held() {
+        assert_eq!(verdict(&aged(N)), held(N));
     }
 
     #[test]
@@ -118,18 +123,18 @@ mod negative {
     }
 
     #[test]
-    fn an_old_modification_with_a_fresh_status_change_is_recent() {
+    fn an_old_modification_with_a_fresh_status_change_is_held_by_it() {
         let rotated = Item { modified: super::ago(2000 * DAY), changed: super::ago(60), ..file() };
 
-        assert_eq!(verdict(&rotated), left_out(Reason::Recent));
+        assert_eq!(verdict(&rotated), held(60));
     }
 
     #[test]
-    fn a_higher_setting_keeps_what_the_default_offers() {
+    fn a_higher_setting_holds_what_the_default_offers() {
         let item = aged(10 * DAY);
 
         assert!(matches!(verdict(&item), Verdict::Offered { .. }));
-        assert_eq!(decide(&item, &scan(14)), left_out(Reason::Recent));
+        assert_eq!(decide(&item, &scan(14)), held(10 * DAY));
     }
 
     #[test]

@@ -1,5 +1,5 @@
-/* The quiet lines of a category: how many items were left out, how big and why; a line held back for now is a toggle
-   that unfolds each item. The chevron turns by transform; under reduced motion it turns without moving. */
+/* The quiet lines of a category: how many items were left out, how big and why; a line held back by time or a step is
+   a toggle that unfolds each item. The chevron turns by transform; under reduced motion it turns without moving. */
 @layer components {
   .lines {
     display: grid;
@@ -108,13 +108,14 @@
     color: var(--text-tertiary);
   }
 
-  /* A bar (a category's details): each line held back for now in its own bar led by a 14 px "i"; a line kept for
+  /* A bar (a category's details): each line held back by time or a step in its own bar led by a 14 px "i"; a line kept for
      good stays a quiet line below them. */
   .lines[data-bar] {
     padding: 0;
   }
 
-  .lines[data-bar] .line[data-kind='for-now'] {
+  .lines[data-bar] .line[data-kind='recent'],
+  .lines[data-bar] .line[data-kind='needs-step'] {
     padding: 10px var(--space-3-5);
     border: 1px solid var(--border-divider);
     border-radius: var(--radius-md);

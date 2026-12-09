@@ -82,10 +82,12 @@ pub enum CapabilityText {
     Missing,
     /// `denied`: what to do once the system refused it: where in the system's settings to turn it on.
     Denied,
+    /// `step`: the one action that grants it, as a title ("Turn on Full Disk Access").
+    Step,
 }
 
 impl CapabilityText {
-    pub const ALL: [Self; 5] = [Self::Name, Self::Unlocks, Self::How, Self::Missing, Self::Denied];
+    pub const ALL: [Self; 6] = [Self::Name, Self::Unlocks, Self::How, Self::Missing, Self::Denied, Self::Step];
 
     /// The last segment of the text's key.
     pub const fn segment(self) -> &'static str {
@@ -95,6 +97,7 @@ impl CapabilityText {
             Self::How => "how",
             Self::Missing => "missing",
             Self::Denied => "denied",
+            Self::Step => "step",
         }
     }
 }

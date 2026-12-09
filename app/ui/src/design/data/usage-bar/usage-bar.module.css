@@ -79,6 +79,31 @@
     background-color: var(--part-disk-own);
   }
 
+  .segment[data-tone='suggestion-step'],
+  .dot[data-tone='suggestion-step'] {
+    background-color: var(--suggestion-step);
+  }
+
+  .segment[data-tone='suggestion-tool'],
+  .dot[data-tone='suggestion-tool'] {
+    background-color: var(--suggestion-tool);
+  }
+
+  .segment[data-tone='suggestion-held'],
+  .dot[data-tone='suggestion-held'] {
+    background-color: var(--suggestion-held);
+  }
+
+  .segment[data-tone='suggestion-only-you'],
+  .dot[data-tone='suggestion-only-you'] {
+    background-color: var(--suggestion-only-you);
+  }
+
+  .segment[data-tone='suggestion-holder'],
+  .dot[data-tone='suggestion-holder'] {
+    background-color: var(--suggestion-holder);
+  }
+
   .segment[data-tone='free'],
   .dot[data-tone='free'] {
     border: 1px solid var(--tone-free-outline);

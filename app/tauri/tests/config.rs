@@ -36,6 +36,16 @@ mod support {
         names(between(&read("build.rs"), "const COMMANDS: &[&str] = &[", "];"), "")
     }
 
+    /// The Rust names of the commands the UI calls: the values of `COMMANDS` in `app/ui/src/ipc/index.ts`.
+    pub(crate) fn ui_commands() -> Vec<String> {
+        let index = read("../ui/src/ipc/index.ts");
+        between(&index, "export const COMMANDS = {", "} as const;")
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .map(|(_, name)| name.trim().trim_end_matches(',').trim_matches('\'').to_owned())
+            .collect()
+    }
+
     /// `tauri.conf.json`.
     pub(crate) fn config() -> Value {
         serde_json::from_str(&read("tauri.conf.json")).unwrap()
@@ -174,7 +184,7 @@ mod negative {
 
 mod positive {
     use crate::support::{
-        DRAG_REGION, capability_permissions, config, dev_config, handler_commands, manifest_commands,
+        DRAG_REGION, capability_permissions, config, dev_config, handler_commands, manifest_commands, ui_commands,
     };
 
     #[test]
@@ -222,6 +232,19 @@ mod positive {
         assert!(handler.len() > 1, "{handler:?}");
         assert_eq!(manifest_commands(), handler);
         assert_eq!(granted, allowed);
+    }
+
+    #[test]
+    fn every_command_the_ui_calls_is_in_the_handler_the_app_manifest_and_the_capability() {
+        // The test above keeps the handler, the manifest and the capability one list; this one keeps the UI's in it,
+        // so a command the UI calls cannot be left out of all three.
+        let mut ui = ui_commands();
+        let mut handler = handler_commands();
+        ui.sort();
+        handler.sort();
+
+        assert!(ui.contains(&"check_insights".to_owned()), "{ui:?}");
+        assert_eq!(ui, handler);
     }
 
     #[test]

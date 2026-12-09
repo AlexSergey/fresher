@@ -12,6 +12,9 @@
 #[path = "sandboxes/harness.rs"]
 mod harness;
 #[cfg(test)]
+#[path = "sandboxes/held.rs"]
+mod held;
+#[cfg(test)]
 #[path = "sandboxes/insight.rs"]
 mod insight;
 #[cfg(test)]
@@ -524,6 +527,7 @@ mod positive {
         other_accounts => "other-accounts",
         stale_projects => "stale-projects",
         storage_map => "storage-map",
+        suggestions => "suggestions",
         temp => "temp",
         trash => "trash",
         trash_empty => "trash-empty",
@@ -534,6 +538,7 @@ mod positive {
         unused_toolchains_documents_denied => "unused-toolchains-documents-denied",
         unused_toolchains_off => "unused-toolchains-off",
         unused_toolchains_unknown => "unused-toolchains-unknown",
+        user_data => "user-data",
         xcode => "xcode",
         xcode_open => "xcode-open",
     }

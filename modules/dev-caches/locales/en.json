@@ -93,5 +93,7 @@
   "dev-caches.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "dev-caches.left-out.special": "A running program may be using it, so it is kept.",
   "dev-caches.left-out.app-open": "Its app is open and writes here as it works. Quit the app and scan again.",
-  "dev-caches.left-out.no-system": "Fresher could not list your open apps, so it keeps this. Scan again."
+  "dev-caches.left-out.app-open.step": "Quit {subject} to free {size}",
+  "dev-caches.left-out.no-system": "Fresher could not list your open apps, so it keeps this. Scan again.",
+  "dev-caches.left-out.no-system.step": "Scan again to free {size}"
 }

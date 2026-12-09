@@ -2,8 +2,17 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setCoreDictionary } from '../../i18n';
-import { DEMO_INSIGHT, DEMO_INSIGHT_DICTIONARY, DEMO_INSIGHT_UNKNOWN } from '../../test/demo-insight';
+import {
+  DEMO_INSIGHT,
+  DEMO_INSIGHT_DICTIONARY,
+  DEMO_INSIGHT_STOPPED,
+  DEMO_INSIGHT_UNKNOWN,
+} from '../../test/demo-insight';
 import { InsightCard } from './insight-card';
+
+// The figures' list: a `dl` has no role to query by, so it is found from its first term.
+// eslint-disable-next-line testing-library/no-node-access -- a description list has no role to query by
+const figures = (): HTMLElement | null => screen.getAllByRole('term')[0]?.closest('dl') ?? null;
 
 describe('InsightCard', () => {
   beforeEach(() => {
@@ -22,6 +31,19 @@ describe('InsightCard', () => {
       render(<InsightCard insight={DEMO_INSIGHT} onDetails={vi.fn()} />);
 
       expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+
+    it('draws no bar when the insight has no part', () => {
+      render(<InsightCard insight={DEMO_INSIGHT_STOPPED} onDetails={vi.fn()} />);
+
+      expect(screen.queryByRole('img')).toBeNull();
+    });
+
+    it('does not mark the figures busy unless told', () => {
+      render(<InsightCard insight={DEMO_INSIGHT} onDetails={vi.fn()} />);
+
+      expect(figures()).not.toHaveAttribute('aria-busy');
+      expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Details']);
     });
   });
 
@@ -43,6 +65,24 @@ describe('InsightCard', () => {
       ]);
     });
 
+    it("draws the parts as a bar with the core's sizes", () => {
+      render(<InsightCard insight={DEMO_INSIGHT} onDetails={vi.fn()} />);
+
+      expect(screen.getByRole('img', { name: /^Example tool: / })).toHaveAccessibleName(
+        'Example tool: Build cache 4.3 GB, Unused images 3.2 GB, Unused volumes 1.1 GB',
+      );
+    });
+
+    it('shows what it is given under the figures', () => {
+      render(
+        <InsightCard insight={DEMO_INSIGHT} onDetails={vi.fn()}>
+          <p>Under the figures</p>
+        </InsightCard>,
+      );
+
+      expect(screen.getByText('Under the figures')).toBeVisible();
+    });
+
     it('calls onDetails from Details', () => {
       const onDetails = vi.fn();
       render(<InsightCard insight={DEMO_INSIGHT} onDetails={onDetails} />);
@@ -50,6 +90,15 @@ describe('InsightCard', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Details' }));
 
       expect(onDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('marks the figures busy and shows the given actions before Details', () => {
+      render(
+        <InsightCard actions={<button type="button">Act</button>} busy insight={DEMO_INSIGHT} onDetails={vi.fn()} />,
+      );
+
+      expect(figures()).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Act', 'Details']);
     });
   });
 });

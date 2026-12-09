@@ -41,6 +41,7 @@
   "stale-projects.reason.tool-caches": "Nothing in this project has changed since {date}. Only {command} reads this, to run faster, and makes it again when it needs it.",
   "stale-projects.reason.tagged": "Nothing in this project has changed since {date}. A tool marked this folder as a cache it can make again.",
   "stale-projects.left-out.unread": "Fresher could not read every folder of this project, so it cannot tell when it last changed. It is kept.",
+  "stale-projects.left-out.unread.step": "Check this project's folders, then scan again to free {size}",
   "stale-projects.left-out.recent": "It or its project changed within the days set in Settings, so it is kept. A scan after those days offers it.",
   "stale-projects.left-out.cache-recent": "A build used it within the last 7 days, so it is kept."
 }

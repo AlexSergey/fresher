@@ -13,8 +13,9 @@ pub(crate) enum Verdict {
     /// Offered: an installed, closed IDE of the product uses `current`, newer than the folder's; `app` is its bundle
     /// id, the newest installed app of the product.
     Offer { current: Version, app: BundleId },
-    /// Kept, and reported as left out with the reason.
-    LeftOut(Reason),
+    /// Kept, and reported as left out with the reason. The second part is the name of the running app of the
+    /// product, for `Running`.
+    LeftOut(Reason, Option<String>),
     /// No app of the product is installed, the installed list is complete and nothing of the vendor's runs: offered
     /// as the data of an IDE that is no longer installed when every folder of the product is old enough, which is
     /// known only once the walk has seen them all (`uninstalled.rs`).
@@ -63,8 +64,8 @@ impl Reason {
         Self::SpotlightUnread,
     ];
 
-    /// Whether the folder is kept for good (the version you use, a newer one's, or an installed IDE's) or only for
-    /// now (an IDE is open, a list could not be read, it changed lately).
+    /// Whether the folder is kept for good (the version you use, a newer one's, or an installed IDE's), until the user
+    /// does a step (an IDE is open, a list could not be read) or until time passes (it changed lately).
     pub(crate) const fn kind(self) -> LeftOutKind {
         match self {
             Self::Current | Self::Newer | Self::UnknownIde | Self::InstalledElsewhere => LeftOutKind::Kept,
@@ -73,8 +74,8 @@ impl Reason {
             | Self::UnknownVersion
             | Self::NoSystem
             | Self::AppsUnread
-            | Self::SpotlightUnread
-            | Self::UsedRecently => LeftOutKind::ForNow,
+            | Self::SpotlightUnread => LeftOutKind::NeedsStep,
+            Self::UsedRecently => LeftOutKind::Recent,
         }
     }
 
@@ -105,24 +106,24 @@ pub(crate) fn decide(
 ) -> Verdict {
     let running = match running {
         Ok(running) => running,
-        Err(reason) => return Verdict::LeftOut(reason),
+        Err(reason) => return Verdict::LeftOut(reason, None),
     };
     let installed = match installed {
         Ok(installed) => installed,
-        Err(reason) => return Verdict::LeftOut(reason),
+        Err(reason) => return Verdict::LeftOut(reason, None),
     };
     let ours = |id: &BundleId| product.bundle_ids().contains(id);
     let running_ids = || running.iter().flat_map(|app| &app.bundle_ids);
-    if running_ids().any(ours) {
-        return Verdict::LeftOut(Reason::Running);
+    if let Some(app) = running.iter().find(|app| app.bundle_ids.iter().any(ours)) {
+        return Verdict::LeftOut(Reason::Running, Some(app.name.clone()));
     }
     if running_ids().any(|id| products.is_unknown_vendor_app(id)) {
-        return Verdict::LeftOut(Reason::VendorAppOpen);
+        return Verdict::LeftOut(Reason::VendorAppOpen, None);
     }
     let apps: Vec<&InstalledApp> = installed.iter().filter(|app| ours(&app.bundle_id)).collect();
     if apps.is_empty() {
         if installed.iter().any(|app| products.is_unknown_vendor_app(&app.bundle_id)) {
-            return Verdict::LeftOut(Reason::UnknownIde);
+            return Verdict::LeftOut(Reason::UnknownIde, None);
         }
         return Verdict::Uninstalled;
     }
@@ -131,17 +132,17 @@ pub(crate) fn decide(
         .map(|app| app.version.as_deref().and_then(installed_version).map(|version| (version, &app.bundle_id)))
         .collect();
     let Some(versions) = versions else {
-        return Verdict::LeftOut(Reason::UnknownVersion);
+        return Verdict::LeftOut(Reason::UnknownVersion, None);
     };
     if versions.iter().any(|&(version, _)| version == folder) {
-        return Verdict::LeftOut(Reason::Current);
+        return Verdict::LeftOut(Reason::Current, None);
     }
     // The first of the newest, so two apps of one version name the same app whatever else is installed.
     let newest = versions.into_iter().reduce(|best, next| if next.0 > best.0 { next } else { best });
     match newest {
         Some((current, app)) if folder < current => Verdict::Offer { current, app: app.clone() },
         // `None` is unreachable (`apps` is not empty, so neither is `versions`); it keeps the folder all the same.
-        Some(_) | None => Verdict::LeftOut(Reason::Newer),
+        Some(_) | None => Verdict::LeftOut(Reason::Newer, None),
     }
 }
 
@@ -153,6 +154,8 @@ mod tests {
     use crate::decide::{Reason, Verdict, decide};
     use crate::name::Version;
     use crate::products::Products;
+
+    const WEBSTORM: &str = "com.jetbrains.WebStorm";
 
     fn version(year: u16, minor: u8) -> Version {
         Version::new(year, minor).unwrap()
@@ -196,7 +199,7 @@ mod tests {
             for (apps, running) in
                 [(Err(failed()), Ok(&[][..])), (Ok(&installed[..]), Err(failed())), (Err(failed()), Err(failed()))]
             {
-                assert_eq!(on("WebStorm", version(2024, 1), apps, running), Verdict::LeftOut(Reason::NoSystem));
+                assert_eq!(on("WebStorm", version(2024, 1), apps, running), Verdict::LeftOut(Reason::NoSystem, None));
             }
         }
 
@@ -206,11 +209,11 @@ mod tests {
 
             assert_eq!(
                 on("WebStorm", version(2024, 1), Err(Reason::AppsUnread), Ok(&running)),
-                Verdict::LeftOut(Reason::AppsUnread)
+                Verdict::LeftOut(Reason::AppsUnread, None)
             );
             assert_eq!(
                 on("WebStorm", version(2024, 1), Err(Reason::AppsUnread), Err(Reason::NoSystem)),
-                Verdict::LeftOut(Reason::NoSystem)
+                Verdict::LeftOut(Reason::NoSystem, None)
             );
         }
 
@@ -221,7 +224,7 @@ mod tests {
             for apps in [&installed[..], &[]] {
                 assert_eq!(
                     webstorm(version(2024, 1), apps, &[open("com.jetbrains.WebStorm")]),
-                    Verdict::LeftOut(Reason::Running)
+                    Verdict::LeftOut(Reason::Running, Some(super::WEBSTORM.into()))
                 );
             }
         }
@@ -232,7 +235,7 @@ mod tests {
 
             assert_eq!(
                 webstorm(version(2024, 1), &installed, &[open("com.jetbrains.webstorm-eap")]),
-                Verdict::LeftOut(Reason::Running)
+                Verdict::LeftOut(Reason::Running, Some("com.jetbrains.webstorm-eap".into()))
             );
         }
 
@@ -242,7 +245,7 @@ mod tests {
 
             assert_eq!(
                 webstorm(version(2024, 1), &installed, &[open("com.jetbrains.NewIde")]),
-                Verdict::LeftOut(Reason::VendorAppOpen)
+                Verdict::LeftOut(Reason::VendorAppOpen, None)
             );
         }
 
@@ -275,14 +278,20 @@ mod tests {
             toolbox.path =
                 "/Users/me/Library/Application Support/JetBrains/Toolbox/apps/DataGrip/ch-0/253.1/DataGrip.app".into();
 
-            assert_eq!(on("DataGrip", version(2025, 3), Ok(&[toolbox]), Ok(&[])), Verdict::LeftOut(Reason::Current));
+            assert_eq!(
+                on("DataGrip", version(2025, 3), Ok(&[toolbox]), Ok(&[])),
+                Verdict::LeftOut(Reason::Current, None)
+            );
         }
 
         #[test]
         fn row_4_an_unknown_vendor_app_installed_keeps_a_product_that_is_not() {
             let installed = [app("com.jetbrains.NewIde", "2026.1"), app("com.jetbrains.WebStorm", "2025.3")];
 
-            assert_eq!(on("DataGrip", version(2024, 1), Ok(&installed), Ok(&[])), Verdict::LeftOut(Reason::UnknownIde));
+            assert_eq!(
+                on("DataGrip", version(2024, 1), Ok(&installed), Ok(&[])),
+                Verdict::LeftOut(Reason::UnknownIde, None)
+            );
         }
 
         #[test]
@@ -294,7 +303,7 @@ mod tests {
             ] {
                 assert_eq!(
                     on("DataGrip", version(2024, 1), Ok(&[]), Ok(std::slice::from_ref(&running))),
-                    Verdict::LeftOut(reason),
+                    Verdict::LeftOut(reason, (reason == Reason::Running).then(|| running.name.clone())),
                     "{running:?}"
                 );
             }
@@ -310,7 +319,7 @@ mod tests {
             ] {
                 assert_eq!(
                     webstorm(version(2024, 1), &installed, &[]),
-                    Verdict::LeftOut(Reason::UnknownVersion),
+                    Verdict::LeftOut(Reason::UnknownVersion, None),
                     "{installed:?}"
                 );
             }
@@ -320,7 +329,7 @@ mod tests {
         fn row_6_keeps_the_version_in_use() {
             let installed = [app("com.jetbrains.WebStorm", "2025.3.1")];
 
-            assert_eq!(webstorm(version(2025, 3), &installed, &[]), Verdict::LeftOut(Reason::Current));
+            assert_eq!(webstorm(version(2025, 3), &installed, &[]), Verdict::LeftOut(Reason::Current, None));
         }
 
         #[test]
@@ -328,7 +337,10 @@ mod tests {
             let installed = [app("com.jetbrains.intellij", "2025.2"), app("com.jetbrains.intellij-EAP", "2025.3 EAP")];
 
             for folder in [version(2025, 2), version(2025, 3)] {
-                assert_eq!(on("IntelliJIdea", folder, Ok(&installed), Ok(&[])), Verdict::LeftOut(Reason::Current));
+                assert_eq!(
+                    on("IntelliJIdea", folder, Ok(&installed), Ok(&[])),
+                    Verdict::LeftOut(Reason::Current, None)
+                );
             }
         }
 
@@ -337,7 +349,7 @@ mod tests {
             let installed = [app("com.jetbrains.WebStorm", "2025.3")];
 
             for folder in [version(2025, 4), version(2025, 10), version(2026, 1)] {
-                assert_eq!(webstorm(folder, &installed, &[]), Verdict::LeftOut(Reason::Newer));
+                assert_eq!(webstorm(folder, &installed, &[]), Verdict::LeftOut(Reason::Newer, None));
             }
         }
 
@@ -346,8 +358,14 @@ mod tests {
             let installed = [app("com.jetbrains.WebStorm", "2025.3")];
             let running = [open("com.jetbrains.WebStorm")];
 
-            assert_eq!(webstorm(version(2025, 3), &installed, &running), Verdict::LeftOut(Reason::Running));
-            assert_eq!(webstorm(version(2025, 3), &[], &running), Verdict::LeftOut(Reason::Running));
+            assert_eq!(
+                webstorm(version(2025, 3), &installed, &running),
+                Verdict::LeftOut(Reason::Running, Some(super::WEBSTORM.into()))
+            );
+            assert_eq!(
+                webstorm(version(2025, 3), &[], &running),
+                Verdict::LeftOut(Reason::Running, Some(super::WEBSTORM.into()))
+            );
         }
 
         #[test]
@@ -355,9 +373,9 @@ mod tests {
             let installed = [app("com.jetbrains.WebStorm", "2025.1"), app("com.jetbrains.WebStorm", "2025.3")];
 
             for folder in [version(2025, 1), version(2025, 3)] {
-                assert_eq!(webstorm(folder, &installed, &[]), Verdict::LeftOut(Reason::Current));
+                assert_eq!(webstorm(folder, &installed, &[]), Verdict::LeftOut(Reason::Current, None));
             }
-            assert_eq!(webstorm(version(2026, 1), &installed, &[]), Verdict::LeftOut(Reason::Newer));
+            assert_eq!(webstorm(version(2026, 1), &installed, &[]), Verdict::LeftOut(Reason::Newer, None));
         }
 
         #[test]
@@ -366,7 +384,7 @@ mod tests {
 
             assert_eq!(
                 on("WebStorm", version(2024, 1), Err(Reason::NoSystem), Ok(&running)),
-                Verdict::LeftOut(Reason::NoSystem)
+                Verdict::LeftOut(Reason::NoSystem, None)
             );
         }
     }

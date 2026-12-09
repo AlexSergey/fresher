@@ -3,7 +3,7 @@
 //! running apps (`MacRunningApps`), the clock (`SystemClock`), external programs (`ProcessCommandRunner`), what the
 //! system's privacy protection lets the app see (`MacAccess`), System Settings and Finder (`MacSystemUi`), Finder's
 //! settings (`MacFinderSettings`), the version of macOS (`MacosVersion`, `macos_version`), and the installer receipts
-//! (`MacInstallRecords`), and the other accounts (`MacAccounts`).
+//! (`MacInstallRecords`), the other accounts (`MacAccounts`), and the swap in use (`MacSwap`).
 //!
 //! Safe Rust only: the few calls into the system that need FFI (the process table) live in `fresher-macos`.
 
@@ -27,6 +27,7 @@ mod process;
 mod running;
 mod signature;
 mod spotlight;
+mod swap;
 mod system_ui;
 
 pub use access::MacAccess;
@@ -42,4 +43,5 @@ pub use macos_version::{MacosVersion, macos_version};
 pub use process::{COMMAND_TIMEOUT, ProcessCommandRunner};
 pub use running::MacRunningApps;
 pub use spotlight::{INDEX_CHECK_TIMEOUT, MacMounts, Mounts, SpotlightSearch};
+pub use swap::MacSwap;
 pub use system_ui::MacSystemUi;

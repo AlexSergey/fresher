@@ -55,14 +55,21 @@ fn kept(item: &Item<'_>) -> Verdict {
     verdict(item, &running())
 }
 
+/// The verdict `reason` gives; `AppOpen` names the running app of `running()`.
 fn left_out(reason: Reason) -> Verdict {
-    Verdict::LeftOut(reason)
+    let subject = (reason == Reason::AppOpen).then(|| "Editor".to_owned());
+    Verdict::LeftOut(reason, subject)
+}
+
+/// Held by the newest change `secs` seconds ago.
+fn held(secs: u64) -> Verdict {
+    Verdict::Held { newest: Timestamp::from_secs(NOW - secs) }
 }
 
 mod negative {
     use fresher_core::{EntryFacts, EntryKind, RunningSet, Timestamp};
 
-    use super::{DAY, N, NOW, ago, file, folder, kept, left_out, with_inside};
+    use super::{DAY, N, NOW, ago, file, folder, held, kept, left_out, with_inside};
     use crate::decide::{Item, NoSystem, Reason, Scan, Verdict, decide};
 
     #[test]
@@ -129,14 +136,14 @@ mod negative {
     }
 
     #[test]
-    fn exactly_the_days_old_is_recent() {
+    fn exactly_the_days_old_is_held() {
         let item = Item { modified: ago(N), changed: ago(N), ..file("boundary") };
         let old_folder = with_inside(Item { modified: ago(N), changed: ago(N), ..folder("f") }, |inside| {
             inside.newest_change = ago(N);
         });
 
-        assert_eq!(kept(&item), left_out(Reason::Recent));
-        assert_eq!(kept(&old_folder), left_out(Reason::Recent));
+        assert_eq!(kept(&item), held(N));
+        assert_eq!(kept(&old_folder), held(N));
     }
 
     #[test]
@@ -163,40 +170,49 @@ mod negative {
     }
 
     #[test]
-    fn an_old_modification_with_a_fresh_status_change_is_recent() {
+    fn an_old_modification_with_a_fresh_status_change_is_held_by_it() {
         let unpacked = Item { modified: ago(2000 * DAY), changed: ago(60), ..file("unpacked") };
         let folder = Item { modified: ago(2000 * DAY), changed: ago(60), ..folder("unpacked") };
 
-        assert_eq!(kept(&unpacked), left_out(Reason::Recent));
-        assert_eq!(kept(&folder), left_out(Reason::Recent));
+        assert_eq!(kept(&unpacked), held(60));
+        assert_eq!(kept(&folder), held(60));
     }
 
     #[test]
-    fn an_old_folder_with_one_file_changed_yesterday_is_recent() {
+    fn an_old_folder_with_one_file_changed_yesterday_is_held_by_it() {
         let item = with_inside(folder("build"), |inside| inside.newest_change = ago(DAY));
 
-        assert_eq!(kept(&item), left_out(Reason::Recent));
+        assert_eq!(kept(&item), held(DAY));
     }
 
     #[test]
-    fn a_file_read_within_the_days_keeps_its_item() {
+    fn a_file_read_within_the_days_holds_its_item_by_its_newest_change() {
         let read = Item { accessed: ago(DAY), ..file("read.dat") };
         let read_at_the_boundary = Item { accessed: ago(N), ..file("read.dat") };
-        let read_in_the_future = Item { accessed: Some(Timestamp::from_secs(NOW + DAY)), ..file("read.dat") };
         let folder = with_inside(folder("build"), |inside| inside.newest_file_access = ago(DAY));
 
-        for item in [read, read_at_the_boundary, read_in_the_future, folder] {
-            assert_eq!(kept(&item), left_out(Reason::Recent), "{:?}", item.accessed);
+        for item in [read, read_at_the_boundary, folder] {
+            assert_eq!(kept(&item), held(30 * DAY), "{:?}", item.accessed);
         }
     }
 
     #[test]
-    fn a_higher_setting_keeps_what_the_default_offers() {
+    fn a_file_read_in_the_future_stays_left_out() {
+        let read_in_the_future = Item { accessed: Some(Timestamp::from_secs(NOW + DAY)), ..file("read.dat") };
+        let folder =
+            with_inside(folder("build"), |inside| inside.newest_file_access = Some(Timestamp::from_secs(NOW + DAY)));
+
+        assert_eq!(kept(&read_in_the_future), left_out(Reason::Recent));
+        assert_eq!(kept(&folder), left_out(Reason::Recent));
+    }
+
+    #[test]
+    fn a_higher_setting_holds_what_the_default_offers() {
         let set = RunningSet::default();
         let item = Item { modified: ago(10 * DAY), changed: ago(10 * DAY), accessed: None, ..file("ten-days") };
         let scan = Scan { now: Timestamp::from_secs(NOW), days: 14, running: Ok(&set) };
 
-        assert_eq!(decide(&item, &scan), left_out(Reason::Recent));
+        assert_eq!(decide(&item, &scan), held(10 * DAY));
     }
 
     #[test]

@@ -45,7 +45,7 @@ impl Reason {
         match self {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::NoSystem | Self::AppOpen => LeftOutKind::ForNow,
+            Self::NoSystem | Self::AppOpen => LeftOutKind::NeedsStep,
         }
     }
 }
@@ -65,7 +65,8 @@ pub(crate) enum Verdict {
     /// Not recognized: nothing is said.
     NotClaimed,
     /// Recognized, kept, and reported as left out with the reason; its name still counts among the newest versions.
-    LeftOut(Reason, Named),
+    /// The third part is the open app's name (the apps' names, joined, when both of Xcode's run) for `AppOpen`.
+    LeftOut(Reason, Named, Option<String>),
     /// Offered.
     Offered(Named),
 }
@@ -107,18 +108,25 @@ pub(crate) fn decide<'r>(
         return Verdict::NotClaimed;
     }
     if inside.special {
-        return Verdict::LeftOut(Reason::Special, named);
+        return Verdict::LeftOut(Reason::Special, named, None);
     }
     let facts = candidate.facts;
     if !facts.owned_by_user || facts.system_immutable || facts.restricted || facts.user_immutable || inside.foreign {
-        return Verdict::LeftOut(Reason::NotYours, named);
+        return Verdict::LeftOut(Reason::NotYours, named, None);
     }
-    let Ok(running) = running() else { return Verdict::LeftOut(Reason::NoSystem, named) };
-    let open = running.apps().iter().any(|app| {
-        app.bundle_ids.iter().any(|id| XCODE_APPS.iter().any(|xcode| id.as_str().eq_ignore_ascii_case(xcode)))
-    });
-    if open {
-        return Verdict::LeftOut(Reason::AppOpen, named);
+    let Ok(running) = running() else { return Verdict::LeftOut(Reason::NoSystem, named, None) };
+    let mut open: Vec<&str> = running
+        .apps()
+        .iter()
+        .filter(|app| {
+            app.bundle_ids.iter().any(|id| XCODE_APPS.iter().any(|xcode| id.as_str().eq_ignore_ascii_case(xcode)))
+        })
+        .map(|app| app.name.as_str())
+        .collect();
+    if !open.is_empty() {
+        open.sort_unstable();
+        open.dedup();
+        return Verdict::LeftOut(Reason::AppOpen, named, Some(open.join(" and ")));
     }
     Verdict::Offered(named)
 }
@@ -128,7 +136,8 @@ pub(crate) fn decide<'r>(
 pub(crate) fn recent<'a>(decided: impl IntoIterator<Item = (&'a Row, &'a Verdict)>) -> BTreeSet<(String, Version)> {
     let mut all: BTreeSet<(&str, &Version)> = BTreeSet::new();
     for (row, verdict) in decided {
-        let (Verdict::Offered(Named::DeviceSupport(name)) | Verdict::LeftOut(_, Named::DeviceSupport(name))) = verdict
+        let (Verdict::Offered(Named::DeviceSupport(name)) | Verdict::LeftOut(_, Named::DeviceSupport(name), _)) =
+            verdict
         else {
             continue;
         };

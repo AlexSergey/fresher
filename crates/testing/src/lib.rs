@@ -56,7 +56,7 @@ pub use special_files::make_pipe;
 pub use stated_apps::StatedInstalledApps;
 pub use swapper::Swapper;
 pub use system_fakes::{
-    FakeAccounts, FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeProcess, FakeRunningApps,
+    FakeAccounts, FakeFinderSettings, FakeInstallRecords, FakeInstalledApps, FakeProcess, FakeRunningApps, FakeSwap,
     bundle_facts, changed_at, fake_system, installed_app, running_app, signed_by,
 };
 pub use tree_description::{FIXTURE_NOW, TreeDescription, laid_out, time_at_age};

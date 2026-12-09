@@ -294,13 +294,14 @@ pub(crate) mod sample {
 
     /// A module that claims every folder named `Caches` as a Low-danger finding; built with `failing()`, it fails in
     /// `finish`; with `leaving_out(reason)`, it leaves out one item of 7 bytes of its category in `finish` (of
-    /// `left_out_category`, when set).
+    /// `left_out_category`, when set, about `left_out_subject`, when set).
     pub(crate) struct CacheModule {
         descriptor: ModuleDescriptor,
         interests: Vec<Interest>,
         fail_in_finish: bool,
         left_out: Option<&'static str>,
         left_out_category: Option<CategoryId>,
+        left_out_subject: Option<&'static str>,
         insights: Vec<fresher_core::Insight>,
     }
 
@@ -328,6 +329,7 @@ pub(crate) mod sample {
                 fail_in_finish: false,
                 left_out: None,
                 left_out_category: None,
+                left_out_subject: None,
                 insights: vec![],
             }
         }
@@ -400,6 +402,11 @@ pub(crate) mod sample {
         pub(crate) fn in_category(self, category: CategoryId) -> Self {
             Self { left_out_category: Some(category), ..self }
         }
+
+        /// This module, leaving out its item about the app `subject`.
+        pub(crate) fn about(self, subject: &'static str) -> Self {
+            Self { left_out_subject: Some(subject), ..self }
+        }
     }
 
     impl Module for CacheModule {
@@ -445,6 +452,7 @@ pub(crate) mod sample {
                     path: "/sample/kept".into(),
                     title: Text::new(TextKey::new("sample.item.title").unwrap())
                         .with("name", TextArg::Text("x".into())),
+                    subject: self.left_out_subject.map(String::from),
                 });
             }
             for insight in &self.insights {

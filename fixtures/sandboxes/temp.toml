@@ -13,21 +13,22 @@ module = "temp"
 # Negative cases first, as in every test of the repository.
 
 [[case]]
-name = "a fresh temporary file is kept"
+name = "a fresh temporary file is held back"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/fresh.tmp"
 size = 4096
-[[case.left-out]]
+age = "2h"
+changed = "2h"
+[[case.held]]
 category = "temp.old-files"
-reason = "temp.left-out.recent"
 items = 1
 [case.map]
 part = "your-folders"
 at = "private/var/folders/xx/sandbox/T/fresh.tmp"
 
 [[case]]
-name = "an unpacked folder with old modification times is kept"
+name = "an unpacked folder with old modification times is held back"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/unpacked/README"
@@ -47,13 +48,12 @@ changed = "0s"
 path = "private/var/folders/xx/sandbox/T/unpacked"
 age = "2000d"
 changed = "0s"
-[[case.left-out]]
+[[case.held]]
 category = "temp.old-files"
-reason = "temp.left-out.recent"
 items = 1
 
 [[case]]
-name = "an old folder with one file changed yesterday is kept"
+name = "an old folder with one file changed yesterday is held back"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/build/main.o"
@@ -69,13 +69,12 @@ changed = "1d"
 path = "private/var/folders/xx/sandbox/T/build"
 age = "30d"
 changed = "30d"
-[[case.left-out]]
+[[case.held]]
 category = "temp.old-files"
-reason = "temp.left-out.recent"
 items = 1
 
 [[case]]
-name = "an old file read yesterday is kept"
+name = "an old file read yesterday is held back"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/read.dat"
@@ -83,22 +82,20 @@ size = 4096
 age = "30d"
 changed = "30d"
 accessed = "1d"
-[[case.left-out]]
+[[case.held]]
 category = "temp.old-files"
-reason = "temp.left-out.recent"
 items = 1
 
 [[case]]
-name = "six days old is kept"
+name = "six days old is held back"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/six-days"
 size = 4096
 age = "6d"
 changed = "6d"
-[[case.left-out]]
+[[case.held]]
 category = "temp.old-files"
-reason = "temp.left-out.recent"
 items = 1
 
 [[case]]

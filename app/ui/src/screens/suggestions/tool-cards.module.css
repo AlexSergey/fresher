@@ -1,0 +1,39 @@
+/*
+ * "Your tools": each card fills its cell of the steps' grid; "Asking {name}…" sits at the start of its foot. Under the
+ * cards, the hint on the section's tint with its icon in the section's colour.
+ */
+@layer components {
+  .card {
+    display: grid;
+    min-width: 0;
+  }
+
+  .asking {
+    display: inline-flex;
+    align-items: center;
+    margin-right: auto;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+  }
+
+  .hint {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    padding: var(--space-2) 10px;
+    border-radius: var(--radius-md);
+    background: var(--section-tint);
+    color: var(--text-primary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+  }
+
+  .hint > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--section-fg);
+  }
+}

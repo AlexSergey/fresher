@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setCoreDictionary } from '../../i18n';
 import { DEMO_DICTIONARY, DEMO_LEFT_OUT } from '../../test/demo-scan';
-import { forNowCount, keptCount, leftOutEntry } from '../../test/left-out';
+import { keptCount, leftOutEntry, needsStepCount, recentCount } from '../../test/left-out';
 import { LeftOutLines } from './left-out-lines';
 
 const MB = 1_000_000;
@@ -26,8 +26,8 @@ const items = (): HTMLElement | null => screen.queryByRole('list', { name: 'The 
 
 const toggle = (name: RegExp): HTMLElement => screen.getByRole('button', { name });
 
-// A count of two caches held back for now while their app is open.
-const TWO = forNowCount('demo.caches', 'demo.left-out.open', sized(5 * MB), [
+// A count of two caches held back while their app is open.
+const TWO = needsStepCount('demo.caches', 'demo.left-out.open', sized(5 * MB), [
   leftOutEntry(named('editor'), '/Users/someone/Library/Caches/editor', sized(4 * MB)),
   leftOutEntry(named('notes'), '/Users/someone/Library/Caches/notes', sized(MB)),
 ]);
@@ -44,7 +44,7 @@ describe('LeftOutLines', () => {
       expect(screen.queryByRole('list')).not.toBeInTheDocument();
     });
 
-    it('shows no item of a line held back for now before its toggle is pressed', () => {
+    it('shows no item of a line held back before its toggle is pressed', () => {
       render(<LeftOutLines counts={[TWO]} />);
 
       expect(toggle(/^2 items left out \(5 MB\)/u)).toHaveAttribute('aria-expanded', 'false');
@@ -52,8 +52,8 @@ describe('LeftOutLines', () => {
       expect(screen.queryByText('Example: editor')).not.toBeVisible();
     });
 
-    it('has no toggle on a line held back for now with no item to show', () => {
-      render(<LeftOutLines counts={[forNowCount('demo.caches', 'demo.left-out.open', sized(MB), [], 0)]} />);
+    it('has no toggle on a line held back with no item to show', () => {
+      render(<LeftOutLines counts={[needsStepCount('demo.caches', 'demo.left-out.open', sized(MB), [], 0)]} />);
 
       expect(screen.queryByRole('button')).toBeNull();
       expect(screen.getByRole('list', { name: 'Left out of this list' })).toHaveTextContent(/^0 items left out/u);
@@ -104,7 +104,7 @@ describe('LeftOutLines', () => {
     });
 
     it('folds each line on its own', () => {
-      const other = forNowCount('demo.caches', 'demo.error.failed', sized(MB), [
+      const other = needsStepCount('demo.caches', 'demo.error.failed', sized(MB), [
         leftOutEntry(named('music'), '/Users/someone/Library/Caches/music', sized(MB)),
       ]);
       render(<LeftOutLines counts={[TWO, other]} />);
@@ -123,7 +123,7 @@ describe('LeftOutLines', () => {
       expect(screen.getByText('Example: editor')).toBeVisible();
     });
 
-    it('shows a reason both kept for good and held back for now on two lines', () => {
+    it('shows a reason both kept for good and held back on two lines', () => {
       const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const kept = keptCount('demo.caches', 'demo.left-out.open', 3, sized(2 * MB));
       render(<LeftOutLines counts={[kept, DEMO_LEFT_OUT]} />);
@@ -158,8 +158,21 @@ describe('LeftOutLines', () => {
       expect(rows[1]).toHaveTextContent('Example: notes');
     });
 
+    it('folds a line held back only by time like one that needs a step, before the ones kept for good', () => {
+      const recent = recentCount('demo.caches', 'demo.left-out.open', sized(4 * MB), [
+        leftOutEntry(named('editor'), '/a/editor', sized(4 * MB)),
+      ]);
+      render(<LeftOutLines counts={[KEPT, recent]} />);
+
+      const [first] = within(screen.getByRole('list', { name: 'Left out of this list' })).getAllByRole('listitem');
+      expect(first).toHaveAttribute('data-kind', 'recent');
+      fireEvent.click(toggle(/^1 item left out \(4 MB\)/u));
+
+      expect(within(items() as HTMLElement).getByText('Example: editor')).toBeVisible();
+    });
+
     it('says how many more items the core counted but did not list', () => {
-      const count = forNowCount(
+      const count = needsStepCount(
         'demo.caches',
         'demo.left-out.open',
         sized(9 * MB),

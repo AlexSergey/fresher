@@ -8,7 +8,7 @@
     {
       "category": "downloads.unfinished",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "downloads.left-out.browser-open"
@@ -38,7 +38,21 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 0
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Google Chrome"
+          }
+        },
+        "key": "downloads.left-out.browser-open.step"
+      },
+      "subject": "Google Chrome"
     }
   ],
   "map": {

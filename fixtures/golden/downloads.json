@@ -1,6 +1,79 @@
 {
   "kept": {
-    "findings": [],
+    "findings": [
+      {
+        "category": "downloads.large-untouched",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "large-untouched/recent.mov",
+          "module": "downloads"
+        },
+        "reason": {
+          "args": {},
+          "key": "downloads.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Downloads/recent.mov"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 2000000000,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Downloads/recent.mov"
+        },
+        "title": {
+          "args": {
+            "name": {
+              "kind": "text",
+              "value": "recent.mov"
+            }
+          },
+          "key": "downloads.title"
+        }
+      },
+      {
+        "category": "downloads.unfinished",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "unfinished/b.opdownload",
+          "module": "downloads"
+        },
+        "reason": {
+          "args": {},
+          "key": "downloads.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Downloads/b.opdownload"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Downloads/b.opdownload"
+        },
+        "title": {
+          "args": {
+            "name": {
+              "kind": "text",
+              "value": "b.opdownload"
+            }
+          },
+          "key": "downloads.title"
+        }
+      }
+    ],
     "leftOut": [
       {
         "category": "downloads.installers",
@@ -84,7 +157,7 @@
       },
       {
         "category": "downloads.unfinished",
-        "path": "Downloads/b.opdownload",
+        "path": "Downloads/c.part",
         "reason": "downloads.left-out.recent",
         "sizes": {
           "allocated": 4096,
@@ -96,7 +169,7 @@
           "args": {
             "name": {
               "kind": "text",
-              "value": "b.opdownload"
+              "value": "c.part"
             }
           },
           "key": "downloads.title"
@@ -117,26 +190,6 @@
             "name": {
               "kind": "text",
               "value": "f.download"
-            }
-          },
-          "key": "downloads.title"
-        }
-      },
-      {
-        "category": "downloads.large-untouched",
-        "path": "Downloads/recent.mov",
-        "reason": "downloads.left-out.recent",
-        "sizes": {
-          "allocated": 0,
-          "completeness": "complete",
-          "logical": 2000000000,
-          "reclaimable": 0
-        },
-        "title": {
-          "args": {
-            "name": {
-              "kind": "text",
-              "value": "recent.mov"
             }
           },
           "key": "downloads.title"

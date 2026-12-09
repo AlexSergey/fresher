@@ -9,7 +9,7 @@ import { highTick, tickHigh } from './support/confirm';
 
 // The Apps screen and an app's page on the mocked core: the list and its filter, the uninstall from a row or a page with
 // its choice made in the confirmation, the two copies of one app, the reason an app is not offered, and put back of an
-// uninstall from Cleanups.
+// uninstall from History.
 
 type Script = CoreScript;
 
@@ -471,11 +471,11 @@ test.describe('positive cases', () => {
     await expect.poll(() => page.evaluate((key) => (globalThis as never)[key] as number[], REVEALED)).toEqual([4]);
   });
 
-  test('an uninstall comes back by put back from Cleanups', async ({ page }) => {
+  test('an uninstall comes back by put back from History', async ({ page }) => {
     await openApps(page);
-    await page.getByRole('navigation').getByRole('button', { name: 'Cleanups' }).click();
+    await page.getByRole('navigation').getByRole('button', { name: 'History' }).click();
     await page
-      .getByRole('list', { name: 'Cleanups, newest first' })
+      .getByRole('list', { name: 'History, newest first' })
       .getByRole('button', { name: /Jan 2, 2025/ })
       .click();
 

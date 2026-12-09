@@ -11,6 +11,7 @@ use fresher_core::{
 };
 
 use crate::error::EngineError;
+use crate::results::is_held;
 
 /// One finding of the selection, after the checks the builder makes alone.
 #[derive(Debug)]
@@ -21,9 +22,9 @@ pub(crate) enum Sorted<'a> {
 }
 
 /// The findings `selection` stands for: the findings picked one by one, and each picked category's findings minus
-/// its exceptions, each once. `categories` are the registered categories in the overview's order; the answer is in
-/// the order the confirmation shows the items: by category, then by how they go (moved, emptied, by a tool), then
-/// largest first.
+/// its exceptions and its held findings, each once. `categories` are the registered categories in the overview's
+/// order; the answer is in the order the confirmation shows the items: by category, then by how they go (moved,
+/// emptied, by a tool), then largest first.
 ///
 /// Refused: an empty selection or one that stands for nothing (`NothingToClean`), an id the scan did not produce
 /// (`UnknownFinding`, also among the exceptions), a category nobody registered (`UnknownCategory`), more than
@@ -50,10 +51,11 @@ pub(crate) fn expand<'a>(
             .find(|category| category.as_str() == pick.category())
             .ok_or_else(|| CommandError::UnknownCategory { id: pick.category().to_owned() })?;
         let except = pick.except().iter().map(|&id| known(id).map(Finding::id)).collect::<Result<HashSet<_>, _>>()?;
-        // A category picked whole brings what the app can remove: the rest was never offered.
-        let of_category = findings
-            .iter()
-            .filter(|finding| finding.finding().category() == *category && finding.removability().is_removable());
+        // A category picked whole brings what the app can remove and holds back for nothing: the rest was never
+        // offered. A held finding is planned only when its id is picked.
+        let of_category = findings.iter().filter(|finding| {
+            finding.finding().category() == *category && finding.removability().is_removable() && !is_held(finding)
+        });
         picked.extend(of_category.map(Finding::id).filter(|id| !except.contains(id)));
     }
     if picked.is_empty() {

@@ -95,7 +95,7 @@ describe('InsightScreen', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-      expect(getScreen()).toStrictEqual({ fromInsight: 'demo/demo-tool', kind: 'scan' });
+      expect(getScreen()).toStrictEqual({ fromInsight: 'demo/demo-tool', kind: 'suggestions' });
     });
 
     it('shows the notes', () => {

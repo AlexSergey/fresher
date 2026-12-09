@@ -25,3 +25,4 @@ The same module and the same table as [`logs-app-logs.md`](./logs-app-logs.md): 
 is `DiagnosticReports` is a crash report, any other file is an app log. One finding per file. Never claimed: a folder,
 a link, `.plist`, `.db`, `.sqlite`, `.sqlite-wal`, `.sqlite-shm`, `.lock`, `.pid`, anything outside `~/Library/Logs`,
 and the system-wide logs. The setting is `logs.older-than-days`: 7 to 90 days, 7 by default, one for both categories.
+A report changed within those days is held back on Suggestions, at High, as a recent log is.

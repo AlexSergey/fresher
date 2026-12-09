@@ -6,6 +6,35 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### Suggestions
+
+- **A new screen, Suggestions, holds everything Fresher finds but does not tick**, in the sidebar under Clean up with
+  its count. It opens with a ring and the size that is yours to decide, then five sections, each saying what to do:
+  "Needs a step from you", "Your tools", "Held back for now", "Only you can remove" and "Your data and the system".
+  None of it is in "can be freed", and opening it reads nothing.
+- **Clean up and History**: Scan is now called Clean up, Cleanups is called History, and Clean up shows only what can
+  be cleaned, with one tile "N suggestions" that opens Suggestions. "Found, but left out" and the Docker cards moved
+  there.
+- **Items held back for now can be ticked**: a download, a log, a temporary file, an AI assistant's session or an old
+  project's folder that changed lately is no longer only a count. Each is a row you may tick yourself; it comes to
+  Review at High, is checked again right before it goes, and a file changed after the scan is left alone.
+- **A step names the open app**: "Quit Xcode to free 1.2 GB" instead of a general line.
+- **Steps for what Fresher could not see**: a place it was not allowed into is a step on Suggestions,
+  "Turn on Full Disk Access".
+
+### What Fresher finds
+
+- **Swap in use and a macOS update waiting to be installed** are named under "Your data and the system", with where
+  to free them.
+- **Photos, Mail and Messages attachments of 1 GiB or more** are named with the place to clean them in their app.
+  Fresher only reads sizes, never opens a library or a message. Several Photos libraries are one line, and a library
+  Fresher cannot read in full hides the line.
+
+### Your tools
+
+- **Check again on a Docker card**: after you run a command yourself, press it to read the figures again. It asks the
+  runtime only when pressed, and the card shows the old figures dimmed until the answer comes.
+
 ## [0.3.0] - 2026-12-05
 
 The third release for testers: more of what developers leave behind (old AI assistant sessions, more kinds of old

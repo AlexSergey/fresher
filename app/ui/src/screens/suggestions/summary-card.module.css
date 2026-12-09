@@ -1,0 +1,171 @@
+/*
+ * The summary of Suggestions, on the disk card's surface: the ring split by section with the size in its centre, then
+ * the title, the line under it and the legend in two columns, filled down the first column first. One section: the
+ * size big beside the title, on one row.
+ */
+@layer components {
+  .card {
+    --ring-track: var(--swoosh-track);
+
+    display: flex;
+    align-items: center;
+    padding: 22px 28px;
+    border: 1px solid var(--tile-border);
+    border-radius: var(--radius-card);
+    background: var(--surface-card);
+    gap: var(--space-8);
+  }
+
+  .card[data-single] {
+    padding: 18px 24px;
+    gap: var(--space-4);
+  }
+
+  .ring {
+    flex: none;
+    padding: var(--ring-pad);
+  }
+
+  /* The ring's inside, as wide as the band leaves it: the size's font is measured against it. */
+  .centre {
+    width: 100%;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  /* The size takes its full font while it fits; a longer one shrinks to stay inside the ring (as the disk card's). */
+  .size {
+    --count-font: calc(26rem / 13);
+
+    font-size: min(var(--count-font), calc(90cqi / (var(--count-chars, 1) * 0.58)));
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .caption {
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    white-space: nowrap;
+  }
+
+  .single {
+    flex: none;
+    font-size: calc(26rem / 13);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .side {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .heading {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+  }
+
+  .text {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .legend {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    color: var(--text-legend);
+    font-size: var(--type-body-size);
+    gap: 2px 18px;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--legend-rows, 1), auto);
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    padding: 5px var(--space-2);
+    border-radius: var(--radius-md);
+    gap: var(--space-2);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .row[data-highlighted] {
+    background-color: var(--surface-hover);
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: var(--radius-2xs);
+    background-color: var(--suggestion-step);
+  }
+
+  .swatch[data-tone='suggestion-tool'] {
+    background-color: var(--suggestion-tool);
+  }
+
+  .swatch[data-tone='suggestion-held'] {
+    background-color: var(--suggestion-held);
+  }
+
+  .swatch[data-tone='suggestion-only-you'] {
+    background-color: var(--suggestion-only-you);
+  }
+
+  .swatch[data-tone='suggestion-holder'] {
+    background-color: var(--suggestion-holder);
+  }
+
+  .name {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .amount {
+    flex: none;
+    color: var(--text-primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .row {
+      transition: none;
+    }
+  }
+
+  :root[data-motion='reduced'] .row {
+    transition: none;
+  }
+}

@@ -114,7 +114,7 @@ mod negative {
             let inside = found.inside.map(|inside| Inside { special: true, foreign: true, ..inside });
             let found = Candidate { inside, ..found };
 
-            assert_eq!(decide(&found, &row, Ok(&running(&[]))), Verdict::LeftOut(Reason::Special), "{}", row.id);
+            assert_eq!(decide(&found, &row, Ok(&running(&[]))), Verdict::LeftOut(Reason::Special, None), "{}", row.id);
         }
     }
 
@@ -128,15 +128,15 @@ mod negative {
         for facts in [theirs, flagged, restricted, locked] {
             let found = Candidate { facts, ..found.clone() };
 
-            assert_eq!(decide(&found, &hub, Ok(&running(&[]))), Verdict::LeftOut(Reason::NotYours), "{facts:?}");
+            assert_eq!(decide(&found, &hub, Ok(&running(&[]))), Verdict::LeftOut(Reason::NotYours, None), "{facts:?}");
         }
         let inside = found.inside.map(|inside| Inside { foreign: true, ..inside });
         let foreign = Candidate { inside, ..found };
-        assert_eq!(decide(&foreign, &hub, Ok(&running(&[]))), Verdict::LeftOut(Reason::NotYours));
+        assert_eq!(decide(&foreign, &hub, Ok(&running(&[]))), Verdict::LeftOut(Reason::NotYours, None));
 
         let (lm, found) = lm_model("lm-studio");
         let locked = Candidate { facts: locked, ..found };
-        assert_eq!(decide(&locked, &lm, Err(NoSystem)), Verdict::LeftOut(Reason::NotYours));
+        assert_eq!(decide(&locked, &lm, Err(NoSystem)), Verdict::LeftOut(Reason::NotYours, None));
     }
 
     #[test]
@@ -144,7 +144,7 @@ mod negative {
         for id in ["lm-studio", "lm-studio-old"] {
             let (lm, found) = lm_model(id);
 
-            assert_eq!(decide(&found, &lm, Err(NoSystem)), Verdict::LeftOut(Reason::NoSystem), "{id}");
+            assert_eq!(decide(&found, &lm, Err(NoSystem)), Verdict::LeftOut(Reason::NoSystem, None), "{id}");
         }
     }
 
@@ -154,7 +154,7 @@ mod negative {
         for id in ["lm-studio", "lm-studio-old"] {
             let (lm, found) = lm_model(id);
 
-            assert_eq!(decide(&found, &lm, Ok(&open)), Verdict::LeftOut(Reason::AppOpen), "{id}");
+            assert_eq!(decide(&found, &lm, Ok(&open)), Verdict::LeftOut(Reason::AppOpen, Some("App".into())), "{id}");
         }
     }
 }

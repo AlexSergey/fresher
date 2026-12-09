@@ -16,7 +16,7 @@ use fresher_engine::{CleanupPorts, Engine};
 use fresher_macos::{
     MacFolderReader, MacOpenFiles, MacTrash, MacVolumes, current_user, places_that_prompt, protection,
 };
-use fresher_sandbox::{Sandbox, StatedSpace, StatedTimes, World};
+use fresher_sandbox::{Sandbox, StatedSpace, StatedTimes, StatedUpdate, World};
 use fresher_store::{DataFolder, FileCleanupJournal};
 use fresher_system::{
     AppSearch, BundleReader, COMMAND_TIMEOUT, DeclaredSearch, IdGroups, MacFinderSettings, MacInstalledApps,
@@ -299,7 +299,8 @@ pub fn sandbox_engine(
     Ok(compose(sandbox, real_home, real_data_folder, |_| Ok(ports))?.0)
 }
 
-/// The sandbox's engine and its checked layout, its ports made by `ports` once the sandbox is checked.
+/// The sandbox's engine and its checked layout, its ports made by `ports` once the sandbox is checked. Its swap in use
+/// and its start-up disk's waiting update are the ones its world states (`[system]`), never the Mac's.
 pub(crate) fn compose(
     mode: &SandboxMode,
     real_home: &Path,
@@ -314,6 +315,8 @@ pub(crate) fn compose(
     let ports = ports(&sandbox)?;
     let world = World::read(&sandbox).map_err(SandboxRefusal::World)?;
     let home = sandbox.home();
+    // A sandbox never shows the Mac's waiting update or swap: only the ones its world states.
+    let volumes: Arc<dyn Volumes> = Arc::new(StatedUpdate::new(ports.volumes, world.system()));
     let known_folders: Arc<dyn KnownFolders> = Arc::new(sandbox.known_folders());
     let data = DataFolder::open(sandbox.data_folder())?;
     // Each list keeps its own carve-outs: the real Mac stays safe whatever a bug does, and the sandbox behaves like a
@@ -342,7 +345,7 @@ pub(crate) fn compose(
     let cleanup = CleanupPorts {
         cleaner: Arc::new(cleaner),
         journal: Arc::new(FileCleanupJournal::open(&data)),
-        volumes: Arc::clone(&ports.volumes),
+        volumes: Arc::clone(&volumes),
         finder: Arc::new(MacFinderSettings::new(Arc::clone(&ports.commands))),
         trashes,
     };
@@ -361,12 +364,13 @@ pub(crate) fn compose(
         reader: Arc::new(FactsLens::new(StatedTimes::new(MacFolderReader::new(), ports.aged), ports.stated)),
         avoid,
         known_folders,
-        volumes: ports.volumes,
+        volumes,
         clock: ports.clock,
         running: ports.running,
         commands: ports.commands,
         access: ports.access,
         accounts: ports.accounts,
+        swap: Arc::new(world.system().swap_usage()),
         cleanup,
         modules: mode.modules,
         apps,

@@ -46,6 +46,7 @@ const COMMANDS: &[&str] = &[
     "open_access_settings",
     "open_website",
     "reveal_finding",
+    "check_insights",
     "relaunch",
     "prepare_cleanup",
     "discard_cleanup",

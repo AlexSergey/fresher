@@ -30,7 +30,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&dev_caches()).for_now, ["app-open", "no-system"]);
+        let kinds = left_out_kinds(&dev_caches());
+
+        assert_eq!(kinds.recent, Vec::<String>::new());
+        assert_eq!(kinds.needs_step, ["app-open", "no-system"]);
     }
 }
 

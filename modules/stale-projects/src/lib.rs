@@ -98,11 +98,12 @@ impl StaleProjectsModule {
                 .with_icon(CategoryIcon::Project))
         })?;
         let report = Report::new(categories)?;
-        let (categories, problems) = (report.categories(), report.problems());
+        let (categories, problems, kinds) = (report.categories(), report.problems(), report.kinds());
         let locales = Locales { en: include_str!("../locales/en.json") };
         let settings = vec![UNUSED_FOR.descriptor(id)?];
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, categories, settings, locales)?
-            .with_problems(problems)?;
+            .with_problems(problems)?
+            .with_kinds(kinds)?;
         // A bad table fails here, when the module is built.
         let artifacts = Artifacts::shipped()?;
         let (interests, looks) = interests(&artifacts)?;
@@ -150,7 +151,8 @@ impl StaleProjectsModule {
             if row.kind == ProjectKind::Rust && row.folder == TARGET {
                 targets.insert(path, (verdict, item));
                 if matches!(verdict, Verdict::LeftOut(_)) {
-                    // Held back until its caches are decided, to count only what is not offered.
+                    // Told after its caches are decided, to count only what is not offered. A held `target` is told
+                    // now, whole: picked, all of it goes, and the cleaner checks it at the size it is told with.
                     continue;
                 }
             }

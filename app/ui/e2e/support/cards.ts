@@ -6,12 +6,15 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export const scanButton = (page: Page): Locator =>
   page.getByRole('main').getByRole('button', { exact: true, name: 'Scan' });
 
-// The sidebar's Scan item.
+// The sidebar's Clean up item.
 export const navScan = (page: Page): Locator =>
-  page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { exact: true, name: 'Scan' });
+  page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { exact: true, name: 'Clean up' });
 
-// A card's Details button, by the card's name. A category with a card may also have a tile under "Found, but left out",
-// which comes after the groups: the first is the card's, or the tile's when the category has no card.
+// The sidebar's Suggestions item; its name ends with the count when there is one.
+export const navSuggestions = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Suggestions/u });
+
+// A card's Details button, by the card's name.
 export const detailsOf = (page: Page, name: string): Locator =>
   page
     .getByRole('listitem')
@@ -34,15 +37,6 @@ export const openDetails = async (page: Page, name: string): Promise<void> => {
   await detailsOf(page, name).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
 };
-
-// A category's tile under "Found, but left out" on Scan, by the category's name: what it left out is listed there,
-// never in its card or its details while it offers something.
-export const leftOutOf = (page: Page, name: string): Locator =>
-  page.getByRole('region', { name: 'Found, but left out' }).getByRole('listitem', { exact: true, name });
-
-// The block of what the app cannot remove, first under "Found, but left out" on Scan.
-export const cannotRemove = (page: Page): Locator =>
-  page.getByRole('region', { exact: true, name: 'Fresher cannot remove these' });
 
 // The open category's details, for what they say: the screen the app shows, not the one fading out.
 export const details = (page: Page): Locator => page.locator('[data-screen^="category:"]:not([aria-hidden])');

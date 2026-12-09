@@ -269,7 +269,7 @@ describe('OnboardingScreen', () => {
       expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull();
     });
 
-    it('Continue lands on Scan with Scan ready', async () => {
+    it('Continue lands on Clean up with Scan ready', async () => {
       const answers = core();
       const store = createCoreStore();
       render(
@@ -284,7 +284,7 @@ describe('OnboardingScreen', () => {
 
       press('Continue');
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
       expect(screen.getByRole('navigation', { name: 'Screens' })).toBeInTheDocument();
       await settle();
       expect(answers.answerOnboarding).toHaveBeenCalledOnce();

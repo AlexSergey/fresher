@@ -159,6 +159,16 @@ mod negative {
     const CACHES: &str = "/home/Library/Caches/JetBrains";
 
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let running = vec![running_app("Gateway", &["com.jetbrains.gateway"]).unwrap()];
+
+        let recorded = run(&datagrip([Some(400); 3]), vec![], running);
+
+        assert_ne!(recorded.left_out, []);
+        assert!(recorded.left_out.iter().all(|item| item.subject.is_none()));
+    }
+
+    #[test]
     fn a_link_or_a_file_named_like_a_version_folder_is_not_kept() {
         let matches = [
             matched(1, &format!("{CACHES}/WebStorm2024.1"), EntryKind::Symlink, 10),
@@ -370,6 +380,17 @@ mod positive {
 
     fn text(pairs: &[(&str, &str)]) -> BTreeMap<String, TextArg> {
         pairs.iter().map(|&(name, value)| (name.to_owned(), TextArg::Text(value.into()))).collect()
+    }
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let matches = [folder(0, "/home/Library/Application Support/JetBrains/WebStorm2024.1")];
+        let running = vec![fresher_testing::running_app("WebStorm", &["com.jetbrains.WebStorm"]).unwrap()];
+
+        let recorded = run(&matches, webstorm("2025.3"), running);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("WebStorm"));
     }
 
     #[test]

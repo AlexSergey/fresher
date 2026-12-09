@@ -44,17 +44,12 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
+        let kinds = left_out_kinds(&jetbrains());
+
+        assert_eq!(kinds.recent, ["used-recently"]);
         assert_eq!(
-            left_out_kinds(&jetbrains()).for_now,
-            [
-                "running",
-                "unknown-version",
-                "no-system",
-                "used-recently",
-                "vendor-app-open",
-                "apps-unread",
-                "spotlight-unread"
-            ]
+            kinds.needs_step,
+            ["running", "unknown-version", "no-system", "vendor-app-open", "apps-unread", "spotlight-unread"]
         );
     }
 }

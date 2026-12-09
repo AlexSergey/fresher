@@ -17,6 +17,7 @@ use crate::case::{RawAccess, is_account_name, is_bundle_name, is_pkg_name, is_pl
 use crate::demo::RawVolume;
 use crate::stated_access::StatedAccess;
 use crate::stated_process::StatedProcess;
+use crate::stated_system::StatedSystem;
 use crate::{CaseFile, DemoSizes, DemoVolume, Sandbox, SandboxError};
 
 mod commands;
@@ -68,6 +69,8 @@ pub struct World {
     tools: Vec<StatedTool>,
     /// The volume a demo world states it is on; `None` leaves the Mac's.
     volume: Option<DemoVolume>,
+    /// The swap in use and the waiting update the case files' `[system]` state; neither when none does.
+    system: StatedSystem,
 }
 
 impl Default for World {
@@ -88,6 +91,7 @@ impl Default for World {
             aged: Vec::new(),
             tools: Vec::new(),
             volume: None,
+            system: StatedSystem::default(),
         }
     }
 }
@@ -122,6 +126,8 @@ struct RawWorld {
     tools: Vec<RawTool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     volume: Option<RawVolume>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    system: Option<StatedSystem>,
 }
 
 /// A `[[tool]]`: a call of a program, relative to the sandbox, and what it answers.
@@ -242,6 +248,7 @@ impl World {
         let tools = commands::join_tools(files.iter().flat_map(CaseFile::cases).flat_map(|case| case.tools().to_vec()))
             .map_err(|program| SandboxError::ToolTwice { program })?;
         let volume = one_volume(files)?;
+        let system = one_system(files)?;
         let cases = files.iter().flat_map(|file| {
             let as_declared = file.demo().is_some_and(|demo| demo.sizes() == DemoSizes::AsDeclared);
             file.cases().iter().map(move |case| (case, as_declared))
@@ -304,6 +311,7 @@ impl World {
             aged,
             tools,
             volume,
+            system,
         })
     }
 
@@ -481,6 +489,12 @@ impl World {
         self.volume.as_ref()
     }
 
+    /// The swap in use and the waiting macOS update the sandbox's Mac holds: sandbox mode answers these, never the
+    /// Mac's; neither when the case files state none.
+    pub const fn system(&self) -> StatedSystem {
+        self.system
+    }
+
     /// The programs as sandbox mode runs them in the sandbox at `sandbox` (the canonical sandbox folder): the stated
     /// calls answered, every other call recorded and answered `NotInstalled`; nothing is ever run.
     pub fn commands(&self, sandbox: &Path) -> WorldCommands {
@@ -566,6 +580,7 @@ impl World {
             aged,
             tools,
             volume: self.volume.as_ref().map(DemoVolume::to_raw),
+            system: (!self.system.is_empty()).then_some(self.system),
         })
         .map_err(|error| SandboxError::World { path: "world.toml".into(), reason: error.to_string() })?;
         Ok(format!("{}{body}", self.head()))
@@ -615,7 +630,7 @@ impl World {
             }
             (false, true) => {
                 "# Each [[entry]] states facts of a path that the disk does not have (Finder never shows them);\n\
-                 # `allocated` is the space a sparse file of a demo world takes on disk: its declared size.\n"
+                 # `allocated` is the space a sparse file takes on disk, as its case or demo world states it.\n"
             }
         };
         let aged = if self.aged.is_empty() {
@@ -629,6 +644,12 @@ impl World {
         } else {
             ""
         };
+        let system = if self.system.is_empty() {
+            ""
+        } else {
+            "# [system] is the swap in use and the size of the waiting macOS update sandbox mode answers, in bytes; the\n\
+             # Mac's own are never read.\n"
+        };
         let tools = if self.declares_tools() {
             "# Each [[tool]] is what a program below the sandbox answers to exactly its arguments in sandbox mode; no\n\
              # other program is run.\n"
@@ -637,7 +658,7 @@ impl World {
         };
         format!(
             "# The moment the sandbox was generated and the running apps the app sees in sandbox mode, written by the\n\
-             # generator from the case files.\n{spotlight}{access}{installs}{accounts}{facts}{aged}{tools}{volume}"
+             # generator from the case files.\n{spotlight}{access}{installs}{accounts}{facts}{aged}{tools}{volume}{system}"
         )
     }
 
@@ -722,7 +743,6 @@ impl World {
         let tools = commands::join_tools(tools).map_err(|program| {
             format!("the tool `{}` is stated twice with the same arguments and different answers", program.display())
         })?;
-        let spotlight_on = raw.spotlight.is_none();
         let volume = raw
             .volume
             .map(|volume| DemoVolume::from_raw(volume).map_err(|reason| format!("[volume]: {reason}")))
@@ -731,7 +751,7 @@ impl World {
             now: raw.now,
             running,
             processes: stated_processes(raw.processes)?,
-            spotlight_on,
+            spotlight_on: raw.spotlight.is_none(),
             elsewhere,
             access,
             macos,
@@ -741,6 +761,7 @@ impl World {
             aged,
             tools,
             volume,
+            system: raw.system.unwrap_or_default(),
         })
     }
 }
@@ -813,6 +834,17 @@ fn one_volume(files: &[CaseFile]) -> Result<Option<DemoVolume>, SandboxError> {
         return Err(SandboxError::VolumesDiffer { first: first.name().to_owned(), second: second.name().to_owned() });
     }
     Ok(Some(first.clone()))
+}
+
+/// The `[system]` the case files of `files` state: one, however many files state it; two different ones are refused.
+fn one_system(files: &[CaseFile]) -> Result<StatedSystem, SandboxError> {
+    let mut systems = files.iter().filter_map(CaseFile::system);
+    let Some(first) = systems.next() else { return Ok(StatedSystem::default()) };
+    if let Some(second) = systems.find(|system| *system != first) {
+        let (first, second) = (format!("{first:?}"), format!("{second:?}"));
+        return Err(SandboxError::SystemsDiffer { first, second });
+    }
+    Ok(*first)
 }
 
 /// States, for each of `sparse` (a case's sparse files and their declared sizes), an allocated size equal to its size:
@@ -1176,6 +1208,22 @@ mod tests {
         }
 
         #[test]
+        fn two_different_systems_are_refused() {
+            let with_system = |feature: &str, swap: u64| {
+                crate::CaseFile::parse(&format!(
+                    "feature = \"{feature}\"\n[system]\nswap = {swap}\n[[case]]\nname = \"{feature} case\"\n\
+                     kind = \"negative\"\n[[case.file]]\npath = \"home/{feature}.bin\"\n"
+                ))
+                .unwrap()
+            };
+
+            let error = World::of(&[with_system("a", 1), with_system("b", 2)], super::now()).unwrap_err();
+
+            assert!(matches!(error, SandboxError::SystemsDiffer { .. }), "{error}");
+            assert!(World::of(&[with_system("a", 1), with_system("b", 1)], super::now()).is_ok());
+        }
+
+        #[test]
         fn two_different_macos_versions_are_refused() {
             let files = [with_installs("a", "15.4", ""), with_installs("b", "14.7", "")];
 
@@ -1497,6 +1545,25 @@ mod tests {
 
             assert_eq!(world.running_apps(Path::new("/box")).processes(), Ok(Vec::new()));
             assert!(!world.text().unwrap().contains("process"));
+        }
+
+        #[test]
+        fn the_stated_system_round_trips_through_world_toml() {
+            let file = crate::CaseFile::parse(
+                "feature = \"s\"\n[system]\nswap = 2147483648\nupdate = 3221225472\n[[case]]\nname = \"s case\"\n\
+                 kind = \"negative\"\n[[case.file]]\npath = \"home/s.bin\"\n",
+            )
+            .unwrap();
+            let files = [file, case_file("b", "")];
+            let (_folder, sandbox) = generated(&files);
+
+            let world = World::read(&sandbox).unwrap();
+
+            assert_eq!(world, World::of(&files, super::now()).unwrap());
+            assert_eq!((world.system().swap(), world.system().update()), (Some(2_147_483_648), Some(3_221_225_472)));
+            let text = fs::read_to_string(sandbox.world()).unwrap();
+            assert!(text.contains("[system]\nswap = 2147483648\nupdate = 3221225472\n"), "{text}");
+            assert!(text.contains("# [system] is the swap in use"), "{text}");
         }
 
         #[test]

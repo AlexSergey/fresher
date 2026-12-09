@@ -63,6 +63,7 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [An app opened after the confirmation is not asked about again](./cleaner-app-opened-after-the-confirmation.md) | cleaner | open | the uninstall is judged again at confirm; an app opened after that, or during a move of many parts, is not re-checked (the cleaner is frozen in plan 036) |
 | [A small file's folder is opened through a link among its names](./core-small-file-folder-through-a-link.md) | core | open | `head` refuses a link only as the folder's last name; a pin read from elsewhere can only keep more |
 | [A disk image named after an installed app is offered as its installer by its name alone](./rules-downloads-installer-proven-by-name.md) | rules | open | a user's own `.dmg` named like an app is offered at Low, to the Trash; nothing in the file is read |
+| [Quitting during Check again waits for the runtime's CLI](./core-check-again-not-cancelled-at-quit.md) | core | open | Check again's cancel token is its own, so the quit cannot stop a CLI that does not answer; the runner kills it after 60 s |
 
 ## Fixed
 

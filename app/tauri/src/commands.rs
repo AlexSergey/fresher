@@ -159,6 +159,13 @@ pub(crate) fn reveal_finding(engine: State<'_, Engine>, finding: FindingId) -> R
     engine.reveal_finding(finding).map_err(Refusal::from)
 }
 
+/// "Check again" of a module's suggestions: the module checks its tool again and the engine publishes
+/// `insights-changed`. Refused while a scan runs, before any scan and for a module that does not check again.
+#[tauri::command(async)]
+pub(crate) fn check_insights(engine: State<'_, Engine>, module: String) -> Result<(), Refusal> {
+    engine.check_insights(&module).map_err(Refusal::from)
+}
+
 /// "Reopen Fresher": a Full Disk Access grant applies after a relaunch. Refused while a cleanup runs.
 #[tauri::command(async)]
 pub(crate) fn relaunch<R: Runtime>(app: AppHandle<R>) -> Result<(), Refusal> {
@@ -266,8 +273,8 @@ mod tests {
         use super::first_page;
         use crate::commands::app_info;
         use crate::commands::{
-            accept_agreement, answer_onboarding, cancel_cleanup, cancel_scan, confirm_cleanup, discard_cleanup,
-            get_agreement, get_cleanup, get_cleanups, get_dictionary, get_findings, get_onboarding,
+            accept_agreement, answer_onboarding, cancel_cleanup, cancel_scan, check_insights, confirm_cleanup,
+            discard_cleanup, get_agreement, get_cleanup, get_cleanups, get_dictionary, get_findings, get_onboarding,
             open_access_settings, open_trash, prepare_cleanup, probe_system_access, put_back, refresh_access,
             reveal_finding, reveal_in_trash, start_scan, subscribe, update_setting,
         };
@@ -548,6 +555,15 @@ mod tests {
             let refused = reveal_finding(shell.engine(), finding);
 
             assert_eq!(refused, Err(Refusal::from(CommandError::UnknownFinding { id: finding })));
+        }
+
+        #[test]
+        fn check_insights_of_an_unknown_module_is_refused() {
+            let shell = Shell::new();
+
+            let refused = check_insights(shell.engine(), "nowhere".into());
+
+            assert!(refused.is_err());
         }
 
         #[test]
@@ -873,6 +889,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "user-data",
                     "ai-assistants",
                     "demo",
                     "trial"

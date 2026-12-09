@@ -182,6 +182,19 @@ mod negative {
     use crate::DevCachesModule;
 
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let socket = Match {
+            inside: Some(Inside { special: true, ..Inside::EMPTY }),
+            ..cache("npm", &["index-v5", "content-v2"])
+        };
+
+        let recorded = Scan::new().run(&[socket]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject, None);
+    }
+
+    #[test]
     fn a_match_of_no_interest_is_not_claimed() {
         let stray = Match { interest: 99, ..cache("npm", &["index-v5", "content-v2"]) };
 
@@ -303,6 +316,16 @@ mod positive {
     use crate::DevCachesModule;
     use crate::gathered::{Candidate, Sign};
     use crate::tools::{Cache, ComesBack, NameShape};
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let scan = Scan::running(FakeRunningApps::new(vec![running(XCODE)]));
+
+        let recorded = scan.run(&[cache("xcode-derived-data", &["info.plist"])]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("App"));
+    }
 
     #[test]
     fn the_descriptor_names_the_module_its_group_and_its_thirteen_categories_in_order() {

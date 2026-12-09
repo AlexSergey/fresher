@@ -1,16 +1,71 @@
 {
   "kept": {
-    "findings": [],
-    "leftOut": [
+    "findings": [
       {
-        "category": "stale-projects.dependencies",
-        "path": "Code/active/node_modules",
-        "reason": "stale-projects.left-out.recent",
+        "category": "stale-projects.build-output",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "build-output/Code/engine/target",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/engine/target"
+        },
         "sizes": {
           "allocated": 4096,
           "completeness": "complete",
           "logical": 512,
           "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/engine/target"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "target"
+            },
+            "project": {
+              "kind": "text",
+              "value": "engine"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.dependencies",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "dependencies/Code/active/node_modules",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/active/node_modules"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/active/node_modules"
         },
         "title": {
           "args": {
@@ -28,13 +83,29 @@
       },
       {
         "category": "stale-projects.dependencies",
-        "path": "Code/committed/node_modules",
-        "reason": "stale-projects.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "dependencies/Code/committed/node_modules",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/committed/node_modules"
+        },
         "sizes": {
           "allocated": 4096,
           "completeness": "complete",
           "logical": 512,
           "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/committed/node_modules"
         },
         "title": {
           "args": {
@@ -51,14 +122,190 @@
         }
       },
       {
-        "category": "stale-projects.rust-build-cache",
-        "path": "Code/engine/target/debug/incremental",
-        "reason": "stale-projects.left-out.cache-recent",
+        "category": "stale-projects.dependencies",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "dependencies/Code/lab/node_modules",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/lab/node_modules"
+        },
         "sizes": {
           "allocated": 4096,
           "completeness": "complete",
           "logical": 512,
           "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/lab/node_modules"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "node_modules"
+            },
+            "project": {
+              "kind": "text",
+              "value": "lab"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.dependencies",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "dependencies/Code/mono/node_modules",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/mono/node_modules"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/mono/node_modules"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "node_modules"
+            },
+            "project": {
+              "kind": "text",
+              "value": "mono"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.dependencies",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "dependencies/Code/mono/packages/web/node_modules",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/mono/packages/web/node_modules"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/mono/packages/web/node_modules"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "packages/web/node_modules"
+            },
+            "project": {
+              "kind": "text",
+              "value": "mono"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.python-environments",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "python-environments/Code/pip-old/.venv",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/pip-old/.venv"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/pip-old/.venv"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": ".venv"
+            },
+            "project": {
+              "kind": "text",
+              "value": "pip-old"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.rust-build-cache",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "rust-build-cache/Code/engine/target/debug/incremental",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.cache-recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/engine/target/debug/incremental"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/engine/target/debug/incremental"
         },
         "title": {
           "args": {
@@ -75,29 +322,87 @@
         }
       },
       {
-        "category": "stale-projects.build-output",
-        "path": "Code/engine/target",
-        "reason": "stale-projects.left-out.recent",
+        "category": "stale-projects.tool-caches",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "tool-caches/Code/py-active/.cache",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/py-active/.cache"
+        },
+        "sizes": {
+          "allocated": 8192,
+          "completeness": "complete",
+          "logical": 581,
+          "reclaimable": 8192
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/py-active/.cache"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": ".cache"
+            },
+            "project": {
+              "kind": "text",
+              "value": "py-active"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.tool-caches",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "tool-caches/Code/py-active/.pytest_cache",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/py-active/.pytest_cache"
+        },
         "sizes": {
           "allocated": 4096,
           "completeness": "complete",
           "logical": 512,
           "reclaimable": 4096
         },
+        "subject": {
+          "kind": "path",
+          "value": "Code/py-active/.pytest_cache"
+        },
         "title": {
           "args": {
             "folder": {
               "kind": "text",
-              "value": "target"
+              "value": ".pytest_cache"
             },
             "project": {
               "kind": "text",
-              "value": "engine"
+              "value": "py-active"
             }
           },
           "key": "stale-projects.title"
         }
-      },
+      }
+    ],
+    "leftOut": [
       {
         "category": "stale-projects.dependencies",
         "path": "Code/hidden-part/node_modules",
@@ -123,8 +428,32 @@
         }
       },
       {
-        "category": "stale-projects.dependencies",
-        "path": "Code/lab/node_modules",
+        "category": "stale-projects.rust-build-cache",
+        "path": "Code/next/target/debug/incremental",
+        "reason": "stale-projects.left-out.cache-recent",
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 512,
+          "reclaimable": 4096
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "target/debug/incremental"
+            },
+            "project": {
+              "kind": "text",
+              "value": "next"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.build-output",
+        "path": "Code/next/target",
         "reason": "stale-projects.left-out.recent",
         "sizes": {
           "allocated": 4096,
@@ -136,131 +465,11 @@
           "args": {
             "folder": {
               "kind": "text",
-              "value": "node_modules"
+              "value": "target"
             },
             "project": {
               "kind": "text",
-              "value": "lab"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      },
-      {
-        "category": "stale-projects.dependencies",
-        "path": "Code/mono/node_modules",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 512,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": "node_modules"
-            },
-            "project": {
-              "kind": "text",
-              "value": "mono"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      },
-      {
-        "category": "stale-projects.dependencies",
-        "path": "Code/mono/packages/web/node_modules",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 512,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": "packages/web/node_modules"
-            },
-            "project": {
-              "kind": "text",
-              "value": "mono"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      },
-      {
-        "category": "stale-projects.python-environments",
-        "path": "Code/pip-old/.venv",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 512,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": ".venv"
-            },
-            "project": {
-              "kind": "text",
-              "value": "pip-old"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      },
-      {
-        "category": "stale-projects.tool-caches",
-        "path": "Code/py-active/.pytest_cache",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 4096,
-          "completeness": "complete",
-          "logical": 512,
-          "reclaimable": 4096
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": ".pytest_cache"
-            },
-            "project": {
-              "kind": "text",
-              "value": "py-active"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      },
-      {
-        "category": "stale-projects.tool-caches",
-        "path": "Code/py-active/.cache",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 8192,
-          "completeness": "complete",
-          "logical": 581,
-          "reclaimable": 8192
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": ".cache"
-            },
-            "project": {
-              "kind": "text",
-              "value": "py-active"
+              "value": "next"
             }
           },
           "key": "stale-projects.title"
@@ -850,6 +1059,46 @@
             "project": {
               "kind": "text",
               "value": "elixir-old"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
+        "category": "stale-projects.build-output",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "build-output/Code/fresher/target",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {},
+          "key": "stale-projects.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/fresher/target"
+        },
+        "sizes": {
+          "allocated": 32768,
+          "completeness": "complete",
+          "logical": 32768,
+          "reclaimable": 32768
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/fresher/target"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": "target"
+            },
+            "project": {
+              "kind": "text",
+              "value": "fresher"
             }
           },
           "key": "stale-projects.title"
@@ -1902,32 +2151,6 @@
             "project": {
               "kind": "text",
               "value": "zig-old"
-            }
-          },
-          "key": "stale-projects.title"
-        }
-      }
-    ],
-    "leftOut": [
-      {
-        "category": "stale-projects.build-output",
-        "path": "Code/fresher/target",
-        "reason": "stale-projects.left-out.recent",
-        "sizes": {
-          "allocated": 8192,
-          "completeness": "complete",
-          "logical": 8192,
-          "reclaimable": 8192
-        },
-        "title": {
-          "args": {
-            "folder": {
-              "kind": "text",
-              "value": "target"
-            },
-            "project": {
-              "kind": "text",
-              "value": "fresher"
             }
           },
           "key": "stale-projects.title"

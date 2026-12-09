@@ -210,7 +210,7 @@ const calibrate = (context: BrowserContext): Promise<readonly Row[]> =>
   measureRuns(context, async (page) => {
     await mockCore(page, SCRIPTS.demo);
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Scan' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Clean up' })).toBeVisible();
     await settle(page);
 
     return {
@@ -267,7 +267,7 @@ test.describe('positive cases', () => {
     const overview = await measureRuns(context, async (page) => {
       await mockCore(page, STREAMED);
       await page.goto('/');
-      await expect(heading(page, 'Scan')).toBeVisible();
+      await expect(heading(page, 'Clean up')).toBeVisible();
       await settle(page);
 
       return {
@@ -342,7 +342,7 @@ test.describe('positive cases', () => {
       });
       const toScan = await sampleOf(page, async () => {
         await navScan(page).click();
-        await expect(heading(page, 'Scan')).toBeFocused();
+        await expect(heading(page, 'Clean up')).toBeFocused();
       });
 
       return {

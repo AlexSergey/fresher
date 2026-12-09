@@ -115,9 +115,10 @@ describe('focusCard', () => {
 describe('focusInsightCard', () => {
   const Cards = (): JSX.Element => (
     <div data-testid="screen">
-      <h1>Scan</h1>
+      <h1>Suggestions</h1>
       <ul>
         <li data-insight="docker/orbstack">
+          <button type="button">Check again</button>
           <button type="button">Details of OrbStack</button>
         </li>
       </ul>

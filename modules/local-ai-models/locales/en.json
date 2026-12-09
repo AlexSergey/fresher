@@ -36,8 +36,13 @@
   "local-ai-models.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "local-ai-models.left-out.special": "A running program may be using it, so it is kept.",
   "local-ai-models.left-out.app-open": "LM Studio is open and may be using its models. Quit it and scan again.",
+  "local-ai-models.left-out.app-open.step": "Quit {subject} to free {size}",
   "local-ai-models.left-out.no-system": "Fresher could not list your open apps, so it keeps this. Scan again.",
+  "local-ai-models.left-out.no-system.step": "Scan again to free {size}",
   "local-ai-models.left-out.ollama-unreadable": "One of Ollama's model lists could not be read, so Fresher cannot tell which files its models share. Nothing of Ollama is offered.",
+  "local-ai-models.left-out.ollama-unreadable.step": "Check Ollama's models, then scan again to free {size}",
   "local-ai-models.left-out.ollama-download": "Ollama is downloading a model, or a download was left unfinished. Let it finish, then scan again.",
-  "local-ai-models.left-out.ollama-incomplete": "Some of this model's files are missing or still being written. Pulling it again in Ollama repairs it."
+  "local-ai-models.left-out.ollama-download.step": "Let Ollama finish, then scan again to free {size}",
+  "local-ai-models.left-out.ollama-incomplete": "Some of this model's files are missing or still being written. Pulling it again in Ollama repairs it.",
+  "local-ai-models.left-out.ollama-incomplete.step": "Pull the model again in Ollama to free {size}"
 }

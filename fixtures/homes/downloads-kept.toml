@@ -3,7 +3,9 @@
 # `b.opdownload` changed 3 days ago; `Firefox 140.0.dmg` is newer than the Firefox installed, which only the version
 # shows (it is 20 days old, so the app was changed after it); `Docker.dmg` is older than Docker's change; the macOS
 # installer is for a version newer than 15.4; `recent.mov` changed 3 days ago; `s.download` holds a socket (stated: a
-# socket's path is too long to make here); `f.download` holds the system's file (stated).
+# socket's path is too long to make here); `f.download` holds the system's file (stated); `c.part`'s status change is
+# not stated, so it is the build's, after `FIXTURE_NOW`: in the future. `b.opdownload` and `recent.mov` are held back at
+# High; `c.part`, of a time in the future, is left out as recent.
 
 [[file]]
 path = "Downloads/a.crdownload"
@@ -17,6 +19,12 @@ path = "Downloads/b.opdownload"
 size = 4096
 age = "3d"
 changed = "3d"
+fill = "data"
+
+[[file]]
+path = "Downloads/c.part"
+size = 4096
+age = "40d"
 fill = "data"
 
 [[file]]

@@ -211,7 +211,7 @@ mod negative {
     fn the_installed_apps_that_cannot_be_listed_keep_everything() {
         let world = World { installed: Err(NoSystem), ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::NoSystem));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::NoSystem, None));
     }
 
     #[test]
@@ -243,20 +243,24 @@ mod negative {
     fn a_partial_list_of_apps_keeps_everything() {
         let world = World { complete: false, ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::AppsUnread));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::AppsUnread, None));
     }
 
     #[test]
     fn the_running_apps_that_cannot_be_listed_keep_everything() {
         let world = World { running: Err(NoSystem), ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::NoSystem));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::NoSystem, None));
     }
 
     #[test]
     fn a_running_app_with_a_related_id_keeps_everything() {
         for running in [GONE, "com.example.Gone.Helper", "com.example"] {
-            assert_eq!(World::running(&[running]).verdict(), IdVerdict::LeftOut(Reason::Running), "{running}");
+            assert_eq!(
+                World::running(&[running]).verdict(),
+                IdVerdict::LeftOut(Reason::Running, Some("App".into())),
+                "{running}"
+            );
         }
     }
 
@@ -264,7 +268,7 @@ mod negative {
     fn a_place_not_seen_in_full_keeps_everything() {
         let world = World { places_complete: false, ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::ScanAgain));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::ScanAgain, None));
     }
 
     #[test]
@@ -275,7 +279,7 @@ mod negative {
         for leftover in [part, unread] {
             let leftovers = [folder(SAVED_STATE, GONE), leftover];
 
-            assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::ScanAgain));
+            assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::ScanAgain, None));
         }
     }
 
@@ -284,7 +288,7 @@ mod negative {
         let mut leftovers = gone();
         leftovers.push(folder_at(CACHES, GONE, days_ago(5)));
 
-        assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::UsedRecently));
+        assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::UsedRecently, None));
     }
 
     #[test]
@@ -295,7 +299,7 @@ mod negative {
             let mut leftovers = gone();
             leftovers.push(leftover);
 
-            assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::UsedRecently));
+            assert_eq!(World::default().decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::UsedRecently, None));
         }
     }
 
@@ -303,21 +307,21 @@ mod negative {
     fn a_longer_setting_keeps_what_a_shorter_one_offers() {
         let world = World { days: 41, ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::UsedRecently));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::UsedRecently, None));
     }
 
     #[test]
     fn spotlight_that_cannot_tell_keeps_everything() {
         let world = World { search: Search::Unread, ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::SpotlightUnread));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::SpotlightUnread, None));
     }
 
     #[test]
     fn an_app_spotlight_finds_keeps_everything() {
         let world = World { search: Search::Found, ..World::default() };
 
-        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::InstalledElsewhere));
+        assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::InstalledElsewhere, None));
     }
 
     mod precedence {
@@ -349,14 +353,14 @@ mod negative {
         fn a_partial_list_holds_over_running() {
             let world = World { complete: false, ..World::running(&[GONE]) };
 
-            assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::AppsUnread));
+            assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::AppsUnread, None));
         }
 
         #[test]
         fn running_holds_over_the_scan() {
             let world = World { places_complete: false, ..World::running(&[GONE]) };
 
-            assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::Running));
+            assert_eq!(world.verdict(), IdVerdict::LeftOut(Reason::Running, Some("App".into())));
         }
 
         #[test]
@@ -364,7 +368,7 @@ mod negative {
             let world = World { places_complete: false, ..World::default() };
             let leftovers = [folder(SAVED_STATE, GONE), folder_at(CACHES, GONE, days_ago(1))];
 
-            assert_eq!(world.decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::ScanAgain));
+            assert_eq!(world.decide(GONE, &leftovers).0, IdVerdict::LeftOut(Reason::ScanAgain, None));
         }
 
         #[test]
@@ -373,7 +377,7 @@ mod negative {
             let mut leftovers = gone();
             leftovers.push(folder_at(CACHES, GONE, days_ago(1)));
 
-            assert_eq!(world.decide(GONE, &leftovers), (IdVerdict::LeftOut(Reason::UsedRecently), 0));
+            assert_eq!(world.decide(GONE, &leftovers), (IdVerdict::LeftOut(Reason::UsedRecently, None), 0));
         }
 
         #[test]

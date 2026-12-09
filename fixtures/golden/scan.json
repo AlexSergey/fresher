@@ -28,7 +28,7 @@
         {
           "category": "demo.caches",
           "items": 1,
-          "kind": "for-now",
+          "kind": "needs-step",
           "reason": {
             "args": {},
             "key": "demo.left-out.open"
@@ -58,6 +58,15 @@
             "completeness": "complete",
             "logical": 157286400,
             "reclaimable": 157286400
+          },
+          "step": {
+            "args": {
+              "size": {
+                "kind": "size",
+                "value": 157286400
+              }
+            },
+            "key": "demo.left-out.open.step"
           }
         }
       ],
@@ -77,6 +86,12 @@
       },
       "scan": 1,
       "type": "module-finished"
+    },
+    {
+      "insights": [],
+      "module": "core",
+      "scan": 1,
+      "type": "insights-changed"
     },
     {
       "coverage": {
@@ -492,6 +507,37 @@
     },
     "status": {
       "state": "idle"
+    },
+    "suggestions": [
+      {
+        "lines": 1,
+        "section": "step",
+        "sizes": {
+          "allocated": 157286400,
+          "completeness": "complete",
+          "logical": 157286400,
+          "reclaimable": 157286400
+        }
+      },
+      {
+        "lines": 1,
+        "section": "only-you",
+        "sizes": {
+          "allocated": 6423576576,
+          "completeness": "partial",
+          "logical": 6423576576,
+          "reclaimable": 6423576576
+        }
+      }
+    ],
+    "suggestionsTotal": {
+      "lines": 2,
+      "sizes": {
+        "allocated": 6580862976,
+        "completeness": "partial",
+        "logical": 6580862976,
+        "reclaimable": 6580862976
+      }
     },
     "totals": [
       {

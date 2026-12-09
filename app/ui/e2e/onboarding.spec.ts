@@ -33,14 +33,14 @@ const sent = async (page: Page, command: string): Promise<number> =>
 
 // The app on Scan with Scan ready: the screen, not the first-run one, and no scan started.
 const onScanReady = async (page: Page): Promise<void> => {
-  await expect(page.getByRole('heading', { level: 1, name: 'Scan' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Clean up' })).toBeVisible();
   await expect(navScan(page)).toHaveAttribute('aria-current', 'page');
   await expect(scanButton(page)).toBeEnabled();
   await expect(firstRunHeading(page, ASKING)).toHaveCount(0);
 };
 
 test.describe('negative cases', () => {
-  test('an answered world opens on Scan', async ({ page }) => {
+  test('an answered world opens on Clean up', async ({ page }) => {
     await mockCore(page, SCRIPTS.denied);
     await page.goto('/');
 
@@ -48,7 +48,7 @@ test.describe('negative cases', () => {
     expect(await onboardingCalls(page)).toStrictEqual([]);
   });
 
-  test('a granted world opens on Scan', async ({ page }) => {
+  test('a granted world opens on Clean up', async ({ page }) => {
     await mockCore(page, { ...SCRIPTS.demo, onboarding: 'due' });
     await page.goto('/');
 
@@ -90,7 +90,7 @@ test.describe('positive cases', () => {
     expect(await sent(page, COMMANDS.answerOnboarding)).toBe(1);
   });
 
-  test('Open System Settings then Check again granted shows On and Continue lands on Scan', async ({ page }) => {
+  test('Open System Settings then Check again granted shows On and Continue lands on Clean up', async ({ page }) => {
     await openFirstRun(page, SCRIPTS.firstRunGranted);
     await toWaiting(page);
 

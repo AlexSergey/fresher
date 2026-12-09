@@ -73,10 +73,9 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.of(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
     }
 
     /// Reports `verdict` on `candidate`, a folder of `row`'s place: a finding, a left-out in the row's category, or
@@ -91,8 +90,8 @@ impl Report {
         } else {
             Text::new(self.title_part.clone()).with("app", app).with("folder", TextArg::Text(folder.to_owned()))
         };
-        if let Some(reason) = left_out {
-            return self.tell_left_out(category, reason, candidate, title, out);
+        if let Some((reason, subject)) = left_out {
+            return self.tell_left_out(category, reason, subject, candidate, title, out);
         }
         let identity = format!("{}/{folder}", row.id);
         let finding = self.finding(category, identity, candidate, title, &owner.app.name);
@@ -130,8 +129,8 @@ impl Report {
                 (format!("{}/{profile}/{cache}", row.id), title)
             }
         };
-        if let Some(reason) = left_out {
-            return self.tell_left_out(category, reason, candidate, title, out);
+        if let Some((reason, subject)) = left_out {
+            return self.tell_left_out(category, reason, subject, candidate, title, out);
         }
         let finding = self.finding(category, identity, candidate, title, &owner.app.name);
         out.push(finding.for_app(row.bundle_id.clone()));
@@ -147,6 +146,7 @@ impl Report {
         &self,
         category: &CategoryDescriptor,
         reason: Reason,
+        subject: Option<String>,
         candidate: &Candidate,
         title: Text,
         out: &mut dyn FindingSink,
@@ -157,6 +157,7 @@ impl Report {
             sizes: candidate.sizes,
             path: candidate.path.clone(),
             title,
+            subject,
         });
     }
 
@@ -179,11 +180,14 @@ impl Report {
     }
 }
 
+/// Why a candidate is kept, and the open app's name when the reason is about one.
+type KeptFor = (Reason, Option<String>);
+
 /// The owner of a claimed candidate and, when it is kept, the reason; `None` when the candidate is not claimed.
-const fn owner_of(verdict: Verdict<'_>) -> Option<(Owner<'_>, Option<Reason>)> {
+fn owner_of(verdict: Verdict<'_>) -> Option<(Owner<'_>, Option<KeptFor>)> {
     match verdict {
         Verdict::NotClaimed => None,
-        Verdict::LeftOut(reason, owner) => Some((owner, Some(reason))),
+        Verdict::LeftOut(reason, owner, subject) => Some((owner, Some((reason, subject)))),
         Verdict::Offered(owner) => Some((owner, None)),
     }
 }

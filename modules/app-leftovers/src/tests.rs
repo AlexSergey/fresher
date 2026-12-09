@@ -244,6 +244,14 @@ mod negative {
     /// App containers neither prove an id nor are offered (plan 006, open question 1, option (b)): the module asks
     /// the walk for nothing under them, nor needs the permission that guards them.
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let recorded = Scan::new().place(CACHES, PlaceSeen::Unread).run(&every_form(GONE));
+
+        assert_ne!(recorded.left_out, []);
+        assert!(recorded.left_out.iter().all(|item| item.subject.is_none()));
+    }
+
+    #[test]
     fn the_containers_are_no_place_of_the_module_and_need_no_permission() {
         let module = AppLeftoversModule::new().unwrap();
 
@@ -402,6 +410,17 @@ mod positive {
 
     use super::{CACHES, GONE, OTHER, SAVED_STATE, Scan, every_form, folder};
     use crate::AppLeftoversModule;
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let open = fresher_testing::running_app("Gone App", &[GONE]).unwrap();
+        let scan = Scan::new().running(fresher_testing::FakeRunningApps::new(vec![open]));
+
+        let recorded = scan.run(&[folder(SAVED_STATE, &format!("{GONE}.savedState"))]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("Gone App"));
+    }
 
     #[test]
     fn the_module_is_in_the_group_apps_with_three_categories_nine_problems_and_two_choices() {

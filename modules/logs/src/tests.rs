@@ -154,7 +154,9 @@ mod negative {
             ..file("DiagnosticReports/kept.ips", 30)
         };
 
-        let recorded = Run::new().run(&[socket, theirs, locked, file("Vendor/fresh.log", 7)]);
+        let unknown = Match { changed: None, ..file("Vendor/fresh.log", 7) };
+
+        let recorded = Run::new().run(&[socket, theirs, locked, unknown]);
 
         assert_eq!(recorded.findings, []);
         assert_eq!(
@@ -166,6 +168,36 @@ mod negative {
                 (APP_LOGS, "logs.left-out.recent", 100),
             ]
         );
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let unknown = Match { modified: None, ..file("Vendor/unknown.log", 1) };
+        let future = Match { changed: Some(Timestamp::from_secs(NOW + DAY)), ..file("Vendor/future.log", 30) };
+
+        let recorded = Run::new().run(&[unknown, future]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(recorded.left_out(), [(APP_LOGS, "logs.left-out.recent", 100); 2]);
+    }
+
+    #[test]
+    fn a_recent_item_is_never_offered_plainly() {
+        let recorded = Run::new().run(&[
+            file("Vendor/fresh.log", 1),
+            file("Vendor/week.log", 7),
+            file("DiagnosticReports/new.ips", 0),
+        ]);
+
+        assert_eq!(recorded.findings.len(), 3);
+        assert!(
+            recorded.findings.iter().all(|finding| finding.hold() == Some(fresher_core::Hold::Recent)
+                && finding.danger() == DangerLevel::High
+                && finding.changed_after().is_some()),
+            "{:?}",
+            recorded.findings
+        );
+        assert_eq!(recorded.left_out, []);
     }
 
     #[test]
@@ -258,13 +290,43 @@ mod positive {
     }
 
     #[test]
-    fn a_left_out_is_in_its_place_s_category() {
+    fn a_recent_item_is_held_at_high_with_its_time() {
+        let recorded = Run::new().run(&[file("Vendor/Updater/new.log", 2)]);
+
+        let path = Path::new(LOGS).join("Vendor/Updater/new.log");
+        let category = CategoryDescriptor::new(
+            CategoryId::new(ModuleId::new("logs").unwrap(), APP_LOGS).unwrap(),
+            DangerLevel::Safe,
+        );
+        let title = Text::new(TextKey::new("logs.title").unwrap()).with("name", TextArg::Text("new.log".into()));
+        let reason = Text::new(TextKey::new("logs.left-out.recent").unwrap());
+        let bytes = ByteSize::new(100);
+        let newest = Timestamp::from_secs(NOW - 2 * DAY);
+        let expected = NewFinding::new(
+            &category,
+            "app-logs/Vendor/Updater/new.log",
+            Subject::Path(path.clone()),
+            Sizes::complete(bytes, bytes),
+            title,
+            reason,
+            Removal::MoveToTrash(path),
+        )
+        .held(fresher_core::Hold::Recent, newest);
+        assert_eq!(recorded.findings, [expected]);
+        assert_eq!(recorded.findings[0].danger(), DangerLevel::High);
+        assert_eq!(recorded.findings[0].changed_after(), Some(newest));
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn a_held_item_is_in_its_place_s_category() {
         let recorded = Run::new().run(&[file("DiagnosticReports/new.ips", 1), file("Vendor/new.log", 1)]);
 
         assert_eq!(
-            recorded.left_out(),
-            [(CRASH_REPORTS, "logs.left-out.recent", 100), (APP_LOGS, "logs.left-out.recent", 100)]
+            recorded.offered(),
+            [(CRASH_REPORTS, "crash-reports/new.ips"), (APP_LOGS, "app-logs/Vendor/new.log")]
         );
+        assert!(recorded.findings.iter().all(|finding| finding.hold().is_some()));
     }
 
     #[test]
@@ -275,8 +337,10 @@ mod positive {
         let longer = Run { stored: r#"{"logs.older-than-days": 14}"# }.run(&matches);
 
         assert_eq!(default.offered(), [(APP_LOGS, "app-logs/Vendor/ten-days.log")]);
-        assert_eq!(longer.findings, []);
-        assert_eq!(longer.left_out(), [(APP_LOGS, "logs.left-out.recent", 100)]);
+        assert_eq!(default.findings[0].hold(), None);
+        assert_eq!(longer.offered(), [(APP_LOGS, "app-logs/Vendor/ten-days.log")]);
+        assert_eq!(longer.findings[0].hold(), Some(fresher_core::Hold::Recent));
+        assert_eq!(longer.left_out, []);
     }
 
     #[test]

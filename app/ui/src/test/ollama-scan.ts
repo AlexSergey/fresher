@@ -1,7 +1,7 @@
 import type { Event, Finding, LeftOutCount, Overview, Sizes, TextArg } from '../ipc/bindings.generated';
 
 import { FULL_COVERAGE } from './demo-scan';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount } from './left-out';
 import { OLLAMA } from './local-ai-models-scan';
 
 // Scans of the local AI models module with Ollama's models as the core streams them: three models are offered, each
@@ -110,7 +110,7 @@ export const OLLAMA_FINDINGS: readonly Finding[] = [
 
 // The store is left out as a whole: a model is being downloaded.
 export const OLLAMA_DOWNLOAD_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount(OLLAMA, 'local-ai-models.left-out.ollama-download', sized(6_300 * MB), [
+  needsStepCount(OLLAMA, 'local-ai-models.left-out.ollama-download', sized(6_300 * MB), [
     leftOutEntry({ args: {}, key: 'local-ai-models.store-title' }, STORE, sized(6_300 * MB)),
   ]),
 ];
@@ -154,6 +154,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals,
   unremovable: [],
 });

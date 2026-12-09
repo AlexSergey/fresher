@@ -75,9 +75,10 @@ impl Reason {
         match self {
             Self::NewerMacos | Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::NoSystem | Self::AppsUnread | Self::BrowserOpen | Self::Recent | Self::NotOlder | Self::ScanAgain => {
-                LeftOutKind::ForNow
+            Self::NoSystem | Self::AppsUnread | Self::BrowserOpen | Self::NotOlder | Self::ScanAgain => {
+                LeftOutKind::NeedsStep
             }
+            Self::Recent => LeftOutKind::Recent,
         }
     }
 }
@@ -116,7 +117,13 @@ pub(crate) enum Verdict {
     /// Not recognized: the user's, and nothing is said.
     NotClaimed,
     /// Recognized and kept, reported as left out with the reason.
-    LeftOut(Reason),
+    /// The second part is the name of the running app that keeps it, for `BrowserOpen`.
+    LeftOut(Reason, Option<String>),
+    /// Held back for now: every row but the time row would offer it, and its newest change `newest`, known and not in
+    /// the future, is within the days. Reported as a finding the user may tick, at High.
+    Held {
+        newest: Timestamp,
+    },
     Offered {
         reason: OfferReason,
     },
@@ -143,20 +150,20 @@ pub(crate) enum AppsState<'a> {
 
 /// The unfinished-download table: a file ending with a file row's suffix.
 ///
-/// 1. the running apps cannot be listed: `NoSystem`; 2. an app of the row is running: `BrowserOpen`; 3. its newest
-///    change unknown, in the future or within the days: `Recent`; 4. offered.
+/// 1. the running apps cannot be listed: `NoSystem`; 2. an app of the row is running: `BrowserOpen`; 3. the time row
+///    on its newest change; 4. offered.
 pub(crate) fn unfinished(file: &Entry, row: &Row, running: Result<&[RunningApp], ()>, scan: &Scan) -> Verdict {
     if file.kind != Form::File {
         return Verdict::NotClaimed;
     }
-    let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem) };
-    if is_open(row, running) {
-        return Verdict::LeftOut(Reason::BrowserOpen);
+    let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem, None) };
+    if let Some(app) = open_app(row, running) {
+        return Verdict::LeftOut(Reason::BrowserOpen, Some(app.name.clone()));
     }
-    if !is_old(file.newest_change(), scan) {
-        return Verdict::LeftOut(Reason::Recent);
+    match time_row(file.newest_change(), scan) {
+        Ok(_) => Verdict::Offered { reason: OfferReason::Unfinished { days: scan.days } },
+        Err(kept) => kept,
     }
-    Verdict::Offered { reason: OfferReason::Unfinished { days: scan.days } }
 }
 
 /// Whether `sibling`, the file of the final name beside an offered `.part`, is offered with it: a regular file of 0
@@ -168,22 +175,22 @@ pub(crate) fn placeholder(part_offered: bool, sibling: Option<&Entry>, scan: &Sc
 }
 
 /// The resumable-download table, for a bundle ending with the bundle row's suffix: not claimed without `Info.plist`;
-/// rows 1 to 3 of the unfinished table with the newest change inside it; then not read in full: `ScanAgain`; a
-/// special entry inside: `Special`; an entry not the user's: `NotYours`; otherwise offered.
+/// rows 1 and 2 of the unfinished table; then not read in full: `ScanAgain`; a special entry inside: `Special`; an
+/// entry not the user's: `NotYours`; then the time row on the newest change inside it, last; otherwise offered.
 pub(crate) fn resumable(bundle: &Entry, row: &Row, running: Result<&[RunningApp], ()>, scan: &Scan) -> Verdict {
     if bundle.kind != Form::Bundle || !bundle.holds(INFO_PLIST) {
         return Verdict::NotClaimed;
     }
-    let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem) };
-    if is_open(row, running) {
-        return Verdict::LeftOut(Reason::BrowserOpen);
+    let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem, None) };
+    if let Some(app) = open_app(row, running) {
+        return Verdict::LeftOut(Reason::BrowserOpen, Some(app.name.clone()));
     }
-    if !is_old(bundle.inside.and_then(|inside| inside.newest_change), scan) {
-        return Verdict::LeftOut(Reason::Recent);
+    if let Some(reason) = kept_inside(bundle) {
+        return Verdict::LeftOut(reason, None);
     }
-    match kept_inside(bundle) {
-        Some(reason) => Verdict::LeftOut(reason),
-        None => Verdict::Offered { reason: OfferReason::SafariResumable { days: scan.days } },
+    match time_row(bundle.inside.and_then(|inside| inside.newest_change), scan) {
+        Ok(_) => Verdict::Offered { reason: OfferReason::SafariResumable { days: scan.days } },
+        Err(kept) => kept,
     }
 }
 
@@ -199,14 +206,14 @@ pub(crate) fn macos_installer(
         return Verdict::NotClaimed;
     }
     if !bundle.inside.is_some_and(|inside| inside.complete) {
-        return Verdict::LeftOut(Reason::ScanAgain);
+        return Verdict::LeftOut(Reason::ScanAgain, None);
     }
-    let Ok(running) = running_os else { return Verdict::LeftOut(Reason::NoSystem) };
+    let Ok(running) = running_os else { return Verdict::LeftOut(Reason::NoSystem, None) };
     if running < version {
-        return Verdict::LeftOut(Reason::NewerMacos);
+        return Verdict::LeftOut(Reason::NewerMacos, None);
     }
     match kept_inside(bundle) {
-        Some(reason) => Verdict::LeftOut(reason),
+        Some(reason) => Verdict::LeftOut(reason, None),
         None => Verdict::Offered { reason: OfferReason::MacosInstaller { running } },
     }
 }
@@ -258,10 +265,10 @@ pub(crate) fn installer(file: &Entry, proof: Proof, apps: AppsState<'_>) -> Verd
         Proof::Name(named) => named,
     };
     if matches!(apps, AppsState::Unlisted) {
-        return Verdict::LeftOut(Reason::NoSystem);
+        return Verdict::LeftOut(Reason::NoSystem, None);
     }
     let Named::One { app, version } = named else { return Verdict::NotClaimed };
-    let AppsState::Complete(apps) = apps else { return Verdict::LeftOut(Reason::AppsUnread) };
+    let AppsState::Complete(apps) = apps else { return Verdict::LeftOut(Reason::AppsUnread, None) };
     let Some(app) = apps.get(app) else { return Verdict::NotClaimed };
     let installed_after = app.changed.zip(file.newest_change()).is_some_and(|(changed, time)| changed >= time);
     let as_new = match version {
@@ -269,7 +276,7 @@ pub(crate) fn installer(file: &Entry, proof: Proof, apps: AppsState<'_>) -> Verd
         Some(version) => app.version.as_deref().and_then(Version::of_app).is_some_and(|installed| version <= installed),
     };
     if !installed_after || !as_new {
-        return Verdict::LeftOut(Reason::NotOlder);
+        return Verdict::LeftOut(Reason::NotOlder, None);
     }
     let reason =
         OfferReason::Installer { app: app.bundle_id.clone(), name: app.name.clone(), version: app.version.clone() };
@@ -277,16 +284,14 @@ pub(crate) fn installer(file: &Entry, proof: Proof, apps: AppsState<'_>) -> Verd
 }
 
 /// The large-untouched table, for a file no rule above claimed: not claimed when it is not a regular file, is a
-/// `.dmg` or `.pkg`, or is under 1 GB; 1. its newest change unknown, in the future or within the days: `Recent`;
-/// 2. offered.
+/// `.dmg` or `.pkg`, or is under 1 GB; 1. the time row on its newest change; 2. offered.
 pub(crate) fn large(file: &Entry, scan: &Scan) -> Verdict {
     if file.kind != Form::File || package_of(&file.name).is_some() || file.sizes.logical.bytes() < LARGE {
         return Verdict::NotClaimed;
     }
-    let newest = file.newest_change();
-    match newest.filter(|_| is_old(newest, scan)) {
-        Some(since) => Verdict::Offered { reason: OfferReason::LargeUntouched { size: file.sizes.logical, since } },
-        None => Verdict::LeftOut(Reason::Recent),
+    match time_row(file.newest_change(), scan) {
+        Ok(since) => Verdict::Offered { reason: OfferReason::LargeUntouched { size: file.sizes.logical, since } },
+        Err(kept) => kept,
     }
 }
 
@@ -298,15 +303,23 @@ pub(crate) fn placeholder_name<'a>(part: &'a Entry, row: &Row) -> Option<&'a str
     part.name.get(..part.name.len() - row.suffix.len())
 }
 
-/// An app of `row` is running.
-fn is_open(row: &Row, running: &[RunningApp]) -> bool {
-    running.iter().any(|app| app.bundle_ids.iter().any(|id| row.apps.contains(id)))
+/// The running app of `row`, when one runs.
+fn open_app<'r>(row: &Row, running: &'r [RunningApp]) -> Option<&'r RunningApp> {
+    running.iter().find(|app| app.bundle_ids.iter().any(|id| row.apps.contains(id)))
 }
 
-/// `time` is known and at least the days before now.
-fn is_old(time: Option<Timestamp>, scan: &Scan) -> bool {
-    let threshold = u64::from(scan.days).saturating_mul(SECONDS_PER_DAY);
-    time.is_some_and(|time| time <= scan.now && scan.now.secs() - time.secs() >= threshold)
+/// The time row, last of every table that has one, so an entry is held back only when every other row would offer
+/// it: `time` known, not in the future and at least the days before now passes it; within the days, the entry is
+/// held by `time`; unknown or in the future, it is `Recent` (when in doubt, do not claim).
+fn time_row(time: Option<Timestamp>, scan: &Scan) -> Result<Timestamp, Verdict> {
+    let Some((time, age)) = time.and_then(|time| scan.now.secs().checked_sub(time.secs()).map(|age| (time, age)))
+    else {
+        return Err(Verdict::LeftOut(Reason::Recent, None));
+    };
+    if age < u64::from(scan.days).saturating_mul(SECONDS_PER_DAY) {
+        return Err(Verdict::Held { newest: time });
+    }
+    Ok(time)
 }
 
 /// Why a bundle read in full is kept for what it holds: a special entry inside, or one not the user's.

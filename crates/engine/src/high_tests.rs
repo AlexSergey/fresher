@@ -326,6 +326,7 @@ mod negative {
             sizes: bytes(size),
             path: format!("/home/{category}").into(),
             title: fresher_core::Text::new(TextKey::new("alpha.finding.title").unwrap()),
+            subject: None,
         };
         let items = [left_out("alpha.data", 5), left_out("alpha.caches", 3)];
         let module = crate::testing::TestModule::builder("alpha")

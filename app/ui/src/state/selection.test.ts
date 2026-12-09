@@ -43,6 +43,12 @@ const BROWSER_CACHE = at(2);
 const PHOTO = findingOf({ category: 'demo.photos', id: 40, level: 'medium', name: 'holiday.jpg' });
 const OTHER_PHOTO = findingOf({ category: 'demo.photos', id: 41, level: 'medium', name: 'party.jpg' });
 
+// Changed lately in `demo.caches`: held back, in none of its category's sums, offered only when picked, at High.
+const HELD_CACHE: Finding = {
+  ...findingOf({ category: 'demo.caches', id: 50, level: 'high', name: 'fresh-cache' }),
+  hold: 'recent',
+};
+
 // A row's box on a category's details or on Largest.
 const finding = (picked: Finding): CoreAction => ({ finding: picked, type: 'toggle-finding' });
 
@@ -169,6 +175,20 @@ describe('the selection', () => {
       expect(state.selection).toBe(NOTHING_SELECTED);
     });
 
+    it('a held-back pick is never ticked off inside its category ticked whole', () => {
+      const state = run([category('demo.caches'), tickAll('demo.caches'), finding(HELD_CACHE)]);
+
+      expect(state.selection.categories.get('demo.caches')).toEqual(new Map());
+      expect(cleanupSelectionOf(state.selection)).toEqual({
+        categories: [{ category: 'demo.caches', except: [] }],
+        findings: [HELD_CACHE.id],
+      });
+    });
+
+    it('a held-back pick does not make its category read mixed', () => {
+      expect(checkedOf(run([finding(HELD_CACHE)]).selection, 'demo.caches')).toBe(false);
+    });
+
     it('untick-all drops a category ticked whole and its exclusions, and keeps it to check', () => {
       const state = run([
         category('demo.caches'),
@@ -183,6 +203,26 @@ describe('the selection', () => {
   });
 
   describe('positive cases', () => {
+    it('a held-back pick stays through its category ticked whole, unticked, toggled and chosen', () => {
+      const state = run([
+        finding(HELD_CACHE),
+        category('demo.caches'),
+        tickAll('demo.caches'),
+        untickAll('demo.caches'),
+        category('demo.caches'),
+        choose([], ['demo.caches']),
+      ]);
+
+      expect([...state.selection.findings.keys()]).toEqual([HELD_CACHE.id]);
+    });
+
+    it('a held-back pick unticked in Review stays listed beside its category to check', () => {
+      const state = run([category('demo.caches'), finding(HELD_CACHE), tick(HELD_CACHE)]);
+
+      expect([...state.selection.brought.keys()]).toEqual([HELD_CACHE.id]);
+      expect(cleanupSelectionOf(state.selection)).toEqual(NOTHING_GOES);
+    });
+
     it('a choice leaves a category brought outside its module brought', () => {
       const state = run([category('other.cache'), choose(['demo.caches'], ['demo.caches', 'demo.downloads'])]);
 

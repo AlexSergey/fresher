@@ -49,20 +49,28 @@ const OLD: [&str; 5] = [
 ];
 
 mod negative {
-    use fresher_core::{ModuleOutcome, NewFinding};
+    use fresher_core::{DangerLevel, Hold, ModuleOutcome, NewFinding};
     use fresher_testing::FakeRunningApps;
 
     use crate::support::{System, old, recent, running, scan, special, system};
     use crate::{OLD, identities, kept, left_out};
 
-    /// A fresh file, a folder unpacked with old modification times but a fresh status change, an old folder with one
-    /// file changed yesterday, and an old file read yesterday.
+    /// A fresh file, an old folder with one file changed yesterday and an old file read yesterday are held back at
+    /// High; a folder unpacked with old modification times, its status change written now (after the fixture's
+    /// clock, so in the future), is left out.
     #[test]
-    fn nothing_changed_or_read_recently_is_offered() {
+    fn nothing_changed_or_read_recently_is_offered_plainly() {
         let (_tree, run) = recent();
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
-        assert_eq!(left_out(&run), kept("temp.left-out.recent", 4));
+        assert_eq!(identities(&run), ["user-temp/build", "user-temp/fresh.tmp", "user-temp/read.dat"]);
+        assert!(
+            run.findings.iter().all(|finding| finding.hold() == Some(Hold::Recent)
+                && finding.danger() == DangerLevel::High
+                && finding.changed_after().is_some()),
+            "{:?}",
+            run.findings
+        );
+        assert_eq!(left_out(&run), kept("temp.left-out.recent", 1));
     }
 
     #[test]
@@ -116,11 +124,18 @@ mod negative {
     }
 
     #[test]
-    fn a_setting_of_14_days_keeps_the_ten_day_old_item() {
+    fn a_setting_of_14_days_holds_the_ten_day_old_item() {
         let (_tree, run) = scan("temp-old", System::plain().stored(r#"{"temp.older-than-days": 14}"#));
 
-        assert_eq!(identities(&run), OLD[1..]);
-        assert_eq!(left_out(&run), kept("temp.left-out.recent", 1));
+        assert_eq!(identities(&run), OLD);
+        let held: Vec<&str> = run
+            .findings
+            .iter()
+            .filter(|finding| finding.hold() == Some(Hold::Recent))
+            .map(|finding| finding.key().identity())
+            .collect();
+        assert_eq!(held, ["shared-temp/old-build.log"]);
+        assert_eq!(left_out(&run), Vec::<&str>::new());
     }
 }
 

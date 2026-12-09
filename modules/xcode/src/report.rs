@@ -97,10 +97,9 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.of(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
     }
 
     /// Reports `verdict` on `candidate`, a folder of `row`'s place: a finding, a left-out in the row's category, or
@@ -119,19 +118,20 @@ impl Report {
         };
         let (named, left_out) = match verdict {
             Verdict::NotClaimed => return,
-            Verdict::LeftOut(reason, named) => (named, Some(*reason)),
+            Verdict::LeftOut(reason, named, subject) => (named, Some((*reason, subject.clone()))),
             Verdict::Offered(named) => (named, None),
         };
         // A candidate is a child of a place, so its path has a name; a name that is not UTF-8 was not read as a shape.
         let Some(folder) = candidate.path.file_name().and_then(|name| name.to_str()) else { return };
         let Some((identity, title, reason)) = self.texts(row, folder, named, candidate, recent) else { return };
-        if let Some(left_out) = left_out {
+        if let Some((left_out, subject)) = left_out {
             out.left_out(LeftOutItem {
                 category: category.id(),
                 reason: self.left_out.of(left_out).clone(),
                 sizes: candidate.sizes,
                 path: candidate.path.clone(),
                 title,
+                subject,
             });
             return;
         }

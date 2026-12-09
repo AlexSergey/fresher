@@ -27,7 +27,7 @@ MP-04 needs the developer's Mac with Playwright, Puppeteer, node-gyp, TypeScript
 tool's folder without its sign). Offered, each at Low: Playwright's and Puppeteer's browsers in "Browsers for automated
 tests", a node-gyp version titled "Node 24.15.0 headers" in "Headers for native packages", a TypeScript version titled
 "TypeScript 6.0 types" in "Types for your editor". Select them, confirm: they go to the Trash. Put
-them back from Cleanups: each is in its own place again.
+them back from History: each is in its own place again.
 
 ### MP-02 Without the signs, nothing is offered
 

@@ -54,8 +54,10 @@ in each plan's `00-design.md`.
 - `sandbox/<name>/EXPECTED.md` is the checklist of a sandbox: one box per case, negatives first. Walk it in order:
   nothing of a negative may be offered; every left-out line reads as written; each positive is offered at its stated
   danger. A left-out kept for good (the version you use, a socket, the system's file; the kinds are in
-  [`categories/README.md`](./categories/README.md#left-out-for-now-or-kept-for-good)) is never on the Scan screen:
-  look for it on its category's details, as a quiet "N items kept" line. A left-out held back for now lists each item
+  [`categories/README.md`](./categories/README.md#left-out-held-back-kept-for-good-or-not-freshers-to-remove)) is never
+  on Clean up:
+  look for it on its category's details, as a quiet "N items kept" line. A left-out held back by time or a step lists
+  each item
   by name, short path (full path in the tooltip) and size, on Scan and on the details. The folder is gitignored, so ticking boxes in it costs nothing. Details:
   [`testing.md`](./testing.md#sandboxes).
 - A sandbox's dates count from its generation (`world.toml` `now`), so a scan may say "made days ago" in a sandbox that
@@ -107,7 +109,7 @@ them in this order because the first ones teach the screens used by the rest.
 - [ ] **Plan 007, the trial run** ([007/05/02](./plans/007-safe-development/05-finish/02-run-and-conclusions.md)).
       Record under its Conclusions.
   1. `rm -rf sandbox/trial && npm run dev:sandbox -- trial`: the banner shows; scan; walk `EXPECTED.md` case by case.
-     Select and confirm a cleanup to the sandbox's Trash; Cleanups screen, put back: the items return, the app goes
+     Select and confirm a cleanup to the sandbox's Trash; History screen, put back: the items return, the app goes
      to the list of cleanups with "1 item is back where it was." and the row says "Put back: 1 of n · In the Trash:
      …"; Put back all lands the same way with "Put back: n of n". A put back that fails (an item at its old place)
      stays on the cleanup with the reason on that item.
@@ -125,7 +127,7 @@ them in this order because the first ones teach the screens used by the rest.
   1. `npm run dev` (the demo module): scan; the demo category shows "1 item left out (150 MB): The app that made it is
      open. Quit the app, then scan again." folded; press it to see its item: "Example: com.example.notes", its path
      and 150 MB.
-  2. Quit and start again: the Scan screen opens with its Scan button and no result; nothing is read until you press
+  2. Quit and start again: Clean up opens with its Scan button and no result; nothing is read until you press
      it (rules, 10).
   3. `FRESHER_SANDBOX=relative npm run dev`: a dialog with a plain sentence and the sandbox's refusal under it; no main
      window flashes; Cmd-Q waits for the dialog; after dismissing, the app exits with code 1 (`echo $?` when started
@@ -159,7 +161,7 @@ them in this order because the first ones teach the screens used by the rest.
 - [ ] Scan; walk `EXPECTED.md`: nothing of a negative offered; each left-out line reads as written under its category;
       each positive offered at its level and counted in WebStorm's (or Rider's) line of the map.
 - [ ] Select every positive, confirm: the Medium level and the settings' sentence are on the confirmation; the folders
-      land in `sandbox/jetbrains/home/.Trash`; Cleanups, put back: they return. Repeat with `--real-trash`: Finder's Put
+      land in `sandbox/jetbrains/home/.Trash`; History, put back: they return. Repeat with `--real-trash`: Finder's Put
       Back restores them.
 - [ ] Ignore the module, then the group Development, from Settings (a module has no menu item); restore in Settings, Ignored.
 - [ ] The two extra case files also run clean: `npm run dev:sandbox -- jetbrains-unknown-app-installed` and
@@ -172,7 +174,7 @@ them in this order because the first ones teach the screens used by the rest.
       lines read as written under "Old temporary files"; each positive offered at Safe; the map lists "Your temporary
       folder" and "Shared temporary folder". The fresh file and the unpacked folder are young by their real status
       change, not by a stated one.
-- [ ] Select every positive, confirm: Safe on the confirmation; items land in `home/.Trash`; put back from Cleanups. The
+- [ ] Select every positive, confirm: Safe on the confirmation; items land in `home/.Trash`; put back from History. The
       link's target in `home/Documents/linked` is untouched.
 - [ ] Settings, Temporary files: enter 6 (refused: "Enter a whole number from 7 to 30."), then 14 (saved); rescan: the
       10-day item is left out as `recent`; set back to 7.
@@ -240,7 +242,7 @@ them in this order because the first ones teach the screens used by the rest.
       `.cxx` at Low; `vendor` of a PHP project at Low; the `.venv` with its `pyvenv.cfg` at Medium.
 - [ ] The storage map: the offered folders in the explained part; `home/Code/kept-source/src` in your folders; the
       browse view opens `home/Code/old-tool/target` (not one opaque entry).
-- [ ] Select everything: Review names Medium; confirm: items land in `home/.Trash`; Cleanups → put back. The link's
+- [ ] Select everything: Review names Medium; confirm: items land in `home/.Trash`; History → put back. The link's
       target in `home/elsewhere/modules` is untouched.
 - [ ] Ignore the build-output category, then the module; restore.
 
@@ -254,7 +256,7 @@ them in this order because the first ones teach the screens used by the rest.
       `pub/model-b` (a model in LM Studio's older place goes); each reason names a date and a size.
 - [ ] The storage map: the offered models in the explained part; `home/.ollama/models` in your folders.
 - [ ] Select everything: Review names Medium; confirm to the Trash: the model folders land in `home/.Trash` with their
-      `snapshots` links inside; `home/Code/linked/weights.safetensors` is still a link (now broken). Cleanups, put
+      `snapshots` links inside; `home/Code/linked/weights.safetensors` is still a link (now broken). History, put
       back: the folders are back and the link resolves again.
 - [ ] `npm run dev:sandbox -- local-ai-models-lm-studio-open`: the LM Studio model is kept "LM Studio is open"; the
       Hugging Face model is offered.
@@ -280,7 +282,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
       offered, the toolchains still are. Turn it back on.
 - [ ] The storage map: the offered versions in the explained part; the pins' folders still open in your folders.
 - [ ] Select everything: Review names Medium; confirm to the Trash: the version folders land in `home/.Trash`;
-      `settings.toml`, the alias files and every pin are untouched. Cleanups, put back: the folders are back.
+      `settings.toml`, the alias files and every pin are untouched. History, put back: the folders are back.
 - [ ] `rm -rf sandbox/unused-toolchains-unknown && npm run dev:sandbox -- unused-toolchains-unknown`:
       the toolchain is kept "could not read which version is the default"; the Node version is kept "a version
       file could not be read".
@@ -302,7 +304,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
       folders.
 - [ ] Select the derived model and `mistral:7b`; the confirm dialog names Medium; open "more files" on each: exactly
       the manifest's companions the golden lists. Confirm to the Trash: the manifests and the unshared layers land in
-      `home/.Trash`; the shared layers and the base's manifest stay. Cleanups, put back: every file is back.
+      `home/.Trash`; the shared layers and the base's manifest stay. History, put back: every file is back.
 - [ ] `npm run dev:sandbox -- local-ai-models-ollama-unreadable`: nothing of Ollama is offered, the card says a model
       list could not be read.
 - [ ] `npm run dev:sandbox -- local-ai-models-ollama-download`: nothing of Ollama is offered, the card says a download
@@ -320,7 +322,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
 - [ ] Select everything; Review names Low; confirm to the Trash. `home/Library/Caches/com.example.Scribe` is still
       there and empty, `Cache.db` and `fsCachedData` are in `home/.Trash` (the result counts them as moved to the
       Trash; the cleanup's detail row is where an item with nothing trashed reads "Emptied. The folder itself stays.").
-      Cleanups, put back: both entries are back inside the folder.
+      History, put back: both entries are back inside the folder.
 - [ ] `npm run dev:sandbox -- app-caches-app-open`: Mailer's cache is kept "This app, or a part of it, is open..."; the
       closed Notes app's is offered.
 - [ ] `npm run dev:sandbox -- app-leftovers`: the installed Editor's caches are offered by "App caches", and
@@ -332,7 +334,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
 - [ ] `rm -rf sandbox/logs && npm run dev:sandbox -- logs`. Scan; walk `EXPECTED.md`, negatives first: nothing of a
       negative is offered by `logs`; the fresh, six-day, socket, system and locked cases read as kept with their
       reasons; each positive is offered at Safe with its title and reason.
-- [ ] Select everything; Review names Safe; confirm to the Trash. Every log folder is still there. Cleanups, put back.
+- [ ] Select everything; Review names Safe; confirm to the Trash. Every log folder is still there. History, put back.
 - [ ] Settings: raise "Offer logs and crash reports unchanged for" to 14 days and rescan; the files of 7 to 14 days are kept.
 - [ ] Ignore one item, then the category, then the module; restore each.
 - [ ] `npm run dev:sandbox -- jetbrains` and `-- app-leftovers`: their logs are still offered by their own modules only.
@@ -343,7 +345,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
       negatives first: nothing of a negative is offered by `app-caches`; Chromium's three caches and Redis Insight's
       `Cache` are offered at Low, titled `Chromium, Default: Cache` and the like.
 - [ ] The storage map: `Profile 2` in your folders, the caches in Chromium's line.
-- [ ] Select everything; confirm to the Trash. Each cache folder is still there and empty. Cleanups, put back:
+- [ ] Select everything; confirm to the Trash. Each cache folder is still there and empty. History, put back:
       every entry is back in its own folder.
 - [ ] Cursor (plan 055, [MP-03](./test-cases/more-places.md)): its `GPUCache` is emptied and its own data (`Cookies`,
       `Local Storage`, `User`, `Preferences`, `CachedData`) is untouched.
@@ -359,7 +361,7 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
       "Simulator caches" Safe, `Shop 01-03-2026, 10.15` High; every reason names a size.
 - [ ] The storage map: every offered item in Xcode's line.
 - [ ] Select everything; the review names High; confirm to the Trash: the two device support folders and the archive
-      are in `home/.Trash`; `Previews` and `CoreSimulator/Caches` are still there and empty. Cleanups, put back: the
+      are in `home/.Trash`; `Previews` and `CoreSimulator/Caches` are still there and empty. History, put back: the
       archive is back, byte for byte.
 - [ ] `npm run dev:sandbox -- xcode-open`: the three items are kept "Xcode or the Simulator is open...".
 - [ ] `npm run dev:sandbox -- dev-caches`: DerivedData is still `dev-caches`' and nothing of it is offered by `xcode`.
@@ -369,12 +371,12 @@ The module has no page of its own (plan 027): its two categories are cards on Sc
 
 - [ ] `rm -rf sandbox/trash-empty && npm run dev:sandbox -- trash-empty`. Scan: no Trash line. Clean the trial cache
       to the Trash: the result says "Moved to the Trash", "You get the space back when you empty the Trash.", and the
-      invitation under Show in the Trash; back on the scan screen the line reads "Waiting in the Trash: 1 MB, all of
+      invitation under Show in the Trash; back on Clean up the line reads "Waiting in the Trash: 1 MB, all of
       it from cleanups here." Open Trash opens `sandbox/trash-empty/home/.Trash` in Finder.
 - [ ] `rm -rf sandbox/trash && npm run dev:sandbox -- trash`. Scan: "Waiting in the Trash: 2 MB." Clean: "Waiting in
       the Trash: 6 MB, 4 MB of it from cleanups here." Remove the cache's entry from `home/.Trash` in Finder and come
       back to the window: the share is gone, the first number stays until a new scan
-      ([known issue](./known-issues/app-trash-waiting-stale-after-emptying.md)). Put back from Cleanups: the share is
+      ([known issue](./known-issues/app-trash-waiting-stale-after-emptying.md)). Put back from History: the share is
       gone.
 - [ ] Both again with `--real-trash`: the moved items wait in the Mac's Trash; a second line reads "Waiting in the
       Trash from cleanups here: ... The rest of the Trash was not measured."; Open Trash on it opens the Mac's Trash.
@@ -389,13 +391,13 @@ beyond the one read.
 - [ ] `rm -rf sandbox/docker && npm run dev:sandbox -- docker`. The banner names "tools" among what is simulated.
       Scan; walk `EXPECTED.md` line by line: nothing is offered by `docker`; the stale Docker Desktop socket and the
       disk file at no known place say nothing.
-- [ ] Scan screen: under the danger zones a section "Described, not cleaned" with one OrbStack card (2 numbers, 4 parts,
-      3 commands). No checkbox, nothing selectable, no Select all, and the zones, the ring and the selection bar do not
+- [ ] Suggestions: a section "Your tools" with one OrbStack card (2 numbers, Check again, Details; Clean up has no
+      Docker card). No checkbox, nothing selectable, no Select all, and Clean up's zones, ring and selection bar do not
       count it. Review is unaffected (nothing of Docker's in it).
 - [ ] Details opens the insight screen: the largest size, what the file takes on the disk, what is used inside; four parts
       (build cache Safe, images Low, stopped containers Medium, volumes High) each with its size, what running its
       command costs and its command with `--context orbstack`; no command for the containers part (nothing unused);
-      the notes (how OrbStack gives space back, "Fresher never runs these"). Back returns to Scan.
+      the notes (how OrbStack gives space back, "Fresher never runs these"). Back returns to Suggestions.
 - [ ] Copy puts a command on the clipboard and says "Copied."; paste it into a text editor and read the line (no
       `-f`, no `--force`). Check it in the built app too (`npm run tauri build`), not only the dev web view: the
       clipboard in the built app is unverified.
@@ -404,7 +406,7 @@ beyond the one read.
       no command each. `-- docker-left-behind`: a "left behind" card with the disk file's numbers.
 - [ ] Select everything on Scan and open Review: no Docker line; a cleanup leaves the socket and the disk file alone.
 
-### 1.14 The scan screen and ignoring one item ([027/04/02](./plans/027-scan-screen/04-docs-and-finish/02-checks-and-walk.md), [028/02/02](./plans/028-ignore-item/02-docs-and-finish/02-checks-and-walk.md))
+### 1.14 Clean up and ignoring one item ([027/04/02](./plans/027-scan-screen/04-docs-and-finish/02-checks-and-walk.md), [028/02/02](./plans/028-ignore-item/02-docs-and-finish/02-checks-and-walk.md))
 
 - [ ] `rm -rf sandbox/trial && npm run dev:sandbox -- trial` (and `app-leftovers` for the choices). Walk the boxes of 027/04/02 "By the user": the sidebar,
       the ring and its legend, the cards in danger zones, Details and Back, the selection bar, Review's zones, the
@@ -421,7 +423,7 @@ beyond the one read.
 - [ ] Largest: the Files list, the filters (kind, place, changed), the Folders view and its way back by the breadcrumb,
       a withheld row's sentence, the Documents notice.
 - [ ] Tick the disk image, the package, the archive and the folder. Review shows "Your own files" at High, nothing
-      ticked by itself. Confirm to the Trash: the rows leave the list. Cleanups: put back. Rescan: they are listed again.
+      ticked by itself. Confirm to the Trash: the rows leave the list. History: put back. Rescan: they are listed again.
 
 ### 1.21 Demo recordings: the world and the check ([038/04/02](./plans/038-demo-recordings/04-finish/02-docs-and-conclusions.md))
 
@@ -442,7 +444,7 @@ Quit any development window first (the app is single-instance). Section 2.19 is 
       Chess and Notes are not listed; Brewed shows Homebrew's sentence and command; Rooted shows "needs an
       administrator" and Show in Finder; Keeperx's cache is untouched.
 - [ ] Uninstall Keeper with the default choice ("keep its settings and data"), then Purger with "everything it left".
-      Read the confirmation: one item, "and N more files". Confirm: the app leaves the list. Cleanups: put each back,
+      Read the confirmation: one item, "and N more files". Confirm: the app leaves the list. History: put each back,
       the whole app returns. The Twin case: the user's copy goes with everything, its data stays (shared).
 - [ ] `npm run dev:sandbox -- uninstall-open`: Mailbox shows "open" and is not offered; Sketch goes.
 
@@ -464,7 +466,7 @@ this walk.
       licences; "I understand" goes on to the confirmation.
 - [ ] The confirmation: the High tick is off and the button inactive; tick it and confirm to the Trash. The result
       offers "Removed something you need?" and its four parts read well.
-- [ ] Cleanups, put back: every item returns. A second cleanup does not ask for the agreement again.
+- [ ] History, put back: every item returns. A second cleanup does not ask for the agreement again.
 - [ ] `uninstall`: Apps, an app, Uninstall asks for the agreement first (fresh folder). "Remove the app and everything
       it left" shows the High tick and the button stays inactive until it is ticked; keeping the data shows no High
       tick; there is never a permanent choice.
@@ -491,7 +493,7 @@ every build: nothing at High shows anywhere.
 - [ ] `stale-projects` (Look before removing items): tick a Look tile on Scan; the bar says "1 to check in Review" and
       the group has no Select all. Review: the tile's items unticked, the pill amber, the summary chip "· N not
       checked", Move to the Trash inactive. Tick one item: the summary grows. Tick the tile's all-checkbox: the pill
-      turns green. Move to the Trash, "Yes, move to the Trash"; then put back from Cleanups.
+      turns green. Move to the Trash, "Yes, move to the Trash"; then put back from History.
 - [ ] `app-leftovers`: no data folders anywhere (High withheld). The caches tile; its details: Back "Scan", three
       answers side by side, who makes it under "What it is", the left-out "i" bar, the items with the app's name first
       and the path small under it. The menus (`⋯` on a tile and a row, the gear on a Review row): Show in Finder, Ignore
@@ -549,12 +551,12 @@ run.
        the count, the size and the highest danger; Confirm to the Trash (not "Delete permanently"). Every item that passes its checks ends
        "Development build: a dry run..."; an item a check refuses keeps its own reason; nothing is freed. Finder: two of
        the offered folders are still where they were.
-5. [ ] Cleanups: the dry runs are listed; Put back answers that nothing went to the Trash.
+5. [ ] History: the dry runs are listed; Put back answers that nothing went to the Trash.
 6. [ ] JetBrains (2.2), if an IDE is installed: open it, scan again, quit it, scan again (the record keeps all the
        scans).
 7. [ ] Quit and `npm run dev` again: the last scan shows at once, with or without Full Disk Access, and with the same
-       "Some folders were not scanned" notices it had (a place it entered is not named, whatever the permission says
-       now).
+       "Some folders were not scanned" line on Clean up and the same steps on Suggestions it had (a place it entered is
+       not named, whatever the permission says now).
 8. [ ] Quit. Hand the agent the record: `ls -t NO_COMMIT/dev-runs/*_mac*.json | head -1`. The agent reads both the
        `.json` and its `.events.jsonl`: actions after the last cleanup are only in the events.
 9. [ ] The agent runs `npm run dev-runs:check -- <that file>` and goes through `<file>.check.md` with you; each
@@ -593,7 +595,7 @@ diskutil apfs list | head -60
 ### 2.2 JetBrains ([016/04/02](./plans/016-jetbrains/04-finish/02-run-and-conclusions.md))
 
 The agent reads from the record that the version in use is kept for good ("This is the version you use.", kind
-`kept`, no item listed) and that an open IDE's folders are left out for now with "The IDE is open..." (kind `for-now`,
+`kept`, no item listed) and that an open IDE's folders are left out with "The IDE is open..." (kind `needs-step`,
 each folder listed in `shown`) in the second scan and offered again in the third.
 
 ```sh
@@ -894,6 +896,8 @@ du -sh ~/Library/"Group Containers"/HUAQ24HBR6.dev.orbstack/data/data.img.raw
       scan (Activity Monitor).
 - [ ] With the runtime open but its engine stopped: no numbers, no error.
 - [ ] Quit and start the app: no card and no runtime asked until you press Scan.
+- [ ] Run one of the card's commands yourself, then press Check again on Suggestions: the figures dim, "Asking
+      OrbStack…" shows, and the new figures replace them; no runtime is asked until you press it.
 - [ ] The facts to verify, corrected in `runtimes.toml`, the texts and the category docs where they differ: see the
       plan's conclusions in [`plans/032-docker/readme.md`](./plans/032-docker/readme.md#conclusions).
 
@@ -939,7 +943,7 @@ du -sh /Applications/<app>.app   # three apps, against their sizes in the list
 
 - [ ] Scan from Apps (a fresh start, before any scan): the scanning card shows with its percent and "Looking at";
       then "Measuring your apps · n of m" counts up with its bar until the list shows.
-- [ ] With Desktop, Documents or Downloads not allowed, Apps shows no "Some folders were not scanned" (Scan does);
+- [ ] With Desktop, Documents or Downloads not allowed, Apps shows no "Some folders were not scanned" (Clean up does);
       without Full Disk Access or other apps' data, Apps shows one short notice for each.
 - [ ] No Apple app is listed; an App Store (root-owned) app is shown "needs an administrator" with Show in Finder and
       is not offered; a Homebrew app shows the manager's sentence and command and is not offered.
@@ -1159,7 +1163,7 @@ file's order; the real Trash, the real process table, an image and the real wind
 - [ ] **Move to the Trash**: the confirmation lists what will not be removed and why (the held folder in use, naming its
       holder; the image's folder; the unmarked folder as "Development build"); progress; the result "Moved to the
       Trash", the measured space about 0, the Trash sentence; the items are in the Trash.
-- [ ] **Put back**: Cleanups shows "In the Trash: n of n"; one item put back from the app (the list of cleanups opens,
+- [ ] **Put back**: History shows "In the Trash: n of n"; one item put back from the app (the list of cleanups opens,
       the toast says it is back, the row says "Put back: 1 of n"), another with Finder's own Put Back; the history
       then shows it no longer in the Trash.
 - [ ] **Never touched**: the held folder, the image's folder (skipped, no Trash), the unmarked folder, the look-alike

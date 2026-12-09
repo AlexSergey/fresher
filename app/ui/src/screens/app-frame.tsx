@@ -26,6 +26,7 @@ import { ReviewScreen } from './review/review-screen';
 import { ScanScreen } from './scan/scan-screen';
 import { screenKey, ScreenStack } from './screen-stack';
 import { SettingsScreen } from './settings/settings-screen';
+import { SuggestionsScreen } from './suggestions/suggestions-screen';
 import { useAppInfo } from './use-app-info';
 import { moduleOfCategory, useModules } from './use-modules';
 import { useMotionSetting } from './use-motion-setting';
@@ -72,6 +73,8 @@ const contentOf = (
       return { content: <ScanScreen />, label: t('ui.screen.frame.nav.scan') };
     case 'settings':
       return { content: <SettingsScreen />, label: t('ui.screen.frame.nav.settings') };
+    case 'suggestions':
+      return { content: <SuggestionsScreen />, label: t('ui.screen.frame.nav.suggestions') };
   }
 };
 

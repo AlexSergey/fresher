@@ -11,8 +11,8 @@ mod decide;
 mod names;
 
 use fresher_core::{
-    CategoryDescriptor, CategoryIcon, CategoryId, Claim, DangerLevel, DaySetting, DescriptorError, FindingSink,
-    IdError, Interest, InterestError, KnownFolder, LeftOutItem, LeftOutKind, Locales, Match, Module, ModuleContext,
+    CategoryDescriptor, CategoryIcon, CategoryId, Claim, DangerLevel, DaySetting, DescriptorError, FindingSink, Hold,
+    IdError, Interest, InterestError, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleContext,
     ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, NewFinding, Pattern, Removal, SettingError, Subject, Text,
     TextArg, TextKey, TextKeyError, Timestamp,
 };
@@ -78,6 +78,27 @@ fn finding_identity(located: &Located<'_>) -> String {
     format!("{prefix}/{}", identity(&located.below))
 }
 
+/// The finding of the file `matched` in `category`: to the Trash, its folders staying. A held file is built the same
+/// way, so the cleaner checks it as any other.
+fn finding(
+    category: &CategoryDescriptor,
+    located: &Located<'_>,
+    matched: &Match,
+    title: Text,
+    reason: Text,
+) -> NewFinding {
+    let path = matched.path.clone();
+    NewFinding::new(
+        category,
+        finding_identity(located),
+        Subject::Path(path.clone()),
+        matched.sizes,
+        title,
+        reason,
+        Removal::MoveToTrash(path),
+    )
+}
+
 impl LogsModule {
     /// The module, with its two categories, its setting, its left-out reasons and an interest per depth.
     ///
@@ -97,11 +118,7 @@ impl LogsModule {
             .map(|reason| TextKey::new(reason.key()).map(|key| (reason, key)))
             .collect::<Result<Vec<_>, _>>()?;
         let problems = left_out.iter().map(|(_, key)| key.clone()).collect();
-        let kinds = left_out
-            .iter()
-            .filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow)
-            .map(|(reason, key)| (key.clone(), reason.kind()))
-            .collect();
+        let kinds = left_out.iter().map(|(reason, key)| (key.clone(), reason.kind())).collect();
         let descriptor = ModuleDescriptor::new(
             id,
             ModuleGroup::System,
@@ -181,22 +198,18 @@ impl Module for LogsModule {
                         sizes: matched.sizes,
                         path: matched.path.clone(),
                         title: title(),
+                        subject: None,
                     });
                 }
             }
+            Verdict::Held { newest } => {
+                if let Some((_, reason)) = self.left_out.iter().find(|(reason, _)| *reason == Reason::Recent) {
+                    let finding = finding(category, &located, matched, title(), Text::new(reason.clone()));
+                    out.push(finding.held(Hold::Recent, newest));
+                }
+            }
             Verdict::Offered { age_days } => {
-                let title = title();
-                let path = matched.path.clone();
-                let finding = NewFinding::new(
-                    category,
-                    finding_identity(&located),
-                    Subject::Path(path.clone()),
-                    matched.sizes,
-                    title,
-                    self.reason(&located, age_days),
-                    Removal::MoveToTrash(path),
-                );
-                out.push(finding);
+                out.push(finding(category, &located, matched, title(), self.reason(&located, age_days)));
             }
         }
         Ok(())

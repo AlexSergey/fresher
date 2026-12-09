@@ -28,6 +28,7 @@ mod volume;
 
 pub use bulk::MacFolderReader;
 pub use ffi::confstr::user_temp_dir;
+pub use ffi::sysctl::swap_used;
 pub use journal::MacChangeJournal;
 pub use open_files::MacOpenFiles;
 pub use privacy::{

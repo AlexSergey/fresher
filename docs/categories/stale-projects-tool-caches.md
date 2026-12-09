@@ -25,9 +25,10 @@ Your code stays; the tool makes what it needs again the next time it runs.
 ## How the app decides
 
 The module `stale-projects`, by the project's age as for the other categories: a project is stale when nothing in it
-changed for a long time. A folder is offered only when the module matched it by name beside the project's marker, or
-by a `CACHEDIR.TAG` with its signature inside the project. A tagged folder named like a cache is left out of the project's last activity, as an artifact folder is. A tagged
-folder that holds a project or a `.git` anywhere inside, or that is or lies inside framework output (`dist`, `.next`,
-`.nuxt`, `.turbo`, `.parcel-cache`, `.angular`, `.nx`: `.angular/cache` and `.nx/cache` too), is never offered. Its
-reason names no command. Anything else is not claimed. Nothing is run and links are not followed. The folders go to the
-Trash.
+changed for a long time; a folder of an active project is held back on Suggestions at High, as an artifact is, and goes
+only when you tick it there. A folder is offered only when the module matched it by name beside the project's marker, or
+by a `CACHEDIR.TAG` with its signature inside the project. A tagged folder named like a cache is left out of the
+project's last activity, as an artifact folder is. A tagged folder that holds a project or a `.git` anywhere inside, or
+that is or lies inside framework output (`dist`, `.next`, `.nuxt`, `.turbo`, `.parcel-cache`, `.angular`, `.nx`:
+`.angular/cache` and `.nx/cache` too), is never offered. Its reason names no command. Anything else is not claimed.
+Nothing is run and links are not followed. The folders go to the Trash.

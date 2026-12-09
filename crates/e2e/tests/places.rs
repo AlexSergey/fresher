@@ -213,6 +213,7 @@ mod home {
             },
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
             points: Arc::new(fresher_engine::bench::NoPoints),
+            swap: Arc::new(fresher_testing::FakeSwap::unknown()),
         };
         let cleaner_ports = CleanerPorts {
             trash: Arc::new(FakeTrash::new(root.join("trash"))),

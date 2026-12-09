@@ -8,6 +8,15 @@ use crate::{
     Sizes, Subject, Text, Timestamp,
 };
 
+/// Why a finding the app could remove is held back: it is shown apart, in no total, and planned only when the user
+/// picks it by id, at High.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum Hold {
+    /// It changed lately: it may still be in use.
+    Recent,
+}
+
 /// A finding as a module produces it. It has no removability: only the engine sets that, from what the walk read, so a
 /// module cannot make an item removable.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, TS)]
@@ -29,6 +38,10 @@ pub struct NewFinding {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional, as = "Option<String>")]
     app_name: Option<String>,
+    /// Why the finding is held back; `None` for a finding offered like any other.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    hold: Option<Hold>,
     /// The newest modification or status change the scan saw of the item; the cleaner's check 12 reads it.
     #[serde(skip)]
     #[ts(skip)]
@@ -58,6 +71,7 @@ impl NewFinding {
             removal,
             app: None,
             app_name: None,
+            hold: None,
             unchanged_since: None,
         }
     }
@@ -79,6 +93,17 @@ impl NewFinding {
     #[must_use]
     pub fn unchanged_since(self, newest: Timestamp) -> Self {
         Self { unchanged_since: Some(newest), ..self }
+    }
+
+    /// The finding is held back for `hold`: shown apart, in no total and no whole-category plan, planned only when
+    /// picked by id. Its danger is raised to High, so every place that asks before a High removal asks for it, and
+    /// `newest` bounds it as [`NewFinding::unchanged_since`] does: a held item always carries the time it is held by,
+    /// so the cleaner skips it when anything in it changed after the scan.
+    #[must_use]
+    pub fn held(self, hold: Hold, newest: Timestamp) -> Self {
+        let mut finding = Self { hold: Some(hold), ..self.unchanged_since(newest) };
+        finding.raise_danger(DangerLevel::High);
+        finding
     }
 
     /// Raises the danger level to `level`; a lower level changes nothing, so a finding is never less dangerous than
@@ -127,6 +152,11 @@ impl NewFinding {
     /// The app's display name; `None` when the module gave none.
     pub fn app_name(&self) -> Option<&str> {
         self.app_name.as_deref()
+    }
+
+    /// Why the finding is held back; `None` when it is not.
+    pub const fn hold(&self) -> Option<Hold> {
+        self.hold
     }
 
     /// The time after which a modification of anything in the item skips it; `None` when the module asked no check.
@@ -233,6 +263,16 @@ mod tests {
         }
 
         #[test]
+        fn a_finding_without_a_hold_serializes_without_the_field() {
+            let finding = sample::finding(&sample::caches(DangerLevel::Safe));
+
+            let json = serde_json::to_value(&finding).unwrap();
+
+            assert_eq!(finding.hold(), None);
+            assert!(json.get("hold").is_none(), "{json}");
+        }
+
+        #[test]
         fn never_lowers_the_category_danger_level() {
             let mut finding = sample::finding(&sample::caches(DangerLevel::Medium));
 
@@ -293,6 +333,18 @@ mod tests {
             let item = crate::PlanItem::new(&Finding::new(FindingId::new(1), new, Removability::Removable));
 
             assert_eq!(item.changed_after(), Some(since));
+        }
+
+        #[test]
+        fn held_raises_the_danger_to_high_and_carries_its_time() {
+            let newest = crate::Timestamp::from_secs(1_700_000_000);
+
+            let finding = sample::finding(&sample::caches(DangerLevel::Safe)).held(crate::Hold::Recent, newest);
+
+            assert_eq!(finding.hold(), Some(crate::Hold::Recent));
+            assert_eq!(finding.danger(), DangerLevel::High);
+            assert_eq!(finding.changed_after(), Some(newest));
+            assert_eq!(serde_json::to_value(&finding).unwrap()["hold"], "recent");
         }
 
         #[test]

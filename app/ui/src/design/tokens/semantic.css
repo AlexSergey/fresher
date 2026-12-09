@@ -100,6 +100,24 @@
     --level-high-border: var(--red-400-a32);
     --level-high-glow: var(--red-400-a40);
 
+    /* The five Suggestions sections: Needs a step, Your tools, Held back, Only you can remove, Your data and the
+       system; each an icon and a word in its colour on its tint, with its border. */
+    --suggestion-step: var(--green-400);
+    --suggestion-step-tint: var(--green-400-tint);
+    --suggestion-step-border: var(--green-400-a32);
+    --suggestion-tool: var(--cyan-400);
+    --suggestion-tool-tint: var(--cyan-400-tint);
+    --suggestion-tool-border: var(--cyan-400-a32);
+    --suggestion-held: var(--violet-400);
+    --suggestion-held-tint: var(--violet-400-tint);
+    --suggestion-held-border: var(--violet-400-a32);
+    --suggestion-only-you: var(--amber-400);
+    --suggestion-only-you-tint: var(--amber-400-tint);
+    --suggestion-only-you-border: var(--amber-400-a32);
+    --suggestion-holder: var(--pink-400);
+    --suggestion-holder-tint: var(--pink-400-tint);
+    --suggestion-holder-border: var(--pink-400-a32);
+
     /* The parts of a disk (a map's bar and ring): muted hues, no light; each at least 3:1 on the raised surface.
        `free` is an outline only, `unknown` is hatched. */
     --part-can-be-freed: var(--green-400);

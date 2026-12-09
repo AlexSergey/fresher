@@ -40,6 +40,7 @@
     "allow-open-access-settings",
     "allow-open-website",
     "allow-reveal-finding",
+    "allow-check-insights",
     "allow-relaunch",
     "allow-prepare-cleanup",
     "allow-discard-cleanup",

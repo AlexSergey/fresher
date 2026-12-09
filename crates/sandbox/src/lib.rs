@@ -24,13 +24,14 @@ mod scenario;
 mod stated_access;
 mod stated_process;
 mod stated_space;
+mod stated_system;
 mod stated_times;
 mod uninstall;
 mod world;
 
 pub use case::{
-    AfterCleanup, Case, CaseFile, CaseKind, Expectation, InsightExpectation, LeftOutExpectation, MapExpectation,
-    MapPartName, merged_settings,
+    AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LeftOutExpectation,
+    MapExpectation, MapPartName, merged_settings,
 };
 pub use demo::{Demo, DemoAgreement, DemoOnboarding, DemoSizes, DemoVolume};
 pub use error::{CaseError, SandboxError};
@@ -44,6 +45,7 @@ pub use scenario::{
 };
 pub use stated_access::StatedAccess;
 pub use stated_space::StatedSpace;
+pub use stated_system::{StatedSystem, StatedUpdate};
 pub use stated_times::StatedTimes;
 pub use uninstall::{Uninstall, UninstallExpectation};
 pub use world::{World, WorldCommands};

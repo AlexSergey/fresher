@@ -1,0 +1,53 @@
+/*
+ * A command with Copy. Inline: the line in a thin frame, Copy and the message beside it, wrapping. Boxed: one sunken
+ * box in the monospace face, the line first and Copy at the end, the message under it.
+ */
+@layer components {
+  .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .line {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-sunken, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--type-footnote-size);
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .message {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .command[data-look='boxed'] {
+    min-width: 0;
+    padding: var(--space-1) var(--space-1) var(--space-1) 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-window);
+    gap: var(--space-2);
+  }
+
+  .command[data-look='boxed'] .line {
+    min-width: 0;
+    flex: 1;
+    padding: var(--space-1) 0;
+    border: 0;
+    background: none;
+  }
+
+  .command[data-look='boxed'] .message {
+    flex-basis: 100%;
+    padding-bottom: var(--space-1);
+  }
+}

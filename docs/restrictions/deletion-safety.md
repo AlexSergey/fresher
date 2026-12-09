@@ -30,14 +30,21 @@ The app deletes files from a real person's disk. These rules hold in every versi
   `a_together_item_shows_its_subject_and_the_parts_after_it` (`crates/core/src/cleanup/view.rs`),
   `a_together_item_with_a_covered_part_is_left_out_whole` (`crates/engine/src/cleanup/plan.rs`).
 - **An item goes only when the user ticked that very item** (plan 042; since 0.2.0 at every level, since 0.3.0 a
-  pick comes ticked): nothing is ticked for the user. A category ticked on Scan or brought by a module choice joins
+  pick comes ticked): nothing is ticked for the user. A category ticked on Clean up or brought by a module choice joins
   `Selection.toCheck` and sends nothing; an item goes only when the user ticked it one by one, on its details, on
   Largest (`toggle-finding`) or in Review (`tick-finding`, sent from Review's rows only), or ticks the Review tile's
   all-checkbox (`tick-all`, sent from that checkbox only). A pick unticked in Review joins `Selection.brought` and
   sends nothing. No group or details screen has a Select all for a Look category (`BY_HAND`: Medium and High).
   Enforced in the UI (`app/ui/src/state/selection.ts`); Review, the confirmation and the core's checks above stay the
-  gate. Tests: `app/ui/src/state/selection.test.ts`, the Review and Scan flows of
+  gate. Tests: `app/ui/src/state/selection.test.ts`, the Review and Clean up flows of
   `app/ui/e2e/flows.spec.ts`.
+- **A held-back finding is never part of its category** (plan 061): a finding a module holds back (changed lately,
+  shown on Suggestions) is in no category total, no "can be freed" and no whole-category plan. It is planned only by
+  its own id, when the user ticked that very row, and always at High, so the confirmation's High tick applies to it.
+  Enforced by the engine: `cleanup::plan::expand` leaves held findings out of a category (`is_held`), and the results'
+  offered set, `page` and `resolve_claims` keep them out of every total, page and claim; in the UI by `isHeld`
+  (`app/ui/src/state/selection.ts`), so a category ticked whole never takes or unticks a held pick. Tests:
+  `crates/engine/src/held_tests.rs`, `app/ui/src/state/selection.test.ts`, `app/ui/e2e/suggestions.spec.ts`.
 
 ## The agreement
 
@@ -194,6 +201,10 @@ The app deletes files from a real person's disk. These rules hold in every versi
   `parts_that_grew_together_past_the_margin_are_grown` (`guard/mod.rs`), `a_together_item_goes_whole_or_not_at_all`
   (`tests/never.rs`); the core e2e `crates/e2e/tests/local_ai_models_ollama.rs`
   (`a_model_whose_layer_is_mapped_moves_nothing`, `a_layer_replaced_after_the_plan_moves_nothing`).
+- **Every held-back finding carries the bound of check 12** (plan 061): `NewFinding::held` sets `unchanged_since` to
+  the newest time the module saw in it, so a held item in which anything changed after the scan is skipped as
+  `Changed`. Tests: `held_raises_the_danger_to_high_and_carries_its_time` (`crates/core/src/finding.rs`) and the
+  check-12 tests above.
 
 ## Never follow symlinks out, never touch protected paths
 

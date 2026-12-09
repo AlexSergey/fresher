@@ -95,6 +95,11 @@
     --blue-400-a14: rgb(91 124 250 / 14%);
     --violet-400-a14: rgb(177 140 245 / 14%);
     --pink-400-a14: rgb(240 122 176 / 14%);
+    /* The two suggestion hues at 14 % over the raised surface, and at 32 %: tint and border of a section. */
+    --violet-400-tint: #2b273a;
+    --violet-400-a32: rgb(177 140 245 / 32%);
+    --pink-400-tint: #342530;
+    --pink-400-a32: rgb(240 122 176 / 32%);
     --iris-200: #9aa6ff;
     --iris-200-a0: rgb(154 166 255 / 0%);
     --iris-200-a25: rgb(154 166 255 / 25%);

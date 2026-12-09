@@ -306,6 +306,7 @@ mod tests {
                 system: fixture.system,
                 accounts: fixture.accounts,
                 points: fixture.points,
+                swap: fixture.swap,
             };
             let mut registry = Registry::new().unwrap();
             let alpha = crate::testing::TestModule::builder("alpha")

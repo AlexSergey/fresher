@@ -8,7 +8,7 @@
     {
       "category": "app-leftovers.caches",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "app-leftovers.left-out.spotlight-unread"
@@ -56,6 +56,15 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 0
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          }
+        },
+        "key": "app-leftovers.left-out.spotlight-unread.step"
       }
     }
   ],

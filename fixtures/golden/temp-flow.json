@@ -25,6 +25,12 @@
     ]
   },
   "cleanAndPutBack": {
+    "held": [
+      [
+        "temp.old-files",
+        "private/var/folders/xx/sandbox/T/fresh.tmp"
+      ]
+    ],
     "journal": [
       {
         "format": "cleanup-journal",
@@ -191,10 +197,6 @@
       }
     ],
     "leftOut": [
-      [
-        "temp.left-out.recent",
-        1
-      ],
       [
         "temp.left-out.system",
         1
@@ -588,6 +590,16 @@
       "value": 7
     }
   },
+  "heldPickedById": {
+    "outcomes": [
+      [
+        "private/var/folders/xx/sandbox/T/fresh.tmp",
+        {
+          "kind": "moved"
+        }
+      ]
+    ]
+  },
   "ignoring": {
     "findings": [
       [
@@ -615,11 +627,17 @@
         "private/var/folders/xx/sandbox/T/tmp.IKKNWYIRnq"
       ]
     ],
-    "leftOut": [
+    "held": [
       [
-        "temp.left-out.recent",
-        2
+        "temp.old-files",
+        "private/tmp/old-build.log"
       ],
+      [
+        "temp.old-files",
+        "private/var/folders/xx/sandbox/T/fresh.tmp"
+      ]
+    ],
+    "leftOut": [
       [
         "temp.left-out.system",
         1
@@ -722,12 +740,13 @@
   },
   "realTimesKept": {
     "findings": [],
-    "leftOut": [
+    "held": [
       [
-        "temp.left-out.recent",
-        1
+        "temp.old-files",
+        "private/var/folders/xx/sandbox/T/unpacked"
       ]
-    ]
+    ],
+    "leftOut": []
   },
   "realTimesLater": {
     "findings": [

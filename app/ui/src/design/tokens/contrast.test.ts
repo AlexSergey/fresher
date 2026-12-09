@@ -176,6 +176,7 @@ const colourValuesIn = (file: string, css: string): readonly string[] =>
     );
 
 const LEVELS = ['safe', 'low', 'medium', 'high'] as const;
+const SECTIONS = ['step', 'tool', 'held', 'only-you', 'holder'] as const;
 const TEXT_SURFACES = ['--surface-window', '--surface-raised', '--surface-overlay', '--surface-hover'] as const;
 
 const DESIGN_PAIRS: readonly Pair[] = [
@@ -191,6 +192,10 @@ const DESIGN_PAIRS: readonly Pair[] = [
   ...LEVELS.flatMap((level) => [
     { bar: TEXT, fg: `--level-${level}-fg`, on: `--level-${level}-tint` },
     { bar: TEXT, fg: `--level-${level}-fg`, on: '--surface-raised' },
+  ]),
+  ...SECTIONS.flatMap((section) => [
+    { bar: TEXT, fg: `--suggestion-${section}`, on: `--suggestion-${section}-tint` },
+    { bar: TEXT, fg: `--suggestion-${section}`, on: '--surface-raised' },
   ]),
   { bar: NON_TEXT, fg: '--border-control', on: '--surface-raised' },
   { bar: TEXT, fg: '--text-on-fill', on: '--menu-item-active' },

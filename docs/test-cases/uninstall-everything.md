@@ -34,7 +34,7 @@ size, outside the row's open action (its name for a screen reader: "Uninstall Ke
 **Uninstall…**: the dialog "Choose what goes, then confirm" opens with "Remove the app, keep its settings and data"
 chosen, no High tick, and **Yes, move to the Trash** enabled once the list is read. The list shows
 `Applications/Keeper.app` with its caches, logs and saved windows. Confirm: those four are in the sandbox's Trash,
-Keeper leaves the Apps list, and its settings plist and `Application Support/com.example.Keeper` stay. Cleanups: **Put
+Keeper leaves the Apps list, and its settings plist and `Application Support/com.example.Keeper` stay. History: **Put
 back all still in the Trash** returns them.
 
 ### EV-02 Everything in the confirmation
@@ -48,7 +48,7 @@ is inside the bundle, though its name is not the app's id), the ByHost settings
 `~/Library/Application Scripts/com.example.Runner`. The High tick "I understand these may be the only copy of my data"
 is unchecked and **Yes, move to the Trash** disabled until it is ticked. The two other agents
 (`org.example.runner-outside.plist`, `org.example.runner-arguments.plist`) and the look-alike's ByHost file are not
-listed. Tick and confirm: the four are in the sandbox's Trash; the three others stay. Cleanups: **Put back all still
+listed. Tick and confirm: the four are in the sandbox's Trash; the three others stay. History: **Put back all still
 in the Trash** returns every file to its place.
 
 ### EV-03 Two copies counted once
@@ -60,7 +60,7 @@ version", which says "An older copy of Twin 1.0. Its settings are shared and sta
 alone, "4.1 kB" (4096 bytes in `EXPECTED.md`). A copy of the same version is marked "Another copy". Press **Uninstall…** on the older row: the dialog has one choice, "Remove this copy", as its heading,
 with "Moves only this copy to the Trash. The other copy and the settings they share stay."; no High tick. Confirm:
 only `home/Applications/Twin.app` is in the sandbox's Trash; `Applications/Twin.app` and the shared folder stay.
-Cleanups: put it back.
+History: put it back.
 
 ### EV-04 The copy macOS opens takes everything
 
@@ -68,7 +68,7 @@ Cleanups: put it back.
 `EXPECTED.md`) and the older **Pair** 1.0 (`home/Applications/Pair.app`). Press **Uninstall…** on Pair 2.0 and choose
 "Remove the app and everything it left": the list holds the bundle, then "Another copy of the app"
 `home/Applications/Pair.app`, then `~/Library/Application Support/com.example.Pair`, all one item at High. Tick and
-confirm: both bundles and the folder are in the sandbox's Trash, and both rows leave the Apps list. Cleanups: **Put back
+confirm: both bundles and the folder are in the sandbox's Trash, and both rows leave the Apps list. History: **Put back
 all still in the Trash** restores both copies and the folder.
 
 ### EV-05 A user's app in `/Applications`
@@ -83,6 +83,6 @@ app (owned by root) still says it needs an administrator, has no **Uninstall…*
 Release build, real Mac, with two copies of one app (the same bundle id in `/Applications` and in `~/Applications`).
 The rows' order, marks, sizes and lines are as EV-03: the older copy's row right under the newer one's, marked "Maybe
 an old version", the shared data on the newer copy's row only, the older copy's line naming its version. **Uninstall…** on the newer copy, "Remove the app and everything it left": the list names the older copy's
-bundle right after the newer one's. Tick and confirm, then in Cleanups **Put back all still in the Trash**: both copies
+bundle right after the newer one's. Tick and confirm, then in History **Put back all still in the Trash**: both copies
 and the data are back, and the app opens with its settings. Then "Remove this copy" on the older copy moves only its
 bundle; put it back.

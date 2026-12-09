@@ -17,8 +17,8 @@ mod tests {
         CapabilityState, CapabilityText, CategoryText, ChoiceView, CommandError, Completeness, DangerLevel, Ended,
         FootprintKind, ItemKind, KeptReason, KnownFolder, LastUse, Manager, MapPart, ModuleGroup, ModuleOutcome,
         MountKind, NotOffered, NotScanned, OtherCopy, PartKind, Place, PlaceName, RemainderReason, Removability,
-        SandboxTrashAt, ScanOutcome, SettingsSchema, SkipCode, SkipReason, SummaryKind, Text, TextArg, TextKey, ToolId,
-        TrashState, Unchanged, UninstallChoice, VolumeMap, Withheld,
+        SandboxTrashAt, ScanOutcome, SettingsSchema, SkipCode, SkipReason, SummaryKind, SystemHolder, Text, TextArg,
+        TextKey, ToolId, TrashState, Unchanged, UninstallChoice, VolumeMap, Withheld,
     };
 
     use crate::cleanup::outcome_sample;
@@ -154,6 +154,20 @@ mod tests {
             .chain(largest)
             .chain(apps)
             .chain(agreement)
+            .chain(holder_keys())
+            .collect()
+    }
+
+    /// The system's holders' keys: each one's title, summary, place and figure label.
+    fn holder_keys() -> Vec<TextKey> {
+        SystemHolder::ALL
+            .into_iter()
+            .flat_map(|holder| {
+                let insight = holder.insight(ByteSize::ZERO);
+                let texts = [insight.title(), insight.summary()].into_iter().chain(insight.place());
+                let labels = insight.figures().iter().map(|figure| &figure.label);
+                texts.chain(labels).map(|text| text.key().clone()).collect::<Vec<_>>()
+            })
             .collect()
     }
 
@@ -283,7 +297,7 @@ mod tests {
         volume_notes().purgeable_note()
     }
 
-    /// The lines over a category's left-outs, held back for now and kept for good, both plural forms, with the args
+    /// The lines over a category's left-outs, held back and kept for good, both plural forms, with the args
     /// the UI passes to `core.left-out.summary` and `core.left-out.kept`: its translator picks the form by `count`.
     fn left_out_summaries() -> [Text; 4] {
         let size = ByteSize::new(1024);

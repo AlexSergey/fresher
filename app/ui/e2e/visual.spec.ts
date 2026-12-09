@@ -2,7 +2,16 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { PLAN_GONE } from '../src/test/cleanup-plan';
 import { type CoreScript, firstRelease, mockCore, SCRIPTS } from './core-mock';
-import { details, navScan, openDetails, scanButton, scanFinished, tickAllInReview, tickItemsOf } from './support/cards';
+import {
+  details,
+  navScan,
+  navSuggestions,
+  openDetails,
+  scanButton,
+  scanFinished,
+  tickAllInReview,
+  tickItemsOf,
+} from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import {
@@ -18,6 +27,7 @@ import {
 } from './support/first-run';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
+import { heldBack, holders, openSuggestions, steps, suggestionsTile, summaryCard, tools } from './support/suggestions';
 
 // Every screen in each of its states, motion off, in WebKit and Chromium.
 
@@ -28,7 +38,7 @@ const IGNORED_LONG_PATH =
 const open = async (page: Page, script: CoreScript): Promise<void> => {
   await mockCore(page, script);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Scan' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Clean up' })).toBeVisible();
   await expect(scanButton(page)).toBeVisible();
 };
 
@@ -214,14 +224,25 @@ const jetbrainsConfirmation = async (page: Page): Promise<Locator> => {
   return dialog;
 };
 
-// Scans, opens the one card of the described section and waits for the insight screen's title to take the focus.
+// Scans, opens the one card of Suggestions' tools and waits for the insight screen's title to take the focus.
 const insightAfter = async (page: Page, script: CoreScript, title: string): Promise<void> => {
   await mockCore(page, script);
   await page.goto('/');
   await scanButton(page).click();
   await scanFinished(page);
-  await page.getByRole('region', { name: 'Shown, never removed' }).getByRole('button', { name: 'Details' }).click();
+  await navSuggestions(page).click();
+  await page.getByRole('region', { name: 'Your tools' }).getByRole('button', { name: 'Details' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
+};
+
+// Scans and opens Suggestions, the pointer off every control.
+const suggestionsAfter = async (page: Page, script: CoreScript): Promise<void> => {
+  await mockCore(page, script);
+  await page.goto('/');
+  await scanButton(page).click();
+  await scanFinished(page);
+  await openSuggestions(page);
+  await page.mouse.move(0, 0);
 };
 
 test.beforeEach(async ({ page }) => {
@@ -310,7 +331,7 @@ test.describe('positive cases', () => {
     test('a partial scan', async ({ page }) => {
       await open(page, SCRIPTS.partial);
       await scan(page);
-      await expect(page.getByRole('heading', { name: 'Some folders were not scanned' })).toBeVisible();
+      await expect(page.getByText(/^3 folders could not be read, and no permission opens them\./u)).toBeVisible();
 
       await looksTheSame(page, 'scan-partial.png');
     });
@@ -346,7 +367,7 @@ test.describe('positive cases', () => {
     test('Full Disk Access denied', async ({ page }) => {
       await open(page, SCRIPTS.denied);
       await scan(page);
-      await expect(page.getByText('Fresher cannot see every folder')).toBeVisible();
+      await expect(page.getByText('Some folders were not scanned. Suggestions says how to open them.')).toBeVisible();
 
       await looksTheSame(page, 'scan-access-denied.png');
     });
@@ -381,7 +402,7 @@ test.describe('positive cases', () => {
     ] as const) {
       test(`of ${category}`, async ({ page }) => {
         await detailsAfter(page, SCRIPTS[script], category);
-        // What the category left out is under Found, but left out on Scan, never here.
+        // What the category left out is on Suggestions, never here.
         await expect(details(page)).not.toContainText(line);
         await expect(details(page).getByRole('checkbox').first()).toBeVisible();
 
@@ -412,22 +433,18 @@ test.describe('positive cases', () => {
       await looksTheSame(page, 'category-details-ollama.png');
     });
 
-    test('the Scan screen with the described section', async ({ page }) => {
+    test('Suggestions with the tools section', async ({ page }) => {
       await mockCore(page, SCRIPTS.docker);
       await page.goto('/');
       await scanButton(page).click();
       await scanFinished(page);
-      const section = page.getByRole('region', { name: 'Shown, never removed' });
+      await navSuggestions(page).click();
+      const section = page.getByRole('region', { name: 'Your tools' });
       await expect(section).toContainText('OrbStack');
-      // The totals have arrived: the layout no longer moves.
-      await expect(page.locator('[data-card]')).toHaveCount(4);
-      await section.evaluate((element) => {
-        element.scrollIntoView({ block: 'end' });
-      });
       await expect(section.getByRole('button', { name: 'Details' })).toBeInViewport();
       await page.mouse.move(0, 0);
 
-      await looksTheSame(page, 'scan-described.png');
+      await looksTheSame(page, 'suggestions-tools.png');
     });
 
     test('the insight screen, answered', async ({ page }) => {
@@ -446,23 +463,74 @@ test.describe('positive cases', () => {
       await looksTheSame(page, 'insight-stopped.png');
     });
 
-    test('the Scan screen with a category found but left out', async ({ page }) => {
+    test('Suggestions with a category found but left out', async ({ page }) => {
       await mockCore(page, SCRIPTS.devCachesXcodeOpen);
       await page.goto('/');
       await scanButton(page).click();
       await scanFinished(page);
-      const leftOut = page.getByRole('region', { name: 'Found, but left out' });
-      await expect(leftOut).toContainText('2 items left out (4.3 GB)');
-      // The line is folded: its items list stays hidden until the toggle is opened.
-      await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeHidden();
-      // The totals have arrived: Gradle's caches are a card, and their cache of another user is in the block.
+      // The totals have arrived: Gradle's caches are a card.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(leftOut.getByRole('region', { name: 'Fresher cannot remove these' })).toContainText(
-        '1 item (35 MB):',
-      );
+      await openSuggestions(page);
+      const leftOut = steps(page);
+      await expect(leftOut).toContainText('4.3 GB');
+      // The tile is folded: its items list stays hidden until the toggle is opened.
+      await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeHidden();
       await leftOut.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
 
-      await looksTheSame(page, 'scan-left-out.png');
+      await looksTheSame(page, 'suggestions-left-out.png');
+    });
+
+    test('Suggestions with every section: the summary and the first sections', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestions);
+      await expect(summaryCard(page)).toBeInViewport();
+
+      await looksTheSame(page, 'suggestions-top.png');
+    });
+
+    test('Suggestions with every section: what only you can remove and your data', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestions);
+      await holders(page).scrollIntoViewIfNeeded();
+      await expect(holders(page)).toContainText('42 GB');
+
+      await looksTheSame(page, 'suggestions-bottom.png');
+    });
+
+    test('Suggestions with nothing to suggest', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.xcode);
+      await expect(page.getByText('Nothing else to do')).toBeVisible();
+
+      await looksTheSame(page, 'suggestions-nothing.png');
+    });
+
+    test('Suggestions while Check again asks a tool', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestionsAsking);
+      await tools(page).getByRole('button', { name: 'Check again' }).click();
+      await expect(tools(page).getByRole('status')).toHaveText('Asking OrbStack…');
+      await tools(page).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'suggestions-asking.png');
+    });
+
+    test('Suggestions with a held-back item ticked', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestions);
+      await heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }).check();
+      await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item to review');
+      await heldBack(page).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'suggestions-held-ticked.png');
+    });
+
+    test('Clean up with the suggestions tile', async ({ page }) => {
+      await open(page, SCRIPTS.suggestions);
+      await scan(page);
+      await suggestionsTile(page).scrollIntoViewIfNeeded();
+      await expect(suggestionsTile(page)).toBeInViewport();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'scan-suggestions-tile.png');
     });
 
     test('the Scan screen with categories the scan could not look at', async ({ page }) => {
@@ -752,7 +820,7 @@ test.describe('positive cases', () => {
 
     test('the cleanups', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
-      await go(page, 'Cleanups', 'Cleanups');
+      await go(page, 'History', 'History');
       await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
       await looksTheSame(page, 'cleanups.png');
@@ -760,7 +828,7 @@ test.describe('positive cases', () => {
 
     test('no cleanup yet', async ({ page }) => {
       await open(page, SCRIPTS.cleanupsEmpty);
-      await go(page, 'Cleanups', 'Cleanups');
+      await go(page, 'History', 'History');
       await expect(page.getByText('Nothing cleaned yet')).toBeVisible();
 
       await looksTheSame(page, 'cleanups-empty.png');
@@ -768,7 +836,7 @@ test.describe('positive cases', () => {
 
     test('one cleanup', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
-      await go(page, 'Cleanups', 'Cleanups');
+      await go(page, 'History', 'History');
       await page.getByRole('button', { name: /^Cleanup of Jan 2, 2025/ }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Cleanup of Jan 2, 2025' })).toBeFocused();
       await expect(page.getByRole('list', { name: 'The items of this cleanup' })).toContainText('editor-cache');
@@ -778,7 +846,7 @@ test.describe('positive cases', () => {
 
     test('a cleanup Fresher quit during', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
-      await go(page, 'Cleanups', 'Cleanups');
+      await go(page, 'History', 'History');
       await page.getByRole('button', { name: /^Cleanup of Dec 31, 2024/ }).click();
       await expect(page.getByText(/Items marked Unknown may be in the Trash/)).toBeVisible();
 

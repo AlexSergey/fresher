@@ -25,7 +25,10 @@ mod flows {
     use std::path::PathBuf;
     use std::time::{Duration, SystemTime};
 
-    use fresher_core::{DangerLevel, ItemOutcome, PutBackOutcome, SkipReason, WorkingFolder};
+    use fresher_core::{
+        DangerLevel, FindingOrder, FindingSet, FindingsQuery, ItemOutcome, PutBackOutcome, SkipReason, Subject,
+        WorkingFolder,
+    };
     use fresher_testing::FIXTURE_NOW;
 
     use crate::flow::{Flow, SESSIONS, assistant, left_out, select_sessions};
@@ -273,7 +276,25 @@ mod flows {
         assert_eq!(fs::read_dir(flow.sandbox.trash()).unwrap().count(), 0);
     }
 
-    /// The session 20 days old is offered at 14 days and left out `recent` at 30.
+    /// The sessions held back, as category and transcript relative to the sandbox, sorted; each is checked to be High.
+    fn held(flow: &Flow) -> Vec<(String, String)> {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let page = flow.engine.findings(&query).unwrap();
+        let mut held: Vec<(String, String)> = page
+            .findings
+            .iter()
+            .map(|finding| {
+                let finding = finding.finding();
+                assert_eq!(finding.danger(), DangerLevel::High);
+                let Subject::Path(path) = finding.subject() else { unreachable!("a session is a path") };
+                (finding.category().as_str().to_owned(), flow.relative_path(path))
+            })
+            .collect();
+        held.sort();
+        held
+    }
+
+    /// The session 20 days old is offered at 14 days and held back at 30, in no plan of the whole category.
     pub(crate) fn the_day_setting_moves_the_threshold() {
         let flow = Flow::new();
         flow.set_days(14);
@@ -286,7 +307,10 @@ mod flows {
         let without: Vec<(String, String)> =
             all_sessions(&flow).into_iter().filter(|(_, path)| path != LATER).collect();
         assert_eq!(flow.findings(), without);
-        assert_eq!(left_out(&events), [("ai-assistants.left-out.recent".to_owned(), 1)]);
+        assert_eq!(held(&flow), [(SESSIONS.to_owned(), LATER.to_owned())]);
+        assert_eq!(left_out(&events), []);
+        let view = flow.engine.prepare_cleanup(&select_sessions()).unwrap();
+        assert_eq!(view.summary.count, 2, "the held session is not planned");
         let settings = fs::read_to_string(flow.sandbox.data_folder().join("settings.json")).unwrap();
         assert!(settings.contains("ai-assistants.older-than-days"), "{settings}");
     }

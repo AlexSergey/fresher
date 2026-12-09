@@ -60,30 +60,10 @@
   }
 
   .sentence,
-  .note,
-  .message {
+  .note {
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--type-footnote-size);
     line-height: var(--type-footnote-line);
-  }
-
-  .command {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .line {
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background-color: var(--surface-sunken, transparent);
-    color: var(--text-primary);
-    font-family: var(--font-mono, monospace);
-    font-size: var(--type-footnote-size);
-    overflow-wrap: anywhere;
-    user-select: text;
   }
 }

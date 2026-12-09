@@ -28,18 +28,38 @@ fn left_out(run: &ModuleRun) -> Vec<(&str, &str, usize, u64)> {
     sums.into_iter().map(|((category, reason), (count, bytes))| (category, reason, count, bytes)).collect()
 }
 
-/// The identities of the run's findings, sorted.
+/// The identities of the run's findings offered plainly, sorted.
 fn identities(run: &ModuleRun) -> Vec<&str> {
-    let mut identities: Vec<&str> = run.findings.iter().map(|finding| finding.key().identity()).collect();
+    let mut identities: Vec<&str> = run
+        .findings
+        .iter()
+        .filter(|finding| finding.hold().is_none())
+        .map(|finding| finding.key().identity())
+        .collect();
     identities.sort_unstable();
     identities
+}
+
+/// How many findings the run held back and their logical bytes, by category and the left-out reason they give; each
+/// is checked to be held for being recent, at High, with its time.
+fn held(run: &ModuleRun) -> Vec<(&str, &str, usize, u64)> {
+    let mut sums: BTreeMap<(&str, &str), (usize, u64)> = BTreeMap::new();
+    for finding in run.findings.iter().filter(|finding| finding.hold().is_some()) {
+        assert_eq!(finding.hold(), Some(fresher_core::Hold::Recent));
+        assert_eq!(finding.danger(), fresher_core::DangerLevel::High);
+        assert!(finding.changed_after().is_some());
+        let reason = finding.reason().key().as_str().trim_start_matches("stale-projects.left-out.");
+        let sum = sums.entry((finding.category().as_str(), reason)).or_default();
+        *sum = (sum.0 + 1, sum.1 + finding.sizes().logical.bytes());
+    }
+    sums.into_iter().map(|((category, reason), (count, bytes))| (category, reason, count, bytes)).collect()
 }
 
 mod negative {
     use fresher_core::{ModuleOutcome, NewFinding};
 
     use crate::support::{kept, not_claimed};
-    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, left_out};
+    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, held, identities, left_out};
 
     #[test]
     fn nothing_in_the_not_claimed_home_is_claimed_or_left_out() {
@@ -51,20 +71,23 @@ mod negative {
     }
 
     #[test]
-    fn each_kept_item_is_left_out_with_its_reason() {
+    fn each_kept_item_is_left_out_with_its_reason_or_held_back() {
         let (_tree, run) = kept();
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
         assert_eq!(
-            left_out(&run),
+            held(&run),
             [
                 (BUILD_OUTPUT, "recent", 1, 512),
                 (DEPENDENCIES, "recent", 5, 2560),
-                (DEPENDENCIES, "unread", 1, 512),
                 (PYTHON, "recent", 1, 512),
                 (CACHE, "cache-recent", 1, 512),
                 (TOOL_CACHES, "recent", 2, 1093),
             ]
+        );
+        assert_eq!(
+            left_out(&run),
+            [(BUILD_OUTPUT, "recent", 1, 512), (DEPENDENCIES, "unread", 1, 512), (CACHE, "cache-recent", 1, 512),]
         );
     }
 }
@@ -75,7 +98,7 @@ mod positive {
     use fresher_core::{DangerLevel, Removal, StoredSettings, Subject, Text, TextArg, TextKey};
 
     use crate::support::{System, fixtures, kept, not_claimed, offered, offered_with, scan_with};
-    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, identities, left_out};
+    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, held, identities, left_out};
 
     const DEPS: &str = "stale-projects.reason.dependencies";
     const BUILD: &str = "stale-projects.reason.build-output";
@@ -189,10 +212,12 @@ mod positive {
     }
 
     #[test]
-    fn an_active_projects_target_is_left_out_with_its_sizes_less_the_three_caches() {
+    fn an_active_projects_target_is_held_back_whole_beside_its_three_offered_caches() {
         let (_tree, run) = offered();
 
-        assert_eq!(left_out(&run), [(BUILD_OUTPUT, "recent", 1, 8192)]);
+        assert_eq!(left_out(&run), []);
+        // Its own 8192 bytes and the three caches' 8192 each: picked, all of it goes.
+        assert_eq!(held(&run), [(BUILD_OUTPUT, "recent", 1, 32768)]);
     }
 
     #[test]
@@ -230,8 +255,9 @@ mod positive {
                 "rust-build-cache/Code/tool-old/target/debug/incremental",
             ]
         );
-        assert_eq!(run.left_out.len(), 32);
-        assert!(left_out(&run).iter().all(|(_, reason, ..)| *reason == "recent"));
+        assert_eq!(left_out(&run), []);
+        assert_eq!(held(&run).iter().map(|(_, _, count, _)| count).sum::<usize>(), 32);
+        assert!(held(&run).iter().all(|(_, reason, ..)| *reason == "recent"));
     }
 
     /// The report of every home, by home.

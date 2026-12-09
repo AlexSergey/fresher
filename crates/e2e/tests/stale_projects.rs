@@ -26,8 +26,8 @@ mod flows {
     use std::path::PathBuf;
 
     use fresher_core::{
-        Descent, Event, IgnoreTarget, IgnoredEntry, ItemOutcome, MeaningGroup, PartKind, PlaceView, PutBackOutcome,
-        ScanKind,
+        DangerLevel, Descent, Event, FindingOrder, FindingSet, FindingsQuery, IgnoreTarget, IgnoredEntry, ItemOutcome,
+        MeaningGroup, PartKind, PlaceView, PutBackOutcome, ScanKind,
     };
     use serde_json::{Value, json};
 
@@ -138,6 +138,29 @@ mod flows {
         })
     }
 
+    /// The findings held back, by category (its name without the module) and the left-out reason they give (without
+    /// its prefix): their items and logical bytes. Each is checked to be High.
+    fn held(flow: &Flow) -> Vec<(String, String, u32, u64)> {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let mut sums: BTreeMap<(String, String), (u32, u64)> = BTreeMap::new();
+        for finding in flow.engine.findings(&query).unwrap().findings.iter().map(fresher_core::Finding::finding) {
+            assert_eq!(finding.danger(), DangerLevel::High);
+            let category = finding.category().as_str().trim_start_matches("stale-projects.").to_owned();
+            let reason = finding.reason().key().as_str().trim_start_matches("stale-projects.left-out.").to_owned();
+            let sum = sums.entry((category, reason)).or_default();
+            *sum = (sum.0 + 1, sum.1 + finding.sizes().logical.bytes());
+        }
+        sums.into_iter().map(|((category, reason), (items, bytes))| (category, reason, items, bytes)).collect()
+    }
+
+    /// Whether `held` holds `category` held back for `reason`: its items and logical bytes.
+    fn held_for(flow: &Flow, category: &str, reason: &str) -> Option<(u32, u64)> {
+        held(flow)
+            .into_iter()
+            .find(|(of, why, ..)| of == category && why == reason)
+            .map(|(_, _, items, bytes)| (items, bytes))
+    }
+
     /// Whether `left_out` holds `category` left out for `reason`: its items and logical bytes.
     fn kept(events: &[Event], category: &str, reason: &str) -> Option<(u32, u64)> {
         left_out(events)
@@ -146,16 +169,17 @@ mod flows {
             .map(|(_, _, items, bytes)| (items, bytes))
     }
 
-    /// Flow 1: `active/` changed 3 days ago: its `node_modules` is left out `recent`, nothing of it is offered, and a
-    /// cleanup of everything offered leaves its source, its `.git` and its `node_modules` as they were.
+    /// Flow 1: `active/` changed 3 days ago: its `node_modules` is held back, nothing of it is offered, and a cleanup
+    /// of everything offered (every category whole) leaves its source, its `.git` and its `node_modules` as they were.
     pub(crate) fn nothing_of_an_active_project_is_offered() {
         let flow = Flow::new();
 
         let events = flow.scan();
 
         assert!(ours(&flow).iter().all(|(_, path)| !path.starts_with("home/Code/active")), "{:?}", ours(&flow));
-        // `active` (4096 bytes), `committed` (8192) and `older` (16384): the three kept `node_modules`.
-        assert_eq!(kept(&events, "dependencies", "recent"), Some((3, 28672)));
+        // `active` (4096 bytes), `committed` (8192) and `older` (16384): the three held `node_modules`.
+        assert_eq!(held_for(&flow, "dependencies", "recent"), Some((3, 28672)));
+        assert_eq!(kept(&events, "dependencies", "recent"), None);
         let active = contents_of(&flow, &["home/Code/active"]);
         let view = flow.engine.prepare_cleanup(&flow.everything()).unwrap();
         let (_, cleaned) = flow.clean(&view);
@@ -165,15 +189,16 @@ mod flows {
     }
 
     /// Flow 2: `committed/`'s files and folders are 400 days old, its branch moved 3 days ago: its `node_modules` is
-    /// left out `recent` and stays on disk.
+    /// held back and stays on disk.
     pub(crate) fn a_recent_commit_keeps_a_project_active() {
         let flow = Flow::new();
 
         let events = flow.scan();
 
         assert!(ours(&flow).iter().all(|(_, path)| !path.starts_with("home/Code/committed")));
-        // 8192 bytes of `committed` among the three kept.
-        assert_eq!(kept(&events, "dependencies", "recent"), Some((3, 28672)));
+        // 8192 bytes of `committed` among the three held.
+        assert_eq!(held_for(&flow, "dependencies", "recent"), Some((3, 28672)));
+        assert_eq!(kept(&events, "dependencies", "recent"), None);
         assert!(flow.path("home/Code/committed/node_modules/x/index.js").is_file());
     }
 
@@ -184,21 +209,16 @@ mod flows {
         let events = flow.scan();
 
         assert_eq!(ours(&flow), everything());
-        // `daily`: `deps` (16384) and the fresh coverage build (8192) are left in its `target`, less the offered
-        // cache's 4096; the coverage build alone is kept `cache-recent`.
-        assert_eq!(kept(&events, "build-output", "recent"), Some((1, 24576)));
-        assert_eq!(kept(&events, "rust-build-cache", "cache-recent"), Some((1, 8192)));
+        // `daily`'s `target` is held back whole: `deps` (16384), the fresh coverage build (8192) and the offered
+        // cache (4096); the coverage build alone is held back for `cache-recent`.
+        assert_eq!(held_for(&flow, "build-output", "recent"), Some((1, 28672)));
+        assert_eq!(held_for(&flow, "rust-build-cache", "cache-recent"), Some((1, 8192)));
         assert_eq!(
-            left_out(&events)
-                .iter()
-                .map(|(category, reason, ..)| (category.as_str(), reason.as_str()))
-                .collect::<Vec<_>>(),
+            held(&flow).iter().map(|(category, reason, ..)| (category.as_str(), reason.as_str())).collect::<Vec<_>>(),
             [("build-output", "recent"), ("dependencies", "recent"), ("rust-build-cache", "cache-recent")]
         );
-        let page = flow
-            .engine
-            .findings(&fresher_core::FindingsQuery::new(None, None, fresher_core::FindingOrder::Found, 0, 1000))
-            .unwrap();
+        assert_eq!(left_out(&events), []);
+        let page = flow.engine.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000)).unwrap();
         let mut entries: Vec<Value> = page
             .findings
             .iter()
@@ -214,7 +234,7 @@ mod flows {
             })
             .collect();
         entries.sort_by_key(Value::to_string);
-        json!({ "offered": entries, "leftOut": left_out(&events) })
+        json!({ "offered": entries, "held": held(&flow), "leftOut": left_out(&events) })
     }
 
     /// Flow 4: every offered item selected and the plan names Medium (the Python environment); the items go to the
@@ -232,7 +252,7 @@ mod flows {
         let view = flow.engine.prepare_cleanup(&flow.everything()).unwrap();
 
         assert_eq!(view.summary.count, 8);
-        assert_eq!(view.summary.highest, fresher_core::DangerLevel::Medium);
+        assert_eq!(view.summary.highest, DangerLevel::Medium);
         let (cleanup, cleaned) = flow.clean(&view);
         let outcomes = flow.outcomes(&view, &cleaned);
         let mut planned = offered.clone();
@@ -252,8 +272,8 @@ mod flows {
         assert_eq!(contents_of(&flow, &THE_USERS), kept);
     }
 
-    /// Flow 5: `site/` is offered; a file added to `site/src` (its folder's time now) and the journal naming it: the
-    /// rescan keeps `site`'s `node_modules` as `recent`.
+    /// Flow 5: `site/` is offered; a file added to `site/src` (its folder's time now, after the flow's clock, so in the
+    /// future) and the journal naming it: the rescan keeps `site`'s `node_modules` as `recent`, left out.
     pub(crate) fn a_change_in_a_stale_project_keeps_it() {
         let flow = Flow::with(&Setup { changed: vec![vec!["home/Code/site/src"]] });
         flow.scan();
@@ -266,12 +286,13 @@ mod flows {
         let without: Vec<(&str, &str)> =
             OFFERED.iter().copied().filter(|(_, path)| *path != "home/Code/site/node_modules").collect();
         assert_eq!(ours(&flow), found(&without));
-        // `site` (4096) joins the three kept before.
-        assert_eq!(kept(&events, "dependencies", "recent"), Some((4, 32768)));
+        // `site` (4096) is left out; the three held before stay held.
+        assert_eq!(kept(&events, "dependencies", "recent"), Some((1, 4096)));
+        assert_eq!(held_for(&flow, "dependencies", "recent"), Some((3, 28672)));
     }
 
-    /// Flow 6: `older/` (300 days) is `recent` at the default 365 days; the setting moved to 200, the next scan offers
-    /// it.
+    /// Flow 6: `older/` (300 days) is held back at the default 365 days; the setting moved to 200, the next scan
+    /// offers it.
     pub(crate) fn the_setting_moves_the_days() {
         let flow = Flow::new();
         let older = (DEPENDENCIES.to_owned(), "home/Code/older/node_modules".to_owned());
@@ -284,8 +305,9 @@ mod flows {
         let events = flow.scan();
 
         assert!(ours(&flow).contains(&older), "{:?}", ours(&flow));
-        // `active` and `committed` stay.
-        assert_eq!(kept(&events, "dependencies", "recent"), Some((2, 12288)));
+        // `active` and `committed` stay held.
+        assert_eq!(held_for(&flow, "dependencies", "recent"), Some((2, 12288)));
+        assert_eq!(kept(&events, "dependencies", "recent"), None);
     }
 
     /// Flow 8: an offered `node_modules` is in the explained part; `tool/src` is among the user's folders; the browse
@@ -365,16 +387,13 @@ mod flows {
         assert_eq!(found_bytes(&flow), all_found);
     }
 
-    /// Flow 10: `shop`'s `node_modules` alone to the Trash moves `shop`'s folder time: the next scan (a rescan, the
-    /// journal reporting `shop`) keeps `packages/web/node_modules` as `recent`. The design's known risk, asserted so
-    /// it stays known.
+    /// Flow 10: `shop`'s `node_modules` alone to the Trash moves `shop`'s folder time (now, after the flow's clock, so
+    /// in the future): the next scan (a rescan, the journal reporting `shop`) keeps `packages/web/node_modules` as
+    /// `recent`, left out. The design's known risk, asserted so it stays known.
     pub(crate) fn a_stale_project_cleaned_once_looks_active_after() {
         let flow = Flow::with(&Setup { changed: vec![vec!["home/Code/shop"]] });
         flow.scan();
-        let page = flow
-            .engine
-            .findings(&fresher_core::FindingsQuery::new(None, None, fresher_core::FindingOrder::Found, 0, 1000))
-            .unwrap();
+        let page = flow.engine.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000)).unwrap();
         let shop = page
             .findings
             .iter()
@@ -395,8 +414,45 @@ mod flows {
         let without: Vec<(&str, &str)> =
             OFFERED.iter().copied().filter(|(_, path)| !path.starts_with("home/Code/shop")).collect();
         assert_eq!(ours(&flow), found(&without));
-        assert_eq!(kept(&events, "dependencies", "recent"), Some((4, 28672 + 4096)));
+        assert_eq!(kept(&events, "dependencies", "recent"), Some((1, 4096)));
+        assert_eq!(held_for(&flow, "dependencies", "recent"), Some((3, 28672)));
         assert!(flow.path("home/Code/shop/packages/web/node_modules").is_dir());
+    }
+
+    /// Flow 13: `active`'s `node_modules`, held back, is in no whole-category plan; picked by its id it is planned at
+    /// High, asks the High tick, and goes to the Trash after the cleaner's checks.
+    pub(crate) fn a_held_folder_picked_by_its_id_goes_at_high() {
+        const ACTIVE: &str = "home/Code/active/node_modules";
+        let flow = Flow::new();
+        flow.scan();
+        let whole = flow.engine.prepare_cleanup(&flow.everything()).unwrap();
+        let planned: Vec<String> = whole
+            .groups
+            .iter()
+            .flat_map(|group| &group.items)
+            .filter_map(|item| Some(flow.relative_path(item.path.as_ref()?)))
+            .collect();
+        assert_eq!(planned.len(), OFFERED.len(), "{planned:?}");
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let page = flow.engine.findings(&query).unwrap();
+        let active = page
+            .findings
+            .iter()
+            .find(|finding| match finding.finding().subject() {
+                fresher_core::Subject::Path(path) => path == &flow.path(ACTIVE),
+                fresher_core::Subject::External { .. } => false,
+            })
+            .expect("active's node_modules is held back");
+
+        let picked = serde_json::from_value(json!({ "findings": [active.id()], "categories": [] })).unwrap();
+        let view = flow.engine.prepare_cleanup(&picked).unwrap();
+
+        assert_eq!(view.summary.count, 1);
+        assert_eq!(view.summary.highest, DangerLevel::High);
+        let (_, cleaned) = flow.clean(&view);
+        assert_eq!(flow.outcomes(&view, &cleaned), [(ACTIVE.to_owned(), ItemOutcome::Moved)]);
+        assert!(!flow.path(ACTIVE).exists());
+        assert!(flow.path("home/Code/active/src").exists(), "the project's source stays");
     }
 
     /// Flow 11: a folder holding `CACHEDIR.TAG` without the tool's signature, in a stale project, is never offered and
@@ -419,10 +475,7 @@ mod flows {
         assert!(ours(&flow).contains(&(TOOL.to_owned(), TAGGED.to_owned())), "{:?}", ours(&flow));
         let before = contents_of(&flow, &[PYTEST_CACHE, TAGGED]);
         assert!(before.iter().all(|files| !files.is_empty()));
-        let page = flow
-            .engine
-            .findings(&fresher_core::FindingsQuery::new(None, None, fresher_core::FindingOrder::Found, 0, 1000))
-            .unwrap();
+        let page = flow.engine.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000)).unwrap();
         let ids: Vec<_> = page
             .findings
             .iter()
@@ -438,7 +491,7 @@ mod flows {
         let view = flow.engine.prepare_cleanup(&selection).unwrap();
 
         assert_eq!(view.summary.count, 2);
-        assert_eq!(view.summary.highest, fresher_core::DangerLevel::Safe);
+        assert_eq!(view.summary.highest, DangerLevel::Safe);
         let (cleanup, cleaned) = flow.clean(&view);
         let outcomes = flow.outcomes(&view, &cleaned);
         assert!(outcomes.iter().all(|(_, outcome)| *outcome == ItemOutcome::Moved), "{outcomes:?}");
@@ -493,6 +546,11 @@ mod positive {
     #[test]
     fn the_first_scan_offers_every_category() {
         check_golden("stale-projects-flow", &flows::the_first_scan_offers_every_category());
+    }
+
+    #[test]
+    fn a_held_folder_picked_by_its_id_goes_at_high() {
+        flows::a_held_folder_picked_by_its_id_goes_at_high();
     }
 
     #[test]

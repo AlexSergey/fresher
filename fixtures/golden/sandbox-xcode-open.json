@@ -8,7 +8,7 @@
     {
       "category": "xcode.archives",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "xcode.left-out.app-open"
@@ -38,12 +38,26 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Xcode"
+          }
+        },
+        "key": "xcode.left-out.app-open.step"
+      },
+      "subject": "Xcode"
     },
     {
       "category": "xcode.device-support",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "xcode.left-out.app-open"
@@ -81,12 +95,26 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Xcode"
+          }
+        },
+        "key": "xcode.left-out.app-open.step"
+      },
+      "subject": "Xcode"
     },
     {
       "category": "xcode.simulator-caches",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "xcode.left-out.app-open"
@@ -111,7 +139,21 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Xcode"
+          }
+        },
+        "key": "xcode.left-out.app-open.step"
+      },
+      "subject": "Xcode"
     }
   ],
   "map": {

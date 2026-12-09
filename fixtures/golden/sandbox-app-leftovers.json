@@ -197,7 +197,7 @@
     {
       "category": "app-leftovers.caches",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "app-leftovers.left-out.running"
@@ -245,7 +245,21 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 0
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Portable"
+          }
+        },
+        "key": "app-leftovers.left-out.running.step"
+      },
+      "subject": "Portable"
     },
     {
       "category": "app-leftovers.caches",
@@ -266,7 +280,7 @@
     {
       "category": "app-leftovers.caches",
       "items": 4,
-      "kind": "for-now",
+      "kind": "recent",
       "reason": {
         "args": {},
         "key": "app-leftovers.left-out.used-recently"

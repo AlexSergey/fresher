@@ -31,6 +31,14 @@
       "danger": "high",
       "logical": 4096,
       "module": "ai-assistants",
+      "subject": "home/.claude/projects/-Users-recent-proj/5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b.jsonl"
+    },
+    {
+      "app": null,
+      "category": "ai-assistants.sessions",
+      "danger": "high",
+      "logical": 4096,
+      "module": "ai-assistants",
       "subject": "home/.claude/projects/-Users-someone-gone/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d.jsonl"
     },
     {
@@ -40,51 +48,6 @@
       "logical": 11264,
       "module": "ai-assistants",
       "subject": "home/.claude/projects/{root}-home-work-shop/6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c.jsonl"
-    }
-  ],
-  "leftOut": [
-    {
-      "category": "ai-assistants.sessions",
-      "items": 1,
-      "kind": "for-now",
-      "reason": {
-        "args": {},
-        "key": "ai-assistants.left-out.recent"
-      },
-      "shown": [
-        {
-          "path": "home/.claude/projects/-Users-recent-proj/5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b.jsonl",
-          "sizes": {
-            "allocated": 4096,
-            "completeness": "complete",
-            "logical": 4096,
-            "reclaimable": 4096
-          },
-          "title": {
-            "args": {
-              "assistant": {
-                "kind": "text",
-                "value": "Claude Code"
-              },
-              "date": {
-                "kind": "date",
-                "value": 1767052800
-              },
-              "project": {
-                "kind": "text",
-                "value": "-Users-recent-proj"
-              }
-            },
-            "key": "ai-assistants.title"
-          }
-        }
-      ],
-      "sizes": {
-        "allocated": 4096,
-        "completeness": "complete",
-        "logical": 4096,
-        "reclaimable": 4096
-      }
     }
   ],
   "map": {

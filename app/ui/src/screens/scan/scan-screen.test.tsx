@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Access, Coverage, ModuleInfo, Overview, TrashView } from '../../ipc/bindings.generated';
+import type { Access, Coverage, ModuleInfo, Overview, Sizes, TrashView } from '../../ipc/bindings.generated';
 import type { CoreAnswers } from '../../ipc/mock';
 
 import { mockCore, pushEvents, refuse, sampleAgreementAnswers } from '../../ipc/mock';
@@ -76,6 +76,8 @@ const SCANNING: Overview = {
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: DEMO_OVERVIEW.totals.filter(({ category }) => category === 'demo.downloads'),
   unremovable: [],
 };
@@ -112,6 +114,18 @@ const core = (answers: Partial<CoreAnswers> = {}, access: Access = 'granted'): v
 };
 
 const GB = 1_000_000_000;
+
+const SOME: Sizes = { allocated: GB, completeness: 'complete', logical: GB, reclaimable: 0 };
+
+// The demo overview with three suggestions in two sections, as the core counts them.
+const SUGGESTED: Overview = {
+  ...DEMO_OVERVIEW,
+  suggestions: [
+    { lines: 1, section: 'step', sizes: SOME },
+    { lines: 2, section: 'tool', sizes: { ...SOME, allocated: 3 * GB } },
+  ],
+  suggestionsTotal: { lines: 3, sizes: { ...SOME, allocated: 4 * GB } },
+};
 
 // The demo overview with a High category beside the Safe and Low ones.
 const WITH_HIGH: Overview = {
@@ -199,6 +213,68 @@ afterEach(async () => {
 
 describe('ScanScreen', () => {
   describe('negative cases', () => {
+    it('shows no tile when nothing is suggested', async () => {
+      core({ getOverview: () => DEMO_OVERVIEW });
+
+      await renderOverview();
+
+      await screen.findByRole('region', { name: 'Safe to remove' });
+      expect(screen.queryByText('Not for Fresher to tick')).toBeNull();
+      expect(screen.queryByRole('region', { name: /suggestion/u })).toBeNull();
+    });
+
+    it('shows no tile while scanning', async () => {
+      core({
+        getOverview: () => ({
+          ...SCANNING,
+          suggestions: SUGGESTED.suggestions,
+          suggestionsTotal: SUGGESTED.suggestionsTotal,
+        }),
+      });
+
+      await renderOverview();
+
+      expect(await screen.findByRole('button', { name: 'Stop' })).toBeInTheDocument();
+      expect(screen.queryByText('Not for Fresher to tick')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Open Suggestions' })).toBeNull();
+    });
+
+    it('draws no bar when every suggestion is unsized', async () => {
+      const unsized: Sizes = { ...SOME, allocated: 0, logical: 0 };
+      core({
+        getOverview: () => ({
+          ...DEMO_OVERVIEW,
+          suggestions: [{ lines: 2, section: 'step', sizes: unsized }],
+          suggestionsTotal: { lines: 2, sizes: unsized },
+        }),
+      });
+
+      await renderOverview();
+
+      const tile = await screen.findByRole('region', { name: '2 suggestions' });
+      expect(within(tile).queryByRole('img', { name: /Suggestions by section/u })).toBeNull();
+      expect(within(tile).getByRole('button', { name: 'Open Suggestions' })).toBeInTheDocument();
+    });
+
+    it('a partial scan with the tile has one open suggestions', async () => {
+      const limited: Overview = {
+        ...SUGGESTED,
+        lastScan: { ...DEMO_OVERVIEW.lastScan, coverage: LIMITED_COVERAGE } as NonNullable<Overview['lastScan']>,
+      };
+      core({ getOverview: () => limited }, 'denied');
+
+      await renderOverview();
+
+      // The partial line keeps its sentence; the tile's button is the only way there.
+      expect(
+        await screen.findByText('Some folders were not scanned. Suggestions says how to open them.'),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Open Suggestions' })).toHaveLength(1);
+      expect(
+        within(screen.getByRole('region', { name: '3 suggestions' })).getByRole('button', { name: 'Open Suggestions' }),
+      ).toBeInTheDocument();
+    });
+
     it('shows no Trash line when the core cannot tell what waits there', async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
 
@@ -229,7 +305,7 @@ describe('ScanScreen', () => {
 
       await renderOverview();
 
-      expect(screen.getByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: /Scan/ })).toHaveLength(1);
       expect(screen.getByText(/It changes nothing on your disk\./)).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Safe to remove' })).toBeNull();
@@ -274,8 +350,20 @@ describe('ScanScreen', () => {
 
       await renderOverview();
 
-      expect(await screen.findByRole('heading', { name: 'Some folders were not scanned' })).toBeInTheDocument();
+      expect(
+        await screen.findByText(/^3 folders could not be read, and no permission opens them\./u),
+      ).toBeInTheDocument();
       expect(screen.queryByText('The scan was stopped')).toBeNull();
+    });
+
+    it('folders no permission opens promise no step on Suggestions', async () => {
+      core({ getOverview: () => ended('partial', UNEXPLAINED_COVERAGE) });
+
+      await renderOverview();
+
+      await screen.findByText(/^3 folders could not be read, and no permission opens them\./u);
+      expect(screen.queryByText(/Suggestions says how to open them/u)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Open Suggestions' })).toBeNull();
     });
 
     it('a finished scan shows no notice', async () => {
@@ -285,7 +373,7 @@ describe('ScanScreen', () => {
 
       expect(await screen.findByRole('list', { name: 'Safe to remove' })).toBeInTheDocument();
       expect(screen.queryByText('The scan was stopped')).toBeNull();
-      expect(screen.queryByText('Some folders were not scanned')).toBeNull();
+      expect(screen.queryByText(/Some folders were not scanned/u)).toBeNull();
     });
 
     it('a stopped scan that saw every folder shows no coverage heading', async () => {
@@ -294,7 +382,7 @@ describe('ScanScreen', () => {
       await renderOverview();
 
       expect(await screen.findByText('The scan was stopped')).toBeInTheDocument();
-      expect(screen.queryByText('Some folders were not scanned')).toBeNull();
+      expect(screen.queryByText(/Some folders were not scanned/u)).toBeNull();
     });
 
     it.each<Access>(['granted', 'unknown'])('a %s access shows no permission card', async (access) => {
@@ -438,6 +526,19 @@ describe('ScanScreen', () => {
   });
 
   describe('positive cases', () => {
+    it('the tile counts and opens suggestions', async () => {
+      core({ getOverview: () => SUGGESTED });
+
+      const { navigation } = await renderOverview();
+
+      expect(await screen.findByText('Not for Fresher to tick')).toBeInTheDocument();
+      const tile = screen.getByRole('region', { name: '3 suggestions' });
+      expect(within(tile).getByRole('img', { name: /Suggestions by section/u })).toBeInTheDocument();
+      fireEvent.click(within(tile).getByRole('button', { name: 'Open Suggestions' }));
+
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'suggestions' });
+    });
+
     it('shows what waits in the Trash and opens it by its index', async () => {
       const opened = vi.fn(() => null);
       core({ getOverview: () => DEMO_OVERVIEW, getTrash: () => TRASH, openTrash: opened });
@@ -726,17 +827,26 @@ describe('ScanScreen', () => {
       expect(screen.queryByText('Fresher cannot see every folder')).toBeNull();
     });
 
-    it('a result limited by Full Disk Access shows the permission card', async () => {
+    it('shows one partial line', async () => {
       const limited: Overview = {
         ...DEMO_OVERVIEW,
         lastScan: { ...DEMO_OVERVIEW.lastScan, coverage: LIMITED_COVERAGE } as NonNullable<Overview['lastScan']>,
       };
       core({ getOverview: () => limited }, 'denied');
 
-      await renderOverview();
+      const { navigation } = await renderOverview();
 
-      expect(await screen.findByText('Fresher cannot see every folder')).toBeInTheDocument();
-      expect(screen.getByText('312 folders could not be read.')).toBeInTheDocument();
+      // One line for the whole coverage: its notices are steps on Suggestions.
+      expect(
+        await screen.findByText('Some folders were not scanned. Suggestions says how to open them.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Fresher cannot see every folder')).toBeNull();
+      expect(screen.queryByText('312 folders could not be read.')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Let Fresher look there' })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open Suggestions' }));
+
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'suggestions' });
     });
 
     it('a stopped scan tells the user to scan again', async () => {
@@ -755,11 +865,10 @@ describe('ScanScreen', () => {
       await renderOverview();
 
       expect(await screen.findByText('The scan was stopped')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Some folders were not scanned' })).toBeInTheDocument();
-      expect(screen.getByText('312 folders could not be read.')).toBeInTheDocument();
+      expect(screen.getByText('Some folders were not scanned. Suggestions says how to open them.')).toBeInTheDocument();
     });
 
-    it('a partial scan names the folders no permission opens', async () => {
+    it('a partial scan with folders no permission opens says it in one line', async () => {
       core({ getOverview: () => ended('partial', UNEXPLAINED_COVERAGE) });
 
       await renderOverview();

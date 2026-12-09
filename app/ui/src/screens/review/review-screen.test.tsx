@@ -220,7 +220,7 @@ describe('ReviewScreen', () => {
       expect(screen.queryByRole('button', { name: 'Move to the Trash' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Deselect all' })).toBeNull();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Go to Scan' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Go to Clean up' }));
 
       expect(navigation.getScreen()).toStrictEqual({ kind: 'scan' });
     });
@@ -475,7 +475,7 @@ describe('ReviewScreen', () => {
 
       expect(within(summary).getByText('1.8 GB', { selector: '.u-visually-hidden' })).toBeInTheDocument();
       expect(within(summary).getByText('goes to the Trash · 3 items')).toBeInTheDocument();
-      expect(within(summary).getByText('You can put them back from Cleanups')).toBeInTheDocument();
+      expect(within(summary).getByText('You can put them back from History')).toBeInTheDocument();
       expect(within(summary).getByRole('img')).toHaveAccessibleName(
         'Size of each group: Safe to remove, 1.8 GB; Look before removing, 420 MB; Only if you are sure, 0 bytes',
       );

@@ -1,0 +1,186 @@
+# The Suggestions screen (plan 061) with every module: one sandbox that fills each of its five sections. An open app
+# holding its cache and a download running in an open browser need a step from you; a temporary file changed
+# yesterday and a log written today are held back for now (a row you may tick, at High); a log of the system and a log
+# you locked are what only you can remove; a Docker runtime that answers is one of your tools; Mail's `V10` over 1 GiB
+# and the stated swap in use and waiting macOS update (`[system]`) are your data and the system. One old log is still
+# offered, so Clean up keeps a card. Sandbox mode keeps out of `Pictures`, so a Photos library cannot be shown here: the
+# module's own tests describe one (`modules/user-data/src/tests.rs`).
+#
+# Every left-out states its `kind` and every insight its `section`: the autotest checks both, and `EXPECTED.md` says
+# under which section each shows. Docker's places are fixed, the same as `docker.toml`'s, so `npm run sandbox -- all`
+# leaves this file out whole; write it by name. The Debug group (the demo module's made-up items) is hidden, so only
+# the sandbox's files show.
+feature = "suggestions"
+
+[settings]
+"core.ignore.groups" = ["debug"]
+
+[system]
+swap = 2147483648
+update = 3221225472
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "an open app's cache needs a step: quit the app"
+kind = "negative"
+[[case.app]]
+path = "Applications/Courier.app"
+bundle-id = "com.example.Courier"
+name = "Courier"
+running = true
+[[case.file]]
+path = "home/Library/Caches/com.example.Courier/Cache.db"
+size = 4096
+fill = "data"
+[[case.left-out]]
+category = "app-caches.library-caches"
+reason = "app-caches.left-out.app-open"
+items = 1
+kind = "needs-step"
+
+[[case]]
+name = "a download running in an open browser needs a step: let it finish or quit the browser"
+kind = "negative"
+access = { downloads = "granted" }
+[[case.running]]
+name = "Google Chrome"
+bundle-ids = ["com.google.Chrome"]
+[[case.file]]
+path = "home/Downloads/suggestions-running.zip.crdownload"
+size = 4096
+age = "40d"
+changed = "40d"
+[[case.left-out]]
+category = "downloads.unfinished"
+reason = "downloads.left-out.browser-open"
+items = 1
+kind = "needs-step"
+
+[[case]]
+name = "a temporary file changed yesterday is held back for now"
+kind = "negative"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-yesterday.tmp"
+size = 4096
+age = "1d"
+changed = "1d"
+[[case.held]]
+category = "temp.old-files"
+items = 1
+
+[[case]]
+name = "a log written today is held back for now"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Logs/Postcard/today.log"
+size = 4096
+age = "2h"
+changed = "2h"
+[[case.held]]
+category = "logs.app-logs"
+items = 1
+
+[[case]]
+name = "a log of the system is only yours to remove, with an administrator"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Logs/Postcard Daemon/root.log"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+owner = "system"
+[[case.left-out]]
+category = "logs.app-logs"
+reason = "logs.left-out.not-yours"
+items = 1
+kind = "needs-administrator"
+
+[[case]]
+name = "a log you locked is only yours to remove"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Logs/Postcard Diary/locked.log"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+flags = ["user-lock"]
+[[case.left-out]]
+category = "logs.app-logs"
+reason = "logs.left-out.locked"
+items = 1
+kind = "locked"
+
+[[case]]
+name = "OrbStack running is one of your tools: what is inside and a command for each unused part"
+kind = "negative"
+access = { other-apps-data = "granted" }
+[[case.app]]
+path = "Applications/OrbStack.app"
+bundle-id = "dev.kdrag0n.MacVirt"
+name = "OrbStack"
+running = true
+[[case.file]]
+path = "home/.orbstack/run/docker.sock"
+kind = "socket"
+[[case.file]]
+path = "home/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw"
+size = 8589934592
+written = 4194304
+[[case.tool]]
+program = "Applications/OrbStack.app/Contents/MacOS/xbin/docker"
+args = [
+  "--host",
+  "unix://{sandbox}/home/.orbstack/run/docker.sock",
+  "--config",
+  "/private/var/empty",
+  "system",
+  "df",
+  "--format",
+  "json",
+]
+stdout = """
+{"Active":"2","Reclaimable":"1.071GB (35%)","Size":"3.034GB","TotalCount":"7","Type":"Images"}
+{"Active":"1","Reclaimable":"0B (0%)","Size":"1.09kB","TotalCount":"1","Type":"Containers"}
+{"Active":"1","Reclaimable":"41.2MB (100%)","Size":"41.2MB","TotalCount":"2","Type":"Local Volumes"}
+{"Active":"0","Reclaimable":"512MB","Size":"512MB","TotalCount":"13","Type":"Build Cache"}
+"""
+[[case.insight]]
+identity = "orbstack"
+figures = 2
+parts = 4
+commands = 3
+section = "tool"
+
+[[case]]
+name = "Mail's V10 over 1 GiB is your data: freed in Mail, never offered"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Mail/V10/0A1B2C3D-0000-0000-0000-000000000061/INBOX.mbox/Attachments/1/slides.key"
+size = 1200000000
+allocated = 1200000000
+[[case.insight]]
+identity = "mail"
+figures = 1
+parts = 0
+commands = 0
+section = "holder"
+
+# Then the positive case: Clean up still has a card.
+
+[[case]]
+name = "an old log is still offered on Clean up and goes to the Trash"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Logs/postcard-old.log"
+size = 4096
+age = "30d"
+changed = "30d"
+fill = "data"
+[case.expect]
+item = "home/Library/Logs/postcard-old.log"
+category = "logs.app-logs"
+danger = "safe"
+after-cleanup = "in-trash"

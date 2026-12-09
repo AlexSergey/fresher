@@ -6,7 +6,7 @@ import { tText } from '../../i18n';
 import { ScanningCard } from '../../product/scanning-card/scanning-card';
 import { useCore } from '../../state/store';
 import { useModules } from '../use-modules';
-import { scanPercent } from './progress';
+import { finishedOf, scanPercent } from './progress';
 import { useLookingAt } from './use-looking-at';
 
 const NOTHING: Sizes = { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 };
@@ -21,9 +21,13 @@ export const ScanProgressCard = (): JSX.Element => {
   const found = useCore((state) => state.overview?.found ?? NOTHING);
   const volumeName = useCore((state) => state.storageMap?.volumes[0]?.name ?? '');
   // The modules the scan runs (a scan learned of from an overview only runs every module the core lists), which of
-  // them have finished, and the one the "Looking at" line names: those still running take turns while it runs.
+  // them have finished (an entry added mid-scan for the system's holders is not one), and the one the "Looking at"
+  // line names: those still running take turns while it runs.
   const running = started ?? modules?.map(({ id }) => id) ?? [];
-  const done = finished.map(({ module }) => module);
+  const done = finishedOf(
+    running,
+    finished.map(({ module }) => module),
+  );
   const module = useLookingAt(true, running, done);
 
   return (

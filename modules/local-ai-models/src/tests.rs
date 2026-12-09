@@ -215,6 +215,14 @@ mod negative {
     use crate::LocalAiModelsModule;
 
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let recorded = Scan::new().run(&[holding_a_socket(repo("models--gpt2"))]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject, None);
+    }
+
+    #[test]
     fn a_match_of_no_interest_is_not_claimed() {
         let stray = Match { interest: 99, ..folder(0, ".ollama/models/blobs", &["blobs", "snapshots"], 100) };
 
@@ -343,6 +351,16 @@ mod positive {
 
     fn module() -> LocalAiModelsModule {
         LocalAiModelsModule::new().expect("the module is built")
+    }
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let scan = Scan::running(FakeRunningApps::new(vec![running(super::LM_STUDIO)]));
+
+        let recorded = scan.run(&[lm_model("a", "b")]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("App"));
     }
 
     #[test]

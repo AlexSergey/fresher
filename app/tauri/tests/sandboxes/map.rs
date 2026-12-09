@@ -104,9 +104,9 @@ fn group_size(group: &MeaningGroup) -> ByteSize {
 }
 
 /// The place `at` opened as the overview opens a folder row: the rows that hold the case's files are explained in
-/// full, or not at all with no finding at, below or above `at`. A place that opens with no rows (a folder the scan
-/// does not go into, such as a claimed one, a folder of small files only, which the scan folds into it, or a file) is
-/// checked by its own row, in its folder's view.
+/// full, or not at all with no offered finding at, below or above `at`. A place that opens with no rows (a folder the
+/// scan does not go into, such as a claimed one, a folder of small files only, which the scan folds into it, or a
+/// file) is checked by its own row, in its folder's view.
 fn check_place(
     case: &Case,
     expect: &MapExpectation,
@@ -118,8 +118,10 @@ fn check_place(
     let at = sandbox.join(expect.at());
     let shown = expect.at().display();
     let claimed = |found: &&Path| found.starts_with(&at) || at.starts_with(found);
+    // A held finding claims nothing: its place stays the user's folders, as a left-out's does.
+    let offered = findings.iter().filter(|finding| finding.finding().hold().is_none());
     if expect.part() == MapPartName::YourFolders
-        && let Some(found) = findings.iter().filter_map(path_of).find(claimed)
+        && let Some(found) = offered.filter_map(path_of).find(claimed)
     {
         let problem = format!("by place, {shown} is explained: {} is offered", relative(found, sandbox));
         return Err(failure(case.name(), problem));

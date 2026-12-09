@@ -42,6 +42,16 @@ describe('the defaults of the selection', () => {
       ]);
     });
 
+    it('keeps a held-back pick of a category it selects', () => {
+      const held = {
+        ...findingOf({ category: 'demo.caches', id: 9, level: 'high', name: 'held' }),
+        hold: 'recent' as const,
+      };
+      const answer = selectByLevel({ ...NOTHING_SELECTED, findings: new Map([[9, held]]) }, TOTALS, 'safe');
+
+      expect(answer.kind === 'selected' ? [...answer.selection.findings.keys()] : []).toEqual([9]);
+    });
+
     it('keeps what was picked and the exclusions of a category already selected', () => {
       const excluded = new Map([[5, findingOf({ category: 'demo.caches', id: 5, level: 'safe', name: 'five' })]]);
       const before: Selection = {

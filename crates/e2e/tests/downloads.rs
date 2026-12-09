@@ -28,8 +28,9 @@ mod flows {
     use std::time::Duration;
 
     use fresher_core::{
-        Access, AccessStatus, ByteSize, Coverage, DangerLevel, Descent, Event, IgnoreTarget, IgnoredEntry, ItemOutcome,
-        MeaningGroup, ModuleGroup, ModuleOutcome, NotEntered, PlaceView, PutBackOutcome,
+        Access, AccessStatus, ByteSize, Coverage, DangerLevel, Descent, Event, FindingOrder, FindingSet, FindingsQuery,
+        IgnoreTarget, IgnoredEntry, ItemOutcome, MeaningGroup, ModuleGroup, ModuleOutcome, NotEntered, PlaceView,
+        PutBackOutcome, Subject,
     };
     use fresher_testing::{FakeInstalledApps, FakeRunningApps, running_app};
     use serde_json::{Value, json};
@@ -58,8 +59,11 @@ mod flows {
         (UNFINISHED, "home/Downloads/video.mkv"),
         (UNFINISHED, "home/Downloads/video.mkv.part"),
     ];
-    /// What is kept in the scan: Opera's file within the days, and the installer of the `Example` not yet installed.
-    const KEPT: [&str; 2] = ["home/Downloads/Draft.iso.opdownload", "home/Downloads/Example-2.0.dmg"];
+    /// What is kept in the scan: Opera's file within the days, held back, and the installer of the `Example` not yet
+    /// installed.
+    const KEPT: [&str; 2] = [DRAFT, "home/Downloads/Example-2.0.dmg"];
+    /// Opera's unfinished file, changed within the days: held back.
+    const DRAFT: &str = "home/Downloads/Draft.iso.opdownload";
     /// What is the user's and never touched: the folder with its `node_modules`, and a file outside Downloads.
     const THE_USERS: [&str; 2] = ["home/Downloads/Project", "home/Documents/keep.txt"];
     fn found(offered: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -71,6 +75,24 @@ mod flows {
 
     fn everything() -> Vec<(String, String)> {
         found(&OFFERED)
+    }
+
+    /// The findings held back, as `Flow::findings` gives the offered ones; each is checked to be High.
+    fn held(home: &Home) -> Vec<(String, String)> {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let page = home.flow.engine.findings(&query).unwrap();
+        let mut held: Vec<(String, String)> = page
+            .findings
+            .iter()
+            .map(|finding| {
+                let finding = finding.finding();
+                assert_eq!(finding.danger(), DangerLevel::High);
+                let Subject::Path(path) = finding.subject() else { unreachable!("a download is a path") };
+                (finding.category().as_str().to_owned(), home.flow.relative_path(path))
+            })
+            .collect();
+        held.sort();
+        held
     }
 
     /// The findings of the module only.
@@ -176,11 +198,9 @@ mod flows {
         assert_eq!(home.flow.engine.access_status().access(&DOWNLOADS), Access::Granted);
         assert_eq!(coverage(&events), Some(&Coverage::default()));
         assert_eq!(home.flow.findings(), everything());
-        assert_eq!(
-            left_out(&events),
-            [("installers".to_owned(), "not-older".to_owned(), 1), ("unfinished".to_owned(), "recent".to_owned(), 1)]
-        );
-        json!({ "offered": home.flow.findings(), "leftOut": left_out(&events) })
+        assert_eq!(held(&home), found(&[(UNFINISHED, DRAFT)]));
+        assert_eq!(left_out(&events), [("installers".to_owned(), "not-older".to_owned(), 1)]);
+        json!({ "offered": home.flow.findings(), "held": held(&home), "leftOut": left_out(&events) })
     }
 
     /// Flow 3: the folder answers `Denied` when tried: the module stays unavailable, the coverage names the folder
@@ -262,12 +282,12 @@ mod flows {
         let events = home.flow.rescan();
 
         assert_eq!(home.flow.findings(), everything());
-        assert_eq!(left_out(&events).iter().filter(|(category, ..)| category == "unfinished").count(), 1);
-        assert!(!left_out(&events).iter().any(|(_, reason, _)| reason == "browser-open"));
+        assert_eq!(held(&home), found(&[(UNFINISHED, DRAFT)]));
+        assert!(!left_out(&events).iter().any(|(category, ..)| category == "unfinished"), "{:?}", left_out(&events));
     }
 
-    /// Flow 6: an unfinished download 20 days old, within the setting's 30: left out `recent`; 12 days on, a rescan
-    /// that reads nothing again offers it.
+    /// Flow 6: an unfinished download 20 days old, within the setting's 30: held back; 12 days on, a rescan that
+    /// reads nothing again offers it.
     pub(crate) fn an_unfinished_download_goes_once_the_days_pass() {
         let setup = Setup { changed: vec![Vec::new()], ..Setup::default() };
         let clock = std::sync::Arc::clone(&setup.clock);
@@ -276,15 +296,49 @@ mod flows {
 
         let events = home.flow.scan();
 
-        let draft = ("downloads.unfinished".to_owned(), "home/Downloads/Draft.iso.opdownload".to_owned());
+        let draft = (UNFINISHED.to_owned(), DRAFT.to_owned());
         assert!(!ours(&home).contains(&draft));
-        assert!(left_out(&events).contains(&("unfinished".to_owned(), "recent".to_owned(), 1)));
+        assert_eq!(held(&home), std::slice::from_ref(&draft));
+        assert!(!left_out(&events).iter().any(|(_, reason, _)| reason == "recent"), "{:?}", left_out(&events));
 
         clock.advance(Duration::from_secs(12 * DAY));
         let events = home.flow.rescan();
 
         assert!(ours(&home).contains(&draft), "{:?}", ours(&home));
+        assert_eq!(held(&home), []);
         assert!(!left_out(&events).iter().any(|(_, reason, _)| reason == "recent"), "{:?}", left_out(&events));
+    }
+
+    /// Flow 6b: Opera's file, held back, is in no whole-category plan; picked by its id it is planned at High, asks
+    /// the High tick, and goes to the Trash after the cleaner's checks.
+    pub(crate) fn a_held_download_picked_by_its_id_goes_at_high() {
+        let home = Home::new();
+        home.opt_in();
+        home.flow.scan();
+        let whole = home.flow.engine.prepare_cleanup(&home.everything()).unwrap();
+        let planned: Vec<String> = whole
+            .groups
+            .iter()
+            .flat_map(|group| &group.items)
+            .filter_map(|item| Some(home.flow.relative_path(item.path.as_ref()?)))
+            .collect();
+        assert_eq!(planned.len(), OFFERED.len());
+        assert!(!planned.iter().any(|path| path == DRAFT), "{planned:?}");
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let ids: Vec<_> =
+            home.flow.engine.findings(&query).unwrap().findings.iter().map(fresher_core::Finding::id).collect();
+        assert_eq!(ids.len(), 1);
+
+        let picked = serde_json::from_value(json!({ "findings": ids, "categories": [] })).unwrap();
+        let view = home.flow.engine.prepare_cleanup(&picked).unwrap();
+
+        assert_eq!(view.summary.count, 1);
+        assert_eq!(view.summary.highest, DangerLevel::High);
+        let (_, cleaned) = home.flow.clean(&view);
+        assert_eq!(home.flow.outcomes(&view, &cleaned), [(DRAFT.to_owned(), ItemOutcome::Moved)]);
+        assert!(!home.flow.path(DRAFT).exists());
+        let offered: Vec<&str> = OFFERED.iter().map(|(_, path)| *path).collect();
+        assert!(offered.iter().all(|path| home.flow.path(path).exists()), "nothing else went");
     }
 
     /// Flow 7: the installer of `Example` 2.0 is newer than the `Example` installed (1.0): left out `not-older`; the
@@ -474,5 +528,10 @@ mod positive {
     #[test]
     fn full_disk_access_needs_no_try() {
         flows::full_disk_access_needs_no_try();
+    }
+
+    #[test]
+    fn a_held_download_picked_by_its_id_goes_at_high() {
+        flows::a_held_download_picked_by_its_id_goes_at_high();
     }
 }

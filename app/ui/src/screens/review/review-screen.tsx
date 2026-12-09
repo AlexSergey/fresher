@@ -19,12 +19,21 @@ import { useAppInfo } from '../use-app-info';
 import { useModules } from '../use-modules';
 import { CleanupPanel } from './cleanup-panel';
 import { ReviewBar } from './review-bar';
-import { reviewGroups, reviewLevels } from './review-groups';
+import { type ReviewGroup, reviewGroups, reviewLevels } from './review-groups';
 import styles from './review-screen.module.css';
 import { ReviewSummary } from './review-summary';
 import { ReviewTile } from './review-tile';
 
 const NO_TOTALS: readonly CategoryTotal[] = [];
+
+// Which tile of its category a group is: listed (to check or ticked whole), picked, or held-back picks.
+const tileKind = (group: ReviewGroup): 'held' | 'listed' | 'picked' => {
+  if (group.rows.kind !== 'picked') {
+    return 'listed';
+  }
+
+  return group.rows.held ? 'held' : 'picked';
+};
 
 const Title = (): JSX.Element => (
   <Toolbar title={<h1 className={styles.title}>{t('ui.screen.frame.nav.review')}</h1>} />
@@ -115,8 +124,8 @@ export const ReviewScreen = (): JSX.Element => {
             home={home}
             icon={iconOf(modules, group.category)}
             // Ticking or unticking all moves a category between to check and ticked whole: its tile, its rows and their
-            // loaded pages stay; only picked findings are a tile of their own.
-            key={`${group.rows.kind === 'picked' ? 'picked' : 'listed'}:${group.category}`}
+            // loaded pages stay; only picked findings are a tile of their own, held-back picks another.
+            key={`${tileKind(group)}:${group.category}`}
             onAll={all}
             onToggle={toggle}
           />

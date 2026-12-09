@@ -138,6 +138,8 @@
           "size": 41200000
         }
       ],
+      "section": "tool",
+      "size": 1048576,
       "summary": {
         "args": {
           "inside": {

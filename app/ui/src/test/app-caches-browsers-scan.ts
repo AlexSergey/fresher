@@ -2,7 +2,7 @@ import type { Dictionary, Event, Finding, LeftOutCount, Overview } from '../ipc/
 
 import { APP_CACHES_DICTIONARY, cacheFinding, sized, text } from './app-caches-scan';
 import { FULL_COVERAGE } from './demo-scan';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount } from './left-out';
 
 // A scan of the browser and web-engine caches as the core streams it: three cache folders of two Chrome profiles, each
 // titled by its browser, profile and folder, two of Redis Insight's, titled by the app and the folder, and Firefox's
@@ -54,7 +54,7 @@ export const APP_CACHES_BROWSERS_FINDINGS: readonly Finding[] = [
 
 // Firefox's cache, left out: the browser is open.
 export const APP_CACHES_BROWSERS_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount(APP_CACHES_BROWSERS, 'app-caches.left-out.app-open', sized(30 * MB), [
+  needsStepCount(APP_CACHES_BROWSERS, 'app-caches.left-out.app-open', sized(30 * MB), [
     leftOutEntry(
       {
         args: { app: text('Firefox'), folder: text('cache2'), profile: text('default-release') },
@@ -100,6 +100,8 @@ export const APP_CACHES_BROWSERS_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: APP_CACHES_BROWSERS_TOTALS,
   unremovable: [],
 };

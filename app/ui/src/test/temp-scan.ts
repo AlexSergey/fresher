@@ -15,7 +15,7 @@ import coreTexts from '../../../../crates/core/locales/en.json' with { type: 'js
 import tempTexts from '../../../../modules/temp/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { adminCount, forNowCount, keptCount, leftOutEntry } from './left-out';
+import { adminCount, keptCount, leftOutEntry, recentCount } from './left-out';
 import { DEMO_MAP_COMPLETE } from './storage-map';
 
 // A scan of the temporary files module as the core streams it: old items in the user's temporary folder and in the
@@ -96,7 +96,7 @@ const RECENT_SHOWN = Array.from({ length: 10 }, (_, index) =>
 
 // Thousands of recent items (the ten largest listed), a few of the system's and one pipe, both kept for good.
 export const TEMP_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount('temp.old-files', 'temp.left-out.recent', sized(790 * MB), RECENT_SHOWN, 4_712),
+  recentCount('temp.old-files', 'temp.left-out.recent', sized(790 * MB), RECENT_SHOWN, 4_712),
   adminCount('temp.old-files', 'temp.left-out.system', 3, sized(12 * MB)),
   keptCount('temp.old-files', 'temp.left-out.special', 1, sized(0)),
 ];
@@ -130,6 +130,8 @@ export const TEMP_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [{ category: 'temp.old-files', count: 5, highestDanger: 'safe', sizes: sized(837 * MB) }],
   unremovable: [],
 };

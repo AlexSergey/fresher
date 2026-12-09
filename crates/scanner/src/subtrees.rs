@@ -46,7 +46,8 @@ fn subtree(tree: &Tree, query: &SubtreeQuery) -> Option<Subtree> {
         reclaimable: ByteSize::new(node.reclaimable),
         completeness: tree.completeness(folder).unwrap_or(Completeness::Complete),
     };
-    Some(Subtree { sizes, newest, complete })
+    // Frozen: the node's newest change is its whole subtree's.
+    Some(Subtree { sizes, newest, newest_file: node.newest(), complete })
 }
 
 #[cfg(test)]

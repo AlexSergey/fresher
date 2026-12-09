@@ -443,6 +443,7 @@ mod access {
             system: fresher_testing::fake_system(home.path()),
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
             points: Arc::new(fresher_engine::bench::NoPoints),
+            swap: Arc::new(fresher_testing::FakeSwap::unknown()),
         };
         let engine = Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap();
         let module = engine.modules().into_iter().next().unwrap();

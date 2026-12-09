@@ -22,6 +22,9 @@
   "unused-toolchains.left-out.special": "A running program may be using it, so it is kept.",
   "unused-toolchains.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "unused-toolchains.left-out.partial-scan": "Some folders could not be read, so a project there might use this version.",
+  "unused-toolchains.left-out.partial-scan.step": "Scan again to free {size}",
   "unused-toolchains.left-out.default-unknown": "Fresher could not read which version is the default, so it keeps every version.",
-  "unused-toolchains.left-out.pin-unknown": "A version file in your folders could not be read, so Fresher cannot tell which versions are used."
+  "unused-toolchains.left-out.default-unknown.step": "Scan again to free {size}",
+  "unused-toolchains.left-out.pin-unknown": "A version file in your folders could not be read, so Fresher cannot tell which versions are used.",
+  "unused-toolchains.left-out.pin-unknown.step": "Check your version files, then scan again to free {size}"
 }

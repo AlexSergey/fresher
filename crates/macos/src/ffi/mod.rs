@@ -11,6 +11,7 @@ pub(crate) mod iopolicy;
 pub(crate) mod libproc;
 pub(crate) mod rename;
 pub(crate) mod rusage;
+pub(crate) mod sysctl;
 pub(crate) mod trash;
 pub(crate) mod volume;
 

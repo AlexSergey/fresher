@@ -208,17 +208,32 @@
     }
   },
   "recent": {
-    "findings": [],
-    "leftOut": [
+    "findings": [
       {
         "category": "temp.old-files",
-        "path": "private/var/folders/xx/fixture/T/build",
-        "reason": "temp.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "user-temp/build",
+          "module": "temp"
+        },
+        "reason": {
+          "args": {},
+          "key": "temp.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "private/var/folders/xx/fixture/T/build"
+        },
         "sizes": {
           "allocated": 0,
           "completeness": "complete",
           "logical": 16384,
           "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "private/var/folders/xx/fixture/T/build"
         },
         "title": {
           "args": {
@@ -232,13 +247,29 @@
       },
       {
         "category": "temp.old-files",
-        "path": "private/var/folders/xx/fixture/T/fresh.tmp",
-        "reason": "temp.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "user-temp/fresh.tmp",
+          "module": "temp"
+        },
+        "reason": {
+          "args": {},
+          "key": "temp.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "private/var/folders/xx/fixture/T/fresh.tmp"
+        },
         "sizes": {
           "allocated": 0,
           "completeness": "complete",
           "logical": 4096,
           "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "private/var/folders/xx/fixture/T/fresh.tmp"
         },
         "title": {
           "args": {
@@ -252,13 +283,29 @@
       },
       {
         "category": "temp.old-files",
-        "path": "private/var/folders/xx/fixture/T/read.dat",
-        "reason": "temp.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "user-temp/read.dat",
+          "module": "temp"
+        },
+        "reason": {
+          "args": {},
+          "key": "temp.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "private/var/folders/xx/fixture/T/read.dat"
+        },
         "sizes": {
           "allocated": 0,
           "completeness": "complete",
           "logical": 1024,
           "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "private/var/folders/xx/fixture/T/read.dat"
         },
         "title": {
           "args": {
@@ -269,7 +316,9 @@
           },
           "key": "temp.finding.title"
         }
-      },
+      }
+    ],
+    "leftOut": [
       {
         "category": "temp.old-files",
         "path": "private/var/folders/xx/fixture/T/unpacked",

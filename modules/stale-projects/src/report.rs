@@ -4,8 +4,8 @@
 use std::path::Path;
 
 use fresher_core::{
-    CategoryDescriptor, FindingSink, IdError, LeftOutItem, NewFinding, Removal, Sizes, Subject, Text, TextArg, TextKey,
-    TextKeyError,
+    CategoryDescriptor, FindingSink, Hold, IdError, LeftOutItem, LeftOutKind, NewFinding, Removal, Sizes, Subject,
+    Text, TextArg, TextKey, TextKeyError,
 };
 
 use crate::CACHE_UNUSED_DAYS;
@@ -154,8 +154,14 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.get(reason).clone()).collect()
     }
 
+    /// The kind of every left-out reason.
+    pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
+        Reason::ALL.into_iter().map(|reason| (self.left_out.get(reason).clone(), reason.kind())).collect()
+    }
+
     /// Reports `item` as `verdict` says: nothing when it is not claimed, nor when an artifact is offered for a group
-    /// that is not stale (which the decision never gives).
+    /// that is not stale (which the decision never gives); a held item as the finding it would be offered as, its
+    /// reason the left-out text it was held for, held by the newest change.
     pub(crate) fn tell(&self, item: &Item<'_>, place: Where<'_>, verdict: Verdict, out: &mut dyn FindingSink) {
         let descriptor = self.categories.get(item.category);
         match verdict {
@@ -166,7 +172,12 @@ impl Report {
                 sizes: item.sizes,
                 path: item.path.to_path_buf(),
                 title: self.title(item, place),
+                subject: None,
             }),
+            Verdict::Held { reason, newest } => {
+                let reason = Text::new(self.left_out.get(reason).clone());
+                out.push(self.finding(descriptor, item, place, reason).held(Hold::Recent, newest));
+            }
             Verdict::Offered => {
                 let Some(reason) = self.reason(item) else { return };
                 out.push(self.finding(descriptor, item, place, reason));
@@ -184,7 +195,7 @@ impl Report {
             None => text.with("days", TextArg::Count(u64::from(CACHE_UNUSED_DAYS))),
             Some(Staleness::Stale { since }) => text.with("date", TextArg::Date(since)),
             // Unreachable: an artifact is offered only for a stale group; nothing is offered without a reason.
-            Some(Staleness::Active | Staleness::Unread) => return None,
+            Some(Staleness::Active { .. } | Staleness::Unread) => return None,
         };
         Some(match item.command {
             Some(command) => text.with("command", TextArg::Text(command.to_owned())),

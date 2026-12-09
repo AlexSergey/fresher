@@ -15,7 +15,7 @@ import type {
 import devCachesTexts from '../../../../modules/dev-caches/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { adminCount, forNowCount, leftOutEntry } from './left-out';
+import { adminCount, leftOutEntry, needsStepCount } from './left-out';
 
 // Scans of the developer caches module as the core streams them. The module's own texts are read from its locale
 // file, so a changed text changes the tests. Shared by the e2e files.
@@ -188,7 +188,7 @@ export const DEV_CACHES_LEFT_OUT: readonly LeftOutCount[] = [
 
 // Xcode open: both projects wait for it to quit, and one Gradle folder is not the user's.
 export const DEV_CACHES_XCODE_OPEN_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount('dev-caches.xcode-derived-data', 'dev-caches.left-out.app-open', sized(4_260 * MB), [
+  needsStepCount('dev-caches.xcode-derived-data', 'dev-caches.left-out.app-open', sized(4_260 * MB), [
     openProject('Weather', 3_100 * MB),
     openProject('Notes', 1_160 * MB),
   ]),
@@ -231,6 +231,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals,
   unremovable: [],
 });

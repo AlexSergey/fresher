@@ -1,7 +1,7 @@
 //! What becomes of each artifact and cache of a project group: the tables of the design's section 3.4, row by row,
 //! on plain values. Nothing here reads the disk or asks the system.
 
-use fresher_core::{Artifact, ByteSize, Completeness, LastChange, Sizes, Timestamp};
+use fresher_core::{Artifact, ByteSize, Completeness, LastChange, LeftOutKind, Sizes, Timestamp};
 
 use crate::CACHE_UNUSED_DAYS;
 
@@ -18,8 +18,8 @@ pub(crate) struct Scan {
 /// What a project group is, by its last activity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Staleness {
-    /// Something changed within the days, or in the future.
-    Active,
+    /// Every folder read, the newest change at `last`: within the days, or in the future.
+    Active { last: Timestamp },
     /// A folder could not be read, or nothing dates it: it cannot be proven stale.
     Unread,
     /// Every folder read, nothing changed since `since`, before the days.
@@ -45,6 +45,14 @@ impl Reason {
             Self::CacheRecent => "stale-projects.left-out.cache-recent",
         }
     }
+
+    /// Whether the item waits for a step (a folder could not be read) or only for time (something changed lately).
+    pub(crate) const fn kind(self) -> LeftOutKind {
+        match self {
+            Self::Unread => LeftOutKind::NeedsStep,
+            Self::Recent | Self::CacheRecent => LeftOutKind::Recent,
+        }
+    }
 }
 
 /// What becomes of an artifact or a cache.
@@ -54,6 +62,13 @@ pub(crate) enum Verdict {
     NotClaimed,
     /// Recognized and kept, reported as left out with the reason.
     LeftOut(Reason),
+    /// Held back for now: every row but the time row would offer it, and the newest change of it, of every file in it
+    /// and of its group, `newest`, is known and not in the future. Reported as a finding the user may tick, at High, its reason the
+    /// left-out text of `reason` (`Recent` or `CacheRecent`).
+    Held {
+        reason: Reason,
+        newest: Timestamp,
+    },
     Offered,
 }
 
@@ -80,64 +95,80 @@ pub(crate) fn group_activity(members: impl IntoIterator<Item = LastChange>) -> L
     LastChange::of(newest, known)
 }
 
-/// The group table, on the group's last activity:
+/// The group table, on the group's last activity, the time last:
 ///
-/// 1. `Known(t)` or `AtLeast(t)`, `t` within the days or in the future: `Active`;
-/// 2. `AtLeast(t)` with `t` before the days, or `Unknown`: `Unread`;
+/// 1. `AtLeast(t)` or `Unknown` (a folder could not be read, or nothing dates it): `Unread`;
+/// 2. `Known(t)`, `t` within the days or in the future: `Active` at `t`;
 /// 3. `Known(t)`, `t` before the days: `Stale` since `t`.
 pub(crate) fn staleness(activity: LastChange, scan: &Scan) -> Staleness {
     match activity {
-        LastChange::Known(time) | LastChange::AtLeast(time) if is_within(time, scan.days, scan.now) => {
-            Staleness::Active
-        }
-        LastChange::Known(since) => Staleness::Stale { since },
         LastChange::AtLeast(_) | LastChange::Unknown => Staleness::Unread,
+        LastChange::Known(last) if is_within(last, scan.days, scan.now) => Staleness::Active { last },
+        LastChange::Known(since) => Staleness::Stale { since },
     }
 }
 
-/// The artifact table, for an artifact of a group:
+/// The artifact table, for an artifact of a group, the time row last, so an artifact is held back only when every
+/// other row would offer it:
 ///
 /// 1. not matched by the module: not claimed;
-/// 2. the group active: `Recent`;
-/// 3. the group unread: `Unread`;
-/// 4. the group stale, the artifact's own last change within the days or in the future (`Known` or `AtLeast`):
-///    `Recent` (a package installed last week into an old project's environment);
-/// 5. the group stale, the artifact's own last change not `Known`, or its sizes not complete: `Unread`;
-/// 6. the group stale: offered.
+/// 2. the group unread: `Unread`;
+/// 3. the artifact's own last change not `Known`, or its sizes not complete: `Unread`;
+/// 4. the group active, or the artifact's own last change within the days or in the future (a package installed
+///    last week into an old project's environment): held by the newest of its own time, its group's and its files'
+///    (`bound`), or `Recent` when that time is in the future;
+/// 5. offered.
 pub(crate) fn artifact(artifact: &Artifact, matched: bool, staleness: Staleness, scan: &Scan) -> Verdict {
     if !matched {
         return Verdict::NotClaimed;
     }
-    match staleness {
-        Staleness::Active => Verdict::LeftOut(Reason::Recent),
-        Staleness::Unread => Verdict::LeftOut(Reason::Unread),
-        Staleness::Stale { .. } => match artifact.last_change {
-            LastChange::Known(time) | LastChange::AtLeast(time) if is_within(time, scan.days, scan.now) => {
-                Verdict::LeftOut(Reason::Recent)
-            }
-            LastChange::Known(_) if is_complete(artifact.sizes) => Verdict::Offered,
-            LastChange::Known(_) | LastChange::AtLeast(_) | LastChange::Unknown => Verdict::LeftOut(Reason::Unread),
-        },
-    }
+    let own = match artifact.last_change {
+        LastChange::Known(own) if is_complete(artifact.sizes) => own,
+        LastChange::Known(_) | LastChange::AtLeast(_) | LastChange::Unknown => return Verdict::LeftOut(Reason::Unread),
+    };
+    let newest = match staleness {
+        Staleness::Unread => return Verdict::LeftOut(Reason::Unread),
+        Staleness::Active { last } => own.max(last),
+        Staleness::Stale { .. } if is_within(own, scan.days, scan.now) => own,
+        Staleness::Stale { .. } => return Verdict::Offered,
+    };
+    time_row(Reason::Recent, bound(newest, artifact), scan.now)
 }
 
-/// The cache table, for a cache of a Rust project whose `target` is not offered, whatever the group's age:
+/// The cache table, for a cache of a Rust project whose `target` is not offered, whatever the group's age, the time
+/// row last:
 ///
 /// 1. not matched by the module: not claimed;
-/// 2. its last change within `CACHE_UNUSED_DAYS` or in the future (`Known` or `AtLeast`): `CacheRecent`;
-/// 3. `Unknown`, `AtLeast(t)` before those days, or its sizes not complete: `Unread`;
+/// 2. its last change not `Known`, or its sizes not complete: `Unread`;
+/// 3. its last change within `CACHE_UNUSED_DAYS` or in the future: held by it or its files' newer one (`bound`), or
+///    `CacheRecent` when that time is in the future;
 /// 4. offered.
 pub(crate) fn cache(cache: &Artifact, matched: bool, scan: &Scan) -> Verdict {
     if !matched {
         return Verdict::NotClaimed;
     }
     match cache.last_change {
-        LastChange::Known(time) | LastChange::AtLeast(time) if is_within(time, CACHE_UNUSED_DAYS, scan.now) => {
-            Verdict::LeftOut(Reason::CacheRecent)
+        LastChange::Known(time) if is_complete(cache.sizes) => {
+            if is_within(time, CACHE_UNUSED_DAYS, scan.now) {
+                time_row(Reason::CacheRecent, bound(time, cache), scan.now)
+            } else {
+                Verdict::Offered
+            }
         }
-        LastChange::Known(_) if is_complete(cache.sizes) => Verdict::Offered,
         LastChange::Known(_) | LastChange::AtLeast(_) | LastChange::Unknown => Verdict::LeftOut(Reason::Unread),
     }
+}
+
+/// The time a held `folder` is bound by: `newest`, or the newest change of a file in it when that is later. Folders'
+/// times alone miss a file rewritten in place, which the cleaner's check of a change after the scan reads.
+fn bound(newest: Timestamp, folder: &Artifact) -> Timestamp {
+    folder.newest_file.map_or(newest, |file| newest.max(file))
+}
+
+/// What the time row gives an item every other row would offer, changed lately at `newest`: held by it, or left out
+/// for `reason` when it is in the future (when in doubt, do not claim).
+fn time_row(reason: Reason, newest: Timestamp, now: Timestamp) -> Verdict {
+    if newest > now { Verdict::LeftOut(reason) } else { Verdict::Held { reason, newest } }
 }
 
 /// `sizes` less every one of `offered`, field by field, never below zero; the completeness of `sizes` kept.

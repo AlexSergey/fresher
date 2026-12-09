@@ -25,7 +25,9 @@ mod flows {
     use std::fs;
     use std::path::PathBuf;
 
-    use fresher_core::{DangerLevel, Event, FindingOrder, FindingsQuery, ItemOutcome, PutBackOutcome, SkipReason};
+    use fresher_core::{
+        DangerLevel, Event, FindingOrder, FindingSet, FindingsQuery, ItemOutcome, PutBackOutcome, SkipReason, Subject,
+    };
     use serde_json::{Value, json};
 
     use crate::flow::{APP_LOGS, CRASH_REPORTS, Flow, left_out, select_logs};
@@ -77,8 +79,23 @@ mod flows {
         flow.findings().into_iter().filter(|(category, _)| category.starts_with(&prefix)).collect()
     }
 
-    fn keep(category: &str, reason: &str, items: u32) -> (String, String, u32) {
-        (category.to_owned(), format!("logs.left-out.{reason}"), items)
+    /// The module's findings held back, as category and path relative to the sandbox, sorted; each is checked to be
+    /// High.
+    fn held(flow: &Flow) -> Vec<(String, String)> {
+        let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(FindingSet::HeldBack);
+        let page = flow.engine.findings(&query).unwrap();
+        let mut held: Vec<(String, String)> = page
+            .findings
+            .iter()
+            .map(|finding| {
+                let finding = finding.finding();
+                assert_eq!(finding.danger(), DangerLevel::High);
+                let Subject::Path(path) = finding.subject() else { unreachable!("a log is a path") };
+                (finding.category().as_str().to_owned(), flow.relative_path(path))
+            })
+            .collect();
+        held.sort();
+        held
     }
 
     fn bytes_of(flow: &Flow, paths: &[&str]) -> Vec<Vec<u8>> {
@@ -133,6 +150,7 @@ mod flows {
     fn first_scan(flow: &Flow, events: &[Event]) -> Value {
         let report = json!({
             "offered": flow.findings(),
+            "held": held(flow),
             "leftOut": {
                 "jetbrains": left_out(events, "jetbrains"),
                 "app-leftovers": left_out(events, "app-leftovers"),
@@ -165,12 +183,13 @@ mod flows {
         assert!(all.iter().all(|(_, path)| path != STATE && path != FRESH), "{all:?}");
     }
 
-    /// Flow 2: the fresh log is left out `recent`, and a confirmed cleanup of everything offered leaves it byte for
-    /// byte.
+    /// Flow 2: the fresh log is held back, in no category's plan, and a confirmed cleanup of everything offered leaves
+    /// it byte for byte.
     pub(crate) fn a_fresh_log_stays() {
         let flow = Flow::new();
         let events = flow.scan();
-        assert_eq!(left_out(&events, "logs"), [keep(APP_LOGS, "recent", 1)]);
+        assert_eq!(left_out(&events, "logs"), []);
+        assert_eq!(held(&flow), found(&[(APP_LOGS, FRESH)]));
         let before = bytes_of(&flow, &[FRESH, STATE]);
         let categories: BTreeSet<String> = flow.findings().into_iter().map(|(category, _)| category).collect();
         let selection = categories.iter().map(|category| json!({ "category": category, "except": [] })).collect();
@@ -212,8 +231,9 @@ mod flows {
         assert_eq!(contents(&flow.sandbox.trash()).len(), moved.len());
     }
 
-    /// Flow 5: fourteen days in the settings file keep the log ten days old as recent; at the default it is offered.
-    pub(crate) fn a_longer_setting_keeps_the_ten_day_old_log() {
+    /// Flow 5: fourteen days in the settings file hold the log ten days old back as recent; at the default it is
+    /// offered.
+    pub(crate) fn a_longer_setting_holds_the_ten_day_old_log_back() {
         let flow = Flow::new();
         flow.scan();
         assert!(of_module(&flow, "logs").iter().any(|(_, path)| path == TEN_DAYS));
@@ -223,7 +243,8 @@ mod flows {
 
         let without: Vec<(String, String)> = ours().into_iter().filter(|(_, path)| path != TEN_DAYS).collect();
         assert_eq!(of_module(&flow, "logs"), without);
-        assert_eq!(left_out(&events, "logs"), [keep(APP_LOGS, "recent", 2)]);
+        assert_eq!(held(&flow), found(&[(APP_LOGS, TEN_DAYS), (APP_LOGS, FRESH)]));
+        assert_eq!(left_out(&events, "logs"), []);
         let settings = fs::read_to_string(flow.sandbox.data_folder().join("settings.json")).unwrap();
         assert!(settings.contains("logs.older-than-days"), "{settings}");
     }
@@ -235,7 +256,8 @@ mod flows {
         let flow = Flow::new();
         let events = flow.scan();
         assert_eq!(of_module(&flow, "logs"), ours());
-        assert_eq!(left_out(&events, "logs"), [keep(APP_LOGS, "recent", 1)]);
+        assert_eq!(held(&flow), found(&[(APP_LOGS, FRESH)]));
+        assert_eq!(left_out(&events, "logs"), []);
         let report = first_scan(&flow, &events);
         let paths = ours_paths();
         let before = sorted(bytes_of(&flow, &paths));
@@ -292,7 +314,7 @@ mod negative {
     }
 
     #[test]
-    fn a_fresh_log_is_left_out_and_stays_after_the_cleanup() {
+    fn a_fresh_log_is_held_back_and_stays_after_the_cleanup() {
         flows::a_fresh_log_stays();
     }
 
@@ -302,8 +324,8 @@ mod negative {
     }
 
     #[test]
-    fn a_longer_setting_keeps_the_ten_day_old_log() {
-        flows::a_longer_setting_keeps_the_ten_day_old_log();
+    fn a_longer_setting_holds_the_ten_day_old_log_back() {
+        flows::a_longer_setting_holds_the_ten_day_old_log_back();
     }
 }
 

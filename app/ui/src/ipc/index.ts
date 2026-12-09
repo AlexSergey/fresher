@@ -31,6 +31,7 @@ import type {
   IgnoreTarget,
   LargestPage,
   LargestQuery,
+  ModuleId,
   ModuleInfo,
   NodeId,
   OnboardingView,
@@ -60,6 +61,7 @@ export const COMMANDS = {
   appInfo: 'app_info',
   cancelCleanup: 'cancel_cleanup',
   cancelScan: 'cancel_scan',
+  checkInsights: 'check_insights',
   confirmCleanup: 'confirm_cleanup',
   demoFinished: 'demo_finished',
   demoPlay: 'demo_play',
@@ -250,6 +252,9 @@ export const openAccessSettings = (capability: Capability): Promise<void> => cal
 
 // Opens getfresher.app at its download section in the browser; the address is the core's.
 export const openWebsite = (): Promise<void> => call('openWebsite');
+
+// "Check again" of a module's suggestions: the core checks again and answers with an `insights-changed` event.
+export const checkInsights = (module: ModuleId): Promise<void> => call('checkInsights', { module });
 
 // "Show in Finder": Finder shows the finding selected; the UI names the finding's id, the core holds its path.
 export const revealFinding = (finding: FindingId): Promise<void> => call('revealFinding', { finding });

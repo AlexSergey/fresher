@@ -89,13 +89,9 @@ impl LeftOutKeys {
         }
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        Reason::ALL
-            .into_iter()
-            .filter(|reason| reason.kind() != LeftOutKind::ForNow)
-            .map(|reason| (self.of(reason).clone(), reason.kind()))
-            .collect()
+        Reason::ALL.into_iter().map(|reason| (self.of(reason).clone(), reason.kind())).collect()
     }
 
     /// Every key, in the order the module declares them.
@@ -243,6 +239,7 @@ impl JetBrainsModule {
                     sizes: folder.sizes,
                     path: folder.path,
                     title,
+                    subject: None,
                 };
                 out.left_out(item);
             }
@@ -309,7 +306,7 @@ impl Module for JetBrainsModule {
                 let finding = NewFinding::new(category, identity, subject, matched.sizes, title, reason, removal);
                 out.push(finding.for_app(app));
             }
-            Verdict::LeftOut(reason) => {
+            Verdict::LeftOut(reason, subject) => {
                 let (category, title) = if reason.of_removed_ide() {
                     (&self.uninstalled, self.uninstalled_title.of(place))
                 } else {
@@ -321,6 +318,7 @@ impl Module for JetBrainsModule {
                     sizes: matched.sizes,
                     path: matched.path.clone(),
                     title: args(Text::new(title.clone())),
+                    subject,
                 });
             }
             Verdict::Uninstalled => {

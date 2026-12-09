@@ -1,0 +1,168 @@
+/*
+ * "Only you can remove": one card edged in the section's colour, a row per reason with a divider under it. Each row a
+ * toggle: the reason's icon on the section's tint, its name over what to do, the size, then how many items with a
+ * chevron that turns by transform; its items unfold under it.
+ */
+@layer components {
+  .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-1) 18px;
+    border: 1px solid var(--section-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-tile);
+    box-shadow: var(--elevation-1-shadow);
+    list-style: none;
+  }
+
+  .line {
+    display: grid;
+    min-width: 0;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--border-subtle);
+    gap: 10px;
+  }
+
+  .line:last-child {
+    border-bottom: 0;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    gap: var(--space-3);
+    text-align: start;
+  }
+
+  .toggle:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+  }
+
+  .icon {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    background: var(--section-tint);
+    color: var(--section-fg);
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .what {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .total {
+    flex: none;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .count {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-0-5);
+    line-height: var(--type-footnote-line);
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle:hover .count {
+    color: var(--text-primary);
+  }
+
+  .chevron {
+    display: inline-flex;
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .chevron,
+    :root:not([data-motion='full']) .count {
+      transition: none;
+    }
+  }
+
+  :root[data-motion='reduced'] .chevron,
+  :root[data-motion='reduced'] .count {
+    transition: none;
+  }
+
+  .items[hidden] {
+    display: none;
+  }
+
+  .items {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 0 0 calc(30px + var(--space-3));
+    border-top: 1px solid var(--border-divider);
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-1);
+    line-height: var(--type-footnote-line);
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .names {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .size {
+    flex: none;
+    color: var(--text-primary);
+  }
+
+  .more {
+    color: var(--text-tertiary);
+  }
+}

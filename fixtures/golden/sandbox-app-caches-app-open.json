@@ -30,7 +30,7 @@
     {
       "category": "app-caches.library-caches",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "app-caches.left-out.app-open"
@@ -60,7 +60,21 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Mailer"
+          }
+        },
+        "key": "app-caches.left-out.app-open.step"
+      },
+      "subject": "Mailer"
     }
   ],
   "map": {

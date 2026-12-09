@@ -35,7 +35,8 @@ impl Reason {
         match self {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::CannotTell | Self::Recent => LeftOutKind::ForNow,
+            Self::CannotTell => LeftOutKind::NeedsStep,
+            Self::Recent => LeftOutKind::Recent,
         }
     }
 }
@@ -50,6 +51,11 @@ pub(crate) enum Verdict {
     /// Recognized and kept without a word: the assistant works on it now (the session is open, or an assistant works
     /// in its project). There is nothing the user can do about it here, so it is not shown.
     Busy,
+    /// Recognized and held back for now: written within the days, its newest time `newest` known and not in the
+    /// future. Reported as a finding the user may tick, at High.
+    Held {
+        newest: Timestamp,
+    },
     Offered,
 }
 
@@ -62,8 +68,9 @@ pub(crate) enum Verdict {
 /// 4. a part, or an entry inside it, is not the user's, locked or a system file: `NotYours`;
 /// 5. what the assistant works on cannot be told: `CannotTell`;
 /// 6. its id is a running session's, or an assistant works in its project: `Busy`;
-/// 7. no part has a known time, or the newest is at most `days` days before `now`: `Recent`;
-/// 8. offered.
+/// 7. no part has a known time, or the newest is in the future: `Recent`;
+/// 8. the newest is at most `days` days before `now`: held, with it;
+/// 9. offered.
 pub(crate) fn decide(session: &Session, live: &Live, in_use: bool, now: Timestamp, days: u32) -> Verdict {
     if session.transcript.kind != EntryKind::File || parts(session).any(|part| part.kind == EntryKind::Symlink) {
         return Verdict::NotClaimed;
@@ -91,10 +98,15 @@ pub(crate) fn decide(session: &Session, live: &Live, in_use: bool, now: Timestam
         return Verdict::Busy;
     }
     let span = u64::from(days).saturating_mul(SECONDS_PER_DAY);
-    match newest(session) {
-        Some(newest) if now.secs().saturating_sub(newest.secs()) > span => Verdict::Offered,
-        _ => Verdict::LeftOut(Reason::Recent),
+    let Some((newest, age)) =
+        newest(session).and_then(|newest| now.secs().checked_sub(newest.secs()).map(|age| (newest, age)))
+    else {
+        return Verdict::LeftOut(Reason::Recent);
+    };
+    if age <= span {
+        return Verdict::Held { newest };
     }
+    Verdict::Offered
 }
 
 /// The newest time of the session's parts: each part's modification and status change, and a folder's newest

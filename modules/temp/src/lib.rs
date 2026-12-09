@@ -9,11 +9,13 @@
 mod decide;
 mod names;
 
+use std::ffi::OsStr;
+
 use fresher_core::{
-    CategoryDescriptor, CategoryIcon, CategoryId, Claim, DangerLevel, DaySetting, DescriptorError, FindingSink,
+    CategoryDescriptor, CategoryIcon, CategoryId, Claim, DangerLevel, DaySetting, DescriptorError, FindingSink, Hold,
     IdError, Interest, InterestError, KnownFolder, LeftOutItem, LeftOutKind, Locales, Match, Module, ModuleContext,
-    ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, NewFinding, Pattern, Removal, SettingError, Subject, Text,
-    TextArg, TextKey, TextKeyError, Timestamp,
+    ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, NewFinding, Pattern, Removal, SettingError, Subject,
+    SystemFacts, Text, TextArg, TextKey, TextKeyError, Timestamp,
 };
 
 use crate::decide::{Item, NoSystem, Reason, Scan, Verdict, decide};
@@ -66,10 +68,9 @@ impl LeftOutKeys {
         Reason::ALL.into_iter().map(|reason| self.of(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.of(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.of(reason).clone(), reason.kind())).collect()
     }
 }
 
@@ -144,6 +145,31 @@ impl TempModule {
         let reasons = PLACES.into_iter().map(|place| TextKey::new(place.reason)).collect::<Result<_, _>>()?;
         Ok(Self { descriptor, category, interests, left_out, title: TextKey::new("temp.finding.title")?, reasons })
     }
+
+    /// The finding of the item `name` of `place`: to the Trash as itself, counted for the installed app it is named
+    /// after. A held item is built the same way, so the cleaner checks it as any other.
+    fn finding(
+        &self,
+        matched: &Match,
+        place: &Place,
+        name: &OsStr,
+        title: Text,
+        reason: Text,
+        system: &SystemFacts,
+    ) -> NewFinding {
+        let path = matched.path.clone();
+        let subject = Subject::Path(path.clone());
+        let removal = Removal::MoveToTrash(path);
+        let identity = format!("{}/{}", place.identity, names::identity(name));
+        let finding = NewFinding::new(&self.category, identity, subject, matched.sizes, title, reason, removal);
+        let app = system.installed_apps().ok().and_then(|apps| {
+            apps.iter().find(|app| names::named_after(name, &app.bundle_id)).map(|app| app.bundle_id.clone())
+        });
+        match app {
+            Some(app) => finding.for_app(app),
+            None => finding,
+        }
+    }
 }
 
 impl Module for TempModule {
@@ -180,30 +206,23 @@ impl Module for TempModule {
         let title = || Text::new(self.title.clone()).with("name", TextArg::Text(name.to_string_lossy().into_owned()));
         match decide(&item, &scan) {
             Verdict::NotClaimed => {}
-            Verdict::LeftOut(kept) => {
+            Verdict::LeftOut(kept, subject) => {
                 out.left_out(LeftOutItem {
                     category: self.category.id(),
                     reason: self.left_out.of(kept).clone(),
                     sizes: matched.sizes,
                     path: matched.path.clone(),
                     title: title(),
+                    subject,
                 });
             }
+            Verdict::Held { newest } => {
+                let reason = Text::new(self.left_out.of(Reason::Recent).clone());
+                out.push(self.finding(matched, place, name, title(), reason, system).held(Hold::Recent, newest));
+            }
             Verdict::Offered { age_days } => {
-                let title = title();
                 let reason = Text::new(reason.clone()).with("days", TextArg::Count(age_days));
-                let path = matched.path.clone();
-                let subject = Subject::Path(path.clone());
-                let removal = Removal::MoveToTrash(path);
-                let identity = format!("{}/{}", place.identity, names::identity(name));
-                let finding = NewFinding::new(&self.category, identity, subject, matched.sizes, title, reason, removal);
-                let app = system.installed_apps().ok().and_then(|apps| {
-                    apps.iter().find(|app| names::named_after(name, &app.bundle_id)).map(|app| app.bundle_id.clone())
-                });
-                out.push(match app {
-                    Some(app) => finding.for_app(app),
-                    None => finding,
-                });
+                out.push(self.finding(matched, place, name, title(), reason, system));
             }
         }
         Ok(())

@@ -46,6 +46,22 @@
     {
       "app": null,
       "category": "logs.app-logs",
+      "danger": "high",
+      "logical": 4096,
+      "module": "logs",
+      "subject": "home/Library/Logs/Notes/notes.log"
+    },
+    {
+      "app": null,
+      "category": "logs.app-logs",
+      "danger": "high",
+      "logical": 4096,
+      "module": "logs",
+      "subject": "home/Library/Logs/Notes2/six.log"
+    },
+    {
+      "app": null,
+      "category": "logs.app-logs",
       "danger": "safe",
       "logical": 65536,
       "module": "logs",
@@ -133,59 +149,6 @@
     },
     {
       "category": "logs.app-logs",
-      "items": 2,
-      "kind": "for-now",
-      "reason": {
-        "args": {},
-        "key": "logs.left-out.recent"
-      },
-      "shown": [
-        {
-          "path": "home/Library/Logs/Notes/notes.log",
-          "sizes": {
-            "allocated": 0,
-            "completeness": "complete",
-            "logical": 4096,
-            "reclaimable": 0
-          },
-          "title": {
-            "args": {
-              "name": {
-                "kind": "text",
-                "value": "notes.log"
-              }
-            },
-            "key": "logs.title"
-          }
-        },
-        {
-          "path": "home/Library/Logs/Notes2/six.log",
-          "sizes": {
-            "allocated": 0,
-            "completeness": "complete",
-            "logical": 4096,
-            "reclaimable": 0
-          },
-          "title": {
-            "args": {
-              "name": {
-                "kind": "text",
-                "value": "six.log"
-              }
-            },
-            "key": "logs.title"
-          }
-        }
-      ],
-      "sizes": {
-        "allocated": 0,
-        "completeness": "complete",
-        "logical": 8192,
-        "reclaimable": 0
-      }
-    },
-    {
-      "category": "logs.app-logs",
       "items": 1,
       "kind": "kept",
       "reason": {
@@ -205,7 +168,7 @@
     "places": [
       {
         "at": "home/Library/Logs/Notes",
-        "case": "a fresh log is kept",
+        "case": "a fresh log is held back",
         "path": [
           "home/Library/Logs/Notes"
         ],

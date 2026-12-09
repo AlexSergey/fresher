@@ -15,8 +15,10 @@
   "temp.left-out.system": "It belongs to the system or another user; removing it needs an administrator.",
   "temp.left-out.locked": "It is locked. To let Fresher remove it, unlock it in Finder's Get Info.",
   "temp.left-out.app-open": "It belongs to an app that is open. Quit the app and scan again.",
+  "temp.left-out.app-open.step": "Quit {subject} to free {size}",
   "temp.left-out.special": "A running program uses it to talk to another program, so it is kept.",
   "temp.left-out.lock": "A program uses it to mark something as in use, so it is kept.",
   "temp.left-out.recent": "Changed or read recently; an app may still be using it. Your Mac clears these on its own when it can.",
-  "temp.left-out.no-system": "Fresher could not list your open apps, so it keeps everything. Scan again."
+  "temp.left-out.no-system": "Fresher could not list your open apps, so it keeps everything. Scan again.",
+  "temp.left-out.no-system.step": "Scan again to free {size}"
 }

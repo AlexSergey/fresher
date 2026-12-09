@@ -1,6 +1,6 @@
 import type { CategoryTotal, DangerLevel } from '../ipc/bindings.generated';
 
-import { NOTHING_SELECTED, type Selection } from './selection';
+import { isHeld, NOTHING_SELECTED, type Selection } from './selection';
 
 // What is selected before the user picks anything: nothing. Recorded here so a later "select all Safe" never reaches
 // above Safe (docs/rules.md, rule 2; the idea "cleanup preview and safe removal").
@@ -30,8 +30,9 @@ export const selectByLevel = (
     }
   }
 
+  // A held-back pick stays: no category stands for it.
   const outside = (findings: Selection['findings']): Selection['findings'] =>
-    new Map([...findings].filter(([, picked]) => !categories.has(picked.category)));
+    new Map([...findings].filter(([, picked]) => isHeld(picked) || !categories.has(picked.category)));
 
   return {
     kind: 'selected',

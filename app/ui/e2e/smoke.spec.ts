@@ -34,12 +34,29 @@ test.describe('negative cases', () => {
 });
 
 test.describe('positive cases', () => {
-  test('opens on Scan, current in the sidebar', async ({ page }) => {
+  test('opens on Clean up, current in the sidebar', async ({ page }) => {
     await mockCore(page, SCRIPTS.demo);
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Scan' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Clean up' })).toBeVisible();
     await expect(navScan(page)).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('the sidebar lists Clean up, Suggestions, Largest, Apps, Review, History and Settings in that order', async ({
+    page,
+  }) => {
+    await mockCore(page, SCRIPTS.demo);
+    await page.goto('/');
+
+    await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button')).toHaveText([
+      'Clean up',
+      'Suggestions',
+      'Largest',
+      'Apps',
+      'Review',
+      'History',
+      'Settings',
+    ]);
   });
 
   test('streams a scan into its tiles', async ({ page }) => {

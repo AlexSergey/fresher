@@ -1,5 +1,6 @@
 //! The insight check of a case file: every insight the case file's module described is expected by one of its cases'
-//! `[[case.insight]]`, every expected one is described, and its figures, parts and commands are counted as expected.
+//! `[[case.insight]]`, every expected one is described, and its figures, parts and commands are counted as expected,
+//! and its section is the one stated; the system's holders the core described are exactly those its `[system]` states.
 
 use std::path::Path;
 
@@ -42,17 +43,33 @@ pub(crate) fn check_insights(name: &str, file: &CaseFile, described: &[(ModuleId
             ("parts", expect.parts(), insight.parts().len()),
             ("commands", expect.commands(), commands),
         ];
-        let differ: Vec<String> = counts
+        let mut differ: Vec<String> = counts
             .into_iter()
             .filter(|&(_, want, got)| usize::try_from(want).ok() != Some(got))
             .map(|(what, want, got)| format!("{what}: expected {want}, described {got}"))
             .collect();
+        if let Some(want) = expect.section()
+            && want != insight.section()
+        {
+            differ.push(format!("section: expected {want:?}, described {:?}", insight.section()));
+        }
         if !differ.is_empty() {
             let problem = format!("insight `{}` of `{module}`: {}", expect.identity(), differ.join("; "));
             return Err(failure(case.name(), problem));
         }
     }
     Ok(())
+}
+
+/// Fails when the identities of the system's `holders` the core described differ from those the file's `[system]`
+/// states (none when it states nothing), in order.
+pub(crate) fn check_holders(name: &str, file: &CaseFile, holders: &[Insight]) -> Result<(), Failure> {
+    let expected = file.system().map(fresher_sandbox::StatedSystem::holders).unwrap_or_default();
+    let described: Vec<&str> = holders.iter().map(Insight::identity).collect();
+    if described == expected {
+        return Ok(());
+    }
+    Err(failure(name, format!("the system's holders: expected {expected:?}, described {described:?}")))
 }
 
 /// The report's `insights`: the file's module's insights as serialized, in order, every path relative to the sandbox;
@@ -139,7 +156,7 @@ mod tests {
 
     mod negative {
         use super::{docker, expects, file, insight};
-        use crate::insight::check_insights;
+        use crate::insight::{check_holders, check_insights};
 
         #[test]
         fn an_insight_no_case_expects_fails_naming_it() {
@@ -174,6 +191,35 @@ mod tests {
             .unwrap_err();
 
             assert!(failure.problem.ends_with("which `docker` did not describe"), "{failure}");
+        }
+
+        #[test]
+        fn an_insight_in_another_section_than_stated_fails() {
+            let file =
+                file(&expects("orbstack", 3, 4, 3).replace("commands = 3\n", "commands = 3\nsection = \"holder\"\n"));
+
+            let failure = check_insights("docker", &file, &[(docker(), insight("orbstack", 3, 4, 3))]).unwrap_err();
+
+            assert_eq!(failure.problem, "insight `orbstack` of `docker`: section: expected Holder, described Tool");
+        }
+
+        #[test]
+        fn a_holder_the_header_does_not_state_fails() {
+            let swap = fresher_core::SystemHolder::Swap.insight(fresher_core::ByteSize::new(2 << 30));
+
+            let failure = check_holders("docker", &file(""), &[swap]).unwrap_err();
+
+            assert_eq!(failure.problem, "the system's holders: expected [], described [\"swap\"]");
+        }
+
+        #[test]
+        fn a_stated_holder_not_described_fails() {
+            let text = "feature = \"docker\"\nmodule = \"docker\"\n[system]\nupdate = 3221225472\n";
+            let file = fresher_sandbox::CaseFile::parse(text).unwrap();
+
+            let failure = check_holders("docker", &file, &[]).unwrap_err();
+
+            assert_eq!(failure.problem, "the system's holders: expected [\"pending-update\"], described []");
         }
 
         #[test]
@@ -224,6 +270,28 @@ mod tests {
             assert_eq!(identities, ["orbstack", "docker-desktop"]);
             assert_eq!(report[0]["title"]["args"]["path"], json!({ "kind": "path", "value": "home/d.img" }));
             assert_eq!(report[0]["parts"].as_array().unwrap().len(), 4);
+        }
+
+        #[test]
+        fn the_holders_the_header_states_pass_in_order() {
+            let text = "feature = \"docker\"\nmodule = \"docker\"\n[system]\nswap = 2147483648\nupdate = 3221225472\n";
+            let file = fresher_sandbox::CaseFile::parse(text).unwrap();
+            let size = fresher_core::ByteSize::new(3 << 30);
+            let holders = [
+                fresher_core::SystemHolder::Swap.insight(size),
+                fresher_core::SystemHolder::PendingUpdate.insight(size),
+            ];
+
+            crate::insight::check_holders("docker", &file, &holders).unwrap();
+            crate::insight::check_holders("docker", &super::file(""), &[]).unwrap();
+        }
+
+        #[test]
+        fn an_insight_in_its_stated_section_passes() {
+            let file =
+                file(&expects("orbstack", 3, 4, 3).replace("commands = 3\n", "commands = 3\nsection = \"tool\"\n"));
+
+            check_insights("docker", &file, &[(docker(), insight("orbstack", 3, 4, 3))]).unwrap();
         }
 
         #[test]

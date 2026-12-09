@@ -10,6 +10,9 @@ import { useScanActions } from '../use-scan-actions';
 import { isOptIn } from './capability-id';
 
 export type CoverageNoticeProps = {
+  // Titled with the step that grants the capability (`core.access.<id>.step`), as Suggestions lists it; by the
+  // capability's name (or what the app cannot see) otherwise.
+  readonly asStep?: boolean;
   // The capability's state now: `granted` means the result on screen is out of date.
   readonly current: NotSeen['access'];
   readonly entry: NotSeen;
@@ -24,7 +27,7 @@ const stepsOf = (how: string): readonly string[] => how.split(/\s*\d+\.\s+/u).fi
 
 // One capability that kept the scan from seeing something: what was not seen, what the capability unlocks and the one
 // action that fixes it. Never names a path.
-export const CoverageNotice = ({ current, entry, id }: CoverageNoticeProps): JSX.Element => {
+export const CoverageNotice = ({ asStep = false, current, entry, id }: CoverageNoticeProps): JSX.Element => {
   const store = useCoreStore();
   const { scan } = useScanActions();
   const opened = useCore((state) => state.fullDiskSettingsOpened);
@@ -45,7 +48,8 @@ export const CoverageNotice = ({ current, entry, id }: CoverageNoticeProps): JSX
       <p>{text(id, 'unlocks')}</p>
     </>
   );
-  const name = text(id, 'name');
+  // Once granted, the step is done: the notice asks for a scan under the capability's name.
+  const name = text(id, asStep && current !== 'granted' ? 'step' : 'name');
 
   if (current === 'granted') {
     return (
@@ -59,6 +63,7 @@ export const CoverageNotice = ({ current, entry, id }: CoverageNoticeProps): JSX
     return (
       <PermissionCard
         access={current === 'unknown' ? 'unknown' : 'denied'}
+        {...(asStep ? { title: name } : {})}
         how={stepsOf(text(id, 'how'))}
         onOpenSettings={() => {
           store.dispatch({ type: 'full-disk-settings-opened' });

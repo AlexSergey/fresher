@@ -1,0 +1,71 @@
+# The user-data module: the Photos library, Mail and Messages' attachments are described as holders with the place
+# where the user frees each, never offered, so every case is negative; the cases that expect a holder say so with
+# `[[case.insight]]`. The cases share one world. A holder counts the space its files take on the disk, so each big file
+# states it (`allocated`, a sparse file: no gigabyte is written). Sandbox mode keeps out of `Pictures` (a place only
+# Full Disk Access opens, which a sandbox cannot state), so the library cases show it is not seen there; the module's
+# own tests describe a library (`modules/user-data/src/tests.rs`). A Messages folder the walk cannot read cannot be
+# stated either: the module's tests cover it with a folder the walk does not open.
+feature = "user-data"
+module = "user-data"
+
+[[case]]
+name = "a Photos library of 1.1 GB is not seen in sandbox mode, which keeps out of Pictures"
+kind = "negative"
+[[case.file]]
+path = "home/Pictures/Photos Library.photoslibrary/originals/0/IMG_0001.heic"
+size = 1100000000
+allocated = 1100000000
+
+[[case]]
+name = "a file named like a Photos library is not one"
+kind = "negative"
+[[case.file]]
+path = "home/Pictures/Old.photoslibrary"
+size = 2147483648
+allocated = 2147483648
+
+[[case]]
+name = "Mail's own MailData folder is not mail and adds nothing to it"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Mail/MailData/Envelope Index"
+size = 2147483648
+allocated = 2147483648
+
+[[case]]
+name = "Messages' database is not its attachments"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Messages/chat.db"
+size = 2147483648
+allocated = 2147483648
+
+[[case]]
+name = "Mail's V10 with two accounts over 1 GB: one holder with its place, nothing offered"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Mail/V10/0A1B2C3D-0000-0000-0000-000000000001/INBOX.mbox/Attachments/1/report.pdf"
+size = 629145600
+allocated = 629145600
+[[case.file]]
+path = "home/Library/Mail/V10/0A1B2C3D-0000-0000-0000-000000000002/INBOX.mbox/Attachments/2/photos.zip"
+size = 629145600
+allocated = 629145600
+[[case.insight]]
+identity = "mail"
+figures = 1
+parts = 0
+commands = 0
+
+[[case]]
+name = "Messages' attachments over 1 GB: one holder with its place, nothing offered"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Messages/Attachments/ab/00/video.mov"
+size = 1100000000
+allocated = 1100000000
+[[case.insight]]
+identity = "messages-attachments"
+figures = 1
+parts = 0
+commands = 0

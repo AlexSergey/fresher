@@ -19,8 +19,10 @@ use crate::coverage;
 use crate::engine::Shared;
 use crate::error::lock_anyway;
 use crate::estimate;
+use crate::holders;
 use crate::left_outs::LeftOuts;
 use crate::point;
+use crate::results::is_held;
 use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
 use crate::storage::roots::expand_home;
@@ -61,8 +63,8 @@ pub(crate) struct Planned {
 ///
 /// The events, in order: `ScanStarted`; `AccessChanged` when a tool's state changed; `AccessChanged` when a try
 /// changed a state; the `ModuleFinished` of each module not run for what it lacks; then the walk's progress and
-/// findings, the other modules' `ModuleFinished`, `ScanCoverage` and `ScanFinished` (the walk's state committed
-/// before them).
+/// findings, the other modules' `ModuleFinished`, then, for a scan that got through, the system's holders'
+/// `InsightsChanged`, then `ScanCoverage` and `ScanFinished` (the walk's state committed before them).
 ///
 /// A module that panics is caught and counts as failed; any other panic still ends the scan `Stopped` (see
 /// [`Output`]'s `Drop`), so the engine never stays `Scanning`. A cancelled or stopped walk is not committed: the
@@ -71,7 +73,7 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     let ids: Vec<ModuleId> = plan.modules.iter().map(|planned| planned.module.descriptor().id()).collect();
     let interests = all_interests(shared);
     // The previous scan's findings are forgotten only now that this scan runs.
-    let (first_id, expected) = begin(shared, plan);
+    let (first_id, expected) = begin(shared, scan, plan);
     shared.bus.publish(&Event::ScanStarted { scan, modules: ids.clone() });
 
     let (clock, commands) = (&*shared.ports.clock, &*shared.ports.commands);
@@ -162,6 +164,9 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     } else {
         ScanOutcome::Partial
     };
+    if through {
+        output.system_holders();
+    }
     // Built before `ScanFinished` from what the scan left, written after it: the result never waits for the file.
     let point = point::of_scan(shared, plan, &outcome);
     output.end(outcome);
@@ -175,14 +180,14 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
 /// Forgets the previous scan's findings for this scan's, with the volumes of its roots and places read first: a map
 /// query never sees this scan's findings with the last scan's volumes. Gives the scan's first id (`None` when the ids
 /// ran out) and its estimate, taken from the last committed state before it is replaced (`crate::estimate`).
-fn begin(shared: &Shared, plan: &ScanPlan) -> (Option<u32>, Option<ByteSize>) {
+fn begin(shared: &Shared, scan: ScanId, plan: &ScanPlan) -> (Option<u32>, Option<ByteSize>) {
     let roots = expand_home(&plan.roots, shared.home().as_deref());
     let mut walked = roots.clone();
     walked.extend(plan.places.iter().map(|place| place.path.clone()));
     let volumes = shared.read_volumes(&walked);
     let mut results = lock_anyway(&shared.results);
     let expected = estimate::expected(results.state().as_deref(), &roots, &volumes);
-    (results.begin(&plan.roots, &plan.places, volumes, plan.settings_revision), expected)
+    (results.begin(scan, &plan.roots, &plan.places, volumes, plan.settings_revision), expected)
 }
 
 /// Every registered module's interests, enabled or not, so turning one off never changes what the walk reads (design
@@ -319,11 +324,13 @@ fn limited(plan: &ScanPlan, access: &AccessStatus) -> BTreeSet<CategoryId> {
     limited.map(fresher_core::CategoryDescriptor::id).collect()
 }
 
-/// Resolves the claims of the scan's findings and keeps them for the category totals; gives the claimed paths.
+/// Resolves the claims of the scan's findings and keeps them for the category totals; gives the claimed paths. A held
+/// finding claims nothing: the map sees its bytes as it would see a left-out's.
 fn resolve_claims(shared: &Shared) -> Vec<ClaimedPath> {
     let order: Vec<ModuleId> = shared.registry.registered().iter().map(|module| module.descriptor().id()).collect();
     let mut results = lock_anyway(&shared.results);
-    let claims = claims::resolve(results.findings(), &order);
+    let unheld: Vec<Finding> = results.findings().iter().filter(|finding| !is_held(finding)).cloned().collect();
+    let claims = claims::resolve(&unheld, &order);
     let paths = claims.paths();
     results.keep_claims(claims);
     paths
@@ -442,6 +449,18 @@ impl<'a> Output<'a> {
         machine.finish(self.scan);
     }
 
+    /// Reads the system's holders (the swap in use, the start-up disk's `Update` volume as the scan's start read it),
+    /// keeps them in the results under the core's id and publishes them with `InsightsChanged`, even when there is
+    /// none: what an earlier scan described is gone.
+    fn system_holders(&self) {
+        let swap = self.shared.ports.swap.used();
+        let mut results = lock_anyway(&self.shared.results);
+        let insights = holders::system_holders(swap, results.volumes().first_space());
+        results.replace_insights(self.scan, ModuleId::system(), insights.clone());
+        drop(results);
+        self.shared.bus.publish(&Event::InsightsChanged { scan: self.scan, module: ModuleId::system(), insights });
+    }
+
     /// Where the planned module at `index` reports.
     fn sink(&mut self, index: usize) -> ModuleSink<'_, 'a> {
         ModuleSink { output: self, index }
@@ -449,7 +468,8 @@ impl<'a> Output<'a> {
 
     /// Sends what the module left in the open batch, then its `ModuleFinished` with what it left out and what it
     /// described, whatever its outcome: what it gave before it failed or was cancelled is still true. Neither holds
-    /// what the High switch withholds: a left-out of a withheld category, an insight's part at a withheld level.
+    /// what the High switch withholds: a left-out of a withheld category, an insight's part at a withheld level. The
+    /// results keep a copy for the overview's suggestions.
     fn module_finished(&mut self, index: usize, module: ModuleId, outcome: ModuleOutcome) -> ModuleOutcome {
         if let Some(batch) = self.batcher.take() {
             self.send(batch);
@@ -463,6 +483,7 @@ impl<'a> Output<'a> {
         for insight in &mut insights {
             insight.retain_parts(|part| !self.withheld.hides_level(part.danger));
         }
+        lock_anyway(&self.shared.results).keep_described(module, left_out.clone(), insights.clone());
         let finished = Event::ModuleFinished { scan: self.scan, module, outcome: outcome.clone(), left_out, insights };
         self.shared.bus.publish(&finished);
         outcome
@@ -1122,8 +1143,10 @@ mod tests {
 
             use fresher_core::{Artifact, LastChange, Project, ProjectKind, Subtree};
 
-            let tool = Subtree { sizes: bytes(1), newest: Some(Timestamp::from_secs(40)), complete: true };
-            let target = Subtree { sizes: bytes(9), newest: Some(Timestamp::from_secs(30)), complete: true };
+            let tool =
+                Subtree { sizes: bytes(1), newest: Some(Timestamp::from_secs(40)), newest_file: None, complete: true };
+            let target =
+                Subtree { sizes: bytes(9), newest: Some(Timestamp::from_secs(30)), newest_file: None, complete: true };
             let walk = ScriptedWalk::new()
                 .marker("Cargo.toml", "/home/tool")
                 .folder("target", "/home/tool/target", bytes(9))
@@ -1146,6 +1169,7 @@ mod tests {
                 path: PathBuf::from("/home/tool/target"),
                 sizes: bytes(9),
                 last_change: LastChange::Known(Timestamp::from_secs(30)),
+                newest_file: None,
             };
             let expected = Project {
                 root: PathBuf::from("/home/tool"),
@@ -1168,7 +1192,8 @@ mod tests {
 
             use fresher_core::Subtree;
 
-            let tool = Subtree { sizes: bytes(1), newest: Some(Timestamp::from_secs(40)), complete: true };
+            let tool =
+                Subtree { sizes: bytes(1), newest: Some(Timestamp::from_secs(40)), newest_file: None, complete: true };
             let walk = ScriptedWalk::new()
                 .marker("Cargo.toml", "/home/tool")
                 .answering_subtrees(vec![("/home/tool".into(), tool)]);

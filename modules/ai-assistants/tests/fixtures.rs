@@ -21,7 +21,8 @@ fn left_out(run: &ModuleRun) -> Vec<(&str, usize)> {
 }
 
 mod negative {
-    use fresher_core::{ModuleOutcome, NewFinding};
+    use fresher_core::{DangerLevel, Hold, ModuleOutcome, NewFinding, Timestamp};
+    use fresher_testing::FIXTURE_NOW;
 
     use crate::left_out;
     use crate::support::{linked_in_use, never, old_no_processes, old_unknown_folder, recent};
@@ -36,12 +37,19 @@ mod negative {
         assert_eq!(run.outcome, ModuleOutcome::Completed);
     }
 
+    /// The two of a known time are held back at High, carrying it; the one dated in the future stays left out.
     #[test]
-    fn sessions_written_to_lately_are_left_out_as_recent() {
+    fn sessions_written_to_lately_are_never_offered_plainly() {
         let (_tree, run) = recent();
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
-        assert_eq!(left_out(&run), [("recent", 2)]);
+        assert_eq!(run.findings.len(), 2);
+        for finding in &run.findings {
+            assert_eq!(finding.hold(), Some(Hold::Recent), "{finding:?}");
+            assert_eq!(finding.danger(), DangerLevel::High, "{finding:?}");
+            assert_eq!(finding.reason().key().as_str(), "ai-assistants.left-out.recent", "{finding:?}");
+            assert_eq!(finding.changed_after(), Some(Timestamp::from_secs(FIXTURE_NOW - 2 * 24 * 60 * 60)));
+        }
+        assert_eq!(left_out(&run), [("recent", 1)]);
     }
 
     #[test]

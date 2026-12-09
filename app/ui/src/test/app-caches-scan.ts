@@ -14,7 +14,7 @@ import coreTexts from '../../../../crates/core/locales/en.json' with { type: 'js
 import appCachesTexts from '../../../../modules/app-caches/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount } from './left-out';
 
 // A scan of the installed app caches module as the core streams it: the caches of two closed apps are offered (the
 // folder of Editor, one of its helper's, one of Player's updater, each titled by its app), and the cache of a third
@@ -125,7 +125,7 @@ export const APP_CACHES_MODULES: readonly ModuleInfo[] = [
 
 // The cache of another app, which is open: kept.
 export const APP_CACHES_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount(APP_CACHES, 'app-caches.left-out.app-open', sized(90 * MB), [
+  needsStepCount(APP_CACHES, 'app-caches.left-out.app-open', sized(90 * MB), [
     leftOutEntry(
       { args: { app: text('Mail') }, key: 'app-caches.title.own' },
       `${CACHES}/com.example.Mail`,
@@ -167,6 +167,8 @@ export const APP_CACHES_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: APP_CACHES_TOTALS,
   unremovable: [],
 };

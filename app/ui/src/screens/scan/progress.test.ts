@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lookingAt, scanPercent, stillRunning } from './progress';
+import { finishedOf, lookingAt, scanPercent, stillRunning } from './progress';
 
 const NO_MODULES = { finished: 0, started: 0 };
 
@@ -21,6 +21,10 @@ describe('scanPercent', () => {
 
     it('an estimate of 0 counts as none', () => {
       expect(scanPercent(5000, 0, { finished: 1, started: 4 })).toBe(24);
+    });
+
+    it('more modules finished than started holds at 99', () => {
+      expect(scanPercent(5000, null, { finished: 5, started: 4 })).toBe(99);
     });
   });
 
@@ -76,6 +80,20 @@ describe('lookingAt', () => {
         'demo',
         'logs',
       ]);
+    });
+  });
+});
+
+describe('finishedOf', () => {
+  describe('negative cases', () => {
+    it('a module the scan did not start is not counted', () => {
+      expect(finishedOf(['logs', 'temp'], ['core', 'logs'])).toEqual(['logs']);
+    });
+  });
+
+  describe('positive cases', () => {
+    it('every finished module the scan started is counted', () => {
+      expect(finishedOf(['logs', 'temp'], ['temp', 'logs'])).toEqual(['temp', 'logs']);
     });
   });
 });

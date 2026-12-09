@@ -17,7 +17,7 @@ import type {
 } from '../ipc/bindings.generated';
 
 import { iconOf } from './category-icons';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount } from './left-out';
 
 // A scan of the demo module as the core streams it, with the texts it needs: shared by the unit and the e2e tests.
 
@@ -41,12 +41,14 @@ export const ACCESS_DICTIONARY: Dictionary = {
   'core.access.all-files.how': '1. Click Open System Settings. 2. Turn on Fresher in the list. 3. Scan again.',
   'core.access.all-files.missing': 'Some folders could not be read because Fresher does not have Full Disk Access.',
   'core.access.all-files.name': 'Full Disk Access',
+  'core.access.all-files.step': 'Turn on Full Disk Access',
   'core.access.all-files.unlocks': 'Lets Fresher see every folder on this Mac.',
   'core.access.desktop.denied': 'Turn on Fresher under Files and Folders, then scan again.',
   'core.access.desktop.description': 'macOS will ask you once.',
   'core.access.desktop.how': '1. Click Let Fresher look there. 2. Scan again.',
   'core.access.desktop.missing': 'Your Desktop was not looked at.',
   'core.access.desktop.name': 'Desktop folder',
+  'core.access.desktop.step': 'Let Fresher look in Desktop',
   'core.access.desktop.unlocks': 'Lets Fresher measure what takes space on your Desktop.',
   'core.access.removable-volume.denied': 'Turn on Removable Volumes for Fresher, then scan again.',
   'core.access.removable-volume.how': '1. Add the drive to the folders to scan. 2. Scan again.',
@@ -112,7 +114,7 @@ const DEMO_LEFT_OUT_SIZES: Sizes = {
   reclaimable: 157_286_400,
 };
 
-export const DEMO_LEFT_OUT: LeftOutCount = forNowCount('demo.caches', 'demo.left-out.open', DEMO_LEFT_OUT_SIZES, [
+export const DEMO_LEFT_OUT: LeftOutCount = needsStepCount('demo.caches', 'demo.left-out.open', DEMO_LEFT_OUT_SIZES, [
   leftOutEntry(
     { args: { name: { kind: 'text', value: 'com.example.notes' } }, key: 'demo.finding.title' },
     '/demo/Library/Caches/com.example.notes',
@@ -166,6 +168,8 @@ export const IDLE: Overview = {
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [],
   unremovable: [],
 };
@@ -198,6 +202,8 @@ export const DEMO_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: complete(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
@@ -262,6 +268,8 @@ export const DEMO_SCANNING: Overview = {
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: FIRST_TOTALS,
   unremovable: [],
 };
@@ -285,6 +293,8 @@ export const DEMO_STOPPED: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: FIRST_TOTALS,
   unremovable: [],
 };
@@ -310,6 +320,8 @@ export const DEMO_PARTIAL: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: partial(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
@@ -347,6 +359,8 @@ export const DEMO_FAILED: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: FIRST_TOTALS,
   unremovable: [],
 };

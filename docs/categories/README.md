@@ -65,10 +65,10 @@ One file per category: category `<module>.<name>` is documented in `<module>-<na
 The `**Example:**` line is shown in the README's "What it finds" table (`npm run readme:generate`);
 `npm run check:readme` refuses a file without it.
 
-## Left out: for now, kept for good, or not Fresher's to remove
+## Left out: held back, kept for good, or not Fresher's to remove
 
 An item a module recognizes and does not offer is left out with a reason, and every reason has a kind, declared by its
-module (`ModuleDescriptor::with_kinds`; the user's decisions of 2026-11-25 and 2026-12-05):
+module (`ModuleDescriptor::with_kinds`, which lists every reason; the user's decisions of 2026-11-25 and 2026-12-05):
 
 - **Kept for good**: Fresher keeps the item for what it is: the version you use, a newer version's data, an app that
   is installed, a socket, a lock. Nothing is to be done, and the next scan keeps it too: one quiet line under its
@@ -77,27 +77,34 @@ module (`ModuleDescriptor::with_kinds`; the user's decisions of 2026-11-25 and 2
   Every such line, of every module, is gathered first under "Found, but left out", in the block "Fresher cannot remove
   these" (plan 060), with the findings the app itself cannot remove: they are in no card, no total and no "can be
   freed".
-- **For now** (every other reason): the item would be offered, but something passing holds it back: an app is open, it
-  changed lately, a list or a folder could not be read, a download not finished. Its category's tile shows the line with
-  each item by name, path and size (the ten largest, then how many more).
+- **Recent**: the item would be offered, but it is held back only by time: it changed within the days set in Settings,
+  its app was removed lately, a log was written lately. A later scan offers it. In `temp`, `logs`, `ai-assistants`,
+  `downloads` and `stale-projects` such an item, its newest time known and not in the future, is reported as a held
+  finding instead (plan 061), and only when every other row of its decision would offer it (the time row is asked
+  last): shown on Suggestions, at High, in no total and no plan of the whole category, removed only when the user ticks
+  it; one of unknown or future time stays a recent left-out.
+- **Needs a step**: the item would be offered, but it is held back until the user does something: an app is open, a
+  download runs, a list or a folder could not be read, Fresher could not tell, a scan was partial. A reason a module
+  does not list has this kind.
 
-In the decision tables of the category files, "left out" is for now and "kept for good" is for good or not Fresher's to
-remove. The reasons, by module:
+A recent or needs-a-step line shows each item by name, path and size under its category's tile (the ten largest, then
+how many more). In the decision tables of the category files, "left out" is recent or needs a step and "kept for good"
+is for good or not Fresher's to remove. The reasons, by module:
 
-| Module              | Kept for good                                            | Needs an administrator / locked | For now                                                                                                          |
-| ------------------- | -------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `ai-assistants`     | `special`                                                | `not-yours`                     | `cannot-tell`, `recent` (a session the assistant works on now is kept and not shown)                              |
-| `app-caches`        | `special`                                                | `not-yours`                     | `no-system`, `app-open`                                                                                          |
-| `app-leftovers`     | `installed-elsewhere`, `special`                         | `not-yours`                     | `no-system`, `apps-unread`, `running`, `scan-again`, `used-recently`, `spotlight-unread`                         |
-| `dev-caches`        | `special`                                                | `not-yours`                     | `app-open`, `no-system`                                                                                          |
-| `downloads`         | `newer-macos`, `special`                                 | `not-yours`                     | `no-system`, `apps-unread`, `browser-open`, `recent`, `not-older`, `scan-again`                                  |
-| `jetbrains`         | `current`, `newer`, `unknown-ide`, `installed-elsewhere` | none                            | `running`, `unknown-version`, `no-system`, `used-recently`, `vendor-app-open`, `apps-unread`, `spotlight-unread` |
-| `local-ai-models`   | `special`                                                | `not-yours`                     | `app-open`, `no-system`, `ollama-unreadable`, `ollama-download`, `ollama-incomplete`                             |
-| `logs`              | `special`                                                | `not-yours` / `locked`          | `scan-again`, `recent`                                                                                           |
-| `stale-projects`    | none                                                     | none                            | `scan-again`, `unread`, `recent`, `cache-recent`                                                                 |
-| `temp`              | `special`, `lock`                                        | `system` / `locked`             | `app-open`, `recent`, `scan-again`, `no-system`                                                                  |
-| `unused-toolchains` | `special`                                                | `not-yours`                     | `partial-scan`, `default-unknown`, `pin-unknown`                                                                 |
-| `xcode`             | `special`                                                | `not-yours`                     | `no-system`, `app-open`                                                                                          |
+| Module              | Kept for good                                            | Needs an administrator / locked | Recent                    | Needs a step                                                                                         |
+| ------------------- | -------------------------------------------------------- | ------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ai-assistants`     | `special`                                                | `not-yours`                     | `recent`                  | `cannot-tell` (a session the assistant works on now is kept and not shown)                           |
+| `app-caches`        | `special`                                                | `not-yours`                     | none                      | `no-system`, `app-open`                                                                              |
+| `app-leftovers`     | `installed-elsewhere`, `special`                         | `not-yours`                     | `used-recently`           | `no-system`, `apps-unread`, `running`, `scan-again`, `spotlight-unread`                              |
+| `dev-caches`        | `special`                                                | `not-yours`                     | none                      | `app-open`, `no-system`                                                                              |
+| `downloads`         | `newer-macos`, `special`                                 | `not-yours`                     | `recent`                  | `no-system`, `apps-unread`, `browser-open`, `not-older`, `scan-again`                                |
+| `jetbrains`         | `current`, `newer`, `unknown-ide`, `installed-elsewhere` | none                            | `used-recently`           | `running`, `unknown-version`, `no-system`, `vendor-app-open`, `apps-unread`, `spotlight-unread`      |
+| `local-ai-models`   | `special`                                                | `not-yours`                     | none                      | `app-open`, `no-system`, `ollama-unreadable`, `ollama-download`, `ollama-incomplete`                 |
+| `logs`              | `special`                                                | `not-yours` / `locked`          | `recent`                  | none                                                                                                 |
+| `stale-projects`    | none                                                     | none                            | `recent`, `cache-recent`  | `unread`                                                                                             |
+| `temp`              | `special`, `lock`                                        | `system` / `locked`             | `recent`                  | `app-open`, `no-system`                                                                              |
+| `unused-toolchains` | `special`                                                | `not-yours`                     | none                      | `partial-scan`, `default-unknown`, `pin-unknown`                                                     |
+| `xcode`             | `special`                                                | `not-yours`                     | none                      | `no-system`, `app-open`                                                                              |
 
 Each reason's key is `<module>.left-out.<reason>`; each module's contract test lists both parts (`left_out_kinds` of
 `fresher-testing`).
@@ -181,3 +188,24 @@ the wording of those parts, nothing else; there is no category file and no row i
 
 The disk file of the runtime is shown beside them (its largest size, what it takes on the disk, what is used inside),
 because freed space inside Docker does not shrink what the Mac loses until the runtime gives it back.
+
+## Your data and the system
+
+What takes the most space is sometimes the user's own data or the system's working space, which only an app or macOS
+itself can make smaller. These are not categories: Fresher removes none of them, nothing of them is offered, selected,
+counted in "can be freed" or removed, and there is no category file and no row in the catalogue (plan
+[061](../plans/061-suggestions/readme.md)). Each is described in Suggestions, under "Your data and the system", with
+what it takes on the disk and the place where the user frees it, and only from 1 GiB.
+
+| Holder                 | Where it lives                                            | Described by        | Where the user frees it                           |
+| ---------------------- | --------------------------------------------------------- | ------------------- | ------------------------------------------------- |
+| Photos libraries       | `~/Pictures/<name>.photoslibrary`, added up into one line | module `user-data`  | Photos › Settings › iCloud › Optimize Mac Storage |
+| Mail                   | `~/Library/Mail/V<digits>`, added up                      | module `user-data`  | Mail › Settings › Accounts › Download Attachments |
+| Messages' attachments  | `~/Library/Messages/Attachments`                          | module `user-data`  | Messages › Settings › General › Keep messages     |
+| Swap in use            | the system's swap files                                   | the engine (`core`) | Restart your Mac                                  |
+| A macOS update waiting | the start-up disk's `Update` volume                       | the engine (`core`) | System Settings › General › Software Update       |
+
+The module sizes its holders from what the scan walked (never opening a file) and describes one only when the walk read
+all of it: without Full Disk Access Mail and Messages are not read, so they are not shown, and the scan's coverage says
+why. Several Photos libraries are one line, and a library the walk did not read in full hides the Photos line (all or
+nothing). The places use the wording macOS shows in US English and are checked on a real Mac before the plan closes.

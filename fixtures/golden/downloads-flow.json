@@ -1,13 +1,14 @@
 {
+  "held": [
+    [
+      "downloads.unfinished",
+      "home/Downloads/Draft.iso.opdownload"
+    ]
+  ],
   "leftOut": [
     [
       "installers",
       "not-older",
-      1
-    ],
-    [
-      "unfinished",
-      "recent",
       1
     ]
   ],

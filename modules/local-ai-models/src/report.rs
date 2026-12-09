@@ -91,10 +91,9 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.of(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.left_out.of(reason).clone(), reason.kind())).collect()
     }
 
     /// Reports `verdict` on `candidate`, a folder of `row`'s store: a finding, a left-out in the category of its name,
@@ -102,7 +101,7 @@ impl Report {
     pub(crate) fn tell(&self, row: &Store, candidate: &Candidate, verdict: Verdict, out: &mut dyn FindingSink) {
         match verdict {
             Verdict::NotClaimed => {}
-            Verdict::LeftOut(reason) => {
+            Verdict::LeftOut(reason, subject) => {
                 let Some((category, name)) = decide::model(row, &candidate.path) else { return };
                 let Some(category) = self.category(category) else { return };
                 out.left_out(LeftOutItem {
@@ -111,6 +110,7 @@ impl Report {
                     sizes: candidate.sizes,
                     path: candidate.path.clone(),
                     title: Text::new(self.title.clone()).with("name", TextArg::Text(name.title)),
+                    subject,
                 });
             }
             Verdict::Offered { category, name, seen } => {
@@ -149,6 +149,7 @@ impl Report {
                 sizes,
                 path: path.to_path_buf(),
                 title: Text::new(self.store_title.clone()),
+                subject: None,
             });
         }
     }
@@ -175,6 +176,7 @@ impl Report {
                     sizes,
                     path: manifest.clone(),
                     title,
+                    subject: None,
                 });
                 return;
             }

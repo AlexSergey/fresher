@@ -11,6 +11,7 @@ mod installs;
 mod projects;
 mod running;
 mod small_file;
+mod swap;
 mod version;
 
 pub use accounts::Accounts;
@@ -22,6 +23,7 @@ pub use installs::{InstallRecords, Receipt, SystemVersion};
 pub use projects::{Artifact, LastChange, Project, ProjectKind};
 pub use running::{ProcessEntry, RunningApp, RunningApps, RunningSet, WorkingFolder};
 pub use small_file::{ReaderFiles, SMALL_FILE_LIMIT, SmallFile, SmallFiles};
+pub use swap::SwapUsage;
 pub use version::{carrier, compare_versions};
 
 #[cfg(test)]

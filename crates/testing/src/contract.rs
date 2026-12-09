@@ -5,13 +5,17 @@ use std::path::PathBuf;
 
 use fresher_core::{
     CategoryDescriptor, CategoryIcon, CategoryText, DETAIL_ARG, DangerLevel, DescriptorError, Dictionary,
-    DictionaryError, Insight, Module, ModuleDescriptor, ModuleOutcome, Removal, SettingKey, Text, TextKey,
+    DictionaryError, Insight, LeftOutKind, Module, ModuleDescriptor, ModuleOutcome, Removal, STEP_ARGS, SettingKey,
+    Text, TextKey, step_key,
 };
 
 use crate::ModuleRun;
 
 /// The suffixes of a plural text: `<key>.one` and `<key>.other` stand for `<key>`.
 const PLURAL_SUFFIXES: [&str; 2] = [".one", ".other"];
+
+/// The arg of a step text that names the open app.
+const STEP_SUBJECT: &str = "subject";
 
 /// The last segment of the switch the settings schema adds for every module: `<module>.enabled`.
 const ENABLED: &str = "enabled";
@@ -56,13 +60,20 @@ pub enum ContractProblem {
     ForeignInsightText { key: String },
     #[error("two insights of one run share the identity `{identity}`")]
     DuplicateInsight { identity: String },
+    #[error("`{key}` has no text: a left-out reason that waits for a step titles its step")]
+    MissingStep { key: String },
+    #[error("the step text `{key}` names an arg other than `{{size}}` and `{{subject}}`")]
+    StepArgs { key: String },
+    #[error("the step text `{key}` names `{{subject}}`, but a left-out of its reason gives no subject")]
+    StepWithoutSubject { key: String },
 }
 
 /// Every way `module` breaks the module contract: its descriptor validates; every category names an icon (not the
 /// generic one, which only the core's own categories name) and has its six texts, every setting (`<module>.enabled`
 /// included) its label and description and every declared problem and every choice (label and description) its text;
-/// every key of its dictionary is in its namespace and no text names `{detail}`; with [`Catalogue::Required`], every
-/// category has its catalogue file with the same danger level.
+/// every left-out reason that waits for a step has its step text (`<reason>.step`), which names no arg but `{size}` and
+/// `{subject}`; every key of its dictionary is in its namespace and no text names `{detail}`; with
+/// [`Catalogue::Required`], every category has its catalogue file with the same danger level.
 pub fn check_module_contract(module: &dyn Module, catalogue: &Catalogue) -> Vec<ContractProblem> {
     let descriptor = module.descriptor();
     let mut problems = Vec::new();
@@ -82,8 +93,21 @@ pub fn check_module_contract(module: &dyn Module, catalogue: &Catalogue) -> Vec<
     problems.extend(generic.map(|category| ContractProblem::NoIcon { category: category.id().as_str().into() }));
     match Dictionary::parse(descriptor.id().as_str(), descriptor.locales().en) {
         Ok(dictionary) => {
+            let steps = step_keys(descriptor);
             let missing = descriptor_keys(descriptor).into_iter().filter(|key| texts_of(&dictionary, key).is_empty());
-            problems.extend(missing.map(|key| ContractProblem::MissingText { key }));
+            problems.extend(missing.map(|key| {
+                if steps.contains(&key) {
+                    ContractProblem::MissingStep { key }
+                } else {
+                    ContractProblem::MissingText { key }
+                }
+            }));
+            problems.extend(
+                steps
+                    .into_iter()
+                    .filter(|key| !step_args_known(&dictionary, key))
+                    .map(|key| ContractProblem::StepArgs { key }),
+            );
             problems.extend(details_in_sentences(&dictionary));
         }
         Err(error) => problems.push(ContractProblem::Dictionary(error)),
@@ -103,9 +127,10 @@ pub fn assert_module_contract(module: &dyn Module, catalogue: &Catalogue) {
 /// Every way the texts of `module` and the findings and insights of `runs` disagree: every key of the dictionary is a
 /// descriptor key (a declared problem included) or appears in a finding (or a failure, or any text of an insight: its
 /// title, summary, figure labels, part labels, details and effects, notes) of the runs and the titles of their
-/// left-outs; every key a finding, a left-out's title or an insight uses has a text, and it gives every placeholder that text names; an insight's key is in the module's
-/// namespace and two insights of one run never share an identity; every failure and left-out reason of the runs is
-/// a declared problem, and every left-out is in one of the module's categories. A plural text (`<key>.one`,
+/// left-outs; every key a finding, a left-out's title or an insight uses has a text, and it gives every placeholder
+/// that text names; an insight's key is in the module's namespace and two insights of one run never share an identity;
+/// every failure and left-out reason of the runs is a declared problem, every left-out is in one of the module's
+/// categories, and a left-out whose reason's step text names `{subject}` gives a subject. A plural text (`<key>.one`,
 /// `<key>.other`) stands for `<key>`.
 pub fn check_texts_used(module: &dyn Module, runs: &[ModuleRun]) -> Vec<ContractProblem> {
     let descriptor = module.descriptor();
@@ -149,6 +174,13 @@ pub fn check_texts_used(module: &dyn Module, runs: &[ModuleRun]) -> Vec<Contract
         .filter(|text| is_foreign(text))
         .map(|text| ContractProblem::ForeignInsightText { key: text.key().as_str().into() });
     let duplicates = runs.iter().flat_map(duplicate_insights);
+    let without_subject = runs
+        .iter()
+        .flat_map(|run| &run.left_out)
+        .filter(|item| item.subject.is_none() && descriptor.left_out_kind(&item.reason) == LeftOutKind::NeedsStep)
+        .map(|item| step_key(&item.reason).as_str().to_owned())
+        .filter(|key| names(&dictionary, key, STEP_SUBJECT))
+        .map(|key| ContractProblem::StepWithoutSubject { key });
     let found = texts
         .into_iter()
         .filter(|text| !insight_texts.contains(text) || !is_foreign(text))
@@ -156,7 +188,8 @@ pub fn check_texts_used(module: &dyn Module, runs: &[ModuleRun]) -> Vec<Contract
         .chain(undeclared)
         .chain(foreign)
         .chain(foreign_texts)
-        .chain(duplicates);
+        .chain(duplicates)
+        .chain(without_subject);
     for problem in found {
         if !problems.contains(&problem) {
             problems.push(problem);
@@ -166,12 +199,13 @@ pub fn check_texts_used(module: &dyn Module, runs: &[ModuleRun]) -> Vec<Contract
 }
 
 /// The left-out reasons `module` declares (its problems named `<module>.left-out.<reason>`), split by their kind, each
-/// part in the declared order: what a module test compares with the reasons it keeps for good, for now, because only
-/// an administrator can remove the item, or because the user locked it.
+/// part in the declared order: what a module test compares with the reasons it keeps for good, until time passes, until
+/// the user does a step, because only an administrator can remove the item, or because the user locked it.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct LeftOutKinds {
     pub kept: Vec<String>,
-    pub for_now: Vec<String>,
+    pub recent: Vec<String>,
+    pub needs_step: Vec<String>,
     pub needs_administrator: Vec<String>,
     pub locked: Vec<String>,
 }
@@ -184,10 +218,11 @@ pub fn left_out_kinds(module: &dyn Module) -> LeftOutKinds {
     let mut kinds = LeftOutKinds::default();
     for (key, name) in reasons {
         let part = match descriptor.left_out_kind(key) {
-            fresher_core::LeftOutKind::Kept => &mut kinds.kept,
-            fresher_core::LeftOutKind::ForNow => &mut kinds.for_now,
-            fresher_core::LeftOutKind::NeedsAdministrator => &mut kinds.needs_administrator,
-            fresher_core::LeftOutKind::Locked => &mut kinds.locked,
+            LeftOutKind::Kept => &mut kinds.kept,
+            LeftOutKind::Recent => &mut kinds.recent,
+            LeftOutKind::NeedsStep => &mut kinds.needs_step,
+            LeftOutKind::NeedsAdministrator => &mut kinds.needs_administrator,
+            LeftOutKind::Locked => &mut kinds.locked,
         };
         part.push(name.to_owned());
     }
@@ -214,8 +249,32 @@ pub fn check_removals_matched(runs: &[ModuleRun]) -> Vec<ContractProblem> {
     unmatched.map(|finding| ContractProblem::UnmatchedRemoval { identity: finding.key().identity().into() }).collect()
 }
 
+/// The keys of the step texts a descriptor implies: `<reason>.step` of every left-out reason (a declared problem named
+/// `<module>.left-out.<reason>`) that waits for a step.
+fn step_keys(descriptor: &ModuleDescriptor) -> Vec<String> {
+    let prefix = format!("{}.left-out.", descriptor.id().as_str());
+    descriptor
+        .problems()
+        .iter()
+        .filter(|key| key.as_str().starts_with(&prefix))
+        .filter(|key| descriptor.left_out_kind(key) == LeftOutKind::NeedsStep)
+        .map(|key| step_key(key).as_str().to_owned())
+        .collect()
+}
+
+/// Whether the text of `key`, in any form, names `arg`.
+fn names(dictionary: &Dictionary, key: &str, arg: &str) -> bool {
+    forms(key).any(|form| dictionary.placeholders(&form).is_some_and(|args| args.contains(arg)))
+}
+
+/// Whether the step text of `key`, in every form, names only the args the engine gives a step.
+fn step_args_known(dictionary: &Dictionary, key: &str) -> bool {
+    forms(key).all(|form| dictionary.placeholders(&form).unwrap_or_default().iter().all(|arg| STEP_ARGS.contains(arg)))
+}
+
 /// The keys a descriptor implies: the six texts of every category, the label and description of every setting,
-/// the `<module>.enabled` switch the settings schema adds included, and every declared problem.
+/// the `<module>.enabled` switch the settings schema adds included, every declared problem and the step text of every
+/// left-out reason that waits for a step.
 fn descriptor_keys(descriptor: &ModuleDescriptor) -> Vec<String> {
     let categories = descriptor
         .categories()
@@ -230,7 +289,7 @@ fn descriptor_keys(descriptor: &ModuleDescriptor) -> Vec<String> {
         .iter()
         .flat_map(|choice| [choice.label_key(descriptor.id()), choice.description_key(descriptor.id())])
         .map(|key| key.as_str().to_owned());
-    categories.chain(settings).chain(problems).chain(choices).collect()
+    categories.chain(settings).chain(problems).chain(choices).chain(step_keys(descriptor)).collect()
 }
 
 /// Every text of `dictionary` whose template names the detail arg.
@@ -263,7 +322,13 @@ fn run_texts(run: &ModuleRun) -> impl Iterator<Item = &Text> {
 fn insight_texts(insight: &Insight) -> Vec<&Text> {
     let figures = insight.figures().iter().map(|figure| &figure.label);
     let parts = insight.parts().iter().flat_map(|part| [&part.label, &part.detail, &part.effect]);
-    [insight.title(), insight.summary()].into_iter().chain(figures).chain(parts).chain(insight.notes()).collect()
+    [insight.title(), insight.summary()]
+        .into_iter()
+        .chain(insight.place())
+        .chain(figures)
+        .chain(parts)
+        .chain(insight.notes())
+        .collect()
 }
 
 /// One problem per identity that two insights of `run` share.
@@ -701,7 +766,52 @@ mod tests {
 
             let problems = check_module_contract(&module, &Catalogue::DevOnly);
 
-            assert_eq!(problems, [ContractProblem::MissingText { key: "sample.left-out.open".into() }]);
+            assert_eq!(
+                problems,
+                [
+                    ContractProblem::MissingText { key: "sample.left-out.open".into() },
+                    ContractProblem::MissingStep { key: "sample.left-out.open.step".into() },
+                ]
+            );
+        }
+
+        #[test]
+        fn a_reason_waiting_for_a_step_without_its_step_text_breaks_the_contract() {
+            let en = en_with(r#""sample.left-out.open": "The app is open. Quit it, then scan again.""#);
+            let module = CacheModule::with_dictionary(en).declaring(&["sample.left-out.open"]);
+
+            let problems = check_module_contract(&module, &Catalogue::DevOnly);
+
+            assert_eq!(problems, [ContractProblem::MissingStep { key: "sample.left-out.open.step".into() }]);
+            assert!(problems[0].to_string().contains("titles its step"), "{}", problems[0]);
+        }
+
+        #[test]
+        fn a_step_text_naming_another_arg_breaks_the_contract() {
+            let en = en_with(
+                r#""sample.left-out.open": "The app is open. Quit it, then scan again.",
+                "sample.left-out.open.step": "Quit {name} to free {size}""#,
+            );
+            let module = CacheModule::with_dictionary(en).declaring(&["sample.left-out.open"]);
+
+            let problems = check_module_contract(&module, &Catalogue::DevOnly);
+
+            assert_eq!(problems, [ContractProblem::StepArgs { key: "sample.left-out.open.step".into() }]);
+        }
+
+        #[test]
+        fn a_step_text_naming_the_subject_of_a_left_out_without_one_breaks_the_contract() {
+            let en = en_with(
+                r#""sample.left-out.open": "The app is open. Quit it, then scan again.",
+                "sample.left-out.open.step": "Quit {subject} to free {size}""#,
+            );
+            let module = CacheModule::with_dictionary(en)
+                .declaring(&["sample.left-out.open"])
+                .leaving_out("sample.left-out.open");
+
+            let problems = check_texts_used(&module, &runs(&module));
+
+            assert_eq!(problems, [ContractProblem::StepWithoutSubject { key: "sample.left-out.open.step".into() }]);
         }
 
         #[test]
@@ -814,12 +924,40 @@ mod tests {
 
         #[test]
         fn a_declared_left_out_is_used() {
-            let en = en_with(r#""sample.left-out.open": "The app is open. Quit it, then scan again.""#);
+            let en = en_with(
+                r#""sample.left-out.open": "The app is open. Quit it, then scan again.",
+                "sample.left-out.open.step": "Quit the app to free {size}""#,
+            );
             let module = CacheModule::with_dictionary(en).declaring(&["sample.left-out.open"]);
             let module = module.leaving_out("sample.left-out.open");
 
             assert_module_contract(&module, &Catalogue::DevOnly);
             assert_eq!(check_texts_used(&module, &runs(&module)), []);
+        }
+
+        #[test]
+        fn a_step_text_naming_the_subject_passes_when_the_left_out_gives_one() {
+            let en = en_with(
+                r#""sample.left-out.open": "The app is open. Quit it, then scan again.",
+                "sample.left-out.open.step": "Quit {subject} to free {size}""#,
+            );
+            let module = CacheModule::with_dictionary(en)
+                .declaring(&["sample.left-out.open"])
+                .leaving_out("sample.left-out.open")
+                .about("Xcode");
+
+            assert_module_contract(&module, &Catalogue::DevOnly);
+            assert_eq!(check_texts_used(&module, &runs(&module)), []);
+        }
+
+        #[test]
+        fn a_reason_kept_for_good_needs_no_step_text() {
+            let en = en_with(r#""sample.left-out.current": "This is the version you use.""#);
+            let module = CacheModule::with_dictionary(en)
+                .declaring(&["sample.left-out.current"])
+                .keeping(&["sample.left-out.current"]);
+
+            assert_module_contract(&module, &Catalogue::DevOnly);
         }
 
         #[test]
@@ -832,7 +970,7 @@ mod tests {
                 left_out_kinds(&module),
                 crate::LeftOutKinds {
                     kept: vec!["current".into()],
-                    for_now: vec!["open".into()],
+                    needs_step: vec!["open".into()],
                     ..crate::LeftOutKinds::default()
                 }
             );

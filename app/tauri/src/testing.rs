@@ -272,6 +272,7 @@ impl Shell {
             system: fresher_testing::fake_system(&home),
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
             points: Arc::new(FileScanPoints::new(&data)),
+            swap: Arc::new(fresher_testing::FakeSwap::unknown()),
         };
         // The app's own handler, so a test can send a call through it as the web view does ([`Shell::invoke`]).
         let app = mock_builder().invoke_handler(crate::invoke_handler()).build(mock_context(noop_assets())).unwrap();

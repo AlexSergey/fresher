@@ -59,13 +59,13 @@ export type Event = { "type": "scan-started", scan: ScanId, modules: Array<Modul
 expected: ByteSize | null, } | { "type": "findings-added", scan: ScanId, findings: Array<Finding>, } | { "type": "module-finished", scan: ScanId, module: ModuleId, outcome: ModuleOutcome, 
 /**
  * What the module recognized and did not offer, counted per category and reason with the largest items of a
- * for-now reason, sorted by category, then by reason key. Not the `leftOut` of a cleanup plan's view: a different type with a different payload.
+ * reason whose kind lists them, sorted by category, then by reason key. Not the `leftOut` of a cleanup plan's view: a different type with a different payload.
  */
 leftOut: Array<LeftOutCount>, 
 /**
  * What the module described and does not offer, in the order it gave it.
  */
-insights: Array<Insight>, } | { "type": "scan-coverage", scan: ScanId, coverage: Coverage, } | { "type": "scan-finished", scan: ScanId, outcome: ScanOutcome, kind: ScanKind, } | { "type": "setting-changed", key: SettingKey, value: SettingValue, } | { "type": "access-changed", status: AccessStatus, } | { "type": "cleanup-started", cleanup: CleanupId, method: Method, total: number, } | { "type": "cleanup-items", cleanup: CleanupId, done: number, items: Array<ItemReport>, } | { "type": "cleanup-finished", cleanup: CleanupId, report: CleanupReport, } | { "type": "findings-removed", scan: ScanId, findings: Array<FindingId>, } | { "type": "quit-requested" } | { "type": "apps-measuring", done: number, total: number, };
+insights: Array<Insight>, } | { "type": "insights-changed", scan: ScanId, module: ModuleId, insights: Array<Insight>, } | { "type": "scan-coverage", scan: ScanId, coverage: Coverage, } | { "type": "scan-finished", scan: ScanId, outcome: ScanOutcome, kind: ScanKind, } | { "type": "setting-changed", key: SettingKey, value: SettingValue, } | { "type": "access-changed", status: AccessStatus, } | { "type": "cleanup-started", cleanup: CleanupId, method: Method, total: number, } | { "type": "cleanup-items", cleanup: CleanupId, done: number, items: Array<ItemReport>, } | { "type": "cleanup-finished", cleanup: CleanupId, report: CleanupReport, } | { "type": "findings-removed", scan: ScanId, findings: Array<FindingId>, } | { "type": "quit-requested" } | { "type": "apps-measuring", done: number, total: number, };
 
 /**
  * A refused command as the UI receives it: the error, and the text to show for it, built by `CommandError::text()`.
@@ -85,13 +85,14 @@ export type CommandError = { "code": "busy", running: Operation, } | { "code": "
 export type Overview = { status: EngineStatus, lastScan: LastScan | null, totals: Array<CategoryTotal>, 
 /**
  * Every finding of the current scan summed, a path counted once; the weakest completeness wins. Ignored findings
- * are left out of it and of the totals.
+ * are left out of it and of the totals, and so are held findings.
  */
 found: Sizes, 
 /**
  * The findings the app cannot remove (it needs an administrator, the user locked it, macOS protects it), per
  * removability, in `Removability` order: they are in no total, no `found` and no plan of a category, and the
- * UI lists them apart. Ignored findings are left out of it.
+ * UI lists them apart. Ignored findings are left out of it. A held finding is in none of the totals, `found` or
+ * this, unless the app cannot remove it: removability wins over a hold.
  */
 unremovable: Array<UnremovableTotal>, 
 /**
@@ -101,7 +102,22 @@ ignored: IgnoredCount,
 /**
  * The registered modules the ignore lists hide, each with the reason, in registration order.
  */
-hiddenModules: Array<HiddenModule>, };
+hiddenModules: Array<HiddenModule>, 
+/**
+ * What Suggestions shows, per section in `SuggestionSection` order, a section with no line left out: its lines
+ * and their allocated sums. Lines are what the section draws: a step is each count left out for a step and each
+ * place a scan did not enter for a permission (a tool's or one this system lacks is none); a tool and a holder
+ * are each insight of that section, adding its size; held back is each held finding and each count left out
+ * only by time; only you is each reason with something the app cannot remove (findings and left-out counts
+ * merged, at most three). Hidden modules, ignored categories and ignored findings are left out, and so is what
+ * is kept for good. None of it is in `found`: the sidebar's count is `suggestions_total.lines`.
+ */
+suggestions: Array<SuggestionTotal>, 
+/**
+ * Every section of `suggestions` together: their lines and their sizes added (the weakest completeness wins);
+ * zero lines and zero bytes before a scan or when nothing is suggested. None of it is in `found`.
+ */
+suggestionsTotal: SuggestionsTotal, };
 
 /**
  * What the engine is doing.
@@ -252,7 +268,11 @@ app?: string,
 /**
  * The app's display name, for when the app is no longer installed and nothing else can name it.
  */
-appName?: string, };
+appName?: string, 
+/**
+ * Why the finding is held back; `None` for a finding offered like any other.
+ */
+hold?: Hold, };
 
 /**
  * The id of a finding in one session, assigned by the engine: the UI's only handle on it.
@@ -323,9 +343,17 @@ export type ScanId = number;
 export type ModuleOutcome = { "kind": "completed" } | { "kind": "failed", reason: Text, } | { "kind": "cancelled" } | { "kind": "unavailable", missing: Array<Capability>, };
 
 /**
- * The engine's sum of the left-outs of one category and one reason.
+ * The engine's sum of the left-outs of one category, one reason and one subject.
  */
-export type LeftOutCount = { category: CategoryId, reason: Text, kind: LeftOutKind, items: number, sizes: Sizes, 
+export type LeftOutCount = { category: CategoryId, reason: Text, kind: LeftOutKind, 
+/**
+ * The open app's name its left-outs give, when the reason is about one app.
+ */
+subject?: string, 
+/**
+ * What the user can do to free it, titled with the size it frees: set by `finish_step`, only for `NeedsStep`.
+ */
+step?: Text, items: number, sizes: Sizes, 
 /**
  * The largest items of a count whose kind lists them, at most `LEFT_OUT_SHOWN`, the largest first, then by path;
  * none of a kept one. `items` counts the rest too.
@@ -333,21 +361,21 @@ export type LeftOutCount = { category: CategoryId, reason: Text, kind: LeftOutKi
 shown: Array<LeftOutEntry>, };
 
 /**
- * One item of a for-now count, as the UI lists it: its name, its path and its size.
+ * One item of a listed count, as the UI lists it: its name, its path and its size.
  */
 export type LeftOutEntry = { title: Text, path: string, sizes: Sizes, };
 
 /**
- * Why a module keeps what it left out: for good, only while something passing holds it back, or because Fresher
- * cannot remove it (it needs an administrator, or the user locked it).
+ * Why a module keeps what it left out: for good, only until time passes, until the user does something, or because
+ * Fresher cannot remove it (it needs an administrator, or the user locked it).
  */
-export type LeftOutKind = "kept" | "for-now" | "needs-administrator" | "locked";
+export type LeftOutKind = "kept" | "recent" | "needs-step" | "needs-administrator" | "locked";
 
 /**
  * Space a module describes and never offers (`FindingSink::describe`): never selectable, never counted in a total,
  * never stored or cached. It travels only in the module's `ModuleFinished`; every scan describes again.
  */
-export type Insight = { identity: string, title: Text, summary: Text, figures: Array<Figure>, parts: Array<InsightPart>, notes: Array<Text>, };
+export type Insight = { identity: string, section: InsightSection, place?: Text, size: ByteSize, title: Text, summary: Text, figures: Array<Figure>, parts: Array<InsightPart>, notes: Array<Text>, };
 
 /**
  * One number of an insight with its label (the disk file's maximum, the space it takes).
@@ -359,6 +387,11 @@ export type Figure = { label: Text, size: ByteSize, };
  * the command the user may run by hand.
  */
 export type InsightPart = { label: Text, size: ByteSize, detail: Text, effect: Text, danger: DangerLevel, command: ShownCommand | null, };
+
+/**
+ * Which Suggestions section an insight belongs to: a tool's to look at, or what a holder keeps on the disk.
+ */
+export type InsightSection = "tool" | "holder";
 
 /**
  * A command the app shows and the user may copy; the app never runs it. It never forces and never needs quoting, so
@@ -1417,6 +1450,27 @@ export type Removability = "removable" | "needs-administrator" | "locked" | "pro
 export type UnremovableTotal = { removability: Removability, count: number, sizes: Sizes, };
 
 /**
- * Which findings a page holds: those the app offers (it can remove them), or those it cannot remove.
+ * Which findings a page holds. Removability wins over a hold: a held finding the app cannot remove is unremovable.
  */
-export type FindingSet = "offered" | "unremovable";
+export type FindingSet = "offered" | "unremovable" | "held-back";
+
+/**
+ * Why a finding the app could remove is held back: it is shown apart, in no total, and planned only when the user
+ * picks it by id, at High.
+ */
+export type Hold = "recent";
+
+/**
+ * A section of Suggestions, in the order the screen shows them.
+ */
+export type SuggestionSection = "step" | "tool" | "held-back" | "only-you" | "holder";
+
+/**
+ * The lines of one section of Suggestions and their sizes.
+ */
+export type SuggestionTotal = { section: SuggestionSection, lines: number, sizes: Sizes, };
+
+/**
+ * All the lines of Suggestions and their sizes, every section together.
+ */
+export type SuggestionsTotal = { lines: number, sizes: Sizes, };

@@ -14,8 +14,8 @@ use std::time::{Duration, Instant, SystemTime};
 use fresher_app::{SandboxMode, SandboxPorts, SandboxTrash, access_of, sandbox_engine};
 use fresher_core::{
     Access, BlockedReason, ByteSize, Capability, CleanupDetail, CleanupPlanView, CleanupSelection, CommandError,
-    Confirmation, DangerLevel, Event, Finding, FindingOrder, FindingSet, FindingsQuery, HighLevel, LeftOutCount,
-    RecordedOutcome, SANDBOX_MARKER, Subject, TrashState, VolumeFacts, VolumeId, Volumes,
+    Confirmation, DangerLevel, Event, Finding, FindingOrder, FindingSet, FindingsQuery, HighLevel, Insight,
+    LeftOutCount, ModuleId, RecordedOutcome, SANDBOX_MARKER, Subject, TrashState, VolumeFacts, VolumeId, Volumes,
 };
 use fresher_engine::{Engine, ScanMode};
 use fresher_macos::{current_user, protection, user_temp_dir};
@@ -132,8 +132,7 @@ pub(crate) fn registered_modules() -> Vec<String> {
 pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     let file = CaseFile::parse(text).map_err(|error| failure(name, format!("the case file is refused: {error}")))?;
     let world = World::new(name)?;
-    let (engine, commands) =
-        world.engine(std::slice::from_ref(&file), file.module().map(fresher_core::ModuleId::as_str))?;
+    let (engine, commands) = world.engine(std::slice::from_ref(&file), file.module().map(ModuleId::as_str))?;
     // The core's own category is a positive's to expect too: a row the run picks on the Largest screen.
     let categories: Vec<_> = engine
         .modules()
@@ -149,13 +148,15 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     let around = world.around(name)?;
     let before = report_of(name, &sandbox)?;
 
-    let (left_out, insights) = scan(name, &engine)?;
+    let Scanned { left_out, described: insights, holders } = scan(name, &engine)?;
     wait_for_point(name, &sandbox)?;
     let left_out = sorted(&left_out);
     check_no_unstated_calls(name, &commands)?;
     check_left_outs(name, &file, &left_out)?;
     check_insights(name, &file, &insights)?;
+    crate::insight::check_holders(name, &file, &holders)?;
     let mut findings = findings(name, &engine)?;
+    crate::held::check_held(name, &file, &findings)?;
     let (largest, picks) = crate::largest::check_largest(name, &file, &engine, &sandbox)?;
     findings.extend(picks);
     sort_findings(&mut findings);
@@ -206,6 +207,9 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     }
     if let Some(insights) = crate::insight::report(&file, &insights, &sandbox) {
         report["insights"] = insights;
+    }
+    if !holders.is_empty() {
+        report["holders"] = serde_json::to_value(&holders).map_err(|error| failure(name, error))?;
     }
     if let Some(largest) = largest {
         report["largest"] = largest;
@@ -285,7 +289,7 @@ impl World {
         let mode = if demo { mode.shipped_modules() } else { mode };
         let mode = match module {
             None => mode,
-            Some(id) => mode.only(fresher_core::ModuleId::new(leak(id)).map_err(|error| failure(name, error))?),
+            Some(id) => mode.only(ModuleId::new(leak(id)).map_err(|error| failure(name, error))?),
         };
         let tree = TreeReport::of(generated.sandbox.path()).map_err(|error| failure(name, error))?;
         let tree_size = sandbox_entries(&tree).iter().map(|entry| entry.logical_size).sum();
@@ -392,19 +396,35 @@ fn report_of(name: &str, sandbox: &Path) -> Result<TreeReport, Failure> {
     TreeReport::of(sandbox).map_err(|error| failure(name, error))
 }
 
-/// A full scan, waited for: what its modules left out and what they described, as each reported it.
-pub(crate) fn scan(name: &str, engine: &Engine) -> Result<(Vec<LeftOutCount>, Described), Failure> {
+/// What a full scan reported.
+pub(crate) struct Scanned {
+    /// What its modules left out, as each reported it.
+    pub(crate) left_out: Vec<LeftOutCount>,
+    /// What its modules described, as each reported it.
+    pub(crate) described: Described,
+    /// The system's holders the core described, the last `InsightsChanged` of the core's id.
+    pub(crate) holders: Vec<Insight>,
+}
+
+/// A full scan, waited for: what its modules left out and described, and the system's holders.
+pub(crate) fn scan(name: &str, engine: &Engine) -> Result<Scanned, Failure> {
     let events = engine.subscribe();
     engine.start_scan(ScanMode::Full).map_err(|error| failure(name, format!("the scan does not start: {error:?}")))?;
-    let (mut left_out, mut described) = (Vec::new(), Vec::new());
+    let mut scanned = Scanned { left_out: Vec::new(), described: Vec::new(), holders: Vec::new() };
     until(name, &events, |event| {
-        if let Event::ModuleFinished { module, left_out: counts, insights, .. } = event {
-            left_out.extend(counts.iter().cloned());
-            described.extend(insights.iter().map(|insight| (*module, insight.clone())));
+        match event {
+            Event::ModuleFinished { module, left_out: counts, insights, .. } => {
+                scanned.left_out.extend(counts.iter().cloned());
+                scanned.described.extend(insights.iter().map(|insight| (*module, insight.clone())));
+            }
+            Event::InsightsChanged { module, insights, .. } if *module == ModuleId::system() => {
+                scanned.holders.clone_from(insights);
+            }
+            _ => {}
         }
         matches!(event, Event::ScanFinished { .. })
     })?;
-    Ok((left_out, described))
+    Ok(scanned)
 }
 
 /// Waits until the full scan's point is in the sandbox's data folder. The scan's thread writes it just after
@@ -444,11 +464,11 @@ pub(crate) fn until(
     }
 }
 
-/// Every finding of the scan, of every registered module, those the app offers and those it cannot remove, by
-/// subject and category, so the findings' ids never order the report.
+/// Every finding of the scan, of every registered module, those the app offers, those it cannot remove and those it
+/// holds back, by subject and category, so the findings' ids never order the report.
 pub(crate) fn findings(name: &str, engine: &Engine) -> Result<Vec<Finding>, Failure> {
     let mut findings = Vec::new();
-    for set in [FindingSet::Offered, FindingSet::Unremovable] {
+    for set in [FindingSet::Offered, FindingSet::Unremovable, FindingSet::HeldBack] {
         let query = FindingsQuery::new(None, None, FindingOrder::Found, 0, 1000).of_set(set);
         let page = engine.findings(&query).map_err(|error| failure(name, format!("{error:?}")))?;
         if page.total as usize > page.findings.len() {
@@ -472,9 +492,10 @@ pub(crate) fn path_of(finding: &Finding) -> Option<&Path> {
     }
 }
 
-/// A negative case: no finding the app offers (one it can remove) at or below any of its paths, nor at a folder above
-/// them that only this case writes into (a look-alike file's folder is what a rule would offer). A finding the app
-/// cannot remove is shown apart, never offered, and stays in the report.
+/// A negative case: no finding the app offers (one it can remove and holds back for nothing) at or below any of its
+/// paths, nor at a folder above them that only this case writes into (a look-alike file's folder is what a rule would
+/// offer). A finding the app cannot remove or holds back is shown apart, never offered, and stays in the report; the
+/// held ones are counted against `[[case.held]]`.
 fn check_not_offered(case: &Case, file: &CaseFile, sandbox: &Path, findings: &[Finding]) -> Result<(), Failure> {
     let others: Vec<&Path> = file
         .cases()
@@ -492,7 +513,9 @@ fn check_not_offered(case: &Case, file: &CaseFile, sandbox: &Path, findings: &[F
             .map(|folder| sandbox.join(folder))
             .collect();
         let offered = |found: &&Path| found.starts_with(&below) || folders.iter().any(|folder| found == folder);
-        let removable = findings.iter().filter(|finding| finding.removability().is_removable());
+        let removable = findings
+            .iter()
+            .filter(|finding| finding.removability().is_removable() && finding.finding().hold().is_none());
         if let Some(found) = removable.filter_map(path_of).find(offered) {
             return Err(failure(case.name(), format!("offered: {}", relative(found, sandbox))));
         }
@@ -510,7 +533,7 @@ fn check_offered<'a>(
     let item = item_path(sandbox, expect);
     let found = findings
         .iter()
-        .find(|finding| path_of(finding) == Some(item.as_path()))
+        .find(|finding| finding.finding().hold().is_none() && path_of(finding) == Some(item.as_path()))
         .ok_or_else(|| failure(case.name(), format!("not offered: {}", expect.item().display())))?;
     let (category, danger) = (found.finding().category(), found.finding().danger());
     if category != expect.category() {

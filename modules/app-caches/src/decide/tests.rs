@@ -81,7 +81,7 @@ fn table_verdict<'a>(
 /// The reason of a verdict that keeps the folder, its owner aside; `None` for any other verdict.
 fn left_out((verdict, asked): (Verdict<'_>, usize)) -> (Option<Reason>, usize) {
     match verdict {
-        Verdict::LeftOut(reason, _) => (Some(reason), asked),
+        Verdict::LeftOut(reason, ..) => (Some(reason), asked),
         Verdict::NotClaimed | Verdict::Offered(_) => (None, asked),
     }
 }
@@ -346,9 +346,9 @@ mod positive {
         let cache = folder("com.example.Viewer.Cache");
 
         let own = Verdict::Offered(Owner { app: &apps[0], own: true });
-        assert_eq!(verdict(&folder(EDITOR), Ok(&apps), Ok(&others)), (own, 1));
-        assert_eq!(verdict(&folder("COM.EXAMPLE.EDITOR"), Ok(&apps), Ok(&others)), (own, 1));
-        assert_eq!(verdict(&lock_named, Ok(&apps), Ok(&others)), (own, 1));
+        assert_eq!(verdict(&folder(EDITOR), Ok(&apps), Ok(&others)), (own.clone(), 1));
+        assert_eq!(verdict(&folder("COM.EXAMPLE.EDITOR"), Ok(&apps), Ok(&others)), (own.clone(), 1));
+        assert_eq!(verdict(&lock_named, Ok(&apps), Ok(&others)), (own.clone(), 1));
         let part = Verdict::Offered(Owner { app: &apps[0], own: false });
         assert_eq!(verdict(&folder("com.example.Editor.Cache"), Ok(&apps), Ok(&others)), (part, 1));
         let unrelated = running(&[("Editor", &["org.example.Editor"])]);
@@ -471,7 +471,7 @@ mod property {
 
             let (decided, asked) = verdict(&found, apps, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, _));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
 
@@ -486,7 +486,7 @@ mod property {
 
             let (decided, asked) = table_verdict(&found, id, apps, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, _));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
     }

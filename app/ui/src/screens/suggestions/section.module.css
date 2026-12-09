@@ -1,0 +1,72 @@
+/*
+ * A section of Suggestions: its heading row (the section's icon in its colour, the title, "· its line", the size at the
+ * end), then its lines. The section's colour, tint and border are set here for the tiles it holds.
+ */
+@layer components {
+  .section {
+    --section-fg: var(--suggestion-step);
+    --section-tint: var(--suggestion-step-tint);
+    --section-border: var(--suggestion-step-border);
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .section[data-section='tool'] {
+    --section-fg: var(--suggestion-tool);
+    --section-tint: var(--suggestion-tool-tint);
+    --section-border: var(--suggestion-tool-border);
+  }
+
+  .section[data-section='held-back'] {
+    --section-fg: var(--suggestion-held);
+    --section-tint: var(--suggestion-held-tint);
+    --section-border: var(--suggestion-held-border);
+  }
+
+  .section[data-section='only-you'] {
+    --section-fg: var(--suggestion-only-you);
+    --section-tint: var(--suggestion-only-you-tint);
+    --section-border: var(--suggestion-only-you-border);
+  }
+
+  .section[data-section='holder'] {
+    --section-fg: var(--suggestion-holder);
+    --section-tint: var(--suggestion-holder-tint);
+    --section-border: var(--suggestion-holder-border);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .icon {
+    display: inline-flex;
+    color: var(--section-fg);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(14rem / 13);
+    font-weight: 600;
+    line-height: var(--type-body-line);
+  }
+
+  .line {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .size {
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+  }
+}

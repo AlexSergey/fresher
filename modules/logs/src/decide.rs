@@ -55,7 +55,7 @@ impl Reason {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::Locked => LeftOutKind::Locked,
-            Self::Recent => LeftOutKind::ForNow,
+            Self::Recent => LeftOutKind::Recent,
         }
     }
 }
@@ -67,6 +67,9 @@ pub(crate) enum Verdict {
     NotClaimed,
     /// Kept, and reported as left out with the reason.
     LeftOut(Reason),
+    /// Held back for now: changed within the setting's days, its newest change `newest` known and not in the future.
+    /// Reported as a finding the user may tick, at High.
+    Held { newest: Timestamp },
     /// Offered: unchanged for `age_days` whole days, more than the setting's.
     Offered { age_days: u64 },
 }
@@ -78,9 +81,9 @@ pub(crate) enum Verdict {
 /// 3. a socket, a pipe or a device: `Special`;
 /// 4. not the user's, the system's immutable flag, or restricted: `NotYours`;
 /// 5. the user's lock: `Locked`;
-/// 6. the newest of the modification and the status change unknown, in the future or not more than the days ago:
-///    `Recent`;
-/// 7. offered.
+/// 6. the newest of the modification and the status change unknown or in the future: `Recent`;
+/// 7. that newest change not more than the days ago: held, with it;
+/// 8. offered.
 pub(crate) fn decide(item: &Item, scan: &Scan) -> Verdict {
     let facts = item.facts;
     if matches!(item.kind, EntryKind::Folder | EntryKind::Symlink) || item.state_or_lock {
@@ -96,11 +99,13 @@ pub(crate) fn decide(item: &Item, scan: &Scan) -> Verdict {
         return Verdict::LeftOut(Reason::Locked);
     }
     let newest = item.modified.zip(item.changed).map(|(modified, changed)| modified.max(changed));
-    let Some(age) = newest.and_then(|newest| scan.now.secs().checked_sub(newest.secs())) else {
+    let Some((newest, age)) =
+        newest.and_then(|newest| scan.now.secs().checked_sub(newest.secs()).map(|age| (newest, age)))
+    else {
         return Verdict::LeftOut(Reason::Recent);
     };
     if age <= u64::from(scan.days) * DAY {
-        return Verdict::LeftOut(Reason::Recent);
+        return Verdict::Held { newest };
     }
     Verdict::Offered { age_days: age / DAY }
 }

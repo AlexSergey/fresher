@@ -107,7 +107,11 @@ pub(crate) fn insight(runtime: &Runtime, state: &State, disk: &Disk) -> Result<I
     if parts.iter().any(|part| part.command.is_some()) {
         notes.push(text("docker.note.never-runs")?);
     }
-    Ok(Insight::new(&runtime.id, title, summary, figures, parts, notes)?)
+    let on_disk = match disk {
+        Disk::Seen(sizes) => sizes.allocated,
+        _ => ByteSize::ZERO,
+    };
+    Ok(Insight::new(&runtime.id, title, summary, figures, parts, notes)?.with_size(on_disk))
 }
 
 /// One part of an answered card: its unused size, what it is, what freeing it costs and, when something is unused,

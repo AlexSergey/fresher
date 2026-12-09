@@ -11,6 +11,8 @@ export type Picked = Finding;
 // A category ticked whole stands for all its findings minus the ones ticked off inside it (its map of exclusions), so
 // ticking a category of 100,000 findings loads none of them. A finding of a category ticked whole is never in
 // `findings` or `brought` as well, and a finding is never in both `findings` and `brought`.
+// A held-back finding (`hold`) is never part of its category: no category stands for it, ticked whole, to check or
+// chosen, so only its own box and `clear` add it or take it away, and it goes only when it is in `findings`.
 export type Selection = {
   // Findings picked one by one and unticked in Review: listed there, none goes until ticked again.
   readonly brought: ReadonlyMap<FindingId, Picked>;
@@ -58,8 +60,12 @@ export const isNothingSelected = (selection: Selection): boolean =>
 
 const without = <T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> => new Set([...set].filter((one) => one !== value));
 
+// Held back for now: the core offers it only when it is picked by id, at High, and in none of its category's sums.
+export const isHeld = (finding: Finding): boolean => finding.hold !== undefined;
+
+// The picks that are not of `category`; a held-back pick never is.
 const outside = (findings: ReadonlyMap<FindingId, Picked>, category: CategoryId): ReadonlyMap<FindingId, Picked> =>
-  new Map([...findings].filter(([, picked]) => picked.category !== category));
+  new Map([...findings].filter(([, picked]) => picked.category !== category || isHeld(picked)));
 
 const withOne = (map: ReadonlyMap<FindingId, Picked>, finding: Finding): ReadonlyMap<FindingId, Picked> =>
   new Map([...map, [finding.id, finding]]);
@@ -83,7 +89,7 @@ const toggled = <K, V>(map: ReadonlyMap<K, V>, key: K, value: V): ReadonlyMap<K,
 const toggleExcluded = (selection: Selection, finding: Finding): null | Selection => {
   const excluded = selection.categories.get(finding.category);
 
-  if (excluded === undefined) {
+  if (excluded === undefined || isHeld(finding)) {
     return null;
   }
   const categories = new Map(selection.categories);
@@ -123,7 +129,10 @@ const tickFinding = (selection: Selection, finding: Finding): Selection => {
   if (selection.findings.has(finding.id)) {
     return {
       ...selection,
-      brought: selection.toCheck.has(finding.category) ? selection.brought : withOne(selection.brought, finding),
+      brought:
+        selection.toCheck.has(finding.category) && !isHeld(finding)
+          ? selection.brought
+          : withOne(selection.brought, finding),
       findings: withoutOne(selection.findings, finding.id),
     };
   }
@@ -176,9 +185,11 @@ const toggleCategory = (selection: Selection, category: CategoryId): Selection =
 };
 
 const choose = (selection: Selection, categories: readonly CategoryId[], within: readonly CategoryId[]): Selection => ({
-  brought: new Map([...selection.brought].filter(([, picked]) => !within.includes(picked.category))),
+  brought: new Map([...selection.brought].filter(([, picked]) => isHeld(picked) || !within.includes(picked.category))),
   categories: new Map([...selection.categories].filter(([category]) => !within.includes(category))),
-  findings: new Map([...selection.findings].filter(([, picked]) => !within.includes(picked.category))),
+  findings: new Map(
+    [...selection.findings].filter(([, picked]) => isHeld(picked) || !within.includes(picked.category)),
+  ),
   toCheck: new Set([...[...selection.toCheck].filter((category) => !within.includes(category)), ...categories]),
 });
 
@@ -203,7 +214,7 @@ export const reduceSelection = (selection: Selection, action: SelectionAction): 
 
 // A category's checkbox: checked when the category is ticked whole, mixed when only some of its findings are (brought
 // or ticked one by one, or ticked off inside the category ticked whole). A category to check reads checked (it is
-// brought to Review), mixed once some of its findings are ticked.
+// brought to Review), mixed once some of its findings are ticked. A held-back pick is not its category's.
 export const checkedOf = (selection: Selection, category: CategoryId): 'mixed' | boolean => {
   const excluded = selection.categories.get(category);
 
@@ -211,13 +222,14 @@ export const checkedOf = (selection: Selection, category: CategoryId): 'mixed' |
     return excluded.size === 0 ? true : 'mixed';
   }
 
-  const ticked = [...selection.findings.values()].some((one) => one.category === category);
+  const ofIt = (one: Picked): boolean => one.category === category && !isHeld(one);
+  const ticked = [...selection.findings.values()].some(ofIt);
 
   if (selection.toCheck.has(category)) {
     return ticked ? 'mixed' : true;
   }
 
-  return ticked || [...selection.brought.values()].some((one) => one.category === category) ? 'mixed' : false;
+  return ticked || [...selection.brought.values()].some(ofIt) ? 'mixed' : false;
 };
 
 // The selection as the core takes it: ids only, never a path. Only what is ticked in Review goes: a category to check

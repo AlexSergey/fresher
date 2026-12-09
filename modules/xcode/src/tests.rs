@@ -264,6 +264,16 @@ mod negative {
     }
 
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let scan = Scan::running(FakeRunningApps::failing("no process list"));
+
+        let recorded = scan.run(&[previews(2000)]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject, None);
+    }
+
+    #[test]
     fn no_command_is_run() {
         let scan = Scan::new();
 
@@ -325,11 +335,23 @@ mod negative {
 mod positive {
     use fresher_core::{BundleId, ByteSize, DangerLevel, Module as _, ModuleGroup, Removal, Subject, TextArg, TextKey};
 
-    use super::{Scan, archive, ios, mixed, previews, simulator_caches, watch};
+    use super::{Scan, archive, ios, mixed, previews, running, simulator_caches, watch};
     use crate::XcodeModule;
 
     fn text(value: &str) -> TextArg {
         TextArg::Text(value.into())
+    }
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let open =
+            vec![running("Xcode", &["com.apple.dt.Xcode"]), running("Simulator", &["com.apple.iphonesimulator"])];
+        let scan = Scan::running(fresher_testing::FakeRunningApps::new(open));
+
+        let recorded = scan.run(&[previews(2000)]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("Simulator and Xcode"));
     }
 
     #[test]

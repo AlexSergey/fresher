@@ -232,7 +232,7 @@ age = "400d"
 changed = "400d"
 
 [[case]]
-name = "an active project's packages are kept"
+name = "an active project's packages are held back"
 kind = "negative"
 [[case.dir]]
 path = "home/Code/active"
@@ -252,13 +252,12 @@ path = "home/Code/active/node_modules/x"
 size = 4096
 age = "3d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.dependencies"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
-name = "a project with a recent commit is kept"
+name = "a project with a recent commit is held back"
 kind = "negative"
 [[case.dir]]
 path = "home/Code/committed"
@@ -290,13 +289,12 @@ path = "home/Code/committed/node_modules/x"
 size = 4096
 age = "400d"
 changed = "400d"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.dependencies"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
-name = "a Rust build cache used this week is kept"
+name = "a Rust build cache used this week is held back with its target"
 kind = "negative"
 [[case.dir]]
 path = "home/Code/building"
@@ -341,13 +339,11 @@ path = "home/Code/building/target/debug/incremental/x-1/s-1/w"
 size = 4096
 age = "3d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.rust-build-cache"
-reason = "stale-projects.left-out.cache-recent"
 items = 1
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.build-output"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
@@ -712,9 +708,8 @@ size = 4096
 fill = "data"
 age = "3d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.dependencies"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
@@ -843,7 +838,7 @@ age = "400d"
 changed = "400d"
 
 [[case]]
-name = "an active project's tagged folder is kept"
+name = "an active project's tagged folder is held back"
 kind = "negative"
 [[case.dir]]
 path = "home/Code/active-tagged"
@@ -874,9 +869,8 @@ size = 4096
 fill = "data"
 age = "3d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.tool-caches"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
@@ -1141,9 +1135,8 @@ item = "home/Code/daily/target/debug/incremental"
 category = "stale-projects.rust-build-cache"
 danger = "low"
 after-cleanup = "in-trash"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.build-output"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]
@@ -1192,9 +1185,8 @@ item = "home/Code/covered/target/llvm-cov-target"
 category = "stale-projects.rust-build-cache"
 danger = "low"
 after-cleanup = "in-trash"
-[[case.left-out]]
+[[case.held]]
 category = "stale-projects.build-output"
-reason = "stale-projects.left-out.recent"
 items = 1
 
 [[case]]

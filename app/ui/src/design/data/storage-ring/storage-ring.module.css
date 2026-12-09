@@ -107,6 +107,26 @@
     stroke: var(--part-disk-own);
   }
 
+  .arc[data-tone='suggestion-step'] {
+    stroke: var(--suggestion-step);
+  }
+
+  .arc[data-tone='suggestion-tool'] {
+    stroke: var(--suggestion-tool);
+  }
+
+  .arc[data-tone='suggestion-held'] {
+    stroke: var(--suggestion-held);
+  }
+
+  .arc[data-tone='suggestion-only-you'] {
+    stroke: var(--suggestion-only-you);
+  }
+
+  .arc[data-tone='suggestion-holder'] {
+    stroke: var(--suggestion-holder);
+  }
+
   .arc[data-tone='free'] {
     stroke: var(--tone-free-outline);
   }

@@ -1,13 +1,15 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { TEMP_DICTIONARY } from '../src/test/temp-scan';
 import { mockCore, SCRIPTS } from './core-mock';
-import { leftOutOf, scanButton, scanFinished, tickAllInReview } from './support/cards';
+import { scanButton, scanFinished, tickAllInReview } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { ASKING, firstRunHeading, notYetNote, ON, openFirstRun, toWaiting, WAITING } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
 import { onboardingCalls } from './support/onboarding-mock';
 import { settingsPage } from './support/settings';
+import { cannotRemove, heldBack, heldLine, openSuggestions, stepTile, tools } from './support/suggestions';
 
 /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the sweep walks whatever focus stops each story holds */
 
@@ -16,6 +18,9 @@ import { settingsPage } from './support/settings';
 // drops the focus on the page.
 
 type Stop = { readonly index: number; readonly role: string };
+
+// The temp module's reason for what changed lately, as its locale file has it.
+const RECENT = TEMP_DICTIONARY['temp.left-out.recent'] ?? '';
 
 // The mark of a story's focus stops, numbered in document order.
 const STOP = 'data-keyboard-stop';
@@ -200,7 +205,7 @@ test.describe('negative cases', () => {
   test('a screen change never drops the focus', async ({ page }) => {
     await mockCore(page, SCRIPTS.largest);
     await page.goto('/');
-    await expect(heading(page, 'Scan')).toBeVisible();
+    await expect(heading(page, 'Clean up')).toBeVisible();
 
     const scan = scanButton(page);
     await scan.focus();
@@ -213,16 +218,16 @@ test.describe('negative cases', () => {
     await caches.focus();
     await page.keyboard.press('Enter');
     await expect(heading(page, 'Example caches')).toBeFocused();
-    await page.getByRole('button', { name: 'Back to Scan' }).focus();
+    await page.getByRole('button', { name: 'Back to Clean up' }).focus();
     await page.keyboard.press('Enter');
     await expect(caches).toBeFocused();
 
     for (const [nav, name] of [
       ['Largest', 'Largest files and folders'],
       [/^Review/, 'Review'],
-      ['Cleanups', 'Cleanups'],
+      ['History', 'History'],
       ['Settings', 'General'],
-      ['Scan', 'Scan'],
+      ['Clean up', 'Clean up'],
     ] as const) {
       await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: nav }).focus();
       await page.keyboard.press('Enter');
@@ -291,13 +296,13 @@ test.describe('positive cases', () => {
   test('the heading a screen change focuses shows no ring, the control focused next does', async ({ page }) => {
     await mockCore(page, SCRIPTS.cleaning);
     await page.goto('/');
-    await expect(heading(page, 'Scan')).toBeVisible();
+    await expect(heading(page, 'Clean up')).toBeVisible();
     const ringOf = (target: Locator): Promise<[boolean, string]> =>
       target.evaluate((element) => [element.matches(':focus-visible'), getComputedStyle(element).boxShadow]);
 
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Cleanups' }).focus();
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'History' }).focus();
     await page.keyboard.press('Enter');
-    const cleanups = heading(page, 'Cleanups');
+    const cleanups = heading(page, 'History');
     await expect(cleanups).toBeFocused();
 
     expect(await ringOf(cleanups)).toEqual([true, 'none']);
@@ -308,21 +313,21 @@ test.describe('positive cases', () => {
     expect(shadow).not.toBe('none');
   });
 
-  test("Tab reaches a left-out line's toggle, named by its sentence, and Enter unfolds its items", async ({ page }) => {
-    await mockCore(page, SCRIPTS.demo);
+  test("Tab reaches a held-back line's toggle, named by its sentence, and Enter unfolds its items", async ({
+    page,
+  }) => {
+    await mockCore(page, SCRIPTS.suggestions);
     await page.goto('/');
     await scanButton(page).click();
     await scanFinished(page);
-    // What a category left out is under Found, but left out on Scan, never in its card or its details.
-    const tile = leftOutOf(page, 'Example caches');
-    const toggle = tile.getByRole('button', {
-      name: '1 item left out (157.3 MB): The app that made it is open. Quit the app, then scan again.',
-    });
-    const items = tile.getByRole('list', { name: 'The items left out' });
+    await openSuggestions(page);
+    // What a category held back by time is a line of Held back for now on Suggestions, never in its card or details.
+    const toggle = heldLine(page, `4,712 items left out (790 MB): ${RECENT}`);
+    const items = heldBack(page).getByRole('list', { name: 'The items left out' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(items).toBeHidden();
 
-    // From Scan again, Tab walks the screen's controls down to the line under the cards.
+    // From Scan again, Tab walks the screen's controls down to the line.
     await page.getByRole('button', { exact: true, name: 'Scan again' }).focus();
     for (let stop = 0; stop < 80 && !(await toggle.evaluate((element) => element === document.activeElement)); stop++) {
       await page.keyboard.press('Tab');
@@ -331,9 +336,43 @@ test.describe('positive cases', () => {
     await page.keyboard.press('Enter');
 
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(items.getByRole('listitem')).toHaveCount(1);
+    await expect(items).toContainText('item-1');
     await page.keyboard.press('Space');
     await expect(items).toBeHidden();
+  });
+
+  test('Tab walks Suggestions section by section, in the order the screen shows them', async ({ page }) => {
+    await mockCore(page, SCRIPTS.suggestions);
+    await page.goto('/');
+    await scanButton(page).click();
+    await scanFinished(page);
+    await openSuggestions(page);
+    const stops = [
+      stepTile(page, 'Quit Slack to free 620 MB').getByRole('button', { name: '1 item' }),
+      tools(page).getByRole('button', { name: 'Check again' }),
+      tools(page).getByRole('button', { name: 'Details' }),
+      heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }),
+      heldLine(page, `4,712 items left out (790 MB): ${RECENT}`),
+      cannotRemove(page).getByRole('button', { name: /^Needs an administrator/u }),
+    ];
+    for (const [index, stop] of stops.entries()) {
+      await stop.evaluate((element, at) => {
+        element.setAttribute('data-order', String(at));
+      }, index);
+    }
+
+    // From Scan again to the end of the screen, every stop is reached once, in order.
+    await page.getByRole('button', { exact: true, name: 'Scan again' }).focus();
+    const reached: string[] = [];
+    for (let press = 0; press < 60 && reached.length < stops.length; press++) {
+      await page.keyboard.press('Tab');
+      const order = await page.evaluate(() => document.activeElement?.getAttribute('data-order') ?? null);
+      if (order !== null) {
+        reached.push(order);
+      }
+    }
+
+    expect(reached).toStrictEqual(stops.map((_, index) => String(index)));
   });
 
   test("Tab reaches each row menu of Largest's Folders in order", async ({ page }) => {

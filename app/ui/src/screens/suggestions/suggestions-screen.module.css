@@ -1,0 +1,32 @@
+/*
+ * Suggestions: its title and when it was scanned in the toolbar, then the summary, the separator and the sections on
+ * the column. Nothing to suggest: one calm card in Safe's colour, centred.
+ */
+@layer components {
+  .title {
+    font: inherit;
+  }
+
+  .when {
+    margin-right: var(--space-1);
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    white-space: nowrap;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2) var(--content-inset, var(--size-gutter)) calc(var(--space-12) * 2);
+    gap: 14px;
+  }
+
+  .calm {
+    align-self: center;
+    width: min(440px, 100%);
+    margin-top: var(--space-12);
+    border: 1px solid var(--level-safe-border);
+    border-radius: var(--radius-card);
+    background: radial-gradient(120% 140% at 50% 0%, var(--level-safe-tint) 0%, transparent 60%), var(--surface-tile);
+  }
+}

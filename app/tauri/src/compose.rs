@@ -75,6 +75,8 @@ pub(crate) enum ComposeError {
     Xcode(#[from] fresher_module_xcode::XcodeError),
     #[error("the docker module cannot be built: {0}")]
     Docker(#[from] fresher_module_docker::DockerError),
+    #[error("the user-data module cannot be built: {0}")]
+    UserData(#[from] fresher_module_user_data::UserDataError),
     #[error("the ai-assistants module cannot be built: {0}")]
     AiAssistants(#[from] fresher_module_ai_assistants::AiAssistantsError),
     /// A development build started on a sandbox that is not one: it does not start rather than run elsewhere.
@@ -334,6 +336,7 @@ fn normal(
         commands,
         access: Arc::new(MacAccess::new(home.to_path_buf(), macos_version(Path::new("/")))),
         accounts: Arc::new(MacAccounts::new("/Users", current_user())),
+        swap: Arc::new(fresher_system::MacSwap),
         cleanup,
         modules: ModuleSet::Every,
         // The build's flags (`flags.toml`).
@@ -369,6 +372,8 @@ pub(crate) struct Shared {
     pub(crate) access: Arc<dyn AccessProbe>,
     /// The Mac's other accounts, read at each scan's commit.
     pub(crate) accounts: Arc<dyn Accounts>,
+    /// The swap in use: the Mac's counter, or "cannot read" in a sandbox.
+    pub(crate) swap: Arc<dyn fresher_core::SwapUsage>,
     pub(crate) cleanup: CleanupPorts,
     pub(crate) modules: ModuleSet,
     /// The installed apps: the apps folders and Spotlight on a Mac; in a sandbox its listed and declared apps, with the
@@ -397,6 +402,7 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
         commands,
         access,
         accounts,
+        swap,
         cleanup,
         modules,
         apps,
@@ -438,6 +444,7 @@ pub(crate) fn assemble(shared: Shared) -> Result<Engine, ComposeError> {
         system,
         accounts,
         points,
+        swap,
     };
     Ok(Engine::with_cleanup(registry_of(modules)?, ports, cleanup, flags.high)?)
 }
@@ -602,6 +609,7 @@ fn modules() -> Result<Vec<Box<dyn Module>>, ComposeError> {
         Box::new(fresher_module_unused_toolchains::UnusedToolchainsModule::new()?),
         Box::new(fresher_module_xcode::XcodeModule::new()?),
         Box::new(fresher_module_docker::DockerModule::new()?),
+        Box::new(fresher_module_user_data::UserDataModule::new()?),
         Box::new(fresher_module_ai_assistants::AiAssistantsModule::new()?),
     ];
     #[cfg(debug_assertions)]
@@ -1069,6 +1077,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "user-data",
                     "ai-assistants",
                     "demo",
                     "trial",
@@ -1087,6 +1096,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "user-data",
                     "ai-assistants",
                 ]
             };
@@ -1121,6 +1131,7 @@ mod tests {
                     "unused-toolchains",
                     "xcode",
                     "docker",
+                    "user-data",
                     "ai-assistants",
                 ]
             );

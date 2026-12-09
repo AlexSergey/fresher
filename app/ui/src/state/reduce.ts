@@ -214,6 +214,8 @@ const reduceEvent = (state: CoreState, event: Event): CoreState => {
     case 'findings-removed':
       // The removed findings leave the lists and the totals: the overview is asked for again.
       return { ...markStale(state), removed: event.findings };
+    case 'insights-changed':
+      return follows(event.scan) ? markStale(changeInsights(state, event)) : state;
     case 'module-finished':
       return follows(event.scan)
         ? markStale({
@@ -251,6 +253,19 @@ const reduceEvent = (state: CoreState, event: Event): CoreState => {
   }
 };
 
+// The insights of one module replaced; a module with no entry yet (the system's holders, module `core`) gets one.
+const changeInsights = (
+  state: CoreState,
+  { insights, module }: Extract<Event, { readonly type: 'insights-changed' }>,
+): CoreState => {
+  const known = state.modules.some((entry) => entry.module === module);
+  const modules = known
+    ? state.modules.map((entry) => (entry.module === module ? { ...entry, insights } : entry))
+    : [...state.modules, { insights, leftOut: [], module, outcome: { kind: 'completed' } as const }];
+
+  return { ...state, modules };
+};
+
 // A stored value's problem is gone once the setting holds a new value.
 const changeSetting = (
   settings: SettingsView,
@@ -265,6 +280,7 @@ const endOf = (event: ScanEvent): SeenScan['end'] => {
   switch (event.type) {
     case 'findings-added':
     case 'findings-removed':
+    case 'insights-changed':
     case 'module-finished':
     case 'scan-coverage':
     case 'scan-progress':
@@ -316,6 +332,7 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     case 'cleanup-items':
     case 'cleanup-started':
     case 'findings-removed':
+    case 'insights-changed':
     case 'quit-requested':
     case 'scan-coverage':
     case 'setting-changed':

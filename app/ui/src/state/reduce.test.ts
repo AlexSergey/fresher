@@ -56,6 +56,8 @@ const INSIGHT: Insight = {
       size: 2048,
     },
   ],
+  section: 'tool',
+  size: 0,
   summary: { args: {}, key: 'demo.insight.summary' },
   title: { args: {}, key: 'demo.insight.title' },
 };
@@ -160,6 +162,12 @@ describe('reduce', () => {
       expect(state.stale).toBe(false);
       expect(state.modules).toEqual([]);
       expect(state.status).toEqual({ scan: 1, state: 'scanning' });
+    });
+
+    it('ignores the insights of another scan', () => {
+      const once = run([started, moduleDone]);
+
+      expect(run([{ insights: [INSIGHT], module: 'demo', scan: 2, type: 'insights-changed' }], once)).toBe(once);
     });
 
     it('a scan learned of from an overview only has no module list', () => {
@@ -362,6 +370,35 @@ describe('reduce', () => {
 
       expect(state.modules).toStrictEqual([
         { insights: [INSIGHT], leftOut: [DEMO_LEFT_OUT], module: 'demo', outcome: { kind: 'completed' } },
+      ]);
+    });
+
+    it("replaces a module's insights and keeps its left-outs", () => {
+      const state = run([
+        started,
+        { ...moduleDone, insights: [INSIGHT] },
+        requested,
+        { insights: [], module: 'demo', scan: 1, type: 'insights-changed' },
+      ]);
+
+      expect(state.modules).toStrictEqual([
+        { insights: [], leftOut: [DEMO_LEFT_OUT], module: 'demo', outcome: { kind: 'completed' } },
+      ]);
+      expect(state.stale).toBe(true);
+    });
+
+    it("adds the system's entry for its holders", () => {
+      const holder: Insight = { ...INSIGHT, identity: 'swap', parts: [], section: 'holder', size: 4096 };
+
+      const state = run([
+        started,
+        moduleDone,
+        { insights: [holder], module: 'core', scan: 1, type: 'insights-changed' },
+      ]);
+
+      expect(state.modules).toStrictEqual([
+        { insights: [], leftOut: [DEMO_LEFT_OUT], module: 'demo', outcome: { kind: 'completed' } },
+        { insights: [holder], leftOut: [], module: 'core', outcome: { kind: 'completed' } },
       ]);
     });
 

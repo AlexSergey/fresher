@@ -40,10 +40,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(
-            left_out_kinds(&app_leftovers()).for_now,
-            ["no-system", "apps-unread", "running", "scan-again", "used-recently", "spotlight-unread"]
-        );
+        let kinds = left_out_kinds(&app_leftovers());
+
+        assert_eq!(kinds.recent, ["used-recently"]);
+        assert_eq!(kinds.needs_step, ["no-system", "apps-unread", "running", "scan-again", "spotlight-unread"]);
     }
 }
 

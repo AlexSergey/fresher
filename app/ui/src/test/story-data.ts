@@ -80,6 +80,8 @@ export const DEMO_PARTIAL: Overview = {
     scan: 1,
     settingsChanged: false,
   },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: DEMO_OVERVIEW.totals.map((total, index) => (index === 0 ? { ...total, sizes: partial(total.sizes) } : total)),
   unremovable: [],
 };
@@ -98,6 +100,8 @@ export const DEMO_RUNNING: Overview = {
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [
     { category: 'demo.caches', count: 1, highestDanger: 'safe', sizes: complete(1_500_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },

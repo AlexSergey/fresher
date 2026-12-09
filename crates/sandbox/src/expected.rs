@@ -3,17 +3,18 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use fresher_core::{
-    Access, Capability, ChoiceView, DangerLevel, Dictionary, HighLevel, ModuleId, Sizes, SkipCode, Timestamp,
-    UninstallChoice, core_dictionary,
+    Access, Capability, ChoiceView, DangerLevel, Dictionary, HighLevel, InsightSection, LeftOutKind, ModuleId, Sizes,
+    SkipCode, Timestamp, UninstallChoice, core_dictionary, step_key,
 };
 use fresher_testing::{AppBundle, Stated, StatedFlag, StatedKind, StatedOwner};
 
 use crate::generate::LeftOutFile;
 use crate::stated_process::StatedProcess;
+use crate::stated_system::StatedSystem;
 use crate::world::folder_name;
 use crate::{
-    AfterCleanup, Case, CaseFile, CaseKind, Expectation, InsightExpectation, LargestExpectation, LeftOutExpectation,
-    MapExpectation, MapPartName, Shown, Uninstall, UninstallExpectation,
+    AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LargestExpectation,
+    LeftOutExpectation, MapExpectation, MapPartName, Shown, Uninstall, UninstallExpectation,
 };
 
 /// The header's sentence on the agreement every fresh sandbox asks for before its first cleanup.
@@ -47,6 +48,9 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     );
     text.push_str(AGREEMENT);
     text.push_str(FIRST_RUN);
+    if let Some(system) = files.iter().find_map(CaseFile::system) {
+        let _ = write!(text, "{}", system_sentence(system));
+    }
     if files.len() > 1 {
         let named: Vec<String> =
             files.iter().filter(|file| sets_the_world(file)).map(|file| format!("`{}`", file.feature())).collect();
@@ -103,12 +107,8 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
                 let _ =
                     writeln!(text, "  - Installer receipt: {package}, installed {age} before the sandbox was made.");
             }
-            for (path, stated) in case.tree().stated(now).unwrap_or_default() {
-                let _ = writeln!(text, "  - `{}` stated: {}.", path.display(), stated_sentence(&stated, now));
-            }
-            for left_out in case.left_out() {
-                let _ = writeln!(text, "  - {}.", left_out_sentence(left_out));
-            }
+            write_stated(&mut text, case, now);
+            write_left_out_and_held(&mut text, case);
             if let Some(map) = case.map() {
                 let _ = writeln!(text, "  - {}.", map_sentence(map));
             }
@@ -140,6 +140,26 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     }
     let _ = write!(text, "\n## Open the app on it\n\n```sh\nnpm run dev:sandbox -- {}\n```\n", sandbox.display());
     text
+}
+
+/// One line for each path whose facts the case states, but one whose sentence would say nothing.
+fn write_stated(text: &mut String, case: &Case, now: SystemTime) {
+    for (path, stated) in case.tree().stated(now).unwrap_or_default() {
+        let sentence = stated_sentence(&stated, now);
+        if !sentence.is_empty() {
+            let _ = writeln!(text, "  - `{}` stated: {sentence}.", path.display());
+        }
+    }
+}
+
+/// One line for each of the case's left-out and held expectations.
+fn write_left_out_and_held(text: &mut String, case: &Case) {
+    for left_out in case.left_out() {
+        let _ = writeln!(text, "  - {}.", left_out_sentence(left_out));
+    }
+    for held in case.held() {
+        let _ = writeln!(text, "  - {}.", held_sentence(held));
+    }
 }
 
 /// One line for each app open from no apps folder and each process the case states.
@@ -208,10 +228,78 @@ fn installed(app: &AppBundle) -> String {
     }
 }
 
-/// What the case's left-out expectation says: the category and the reason are named by their ids, which the sandbox
-/// crate has no dictionary to turn into the module's texts.
+/// The header's paragraph on the system's holders a `[system]` states: under which section of Suggestions they show.
+fn system_sentence(system: &StatedSystem) -> String {
+    let mut stated = Vec::new();
+    stated.extend(system.swap().map(|swap| format!("{} of swap in use (`swap`)", bytes(swap))));
+    stated.extend(
+        system.update().map(|update| format!("a macOS update of {} waiting (`pending-update`)", bytes(update))),
+    );
+    format!(
+        "\nThe sandbox's Mac holds {}: after a scan, Suggestions shows each under «Your data and the system», with \
+         where to free it; nothing of them can be selected.\n",
+        stated.join(" and ")
+    )
+}
+
+/// `count` bytes, and in GiB when it is a whole number of them.
+fn bytes(count: u64) -> String {
+    const GIB: u64 = 1 << 30;
+    if count > 0 && count.is_multiple_of(GIB) { format!("{} GiB", count / GIB) } else { format!("{count} bytes") }
+}
+
+/// What the case's left-out expectation says: where Suggestions shows it when the case states its kind, and the
+/// category and the reason named by their ids; a step tile is named by the English title the app shows, read from its
+/// module's texts (its key when the module has none).
 fn left_out_sentence(left_out: &LeftOutExpectation) -> String {
-    format!("Under '{}', {} left out: {}", left_out.category().as_str(), left_out.items(), left_out.reason().as_str())
+    let (category, items, reason) = (left_out.category().as_str(), left_out.items(), left_out.reason().as_str());
+    match left_out.kind() {
+        None => format!("Under '{category}', {items} left out: {reason}"),
+        Some(LeftOutKind::Kept) => {
+            format!("Under '{category}', {items} kept: {reason}; shown on neither Clean up nor Suggestions")
+        }
+        Some(LeftOutKind::Recent) => format!(
+            "Under «Held back for now» on Suggestions, a line without a checkbox: {reason} ({items} under \
+             '{category}'); a scan after enough days offers it"
+        ),
+        Some(LeftOutKind::NeedsStep) => format!(
+            "Under «Needs a step from you» on Suggestions, a tile titled {} with the size it frees ({items} under \
+             '{category}', no checkbox): take the step, scan again, and it is offered",
+            step_title(left_out.reason())
+        ),
+        Some(LeftOutKind::NeedsAdministrator | LeftOutKind::Locked) => format!(
+            "Under «Only you can remove» on Suggestions, a line without a checkbox: {reason} ({items} under \
+             '{category}')"
+        ),
+    }
+}
+
+/// The title of the step tile of `reason`: «its English text» from its module's `locales/en.json` in the repository,
+/// args as written; `` `<key>` `` when the module has no such text.
+fn step_title(reason: &fresher_core::TextKey) -> String {
+    let key = step_key(reason);
+    let english = key.as_str().split('.').next().and_then(|module| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("modules")
+            .join(module)
+            .join("locales")
+            .join("en.json");
+        let json = std::fs::read_to_string(path).ok()?;
+        Dictionary::parse(module, &json).ok()?.get(key.as_str()).map(str::to_owned)
+    });
+    english.map_or_else(|| format!("`{}`", key.as_str()), |title| format!("«{title}»"))
+}
+
+/// What the case's held expectation says: the category is named by its id.
+fn held_sentence(held: &HeldExpectation) -> String {
+    format!(
+        "Under «Held back for now» on Suggestions, a row with a checkbox, never ticked for you ({} under '{}'): tick \
+         it, and Review asks the High tick before it goes",
+        held.items(),
+        held.category().as_str()
+    )
 }
 
 /// What the sandbox answers for a guarded folder or other apps' data, in words.
@@ -238,7 +326,7 @@ fn access_sentence(capability: Capability, access: Access) -> String {
     }
 }
 
-/// What a path states instead of having it, in words: its kind, owner, flags and times.
+/// What a path states instead of having it, in words: its kind, owner, flags, the space it takes on disk and its times.
 fn stated_sentence(stated: &Stated, now: SystemTime) -> String {
     let mut parts = Vec::new();
     parts.extend(stated.kind.map(|kind| match kind {
@@ -258,6 +346,7 @@ fn stated_sentence(stated: &Stated, now: SystemTime) -> String {
         }
         .to_owned()
     }));
+    parts.extend(stated.allocated.map(|size| format!("taking {} on disk", bytes(size.bytes()))));
     parts.extend(stated.changed.map(|time| format!("changed {}", when(time, now))));
     parts.extend(stated.accessed.map(|time| format!("last read {}", when(time, now))));
     parts.extend(stated.last_used.map(|time| format!("last used {}", when(time, now))));
@@ -281,17 +370,26 @@ fn when(time: Timestamp, now: SystemTime) -> String {
     if after { format!("in {count} {unit}") } else { format!("{count} {unit} ago") }
 }
 
-/// What the scan screen shows of an expected insight: its card, its numbers, its parts and their commands.
+/// What Suggestions shows of an expected insight: its section when the case states it, its card, its numbers, its
+/// parts and their commands.
 fn insight_sentence(insight: &InsightExpectation) -> String {
     let parts = match insight.parts() {
         0 => "its Details lists no part".to_owned(),
         parts => format!("its Details lists {parts} parts, {} with a command to copy", insight.commands()),
     };
     let copy = if insight.commands() > 0 { " Copy puts the command on the clipboard." } else { "" };
+    let section = match insight.section() {
+        None => "On Suggestions",
+        Some(InsightSection::Tool) => "Under «Your tools» on Suggestions",
+        Some(InsightSection::Holder) => "Under «Your data and the system» on Suggestions, with where to free it",
+    };
+    let numbers = match insight.figures() {
+        1 => "1 number".to_owned(),
+        figures => format!("{figures} numbers"),
+    };
     format!(
-        "Under «Shown, never removed», the card «{}» shows {} numbers; {parts}.{copy} Nothing of it can be selected.",
-        insight.identity(),
-        insight.figures()
+        "{section}, the card «{}» shows {numbers}; {parts}.{copy} Nothing of it can be selected.",
+        insight.identity()
     )
 }
 
@@ -528,6 +626,13 @@ reason = "in-use"
         }
 
         #[test]
+        fn a_file_without_a_system_header_names_no_holder() {
+            let text = checklist(&[CaseFile::parse(CASES).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            assert!(!text.contains("The sandbox's Mac holds"), "{text}");
+        }
+
+        #[test]
         fn a_sandbox_of_one_case_file_has_no_shared_world_warning() {
             let cases = CASES.replacen("kind = \"negative\"\n", "kind = \"negative\"\nspotlight = \"off\"\n", 1);
 
@@ -642,7 +747,8 @@ reason = "in-use"
                 "path = \"home/other.bin\"\n",
                 "path = \"home/other.bin\"\nowner = \"system\"\nage = \"60d\"\nchanged = \"30d\"\n\
                  [[case.file]]\npath = \"private/tmp/sock\"\nkind = \"socket\"\nflags = [\"no-unlink\", \"user-lock\"]\n\
-                 accessed = \"-2h\"\n[[case.dir]]\npath = \"private/tmp/theirs\"\nowner = \"other-user\"\nage = \"1d\"\nchanged = \"90s\"\n",
+                 accessed = \"-2h\"\n[[case.dir]]\npath = \"private/tmp/theirs\"\nowner = \"other-user\"\nage = \"1d\"\nchanged = \"90s\"\n\
+                 [[case.file]]\npath = \"home/big.bin\"\nsize = 2147483648\nallocated = 2147483648\n",
             );
 
             let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
@@ -651,6 +757,7 @@ reason = "in-use"
                 "  - `private/tmp/theirs` stated: owned by another user, changed 90 seconds ago.",
                 "  - `home/other.bin` stated: owned by the system, changed 30 days ago.",
                 "  - `private/tmp/sock` stated: a socket, locked, not removable, last read in 2 hours.",
+                "  - `home/big.bin` stated: taking 2 GiB on disk.",
             ] {
                 assert!(text.lines().any(|found| found == line), "{line}\n{text}");
             }
@@ -944,10 +1051,10 @@ reason = "in-use"
             assert_eq!(
                 lines,
                 [
-                    "  - Under «Shown, never removed», the card «orbstack» shows 3 numbers; its Details lists 4 parts, \
-                     3 with a command to copy. Copy puts the command on the clipboard. Nothing of it can be selected.",
-                    "  - Under «Shown, never removed», the card «docker-desktop» shows 2 numbers; its Details lists no \
-                     part. Nothing of it can be selected.",
+                    "  - On Suggestions, the card «orbstack» shows 3 numbers; its Details lists 4 parts, 3 with a \
+                     command to copy. Copy puts the command on the clipboard. Nothing of it can be selected.",
+                    "  - On Suggestions, the card «docker-desktop» shows 2 numbers; its Details lists no part. Nothing \
+                     of it can be selected.",
                 ]
             );
         }
@@ -990,6 +1097,121 @@ reason = "in-use"
 
             let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
             assert_eq!(lines, ["  - Under 'trial.caches', 2 left out: trial.error.failed."]);
+        }
+
+        #[test]
+        fn the_checklist_says_what_is_held_back() {
+            let cases = CASES.replace(
+                "path = \"home/other.bin\"\n",
+                "path = \"home/other.bin\"\n[[case.held]]\ncategory = \"trial.caches\"\nitems = 2\n",
+            );
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
+            assert_eq!(
+                lines,
+                ["  - Under «Held back for now» on Suggestions, a row with a checkbox, never ticked for you (2 under \
+                     'trial.caches'): tick it, and Review asks the High tick before it goes."]
+            );
+        }
+
+        #[test]
+        fn a_stated_kind_says_which_section_shows_the_left_out() {
+            let left_out = |kind: &str| {
+                format!(
+                    "[[case.left-out]]\ncategory = \"trial.caches\"\nreason = \"trial.error.{kind}\"\nitems = 1\n\
+                     kind = \"{kind}\"\n"
+                )
+            };
+            let all: String = ["kept", "recent", "needs-step", "needs-administrator", "locked"].map(left_out).concat();
+            let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{all}"));
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
+            assert_eq!(
+                lines,
+                [
+                    "  - Under 'trial.caches', 1 kept: trial.error.kept; shown on neither Clean up nor Suggestions.",
+                    "  - Under «Held back for now» on Suggestions, a line without a checkbox: trial.error.recent (1 \
+                     under 'trial.caches'); a scan after enough days offers it.",
+                    "  - Under «Needs a step from you» on Suggestions, a tile titled `trial.error.needs-step.step` \
+                     with the size it frees (1 under 'trial.caches', no checkbox): take the step, scan again, and it \
+                     is offered.",
+                    "  - Under «Only you can remove» on Suggestions, a line without a checkbox: \
+                     trial.error.needs-administrator (1 under 'trial.caches').",
+                    "  - Under «Only you can remove» on Suggestions, a line without a checkbox: trial.error.locked (1 \
+                     under 'trial.caches').",
+                ]
+            );
+        }
+
+        #[test]
+        fn a_step_tile_is_named_by_its_modules_english_title() {
+            let left_out = "[[case.left-out]]\ncategory = \"app-caches.library-caches\"\n\
+                            reason = \"app-caches.left-out.app-open\"\nitems = 1\nkind = \"needs-step\"\n";
+            let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{left_out}"));
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
+            assert_eq!(
+                lines,
+                [
+                    "  - Under «Needs a step from you» on Suggestions, a tile titled «Quit {subject} to free {size}» with \
+                  the size it frees (1 under 'app-caches.library-caches', no checkbox): take the step, scan again, \
+                  and it is offered."
+                ]
+            );
+        }
+
+        #[test]
+        fn an_insight_of_two_figures_shows_numbers() {
+            let insight = "[[case.insight]]\nidentity = \"orbstack\"\nfigures = 2\nparts = 0\ncommands = 0\n";
+            let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{insight}"));
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            assert!(text.contains("the card «orbstack» shows 2 numbers;"), "{text}");
+        }
+
+        #[test]
+        fn a_stated_section_names_the_insights_section() {
+            let insights = "[[case.insight]]\nidentity = \"orbstack\"\nfigures = 1\nparts = 0\ncommands = 0\n\
+                            section = \"tool\"\n[[case.insight]]\nidentity = \"mail\"\nfigures = 1\nparts = 0\n\
+                            commands = 0\nsection = \"holder\"\n";
+            let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{insights}"));
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
+            assert_eq!(
+                lines,
+                [
+                    "  - Under «Your tools» on Suggestions, the card «orbstack» shows 1 number; its Details lists no \
+                     part. Nothing of it can be selected.",
+                    "  - Under «Your data and the system» on Suggestions, with where to free it, the card «mail» shows \
+                     1 number; its Details lists no part. Nothing of it can be selected.",
+                ]
+            );
+        }
+
+        #[test]
+        fn the_header_names_the_systems_holders() {
+            let system = "feature = \"trial\"\n[system]\nswap = 2147483648\nupdate = 3221225472\n";
+            let cases = CASES.replacen("feature = \"trial\"\n", system, 1);
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            assert!(
+                text.contains(
+                    "The sandbox's Mac holds 2 GiB of swap in use (`swap`) and a macOS update of 3 GiB waiting \
+                     (`pending-update`): after a scan, Suggestions shows each under «Your data and the system», with \
+                     where to free it; nothing of them can be selected."
+                ),
+                "{text}"
+            );
         }
 
         #[test]

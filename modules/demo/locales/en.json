@@ -30,5 +30,6 @@
   "demo.finding.title": "Example: {name}",
   "demo.finding.reason": "Made up by the demo; it is not on your disk.",
   "demo.error.failed": "The demo module could not build its example findings.",
-  "demo.left-out.open": "The app that made it is open. Quit the app, then scan again."
+  "demo.left-out.open": "The app that made it is open. Quit the app, then scan again.",
+  "demo.left-out.open.step": "Quit the app to free {size}"
 }

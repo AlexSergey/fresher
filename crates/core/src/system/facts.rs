@@ -6,8 +6,8 @@ use std::sync::{Arc, OnceLock};
 
 use crate::{
     BundleId, CancelToken, DiskWalk, InstallRecords, InstalledApp, InstalledApps, InstalledList, KnownFolder,
-    KnownFolders, LaunchAgent, ProcessEntry, Project, Receipt, RunningApps, RunningSet, SubtreeQuery, SystemError,
-    SystemVersion, TeamId, WorkingFolder,
+    KnownFolders, LaunchAgent, ProcessEntry, Project, Receipt, RunningApps, RunningSet, Subtree, SubtreeQuery,
+    SystemError, SystemVersion, TeamId, WorkingFolder,
 };
 
 use super::small_file::{SMALL_FILE_LIMIT, SmallFile, SmallFiles, judge};
@@ -187,6 +187,14 @@ impl SystemFacts {
     pub fn walked_folder(&self, path: &Path) -> bool {
         let query = SubtreeQuery { folder: path.to_path_buf(), skip: Vec::new() };
         self.walk.get().is_some_and(|walk| walk.subtrees(&[query]).first().is_some_and(Option::is_some))
+    }
+
+    /// What the walk saw below `folder`, as one query of its tree with nothing skipped: its sizes, newest times and
+    /// whether it was read in full. `None` while no walk is set, and for a path the walk does not hold as a folder.
+    /// No disk is read.
+    pub fn subtree(&self, folder: &Path) -> Option<Subtree> {
+        let query = SubtreeQuery { folder: folder.to_path_buf(), skip: Vec::new() };
+        self.walk.get().and_then(|walk| walk.subtrees(&[query]).into_iter().next().flatten())
     }
 }
 
@@ -393,6 +401,7 @@ mod tests {
             let seen = Subtree {
                 sizes: crate::Sizes::complete(crate::ByteSize::new(1), crate::ByteSize::new(1)),
                 newest: None,
+                newest_file: None,
                 complete: true,
             };
             queries.iter().map(|query| self.0.contains(&query.folder).then_some(seen)).collect()
@@ -508,6 +517,21 @@ mod tests {
         }
 
         #[test]
+        fn no_walk_set_answers_no_subtree() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+
+            assert_eq!(facts.subtree(Path::new("/p")), None);
+        }
+
+        #[test]
+        fn a_path_the_walk_does_not_hold_has_no_subtree() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+            facts.set_walk(Arc::new(Held(vec!["/p".into()])));
+
+            assert_eq!(facts.subtree(Path::new("/q")), None);
+        }
+
+        #[test]
         fn a_second_walk_set_changes_nothing() {
             let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
             facts.set_walk(Arc::new(Held(vec!["/p".into()])));
@@ -550,6 +574,17 @@ mod tests {
             facts.set_walk(Arc::new(Held(vec!["/p".into()])));
 
             assert!(facts.walked_folder(Path::new("/p")));
+        }
+
+        #[test]
+        fn a_folder_of_the_walk_has_its_subtree() {
+            let facts = SystemFacts::new(&ports(&Arc::new(Counting::default())));
+            facts.set_walk(Arc::new(Held(vec!["/p".into()])));
+
+            let subtree = facts.subtree(Path::new("/p")).unwrap();
+
+            assert_eq!(subtree.sizes.allocated, crate::ByteSize::new(1));
+            assert!(subtree.complete);
         }
 
         #[test]

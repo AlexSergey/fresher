@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CategoryTotal, DangerLevel } from '../../ipc/bindings.generated';
+import type { CategoryTotal, DangerLevel, Finding } from '../../ipc/bindings.generated';
 
 import { NOTHING_SELECTED } from '../../state/selection';
 import { findingOf } from '../../test/finding-fixtures';
@@ -27,6 +27,17 @@ const PHOTO = findingOf({ bytes: 1_000, category: 'demo.photos', id: 7, level: '
 const CACHE = findingOf({ bytes: 2_000, category: 'demo.caches', id: 3, level: 'safe', name: 'cache' });
 
 const TOTALS = [PHOTOS, CACHES, LOGS, ARCHIVES];
+
+// Changed lately: held back, so its category (`demo.temp`, nothing offered) has no total; at High, with the module's
+// left-out reason as its own.
+const HELD: Finding = {
+  ...findingOf({ bytes: 4_000, category: 'demo.temp', id: 30, level: 'high', name: 'fresh' }),
+  hold: 'recent',
+  reason: { args: {}, key: 'demo.left-out.recent' },
+};
+
+// Held back in `demo.photos`, a category to check.
+const HELD_PHOTO: Finding = { ...HELD, category: 'demo.photos', id: 31 };
 
 const selected = (...categories: readonly string[]): typeof NOTHING_SELECTED => ({
   ...NOTHING_SELECTED,
@@ -74,9 +85,57 @@ describe('reviewGroups', () => {
     it('a category to check the overview no longer lists is not shown', () => {
       expect(reviewGroups({ ...NOTHING_SELECTED, toCheck: new Set(['demo.photos']) }, [])).toStrictEqual([]);
     });
+
+    it('a held-back pick is not one of its category to check', () => {
+      const groups = reviewGroups(
+        { ...NOTHING_SELECTED, findings: new Map([[HELD_PHOTO.id, HELD_PHOTO]]), toCheck: new Set(['demo.photos']) },
+        TOTALS,
+      );
+
+      expect(groups.map(({ category, count, rows }) => [category, rows.kind, count])).toStrictEqual([
+        ['demo.photos', 'to-check', 0],
+        ['demo.photos', 'picked', 1],
+      ]);
+      expect(groups[0]?.unchecked).toBe(3);
+    });
+
+    it('an ordinary pick is not drawn at High beside a held-back pick of its category', () => {
+      const groups = reviewGroups(
+        {
+          ...NOTHING_SELECTED,
+          findings: new Map([
+            [HELD_PHOTO.id, HELD_PHOTO],
+            [PHOTO.id, PHOTO],
+          ]),
+        },
+        TOTALS,
+      );
+
+      expect(
+        groups.map(({ category, highest, rows }) => [category, rows.kind === 'picked' && rows.held, highest]),
+      ).toStrictEqual([
+        ['demo.photos', false, 'medium'],
+        ['demo.photos', true, 'high'],
+      ]);
+    });
   });
 
   describe('positive cases', () => {
+    it('a held pick of a category without a total is listed', () => {
+      const [group, ...rest] = reviewGroups({ ...NOTHING_SELECTED, findings: new Map([[HELD.id, HELD]]) }, TOTALS);
+
+      expect(rest).toStrictEqual([]);
+      expect(group).toMatchObject({
+        category: 'demo.temp',
+        count: 1,
+        highest: 'high',
+        rows: { findings: [HELD], held: true, kind: 'picked' },
+        sizes: { allocated: 4_000 },
+        unchecked: 0,
+      });
+      expect(group?.rows.kind === 'picked' ? group.rows.findings[0]?.reason.key : null).toBe('demo.left-out.recent');
+    });
+
     it('a picked finding ticked in Review goes, the others of its tile stay listed', () => {
       const other = { ...PHOTO, id: 8, sizes: { ...PHOTO.sizes, allocated: 500 } };
       const [group] = reviewGroups(

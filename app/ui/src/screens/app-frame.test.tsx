@@ -42,7 +42,7 @@ const renderFrame = async (navigation: Navigation = createNavigation()): Promise
       <AppFrame />
     </AppProviders>,
   );
-  await screen.findByRole('heading', { level: 1, name: 'Scan' });
+  await screen.findByRole('heading', { level: 1, name: 'Clean up' });
 
   return { navigation, store };
 };
@@ -156,7 +156,7 @@ describe('AppFrame', () => {
       await renderFrame();
       await screen.findByRole('button', { name: 'Apps' });
 
-      expect(navItems()).toStrictEqual(['Scan', 'Apps', 'Review', 'Cleanups', 'Settings']);
+      expect(navItems()).toStrictEqual(['Clean up', 'Suggestions', 'Apps', 'Review', 'History', 'Settings']);
     });
 
     it('the sidebar has no Largest before the app info arrives', async () => {
@@ -164,7 +164,7 @@ describe('AppFrame', () => {
 
       await renderFrame();
 
-      expect(navItems()).toStrictEqual(['Scan', 'Apps', 'Review', 'Cleanups', 'Settings']);
+      expect(navItems()).toStrictEqual(['Clean up', 'Suggestions', 'Apps', 'Review', 'History', 'Settings']);
     });
 
     it('a category screen renders nothing while the modules are unknown', async () => {
@@ -183,7 +183,7 @@ describe('AppFrame', () => {
         expect(store.getState().dictionary).not.toBeNull();
       });
 
-      expect(screen.getByRole('button', { current: 'page', name: 'Scan' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('button', { current: 'page', name: 'Clean up' })).toHaveAttribute('aria-current', 'page');
       expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     });
 
@@ -194,7 +194,7 @@ describe('AppFrame', () => {
 
       await renderFrame(navigation);
 
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Scan');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Clean up');
     });
 
     it('the sidebar has no group heading', async () => {
@@ -211,8 +211,27 @@ describe('AppFrame', () => {
       await renderFrame();
       await screen.findByRole('button', { name: 'Largest' });
 
-      expect(navItems()).toStrictEqual(['Scan', 'Largest', 'Apps', 'Review', 'Cleanups', 'Settings']);
+      expect(navItems()).toStrictEqual(['Clean up', 'Suggestions', 'Largest', 'Apps', 'Review', 'History', 'Settings']);
       expect(screen.queryByRole('button', { name: /^Demo module/u })).toBeNull();
+    });
+
+    it('shows no suggestions count before a scan', async () => {
+      core();
+
+      await renderFrame();
+
+      expect(screen.getByRole('button', { name: 'Suggestions' })).toBeInTheDocument();
+    });
+
+    it('shows no count when there is nothing', async () => {
+      core();
+      const { store } = await renderFrame();
+
+      act(() => {
+        store.dispatch({ overview: { ...DEMO_OVERVIEW, suggestions: [] }, type: 'overview-loaded' });
+      });
+
+      expect(screen.getByRole('button', { name: 'Suggestions' })).toBeInTheDocument();
     });
 
     it('the review badge is absent with nothing selected', async () => {
@@ -257,7 +276,7 @@ describe('AppFrame', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
-      expect(screen.queryByRole('heading', { name: 'Scan' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Clean up' })).toBeNull();
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('General');
       expect(animations).toHaveLength(0);
     });
@@ -274,7 +293,7 @@ describe('AppFrame', () => {
         navigation.navigate({ from: 'demo.gone', kind: 'scan' });
       });
 
-      expect(screen.getByRole('heading', { level: 1, name: 'Scan' })).toHaveFocus();
+      expect(screen.getByRole('heading', { level: 1, name: 'Clean up' })).toHaveFocus();
     });
 
     it('nothing renders while the first run is loading', async () => {
@@ -300,21 +319,21 @@ describe('AppFrame', () => {
       expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     });
 
-    it('a refused first-run ask opens on Scan, not on the unreachable state', async () => {
+    it('a refused first-run ask opens on Clean up, not on the unreachable state', async () => {
       core({ getOnboarding: refuse(BUSY) });
       renderOpening();
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
       expect(screen.queryByText('Fresher is not answering')).toBeNull();
       expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
     });
 
-    it('an unanswered first-run ask opens on Scan, not on the unreachable state', async () => {
+    it('an unanswered first-run ask opens on Clean up, not on the unreachable state', async () => {
       core();
       const store = createCoreStore();
       renderOpening(store);
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
       expect(store.getState().onboarding).toBe('hidden');
       expect(screen.queryByText('Fresher is not answering')).toBeNull();
       expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
@@ -327,7 +346,7 @@ describe('AppFrame', () => {
       await screen.findByRole('heading', { level: 1, name: FIRST_RUN });
 
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(screen.queryByRole('heading', { level: 1, name: 'Scan' })).toBeNull();
+      expect(screen.queryByRole('heading', { level: 1, name: 'Clean up' })).toBeNull();
     });
   });
 
@@ -356,7 +375,7 @@ describe('AppFrame', () => {
       core({ getOnboarding: () => ({ due: false }) });
       renderOpening();
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
       expect(screen.getByRole('navigation', { name: 'Screens' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: FIRST_RUN })).toBeNull();
     });
@@ -378,14 +397,14 @@ describe('AppFrame', () => {
       expect(within(card as HTMLElement).getByRole('button', { name: /Details/ })).toHaveFocus();
     });
 
-    it('the sidebar lists Scan, Largest, Apps, Review, Cleanups and Settings, with Scan current on the scan screen', async () => {
+    it('the sidebar orders Clean up, Suggestions, Largest, Apps, Review, History and Settings, with Clean up current on the scan screen', async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
 
       await renderFrame();
       await screen.findByRole('button', { name: 'Largest' });
 
-      expect(navItems()).toStrictEqual(['Scan', 'Largest', 'Apps', 'Review', 'Cleanups', 'Settings']);
-      expect(screen.getByRole('button', { current: 'page', name: 'Scan' })).toBeInTheDocument();
+      expect(navItems()).toStrictEqual(['Clean up', 'Suggestions', 'Largest', 'Apps', 'Review', 'History', 'Settings']);
+      expect(screen.getByRole('button', { current: 'page', name: 'Clean up' })).toBeInTheDocument();
     });
 
     it('the sidebar lists Largest while the build shows it', async () => {
@@ -481,16 +500,49 @@ describe('AppFrame', () => {
       expect(screen.getByRole('button', { name: 'Review 1 to check in Review' })).toBeInTheDocument();
     });
 
+    it('counts the core total of suggestion lines', async () => {
+      core();
+      const { store } = await renderFrame();
+      const sizes = DEMO_OVERVIEW.found;
+
+      act(() => {
+        store.dispatch({
+          overview: {
+            ...DEMO_OVERVIEW,
+            suggestions: [
+              { lines: 2, section: 'step', sizes },
+              { lines: 3, section: 'tool', sizes },
+            ],
+            suggestionsTotal: { lines: 5, sizes },
+          },
+          type: 'overview-loaded',
+        });
+      });
+
+      expect(screen.getByRole('button', { name: 'Suggestions 5 suggestions' })).toBeInTheDocument();
+    });
+
+    it('opens suggestions', async () => {
+      core();
+      const { navigation } = await renderFrame();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suggestions' }));
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggestions');
+      expect(screen.getByRole('button', { name: 'Suggestions' })).toHaveAttribute('aria-current', 'page');
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'suggestions' });
+    });
+
     it('choosing a nav item shows its screen and moves the focus to its heading', async () => {
       core();
       const { navigation } = await renderFrame();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Cleanups' }));
+      fireEvent.click(screen.getByRole('button', { name: 'History' }));
 
       const heading = screen.getByRole('heading', { level: 1 });
-      expect(heading).toHaveTextContent('Cleanups');
+      expect(heading).toHaveTextContent('History');
       expect(heading).toHaveFocus();
-      expect(screen.getByRole('button', { name: 'Cleanups' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute('aria-current', 'page');
       expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups' });
     });
 
@@ -505,7 +557,7 @@ describe('AppFrame', () => {
       expect(heading).toHaveFocus();
       expect(screen.getByRole('button', { name: 'Largest' })).toHaveAttribute('aria-current', 'page');
       expect(
-        within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: 'Scan' }),
+        within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: 'Clean up' }),
       ).not.toHaveAttribute('aria-current');
       expect(navigation.getScreen()).toStrictEqual({ kind: 'largest' });
     });
@@ -526,10 +578,10 @@ describe('AppFrame', () => {
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Apps' })).toHaveAttribute('aria-current', 'page');
-      expect(screen.getByRole('button', { name: 'Scan' })).not.toHaveAttribute('aria-current');
+      expect(screen.getByRole('button', { name: 'Clean up' })).not.toHaveAttribute('aria-current');
     });
 
-    it("a category's details render with its name, the focus on its heading and Scan current", async () => {
+    it("a category's details render with its name, the focus on its heading and Clean up current", async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
       const { navigation } = await renderFrame();
 
@@ -540,7 +592,7 @@ describe('AppFrame', () => {
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading).toHaveTextContent('Example caches');
       expect(heading).toHaveFocus();
-      expect(screen.getByRole('button', { current: 'page', name: 'Scan' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('button', { current: 'page', name: 'Clean up' })).toHaveAttribute('aria-current', 'page');
     });
 
     it('the first screen does not take the focus', async () => {
@@ -561,13 +613,13 @@ describe('AppFrame', () => {
 
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Review');
       // Still there while it fades, but hidden from assistive technology and out of reach.
-      expect(screen.getByText('Scan', { selector: 'h1' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Scan' })).toBeNull();
+      expect(screen.getByText('Clean up', { selector: 'h1' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Clean up' })).toBeNull();
       expect(animations.map(({ keyframes }) => keyframes)).toStrictEqual([[{ opacity: 1 }, { opacity: 0 }]]);
 
       await animations[0]?.finish();
 
-      expect(screen.queryByText('Scan', { selector: 'h1' })).toBeNull();
+      expect(screen.queryByText('Clean up', { selector: 'h1' })).toBeNull();
     });
 
     it("a refused scan shows a toast with the core's text", async () => {

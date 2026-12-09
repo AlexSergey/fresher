@@ -23,6 +23,13 @@ pub trait Module: Send + Sync {
 
     /// Called once after the walk.
     fn finish(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError>;
+
+    /// Called only when the user asks to check the module's insights again, and only for a module whose descriptor
+    /// says [`ModuleDescriptor::with_recheck`]: describes again from what the last walk saw; never pushes a finding or
+    /// a left-out. The default describes nothing.
+    fn recheck(&self, _cx: &ModuleContext<'_>, _out: &mut dyn FindingSink) -> Result<(), ModuleError> {
+        Ok(())
+    }
 }
 
 /// Who a module is: its id, its group, its categories, its settings, its texts, the checks of the tools it needs and
@@ -38,6 +45,7 @@ pub struct ModuleDescriptor {
     problems: Vec<TextKey>,
     kinds: Vec<(TextKey, LeftOutKind)>,
     choices: Vec<ModuleChoice>,
+    rechecks: bool,
 }
 
 /// A way to pick a module's categories in one step ("Remove everything", "Keep settings"): a name and the categories
@@ -148,7 +156,15 @@ impl ModuleDescriptor {
             problems: Vec::new(),
             kinds: Vec::new(),
             choices: Vec::new(),
+            rechecks: false,
         })
+    }
+
+    /// This descriptor for a module whose insights the user may check again ([`Module::recheck`]).
+    #[must_use]
+    pub const fn with_recheck(mut self) -> Self {
+        self.rechecks = true;
+        self
     }
 
     /// This descriptor with the command that tells whether a tool it needs is ready: success means ready. Refused
@@ -185,10 +201,10 @@ impl ModuleDescriptor {
         Ok(self)
     }
 
-    /// This descriptor with the kind of each left-out reason that does not keep an item only for now: kept for good
-    /// (in use, or never a candidate by its nature), needs an administrator, or locked by the user. A reason not
-    /// listed keeps an item for now. Refused when a key is not one of the declared problems (`with_problems` comes
-    /// first) or is listed twice.
+    /// This descriptor with the kind of each left-out reason: kept for good (in use, or never a candidate by its
+    /// nature), held back only by time, held back until the user does something, needs an administrator, or locked by
+    /// the user. Every reason should be listed; a reason not listed needs a step. Refused when a key is not one of the
+    /// declared problems (`with_problems` comes first) or is listed twice.
     pub fn with_kinds(mut self, kinds: Vec<(TextKey, LeftOutKind)>) -> Result<Self, DescriptorError> {
         let mut seen = BTreeSet::new();
         for (key, _) in &kinds {
@@ -266,14 +282,19 @@ impl ModuleDescriptor {
         &self.kinds
     }
 
-    /// The kind of a left-out for `reason`: the one `with_kinds` gives it, or for now.
+    /// The kind of a left-out for `reason`: the one `with_kinds` gives it, or needs a step.
     pub fn left_out_kind(&self, reason: &TextKey) -> LeftOutKind {
-        self.kinds.iter().find(|(key, _)| key == reason).map_or(LeftOutKind::ForNow, |(_, kind)| *kind)
+        self.kinds.iter().find(|(key, _)| key == reason).map_or(LeftOutKind::NeedsStep, |(_, kind)| *kind)
     }
 
     /// The choices of the module's page, in the order it declared them; empty for a module without.
     pub fn choices(&self) -> &[ModuleChoice] {
         &self.choices
+    }
+
+    /// Whether the user may check the module's insights again ([`Self::with_recheck`]).
+    pub const fn rechecks(&self) -> bool {
+        self.rechecks
     }
 
     fn needed_tools(&self) -> impl Iterator<Item = ToolId> {
@@ -710,19 +731,26 @@ mod tests {
         }
 
         #[test]
-        fn a_reason_given_no_kind_is_kept_for_now() {
+        fn a_reason_not_listed_needs_a_step() {
             let descriptor = ModuleDescriptor::new(demo(), crate::ModuleGroup::Debug, vec![], vec![], LOCALES)
                 .unwrap()
-                .with_problems(vec![key("demo.left-out.open"), key("demo.left-out.current"), key("demo.left-out.root")])
+                .with_problems(vec![
+                    key("demo.left-out.open"),
+                    key("demo.left-out.current"),
+                    key("demo.left-out.recent"),
+                    key("demo.left-out.root"),
+                ])
                 .unwrap()
                 .with_kinds(vec![
                     (key("demo.left-out.current"), crate::LeftOutKind::Kept),
+                    (key("demo.left-out.recent"), crate::LeftOutKind::Recent),
                     (key("demo.left-out.root"), crate::LeftOutKind::NeedsAdministrator),
                 ])
                 .unwrap();
 
-            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.open")), crate::LeftOutKind::ForNow);
-            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.unknown")), crate::LeftOutKind::ForNow);
+            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.open")), crate::LeftOutKind::NeedsStep);
+            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.unknown")), crate::LeftOutKind::NeedsStep);
+            assert_eq!(descriptor.left_out_kind(&key("demo.left-out.recent")), crate::LeftOutKind::Recent);
             assert_eq!(descriptor.left_out_kind(&key("demo.left-out.current")), crate::LeftOutKind::Kept);
             assert_eq!(descriptor.left_out_kind(&key("demo.left-out.root")), crate::LeftOutKind::NeedsAdministrator);
         }
@@ -780,6 +808,7 @@ mod tests {
                     sizes: crate::Sizes::ZERO,
                     path: "/a".into(),
                     title: crate::Text::new(key("demo.finding.title")),
+                    subject: None,
                 },
             );
 
@@ -811,6 +840,20 @@ mod tests {
             assert_eq!(error, Err(ModuleError::Cancelled));
             assert_eq!(ModuleError::Cancelled.to_string(), "the module stopped: the operation was cancelled");
         }
+
+        #[test]
+        fn a_module_does_not_recheck_unless_it_says_so() {
+            let cancel = CancelToken::new();
+            let settings = crate::ModuleSettings::empty(demo());
+            let system = crate::system::nothing_known();
+            let cx = ModuleContext::new(&StoppedClock, &NoCommands, &system, &settings, &cancel);
+            let module = EchoModule::new();
+            let mut found = Vec::new();
+
+            assert_eq!(module.recheck(&cx, &mut found), Ok(()));
+            assert_eq!(found, []);
+            assert!(!module.descriptor().rechecks());
+        }
     }
 
     mod positive {
@@ -835,6 +878,13 @@ mod tests {
             assert_eq!(cx.settings().module(), demo());
             assert!(!cx.is_walk_complete());
             assert!(cx.complete_walk().is_walk_complete());
+        }
+
+        #[test]
+        fn a_descriptor_with_recheck_rechecks() {
+            let descriptor = ModuleDescriptor::new(demo(), crate::ModuleGroup::Debug, vec![], vec![], LOCALES).unwrap();
+
+            assert!(descriptor.with_recheck().rechecks());
         }
 
         #[test]

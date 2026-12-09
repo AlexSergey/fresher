@@ -24,7 +24,7 @@ All of it is in `fresher-core` (`access.rs`, `removability.rs`) and knows nothin
 - A scan's **outcome** (`ScanOutcome`, in `scan-finished`) keeps apart why a result is incomplete: `Completed`;
   `Partial` when the scan got through its work but its coverage is incomplete; `Stopped` when it did not get through
   (cancelled, the walk or a module stopped early, its state not kept, a panic), whatever its coverage; `Failed`. The
-  Scan screen says "The scan was stopped" only for `Stopped`, and shows an incomplete coverage under its own heading,
+  Clean up says "The scan was stopped" only for `Stopped`, and shows an incomplete coverage under its own heading,
   "Some folders were not scanned": a notice per capability, then a line for the folders no capability opens. A stopped
   scan that also missed folders shows both. The Apps screen shows none of that block: only one short notice per
   capability that leaves an app's footprint incomplete (Full Disk Access, other apps' data), with the core's `missing`

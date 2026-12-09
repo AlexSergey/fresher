@@ -67,6 +67,10 @@ pub enum FixtureError {
     WrittenWithFill { path: PathBuf },
     #[error("the file {path} has more `written` bytes than its `size`")]
     WrittenOverSize { path: PathBuf },
+    #[error(
+        "the file {path} states an `allocated` size: only a sparse file without `written`, `text` or `kind` may, at most its `size`"
+    )]
+    AllocatedNotSparse { path: PathBuf },
     #[error("the file {path} has a `text` and a `{field}`: the text sets the content")]
     TextWith { path: PathBuf, field: &'static str },
     #[error("the file {path} has a `text` or a `size` of more than 4096 bytes: a small file is read whole")]

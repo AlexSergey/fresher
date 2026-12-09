@@ -8,7 +8,7 @@
     {
       "category": "local-ai-models.ollama",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "local-ai-models.left-out.ollama-unreadable"
@@ -33,6 +33,15 @@
         "completeness": "complete",
         "logical": 6981,
         "reclaimable": 20480
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 20480
+          }
+        },
+        "key": "local-ai-models.left-out.ollama-unreadable.step"
       }
     }
   ],

@@ -5,7 +5,7 @@ use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _, symlink};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use fresher_core::{SMALL_FILE_LIMIT, Timestamp};
+use fresher_core::{ByteSize, SMALL_FILE_LIMIT, Timestamp};
 use serde::Deserialize;
 
 use crate::app_bundle::AppBundle;
@@ -99,6 +99,10 @@ struct FileSpec {
     /// tree is built in; its size is theirs, or with a `size` (at most [`SMALL_FILE_LIMIT`]) the text followed by
     /// spaces up to it, so the file's size does not depend on where the tree is built. Never with `fill` or `kind`.
     text: Option<String>,
+    /// With the sparse fill only, no head, text or kind: the space the file is stated to take on the disk, at most its
+    /// size, read instead of the disk's by the reference walk and by sandbox mode (a holder of gigabytes without
+    /// writing them). The disk still holds a sparse file.
+    allocated: Option<u64>,
 }
 
 /// What a file holds: nothing (sparse, costs no disk), real bytes of a fixed pattern, or a valid cache directory tag.
@@ -209,14 +213,16 @@ impl TreeDescription {
         let dirs = self
             .dirs
             .iter()
-            .map(|dir| (&dir.path, dir.changed.as_deref(), dir.accessed.as_deref(), dir.owner, &dir.flags, None));
+            .map(|dir| (&dir.path, dir.changed.as_deref(), dir.accessed.as_deref(), dir.owner, &dir.flags, None, None));
         let files = self.files.iter().map(|file| {
-            (&file.path, file.changed.as_deref(), file.accessed.as_deref(), file.owner, &file.flags, file.kind)
+            let (changed, accessed) = (file.changed.as_deref(), file.accessed.as_deref());
+            (&file.path, changed, accessed, file.owner, &file.flags, file.kind, file.allocated)
         });
         let no_flags = BTreeSet::new();
-        let links = self.symlinks.iter().map(|link| (&link.path, link.changed.as_deref(), None, None, &no_flags, None));
+        let links =
+            self.symlinks.iter().map(|link| (&link.path, link.changed.as_deref(), None, None, &no_flags, None, None));
         let mut stated = Vec::new();
-        for (path, changed, accessed, owner, flags, kind) in dirs.chain(files).chain(links) {
+        for (path, changed, accessed, owner, flags, kind, allocated) in dirs.chain(files).chain(links) {
             let stamp = |offset: Option<&str>| -> Result<Option<Timestamp>, FixtureError> {
                 Ok(time_of(path, offset, None, now)?.map(Timestamp::from_system_time))
             };
@@ -226,7 +232,7 @@ impl TreeDescription {
                 owner,
                 flags: flags.clone(),
                 kind,
-                allocated: None,
+                allocated: allocated.map(ByteSize::new),
                 last_used: None,
                 installed_by: None,
             };
@@ -398,6 +404,9 @@ impl TreeDescription {
                     return Err(FixtureError::FillOverCap { path: file.path.clone() });
                 }
             }
+            if let Some(allocated) = file.allocated {
+                check_allocated(file, allocated)?;
+            }
             if let Some(written) = file.written {
                 check_written(file, written)?;
                 filled = filled.saturating_add(written);
@@ -420,6 +429,16 @@ fn check_written(file: &FileSpec, written: u64) -> Result<(), FixtureError> {
     }
     if written > MAX_FILLED_FILE {
         return Err(FixtureError::FillOverCap { path: file.path.clone() });
+    }
+    Ok(())
+}
+
+/// A file's stated `allocated` size comes with the sparse fill only, without a head, a text or a kind, and fits inside
+/// its size.
+fn check_allocated(file: &FileSpec, allocated: u64) -> Result<(), FixtureError> {
+    let sparse = file.fill.unwrap_or_default() == Fill::Sparse;
+    if !sparse || file.written.is_some() || file.text.is_some() || file.kind.is_some() || allocated > file.size {
+        return Err(FixtureError::AllocatedNotSparse { path: file.path.clone() });
     }
     Ok(())
 }
@@ -884,6 +903,21 @@ mod tests {
         }
 
         #[test]
+        fn an_allocated_size_on_a_file_that_is_not_plain_sparse_is_refused() {
+            let texts = [
+                "[[file]]\npath = \"a\"\nsize = 8192\nfill = \"data\"\nallocated = 4096\n",
+                "[[file]]\npath = \"a\"\nsize = 8192\nwritten = 4096\nallocated = 4096\n",
+                "[[file]]\npath = \"a\"\ntext = \"x\"\nallocated = 1\n",
+                "[[file]]\npath = \"a\"\nsize = 8192\nkind = \"socket\"\nallocated = 4096\n",
+                "[[file]]\npath = \"a\"\nsize = 4096\nallocated = 4097\n",
+            ];
+
+            for text in texts {
+                assert!(matches!(parse(text).unwrap_err(), FixtureError::AllocatedNotSparse { .. }), "{text}");
+            }
+        }
+
+        #[test]
         fn written_over_the_size_is_refused() {
             let error = parse("[[file]]\npath = \"a\"\nsize = 4096\nwritten = 4097\n").unwrap_err();
 
@@ -1249,6 +1283,24 @@ mod tests {
                 assert_eq!(metadata.len(), size, "{name}");
                 assert_eq!(metadata.blocks() * 512, blocks, "{name}");
             }
+        }
+
+        #[test]
+        fn an_allocated_size_is_stated_and_the_file_stays_sparse() {
+            let folder = tempfile::tempdir().unwrap();
+            let text = "[[file]]\npath = \"big.bin\"\nsize = 2147483648\nallocated = 2147483648\n";
+            let description = TreeDescription::from_toml_str(text).unwrap();
+
+            description.build_at(folder.path(), now()).unwrap();
+
+            let stated = description.stated(now()).unwrap();
+            assert_eq!(stated.len(), 1);
+            assert_eq!(stated[0].0, PathBuf::from("big.bin"));
+            assert_eq!(stated[0].1.allocated, Some(fresher_core::ByteSize::new(2_147_483_648)));
+            let metadata = std::fs::metadata(folder.path().join("big.bin")).unwrap();
+            assert_eq!(metadata.len(), 2_147_483_648);
+            assert_eq!(metadata.blocks(), 0);
+            assert_eq!(description.filled_bytes(), 0);
         }
 
         #[test]

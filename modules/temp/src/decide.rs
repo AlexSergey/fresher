@@ -61,18 +61,23 @@ impl Reason {
             Self::Special | Self::Lock => LeftOutKind::Kept,
             Self::System => LeftOutKind::NeedsAdministrator,
             Self::Locked => LeftOutKind::Locked,
-            Self::AppOpen | Self::Recent | Self::NoSystem => LeftOutKind::ForNow,
+            Self::AppOpen | Self::NoSystem => LeftOutKind::NeedsStep,
+            Self::Recent => LeftOutKind::Recent,
         }
     }
 }
 
 /// What becomes of one item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Verdict {
     /// Kept, and reported as left out with the reason.
-    LeftOut(Reason),
+    /// The second part is the name of the running app the item is named after, for `AppOpen`.
+    LeftOut(Reason, Option<String>),
     /// Not the module's to answer: the walk could not read the whole folder, and reports what it could not read.
     NotClaimed,
+    /// Held back for now: changed or read within the setting's days, its newest change `newest` known and not in the
+    /// future. Reported as a finding the user may tick, at High.
+    Held { newest: Timestamp },
     /// Offered: nothing in it changed for `age_days` whole days, more than the setting's.
     Offered { age_days: u64 },
 }
@@ -86,18 +91,18 @@ pub(crate) enum Verdict {
 /// 5. the running apps cannot be listed: `NoSystem`;
 /// 6. named after a running app, with or without one leading dot, compared as bytes: `AppOpen`;
 /// 7. a folder whose inside was not read in full: not claimed;
-/// 8. the newest change unknown, in the future or not more than the days ago, or a file read within the days:
-///    `Recent`;
-/// 9. offered.
+/// 8. the newest change unknown or in the future, or a file read in the future: `Recent`;
+/// 9. the newest change not more than the days ago, or a file read within the days: held, with that newest change;
+/// 10. offered.
 pub(crate) fn decide(item: &Item<'_>, scan: &Scan<'_>) -> Verdict {
     let inside = item.inside.as_ref();
     let folder = item.kind == EntryKind::Folder;
     let facts = item.facts;
     if is_lock(item.name) || (folder && inside.is_some_and(|inside| inside.lock_named)) {
-        return Verdict::LeftOut(Reason::Lock);
+        return Verdict::LeftOut(Reason::Lock, None);
     }
     if item.kind == EntryKind::Other || (folder && inside.is_some_and(|inside| inside.special)) {
-        return Verdict::LeftOut(Reason::Special);
+        return Verdict::LeftOut(Reason::Special, None);
     }
     if !facts.owned_by_user
         || facts.system_immutable
@@ -105,14 +110,14 @@ pub(crate) fn decide(item: &Item<'_>, scan: &Scan<'_>) -> Verdict {
         || (folder && inside.is_some_and(|inside| inside.foreign))
         || is_system(item.name)
     {
-        return Verdict::LeftOut(Reason::System);
+        return Verdict::LeftOut(Reason::System, None);
     }
     if facts.user_immutable {
-        return Verdict::LeftOut(Reason::Locked);
+        return Verdict::LeftOut(Reason::Locked, None);
     }
-    let Ok(running) = scan.running else { return Verdict::LeftOut(Reason::NoSystem) };
-    if running.apps().iter().any(|app| app.bundle_ids.iter().any(|id| named_after(item.name, id))) {
-        return Verdict::LeftOut(Reason::AppOpen);
+    let Ok(running) = scan.running else { return Verdict::LeftOut(Reason::NoSystem, None) };
+    if let Some(app) = running.apps().iter().find(|app| app.bundle_ids.iter().any(|id| named_after(item.name, id))) {
+        return Verdict::LeftOut(Reason::AppOpen, Some(app.name.clone()));
     }
     let (newest, accessed) = if folder {
         let Some(inside) = inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
@@ -121,12 +126,17 @@ pub(crate) fn decide(item: &Item<'_>, scan: &Scan<'_>) -> Verdict {
         (newest(&[item.modified, item.changed]), item.accessed)
     };
     let days = u64::from(scan.days) * DAY;
-    let Some(age) = newest.and_then(|newest| scan.now.secs().checked_sub(newest.secs())) else {
-        return Verdict::LeftOut(Reason::Recent);
+    let Some((newest, age)) =
+        newest.and_then(|newest| scan.now.secs().checked_sub(newest.secs()).map(|age| (newest, age)))
+    else {
+        return Verdict::LeftOut(Reason::Recent, None);
     };
+    if accessed.is_some_and(|accessed| accessed > scan.now) {
+        return Verdict::LeftOut(Reason::Recent, None);
+    }
     let read_lately = accessed.is_some_and(|accessed| scan.now.secs().saturating_sub(accessed.secs()) <= days);
     if age <= days || read_lately {
-        return Verdict::LeftOut(Reason::Recent);
+        return Verdict::Held { newest };
     }
     Verdict::Offered { age_days: age / DAY }
 }

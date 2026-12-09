@@ -16,7 +16,7 @@ import downloadsTexts from '../../../../modules/downloads/locales/en.json' with 
 import { iconOf } from './category-icons';
 import { accessStatus, FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount, recentCount } from './left-out';
 
 // A scan of the downloads and installers module as the core streams it, and a second state of the same module before
 // Downloads is allowed. In the first one an unfinished download and its empty placeholder, a Safari download, a
@@ -164,7 +164,7 @@ export const DOWNLOADS_UNAVAILABLE_MODULES: readonly ModuleInfo[] = modulesOf(fa
 
 // One download held back, titled by its name as its finding would be.
 const left = (category: string, key: string, name: string, bytes: number): LeftOutCount =>
-  forNowCount(category, `downloads.left-out.${key}`, sized(bytes), [
+  (key === 'recent' ? recentCount : needsStepCount)(category, `downloads.left-out.${key}`, sized(bytes), [
     leftOutEntry({ args: { name: text(name) }, key: 'downloads.title' }, `${FOLDER}/${name}`, sized(bytes)),
   ]);
 
@@ -228,6 +228,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals,
   unremovable: [],
 });

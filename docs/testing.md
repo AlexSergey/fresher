@@ -309,7 +309,7 @@ cleanups of a hundred items through the real journal.
   unaffected.
 - `src/test/trash-view.ts` holds the samples of the Trash view (a line with a share, a dated one, one not measured, two
   Trashes); the e2e mock plays them (`SCRIPTS.trash`, `trashDated`, `trashCleaning`, `trashNotMeasured`, `trashTwo`,
-  `get_trash` and `open_trash`, which refuses an unlisted index) on the scan screen (visual and axe), a cleanup that
+  `get_trash` and `open_trash`, which refuses an unlisted index) on Clean up (visual and axe), a cleanup that
   grows the line, Open Trash, and a result with no button named "empty".
 - UI e2e and visual tests: `app/ui/e2e/`, the core mocked with `e2e/core-mock.ts` (answers, refusals, the events a
   scan streams through the channel, a scan held mid-stream until `releaseScan` or Stop, a scan paced by `interval`
@@ -319,7 +319,7 @@ cleanups of a hundred items through the real journal.
   selection, compares the echo, streams a cleanup item by item (held after `hold` items until `releaseCleanup` or
   Stop), keeps a history and puts back, and `requestQuit` plays the close guard's `quit-requested`. `SCRIPTS` there are
   the scripts the flows and screenshots play (`cleaning`, `cleaningHeld`, `cleaningLeftOut`, `cleanupsEmpty` for the
-  cleanup); `flows.spec.ts` walks select → review → confirm to the Trash → progress → result → Cleanups → put back,
+  cleanup); `flows.spec.ts` walks select → review → confirm to the Trash → progress → result → History → put back,
   the permanent path, Stop mid-cleanup, the items left out, a refused plan and the quit question;
   its ignore part (`e2e/support/ignore-mock.ts`, `SCRIPTS.ignoring`) answers `ignore` and `restore_ignored` for
   modules, groups and items (`ignore` with a finding, `restore_ignored` with a path) and keeps the lists for the
@@ -350,7 +350,7 @@ cleanups of a hundred items through the real journal.
   everything takes the other copy, the older copy goes alone); a refused part named on its left-out line; the notice of
   App Management; a refused uninstall reloading the page; the confirmation with one item and "and N more files"; Review
   showing a refusal. Scenarios `apps`, `appsDenied` and `appsTwins`; the gallery holds the product components.
-- **The Scan screen's flows** (`e2e/scan.spec.ts`, `e2e/flows.spec.ts`; plan 042): the disk card's legend and arcs
+- **Clean up's flows** (`e2e/scan.spec.ts`, `e2e/flows.spec.ts`; plan 042): the disk card's legend and arcs
   highlight each other and each "i" opens the core's description; the scanning card's percent and "Looking at";
   a group's Select all (Safe and Usually safe only) ticks only that group, and a Look before removing group has none;
   a tile ticked on Scan sends nothing until its items are ticked in Review (it opens there with nothing ticked), and
@@ -363,6 +363,16 @@ cleanups of a hundred items through the real journal.
   mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text. Folders (plan
   052) ticks each folder the core offers (the one holding what Scan explains says why, with no checkbox), a ticked
   folder is reviewed under Your own files at High with the project line, and goes to the Trash and leaves the list.
+- **Suggestions' flows** (plan 061, `e2e/suggestions.spec.ts`, locators in `e2e/support/suggestions.ts`): no count
+  and the scan hint before a scan; the calm card, no count and no tile on Clean up when nothing is suggested; one
+  section with no ring; nothing ticked on its own and only a held-back item with a box; the sidebar's count; every
+  section in the core's order; Check again dimming the card and showing the tool's new figures; a held-back item ticked
+  into Review with its reason, the High tick asked, moved to the Trash; Clean up's tile opening the screen. The mock's
+  `SCRIPTS.suggestions` plays `src/test/suggestions-scan.ts` (every section) and answers `check_insights` with its
+  `recheck`: the `insights-changed` event and the answer after a delay (`suggestionsAsking` never answers within a
+  test); a module's scripts count their left-out lines on Suggestions as the core does (`withLeftOutLines`), so the
+  left-out lines of `flows`, `axe` and `keyboard` are proved where they now live: a step's tile or a line of Held back
+  for now. axe, the tab order and the baselines of its states are in `axe`, `keyboard` and `visual.spec.ts`.
 - **Review's flows** (`e2e/flows.spec.ts`): the summary card and its chips, a Look tile's items unticked and its pill
   amber, Move to the Trash inactive while nothing is ticked, ticking one item or the tile's all-checkbox, the pill
   turning green, the items the core receives (`preparedSelections` of `e2e/support/cleanup-mock.ts`).
@@ -492,6 +502,10 @@ target = "Library/Caches/com.example.editor/Cache.db"
 # `fill = "data"` writes real bytes of a fixed pattern instead of a sparse file, so freed space can be measured
 # (at most 1 GiB a file and 4 GiB a description; a larger one is refused). `fill = "cachedir-tag"` writes a valid
 # cache directory tag (its standard signature line, then a comment), never with a `size` or a `kind`.
+# `allocated = <bytes>` on a sparse file (no `fill`, `written`, `text` or `kind`; at most its `size`) states the space
+it
+# takes on the disk: the reference walk and sandbox mode read it instead of the disk's, so a holder of gigabytes is
+# tested without writing them (the `user-data` module's homes and case file).
 # `text = "..."` writes the file's bytes as UTF-8 (at most 4096, the small-file reader's limit; its size is theirs),
 # never with a `fill` or a `kind`: a pin, a manager's settings file or a pointer a module reads in `finish`. `{root}` in
 # it is written as the folder the tree is built in (a fixture tree's canonical path, a sandbox's folder): a launch
@@ -650,7 +664,7 @@ The case files:
   offered; a look-alike id's cache beside an uninstalled app stays; Keeper with keep-data moves its bundle, caches,
   logs and saved state and keeps its settings (a 1 MiB plist; the walk keeps a smaller file of an app's file places as a
   node too, as the Apps view asks for them, so it is a part as well) and support; Purger with everything also moves its settings and a launch agent; Twin, two copies of one id, keeps
-  the data as shared. The second file has an open app, kept, and a closed one uninstalled beside it. Cleanups puts each
+  the data as shared. The second file has an open app, kept, and a closed one uninstalled beside it. History puts each
   back.
 - `trial.toml`: the `trial` module. A look-alike folder, a trial folder with no marker next to it, a file named like a
   trial folder and a plain file next to a marker are never offered; a cache next to a marker goes to the Trash, a kept
@@ -811,6 +825,21 @@ The case files:
   files are sparse (64 or 8 GiB) with `written = 4194304`, so what they take on the disk is the same on every Mac. The
   cases with a disk file use `access = { other-apps-data = "granted" }`, and the runtimes' places are fixed, so
   `npm run sandbox -- all` leaves three of the four out (they write a path an earlier file wrote); walk them by name.
+- `user-data.toml`: the `user-data` module, described and never cleaned, so every case is a negative. Mail's `V10`
+  with two accounts (1.2 GiB) and Messages' attachments (1.1 GB) are one holder each (one figure, no part, no
+  command); Mail's own `MailData` and Messages' `chat.db` add nothing. Every big file is sparse with its `allocated`
+  size stated. Sandbox mode keeps out of `Pictures`, so a 1.1 GB library and a file named like one are not seen there;
+  the module's own tests describe a library and leave out a folder the walk does not open.
+- `suggestions.toml`: the Suggestions screen (plan 061), with every module (no `module`; the Debug group ignored in its
+  `[settings]`), one case or more per section. Needs a step from you: an open app's cache (`app-open`) and a download
+  running in an open browser (`browser-open`); held back for now: a temporary file changed yesterday and a log written
+  today (`[[case.held]]`, a row to tick, at High); only you can remove: a log of the system (`not-yours`) and a log you
+  locked (`locked`); your tools: OrbStack answering, one card of 2 figures, 4 parts and 3 commands; your data and the
+  system: Mail's `V10` over 1 GiB and the `[system]` header's 2 GiB of swap and 3 GiB waiting update. One old log is
+  offered, so Clean up keeps a card. Every left-out states its `kind` and every insight its `section`, so `EXPECTED.md`
+  names the section each shows under; sandbox mode keeps out of `Pictures`, so no Photos library is shown. Docker's
+  places are `docker.toml`'s, so `npm run sandbox -- all` leaves it out: walk it by name
+  (`npm run dev:sandbox -- suggestions`, [SU-01](./test-cases/suggestions.md)).
 
 A case file's paths are its own across every case file, so `npm run sandbox -- all` can write them into one sandbox;
 a file that writes a path an earlier file wrote is left out of `all` whole, named on stderr and in `EXPECTED.md`, and is
@@ -866,12 +895,37 @@ count (agent's call 6 of plan [011](./plans/011-diagnostics/00-design.md)). The 
 engine's counts: category, reason, items, sizes) only when something was left out, so a case file that leaves nothing out
 keeps its report.
 
+A stated `kind` on a `[[case.left-out]]` (`kept`, `recent`, `needs-step`, `needs-administrator`, `locked`) must be the
+kind the module gave that category and reason, and a stated `section` on a `[[case.insight]]` (`tool`, `holder`) the
+insight's; a run fails naming the case otherwise. Neither is required: a case that states none is not checked for it.
+
+A case file's `[system]` header states what its sandbox's Mac holds outside the files, in bytes: `swap`, the swap in
+use, and `update`, the size of a macOS update waiting in the start-up disk's `Update` volume (plan 061). `world.toml`
+writes it as `[system]`, and sandbox mode and the autotest answer them (`StatedSystem`, `StatedUpdate` in
+`crates/sandbox/src/stated_system.rs`): the swap is the stated one or cannot be read, and every volume's `Update`
+neighbour is the stated one or none, so a sandbox never shows the Mac's own swap or waiting update. The autotest
+checks the core's holders (`InsightsChanged` of the core's id) exactly against it, `swap` then `pending-update`, each
+when stated, none without a header; the golden holds a `holders` list only when there is one. Two files stating
+different headers make `all` refuse, naming both. `EXPECTED.md` names them in its header, under "Your data and the
+system".
+
+A case file checks held findings exactly too (plan 061): the scan's held findings the app can remove (the
+`held-back` page, which the user may tick), counted per category, must equal the sum of the file's `[[case.held]]`
+expectations in items; a category a module holds back that no case expects fails, naming it, and so does an expected
+category that is missing or differs in its count. A held finding the app cannot remove is not counted: it is listed
+with the others the user alone can remove. A negative's "never offered" check skips held findings: they are shown
+apart, never offered; a positive's `[case.expect]` is met only by an unheld finding.
+
 ### The case file
 
 ```toml
 feature = "trial"   # the feature: a module's id, or a part of the core (`cleanup-guards`)
 module = "trial"    # the module the autotest registers (absent: every module of the app)
 # high = "withheld" # optional, the only value: run with High withheld, as a build that withholds High does (absent: High offered)
+
+[system]            # optional: what the sandbox's Mac holds outside the files, in bytes (absent: none)
+swap = 2147483648   # optional: the swap in use
+update = 3221225472 # optional: a macOS update waiting in the start-up disk's `Update` volume
 
 # Negative cases first, then positive ones; names are unique; paths are relative to the sandbox folder, whose fake
 # home is `home/`.
@@ -900,6 +954,10 @@ after-cleanup = "in-trash"   # in-trash | emptied | skipped (with `reason`, a Sk
 category = "trial.caches"    # a category of the module's descriptor
 reason = "trial.error.failed"   # one of the module's declared problems (`with_problems`)
 items = 1                    # at least 1; the file's expectations of one category and reason add up
+kind = "needs-step"          # optional: kept | recent | needs-step | needs-administrator | locked, checked
+[[case.held]]                # optional, on any case: what the module holds back for now (a removable held finding)
+category = "trial.caches"    # a category of the module's descriptor
+items = 1                    # at least 1; the file's expectations of one category add up
 [case.map]                   # optional, on any case
 part = "explained"           # explained (a positive) | your-folders (a negative)
 at = "home/work/Sample app cache"   # optional: by default the folder of the case's first file
@@ -976,16 +1034,19 @@ a case allows, refuses or has not been asked for (and, for `not-asked`, that the
 lists a case's apps under it ("Installed: WebStorm 2025.3.1 (open)", "Open, not installed: CLion", "Found by Spotlight
 outside the apps folders: Far", and "Spotlight is off" for a case that turns it off) and its left-outs
 ("Under 'trial.caches', 2 left out: trial.error.failed"; the generator has no dictionary, so the category and the reason
-are named by their ids). A negative
+are named by their ids; with a stated `kind`, the Suggestions section that shows it: a step's tile titled by its key
+`<reason>.step`, a line under "Held back for now" or "Only you can remove", or nothing for a kept one). A negative
 expects nothing to be offered at or below its paths, nor at a folder above them that only it writes into, and its paths untouched after the cleanup; it has no
 `[case.expect]`. A positive's `item` is one of its own paths or their folders. Checked when read, by the generator and
 the autotest alike: unique names, every negative before every positive, plain relative paths inside the sandbox, no
 two cases writing a path, and `category` and `danger` that exist in the module's descriptor (the danger not below the
 category's); a `[[case.left-out]]` has `items` of at least 1, a category of the descriptor and a reason the category's module
-declares. `EXPECTED.md` in the generated sandbox is the same cases as a checklist, negatives first, one plain
-sentence each (a negative reads "never offered by `<module>`", the module the case file names; only a case file that
-declares no module would read "never offered", and every shipped file declares one, `cleanup-guards` and `storage-map`
-the `trial` module), and one more under a case with a `[case.map]`.
+declares; a `[[case.held]]` has `items` of at least 1 and a category of the descriptor (a row with a checkbox under
+"Held back for now" on Suggestions in `EXPECTED.md`: tick it, and Review asks the High tick). `EXPECTED.md` in the
+generated sandbox is the same cases as a checklist, negatives first, one plain sentence each (a negative reads "never
+offered by `<module>`", the module the case file names; a case file that declares no module, `suggestions`, reads
+"never offered"; `cleanup-guards` and `storage-map` name the `trial` module), and one more under a case with a
+`[case.map]`.
 
 A case may state what an external tool answers (plan 032): `[[case.tool]]` with `program` (a path relative to the
 sandbox, plain components, e.g. `Applications/OrbStack.app/Contents/MacOS/xbin/docker`), `args` (the exact arguments;
@@ -1002,10 +1063,11 @@ program and arguments is refused. `access = { other-apps-data = "granted" }` sta
 writes that many bytes at its head and nothing else (not with `text`, `data`, `cachedir-tag` or over the size), so a
 file of 64 GiB takes a known size on the disk; on APFS a head that is a multiple of 1 MiB is exact, and a sparse file
 of 16 MiB or less is allocated whole once written. `[[case.insight]]` (`identity`, kebab-case; `figures`, `parts`,
-`commands`, the counts) states an insight the module describes; the autotest compares the module's insights with the
-file's (a described insight no case expects fails, and so does an expected one that is not described), `EXPECTED.md`
-reads it as a card ("N numbers", "N parts", Copy when there are commands, nothing selectable), and the golden holds an
-`insights` list only when there is one.
+`commands`, the counts; `section`, optional, `tool` or `holder`) states an insight the module describes; the autotest
+compares the module's insights with the file's (a described insight no case expects fails, and so does an expected one
+that is not described), `EXPECTED.md` reads it as a card on Suggestions, under "Your tools" or "Your data and the
+system" when its section is stated ("N numbers", "N parts", Copy when there are commands, nothing selectable), and the
+golden holds an `insights` list only when there is one.
 
 `[case.map]` says where the core's by-place view shows the case's files (the UI no longer shows it, plan 027). `at` is
 one of the case's paths or their folders, and is required when the case's first file is at the sandbox's root; the
@@ -1089,7 +1151,8 @@ under a folder only Full Disk Access opens (`Pictures`, `Movies`, `Music`), whic
 part of the picture, never checked by the autotest. A scenery case has no `expect`, `map`, `left-out` or `insight`
 and a demo file has no `module`; a scenery case outside a demo file, and a negative or positive case inside one, are
 refused. `EXPECTED.md` of a demo world lists its cases and says what they show is not checked. The stated `allocated`
-size is a fact of `Stated` (`crates/testing`), written under an `[[entry]]` of `world.toml` only by a demo world: sandbox
+size is a fact of `Stated` (`crates/testing`), written under an `[[entry]]` of `world.toml` by a demo world and by a
+case's file that states `allocated`: sandbox
 mode reports it instead of the disk's allocated size, the cleaner still reads the disk, and nothing of it exists outside
 a sandbox. `[volume]` is answered by `StatedSpace` (sandbox mode and the demo scan test) for `Volumes::space`; identify
 and available stay the Mac's. Demo worlds live in `fixtures/demos/<world>.toml`; the generator takes one (or any case

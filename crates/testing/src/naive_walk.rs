@@ -6,13 +6,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use fresher_core::{
-    ByteSize, CACHEDIR_SIGNATURE, CACHEDIR_TAG, CancelToken, Claim, ClaimedPath, Completeness, DiskState, DiskWalk,
-    EntryKind, Inside, Interest, KnownFolder, KnownFolders, MarkerCheck, Match, NodeKind, NotScanned, Pattern, Sizes,
-    StateId, Subtree, SubtreeQuery, Timestamp, Unreadable, WalkError, WalkProgress, WalkRequest, WalkSummary,
+    CACHEDIR_SIGNATURE, CACHEDIR_TAG, CancelToken, Claim, ClaimedPath, Completeness, DiskState, DiskWalk, EntryKind,
+    Inside, Interest, KnownFolder, KnownFolders, MarkerCheck, Match, NodeKind, NotScanned, Pattern, Sizes, StateId,
+    Subtree, SubtreeQuery, Timestamp, Unreadable, WalkError, WalkProgress, WalkRequest, WalkSummary,
     is_bundle_id_shaped, is_valid_cachedir_tag,
 };
 
-use crate::entry_facts::{Seen, disk_kind, entry_facts};
+use crate::entry_facts::{Seen, disk_kind, entry_facts, own_sizes};
 use crate::fakes::lock;
 use crate::naive_places::{Listing, Listings};
 use crate::{FakeKnownFolders, FixedDiskState, StatedFacts};
@@ -61,17 +61,34 @@ struct WalkedFolder {
     listed: bool,
     /// Claimed whole: nothing inside it is recorded.
     whole: bool,
+    /// The newest modification or status change of a file, link or special entry right inside it (`.DS_Store` aside).
+    files_newest: Option<Timestamp>,
 }
 
 impl Walked {
     fn record(&mut self, path: &Path, sizes: Sizes, modified: Option<Timestamp>, listed: bool) {
-        self.folders.push(WalkedFolder { path: path.to_path_buf(), sizes, modified, listed, whole: false });
+        self.record_listed(path, sizes, modified, listed, None);
+    }
+
+    /// Records a folder whose entries were listed, the newest change of the files right inside it `files_newest`.
+    fn record_listed(
+        &mut self,
+        path: &Path,
+        sizes: Sizes,
+        modified: Option<Timestamp>,
+        listed: bool,
+        files_newest: Option<Timestamp>,
+    ) {
+        let folder = WalkedFolder { path: path.to_path_buf(), sizes, modified, listed, whole: false, files_newest };
+        self.folders.push(folder);
     }
 
     /// Records a folder claimed whole, listed in full when its sizes are complete.
     fn record_whole(&mut self, path: &Path, sizes: Sizes, modified: Option<Timestamp>) {
         let listed = sizes.completeness == Completeness::Complete;
-        self.folders.push(WalkedFolder { path: path.to_path_buf(), sizes, modified, listed, whole: true });
+        let folder =
+            WalkedFolder { path: path.to_path_buf(), sizes, modified, listed, whole: true, files_newest: None };
+        self.folders.push(folder);
     }
 
     /// The recorded folder of `query`, and the newest time and completeness of the recorded folders at or below it
@@ -89,6 +106,13 @@ impl Walked {
         Some(Subtree {
             sizes: folder.sizes,
             newest: counted.iter().filter_map(|below| below.modified).max(),
+            // Skipped folders included, as the scanner's frozen tree gives it.
+            newest_file: self
+                .folders
+                .iter()
+                .filter(|below| below.path.starts_with(&query.folder))
+                .filter_map(|below| below.files_newest)
+                .max(),
             // A folder claimed whole below the queried one: what changed inside it is not known.
             complete: counted.iter().all(|below| below.listed && !(below.whole && below.path != query.folder)),
         })
@@ -258,6 +282,7 @@ impl Walker<'_> {
         };
         let mut total = Sizes::ZERO;
         let mut complete = true;
+        let mut files_newest: Option<Timestamp> = None;
         for path in entries {
             if self.cancel.is_cancelled() {
                 return Err(WalkError::Cancelled);
@@ -276,6 +301,9 @@ impl Walker<'_> {
                 continue;
             }
             let kind = seen.kind();
+            if kind != EntryKind::Folder && path.file_name() != Some(std::ffi::OsStr::new(".DS_Store")) {
+                files_newest = files_newest.max(seen.modified().max(seen.changed()));
+            }
             self.summary.entries += 1;
             progress.entries += 1;
             progress.bytes = progress.bytes.checked_add(own_sizes(metadata, kind).logical).unwrap_or(progress.bytes);
@@ -300,11 +328,11 @@ impl Walker<'_> {
                 }
             } else {
                 self.report(&path, &seen, kind, device);
-                own_sizes(seen.metadata(), kind)
+                seen.own_sizes(kind)
             };
             total = add(total, inner);
         }
-        self.walked.record(dir, total, modified, complete);
+        self.walked.record_listed(dir, total, modified, complete, files_newest);
         self.listings.saw(dir, if complete { Listing::Read } else { Listing::Incomplete });
         Ok(total)
     }
@@ -362,8 +390,7 @@ impl Walker<'_> {
             let whole = interest.claim() == Claim::Whole;
             claimed_whole |= whole;
             let whole_folder = whole && kind == EntryKind::Folder;
-            let sizes =
-                if whole_folder { tree_sizes(path, device, &self.avoid) } else { own_sizes(seen.metadata(), kind) };
+            let sizes = if whole_folder { tree_sizes(path, device, &self.avoid) } else { seen.own_sizes(kind) };
             let inside = whole_folder.then(|| self.tree_inside(path, seen, device));
             let (holds, held_tag) = self.held(interest, path, kind);
             (self.on_match)(Match {
@@ -502,15 +529,6 @@ fn matches(interest: &Interest, folders: &FakeKnownFolders, path: &Path, kind: E
 fn has_suffix(name: &str, suffixes: &[String]) -> bool {
     let name = name.to_ascii_lowercase();
     suffixes.iter().any(|suffix| name.len() > suffix.len() && name.ends_with(suffix.as_str()))
-}
-
-/// The size of the entry itself: a file's or a socket's, pipe's or device's bytes; nothing for a folder or a link.
-fn own_sizes(metadata: &Metadata, kind: EntryKind) -> Sizes {
-    if matches!(kind, EntryKind::File | EntryKind::Other) {
-        Sizes::complete(ByteSize::new(metadata.len()), ByteSize::new(metadata.blocks() * 512))
-    } else {
-        Sizes::ZERO
-    }
 }
 
 /// The metadata of the entry named exactly `name` in the folder `dir`, as the folder lists it: on a volume that
@@ -1038,6 +1056,60 @@ mod tests {
 
         use super::{interest, paths, request, walk};
         use crate::{FixtureTree, NaiveWalk};
+
+        #[test]
+        fn the_newest_file_time_covers_a_file_changed_after_its_folders() {
+            let tree = FixtureTree::from_toml_str(
+                "[[file]]\npath = \"p/node_modules/x/index.js\"\nage = \"1d\"\nchanged = \"1d\"\n\
+                 [[file]]\npath = \"p/a\"\nage = \"9d\"\nchanged = \"9d\"\n\
+                 [[dir]]\npath = \"p/node_modules/x\"\nage = \"3d\"\nchanged = \"3d\"\n\
+                 [[dir]]\npath = \"p/node_modules\"\nage = \"4d\"\nchanged = \"4d\"\n\
+                 [[dir]]\npath = \"p\"\nage = \"5d\"\nchanged = \"5d\"\n",
+            )
+            .unwrap();
+            let roots = [tree.root().to_path_buf()];
+            let set = InterestSet::new();
+            let walk = NaiveWalk::new(tree.root()).with_stated(tree.stated().clone());
+            walk.walk(&request(&roots, &set), &CancelToken::new(), &mut |_| {}, &mut |_| {}).unwrap();
+            let p = tree.root().join("p");
+            let days_ago = |days: u64| Some(Timestamp::from_secs(crate::FIXTURE_NOW - days * 24 * 60 * 60));
+
+            let answers = walk.subtrees(&[
+                SubtreeQuery { folder: p.join("node_modules"), skip: vec![] },
+                SubtreeQuery { folder: p.clone(), skip: vec![p.join("node_modules")] },
+            ]);
+
+            let modules = answers[0].unwrap();
+            assert_eq!((modules.newest, modules.newest_file), (days_ago(3), days_ago(1)));
+            assert_eq!(answers[1].unwrap().newest_file, days_ago(1), "skips included");
+        }
+
+        #[test]
+        fn a_stated_allocated_size_reads_in_the_match_and_in_its_folders_subtree() {
+            let tree = FixtureTree::from_toml_str(
+                "[[file]]\npath = \"p/big.bin\"\nsize = 2147483648\nallocated = 2147483648\n\
+                 [[file]]\npath = \"p/sparse.bin\"\nsize = 1048576\n",
+            )
+            .unwrap();
+            let roots = [tree.root().to_path_buf()];
+            let mut set = InterestSet::new();
+            set.add(ModuleId::new("demo").unwrap(), &[interest(Pattern::Extension("bin".into()), Claim::Item, &[])]);
+            let walk = NaiveWalk::new(tree.root()).with_stated(tree.stated().clone());
+            let mut matches = Vec::new();
+            walk.walk(&request(&roots, &set), &CancelToken::new(), &mut |found| matches.push(found), &mut |_| {})
+                .unwrap();
+
+            let answers = walk.subtrees(&[SubtreeQuery { folder: tree.root().join("p"), skip: vec![] }]);
+
+            let big = matches.iter().find(|found| found.path.ends_with("big.bin")).unwrap();
+            assert_eq!(
+                (big.sizes.logical, big.sizes.allocated),
+                (ByteSize::new(2_147_483_648), ByteSize::new(2_147_483_648))
+            );
+            let subtree = answers[0].unwrap();
+            assert_eq!(subtree.sizes.allocated, ByteSize::new(2_147_483_648), "the sparse file takes no block");
+            assert!(subtree.complete);
+        }
 
         #[test]
         fn a_stated_change_reads_in_the_match_and_in_its_folders_inside() {

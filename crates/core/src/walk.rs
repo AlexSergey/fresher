@@ -47,6 +47,10 @@ pub struct Subtree {
     /// The newest modification time of the folder and of every folder below it, the skipped ones and everything
     /// inside them left out; `None` when none has one.
     pub newest: Option<Timestamp>,
+    /// The newest modification or status change of a file, link or special entry anywhere inside the folder, skipped
+    /// folders included (`.DS_Store` aside); `None` when it holds none. What changed in place inside a file moves no
+    /// folder's time, so a bound on everything inside takes this too.
+    pub newest_file: Option<Timestamp>,
     /// Every folder counted in `newest` was read in full: none unreadable, avoided, on another volume or collapsed, and
     /// none below `folder` claimed whole (nothing inside it is kept).
     pub complete: bool,

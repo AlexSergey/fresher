@@ -240,6 +240,7 @@ fn engine(fixture: &Path, data: &Path, apps: Apps) -> Engine {
         system,
         accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         points: Arc::new(fresher_engine::bench::NoPoints),
+        swap: Arc::new(fresher_testing::FakeSwap::unknown()),
     };
     let cleaner_ports = CleanerPorts {
         trash: Arc::new(FakeTrash::new(fixture.join("trash"))),

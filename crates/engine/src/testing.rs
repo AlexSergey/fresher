@@ -20,8 +20,8 @@ use fresher_core::{
     WalkMode, WalkProgress, WalkRequest, WalkSummary,
 };
 use fresher_testing::{
-    FakeAccess, FakeAccounts, FakeCleaner, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeSystemUi, FakeVolumes,
-    FixedDiskState, MemoryCleanupJournal,
+    FakeAccess, FakeAccounts, FakeCleaner, FakeClock, FakeCommandRunner, FakeFinderSettings, FakeSwap, FakeSystemUi,
+    FakeVolumes, FixedDiskState, MemoryCleanupJournal,
 };
 
 use crate::{CleanupPorts, Engine, Ports, Registry};
@@ -39,6 +39,8 @@ pub(crate) struct TestModule {
     /// Reported on every match, before the module does what `on_match` says.
     match_left_out: Option<LeftOutItem>,
     finish: Box<Finish>,
+    /// What a check again does; `None` for a module that does not recheck.
+    recheck: Option<Box<Finish>>,
     seen: Arc<Mutex<Vec<Match>>>,
 }
 
@@ -60,7 +62,7 @@ pub(crate) struct TestModuleBuilder {
     choices: Vec<ModuleChoice>,
     tool_checks: Vec<ToolCommand>,
     problems: Vec<TextKey>,
-    kept: Vec<TextKey>,
+    kinds: Vec<(TextKey, fresher_core::LeftOutKind)>,
     days: Vec<SettingDescriptor>,
     locales: &'static str,
     interests: Vec<Interest>,
@@ -68,6 +70,7 @@ pub(crate) struct TestModuleBuilder {
     /// Reported on every match, before the module does what `on_match` says.
     match_left_out: Option<LeftOutItem>,
     finish: Box<Finish>,
+    recheck: Option<Box<Finish>>,
     seen: Arc<Mutex<Vec<Match>>>,
 }
 
@@ -81,13 +84,14 @@ impl TestModule {
             choices: Vec::new(),
             tool_checks: Vec::new(),
             problems: Vec::new(),
-            kept: Vec::new(),
+            kinds: Vec::new(),
             days: Vec::new(),
             locales: "{}",
             interests: Vec::new(),
             on_match: OnMatch::Find,
             match_left_out: None,
             finish: Box::new(|_, _| Ok(())),
+            recheck: None,
             seen: Arc::default(),
         }
     }
@@ -143,8 +147,14 @@ impl TestModuleBuilder {
     }
 
     /// The module keeps for good what it leaves out for one of `keys`, which `problems` declares.
-    pub(crate) fn kept(mut self, keys: &[&str]) -> Self {
-        self.kept = keys.iter().map(|key| TextKey::new(*key).unwrap()).collect();
+    pub(crate) fn kept(self, keys: &[&str]) -> Self {
+        let kinds: Vec<_> = keys.iter().map(|key| (*key, fresher_core::LeftOutKind::Kept)).collect();
+        self.kinds(&kinds)
+    }
+
+    /// The module leaves out for each key, which `problems` declares, what is of the kind given with it.
+    pub(crate) fn kinds(mut self, kinds: &[(&str, fresher_core::LeftOutKind)]) -> Self {
+        self.kinds.extend(kinds.iter().map(|(key, kind)| (TextKey::new(*key).unwrap(), *kind)));
         self
     }
 
@@ -201,6 +211,15 @@ impl TestModuleBuilder {
         self
     }
 
+    /// The module rechecks (its descriptor says `with_recheck`) and does `recheck` when checked again.
+    pub(crate) fn on_recheck(
+        mut self,
+        recheck: impl Fn(&ModuleContext<'_>, &mut dyn FindingSink) -> Result<(), ModuleError> + Send + Sync + 'static,
+    ) -> Self {
+        self.recheck = Some(Box::new(recheck));
+        self
+    }
+
     /// The matches the module will receive, in order, with the module's own interest index.
     pub(crate) fn seen(&self) -> Arc<Mutex<Vec<Match>>> {
         Arc::clone(&self.seen)
@@ -212,10 +231,12 @@ impl TestModuleBuilder {
         for check in self.tool_checks {
             descriptor = descriptor.with_tool_check(check).unwrap();
         }
-        let kinds = self.kept.into_iter().map(|key| (key, fresher_core::LeftOutKind::Kept)).collect();
-        descriptor = descriptor.with_problems(self.problems).unwrap().with_kinds(kinds).unwrap();
+        descriptor = descriptor.with_problems(self.problems).unwrap().with_kinds(self.kinds).unwrap();
         if !self.choices.is_empty() {
             descriptor = descriptor.with_choices(self.choices).unwrap();
+        }
+        if self.recheck.is_some() {
+            descriptor = descriptor.with_recheck();
         }
         TestModule {
             descriptor,
@@ -223,6 +244,7 @@ impl TestModuleBuilder {
             on_match: self.on_match,
             match_left_out: self.match_left_out,
             finish: self.finish,
+            recheck: self.recheck,
             seen: self.seen,
         }
     }
@@ -259,6 +281,10 @@ impl Module for TestModule {
 
     fn finish(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         (self.finish)(cx, out)
+    }
+
+    fn recheck(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
+        self.recheck.as_ref().map_or(Ok(()), |recheck| recheck(cx, out))
     }
 }
 
@@ -809,6 +835,8 @@ pub(crate) struct Fixture {
     high: fresher_core::HighLevel,
     /// Where the engine appends its scan points.
     pub(crate) points: Arc<RecordingPoints>,
+    /// The swap in use: unknown unless a test says otherwise.
+    pub(crate) swap: Arc<FakeSwap>,
 }
 
 impl Fixture {
@@ -831,6 +859,7 @@ impl Fixture {
             agreement: true,
             high: fresher_core::HighLevel::Offered,
             points: Arc::default(),
+            swap: Arc::new(FakeSwap::unknown()),
         }
     }
 
@@ -904,6 +933,11 @@ impl Fixture {
         self
     }
 
+    pub(crate) fn swap(mut self, swap: FakeSwap) -> Self {
+        self.swap = Arc::new(swap);
+        self
+    }
+
     pub(crate) fn module(mut self, module: TestModuleBuilder) -> Self {
         self.modules.push(module.boxed());
         self
@@ -933,6 +967,7 @@ impl Fixture {
             system: self.system,
             accounts: self.accounts,
             points: self.points,
+            swap: self.swap,
         };
         let cleanup = CleanupPorts {
             cleaner: self.cleaner,

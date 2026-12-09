@@ -26,7 +26,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&demo()).for_now, ["open"]);
+        let kinds = left_out_kinds(&demo());
+
+        assert_eq!(kinds.recent, Vec::<String>::new());
+        assert_eq!(kinds.needs_step, ["open"]);
     }
 }
 

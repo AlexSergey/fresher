@@ -112,7 +112,9 @@ describe('FoldersList', () => {
 
       expect(row).toBeDefined();
       expect(within(row as HTMLElement).queryByRole('checkbox')).not.toBeInTheDocument();
-      expect(within(row as HTMLElement).getByText('Part of it is on Scan. Open it to choose the rest.')).toBeVisible();
+      expect(
+        within(row as HTMLElement).getByText('Part of it is on Clean up. Open it to choose the rest.'),
+      ).toBeVisible();
       expect(screen.getAllByRole('checkbox')).toHaveLength(4);
     });
 

@@ -3,7 +3,15 @@ import type { JSX } from 'react';
 import type { Screen } from '../state/navigation';
 
 import { LogoMark } from '../design/brand/logo-mark';
-import { AppWindow, ArrowDownWideNarrow, History, LayoutGrid, ListChecks, Settings } from '../design/icons/icons';
+import {
+  AppWindow,
+  ArrowDownWideNarrow,
+  History,
+  LayoutGrid,
+  Lightbulb,
+  ListChecks,
+  Settings,
+} from '../design/icons/icons';
 import { NavItem } from '../design/layout/nav-item/nav-item';
 import { NavSection } from '../design/layout/sidebar/nav-section';
 import { Sidebar } from '../design/layout/sidebar/sidebar';
@@ -19,8 +27,9 @@ export type FrameSidebarProps = {
   readonly screen: Screen;
 };
 
-// The sidebar: the app's name, Scan (current on a category's details too), Largest (only while the core offers High),
-// Apps (current on an app's page too), Review with the selection's count (or the categories to check), Cleanups, and
+// The sidebar: the app's name, Clean up (current on a category's details too), Suggestions with the count of its
+// lines (none before a scan or with nothing to suggest), Largest (only while the core offers High),
+// Apps (current on an app's page too), Review with the selection's count (or the categories to check), History, and
 // Settings at the bottom.
 export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Element => {
   const overview = useCore((state) => state.overview);
@@ -31,6 +40,7 @@ export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Ele
     summary.count > 0
       ? { count: summary.count, key: 'ui.screen.frame.review-count' as const }
       : { count: summary.toCheck.categories, key: 'ui.screen.frame.review-to-check' as const };
+  const suggestions = overview?.suggestionsTotal.lines ?? 0;
   // Largest only while the build shows it.
   const largest = useAppInfo()?.flags.largest === 'shown';
 
@@ -54,12 +64,29 @@ export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Ele
       </p>
       <NavSection>
         <NavItem
-          active={screen.kind === 'scan' || screen.kind === 'category' || screen.kind === 'insight'}
+          active={screen.kind === 'scan' || screen.kind === 'category'}
           icon={LayoutGrid}
           label={t('ui.screen.frame.nav.scan')}
           onClick={() => {
             onNavigate({ kind: 'scan' });
           }}
+        />
+        <NavItem
+          active={screen.kind === 'suggestions' || screen.kind === 'insight'}
+          icon={Lightbulb}
+          label={t('ui.screen.frame.nav.suggestions')}
+          onClick={() => {
+            onNavigate({ kind: 'suggestions' });
+          }}
+          trailing={
+            suggestions === 0 ? undefined : (
+              <Badge
+                count={suggestions}
+                label={t('ui.screen.frame.suggestions-count', { count: { kind: 'count', value: suggestions } })}
+                tone="neutral"
+              />
+            )
+          }
         />
         {largest ? (
           <NavItem

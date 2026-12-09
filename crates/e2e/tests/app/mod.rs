@@ -164,6 +164,7 @@ pub(crate) fn engine_with_points(
         system: fresher_testing::fake_system(root),
         accounts: Arc::new(fresher_testing::FakeAccounts::default()),
         points,
+        swap: Arc::new(fresher_testing::FakeSwap::unknown()),
     };
     Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
 }

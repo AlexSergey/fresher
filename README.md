@@ -52,12 +52,13 @@ take it back, safely.
   until you confirm the exact items, with their size and danger level, and each one is checked again right before it
   goes: anything that changed is skipped. System folders, other users' files and your home's own folders are never
   removed ([how](docs/restrictions/deletion-safety.md)).
-- **Undoable.** Items go to the Trash, and the Cleanups screen puts them back. Deleting permanently is a separate choice
+- **Undoable.** Items go to the Trash, and the History screen puts them back. Deleting permanently is a separate choice
   you tick each time, and Fresher never empties the Trash for you
   ([how](docs/restrictions/deletion-safety.md#trash-first)).
 - **Plain English.** Every kind of file has a name, a page saying what it is and what happens if it goes, and a danger
   level from "Safe to remove" to "Only if you are sure". There is no "Other": space it does not recognize is shown as
-  its real folders.
+  its real folders. What it finds but will not tick for you (a recent download, a Photos library, the swap) is on
+  Suggestions, each with what to do.
 - **Nothing in the background.** No helper, no login item, no scheduled scans: it works only while it is open
   ([why](docs/goal.md#8-transparent-it-does-only-what-the-user-asks)).
 

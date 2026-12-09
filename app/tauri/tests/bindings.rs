@@ -18,15 +18,16 @@ mod support {
         CleanupPlanView, CleanupReport, CleanupSelection, CleanupSummary, CleanupsPage, CleanupsQuery, CommandError,
         Completeness, Confirmation, Coverage, DangerLevel, Dictionary, Ended, EngineStatus, Event, Figure, Finding,
         FindingId, FindingKey, FindingOrder, FindingSet, FindingsPage, FindingsQuery, GuardedFolder, HiddenBy,
-        HiddenModule, HighLevel, IdOf, IgnoreTarget, IgnoredCount, IgnoredEntry, Insight, InsightPart, ItemOutcome,
-        ItemReport, LastScan, LeftOut, LeftOutCount, LeftOutEntry, LeftOutKind, Locale, Method, ModuleGroup, ModuleId,
-        ModuleInfo, ModuleOutcome, Need, NeedKind, NodeId, NodeInfo, NodeKind, NodePage, NotEntered, NotScanned,
-        Operation, OutcomeCounts, Overview, OwnData, PlanGroup, PlanId, PlanItemView, PlanSummary, PutBackItem,
-        PutBackOutcome, PutBackReport, PutBackRequest, RecordedOutcome, Refusal, Removability, Removal, ScanId,
-        ScanKind, ScanOutcome, SettingDescriptor, SettingEffect, SettingGroup, SettingKey, SettingKind, SettingProblem,
-        SettingUpdate, SettingValue, SettingsFile, SettingsView, ShownCommand, Simulated, Sizes, SkipCode, SkipReason,
-        StateId, Subject, Text, TextArg, TextKey, Timestamp, ToolCommand, ToolId, TrashLine, TrashState, TrashView,
-        Unit, Unreadable, UnreadableCount, UnreadablePlace, UnremovableTotal, VolumeKind,
+        HiddenModule, HighLevel, Hold, IdOf, IgnoreTarget, IgnoredCount, IgnoredEntry, Insight, InsightPart,
+        InsightSection, ItemOutcome, ItemReport, LastScan, LeftOut, LeftOutCount, LeftOutEntry, LeftOutKind, Locale,
+        Method, ModuleGroup, ModuleId, ModuleInfo, ModuleOutcome, Need, NeedKind, NodeId, NodeInfo, NodeKind, NodePage,
+        NotEntered, NotScanned, Operation, OutcomeCounts, Overview, OwnData, PlanGroup, PlanId, PlanItemView,
+        PlanSummary, PutBackItem, PutBackOutcome, PutBackReport, PutBackRequest, RecordedOutcome, Refusal,
+        Removability, Removal, ScanId, ScanKind, ScanOutcome, SettingDescriptor, SettingEffect, SettingGroup,
+        SettingKey, SettingKind, SettingProblem, SettingUpdate, SettingValue, SettingsFile, SettingsView, ShownCommand,
+        Simulated, Sizes, SkipCode, SkipReason, StateId, Subject, SuggestionSection, SuggestionTotal, SuggestionsTotal,
+        Text, TextArg, TextKey, Timestamp, ToolCommand, ToolId, TrashLine, TrashState, TrashView, Unit, Unreadable,
+        UnreadableCount, UnreadablePlace, UnremovableTotal, VolumeKind,
     };
     use fresher_core::{
         AppDetail, AppId, AppOffer, AppSummary, AppsQuery, AppsView, ChoiceView, FootprintItem, FootprintKind,
@@ -161,12 +162,17 @@ mod support {
         declarations
     }
 
-    /// What the app cannot remove: summed per removability in the overview, and a page of its own.
+    /// What the app cannot remove, summed per removability in the overview, and what it holds back: each a page of
+    /// its own; and what Suggestions shows, summed per section.
     fn unremovable_declarations(config: &Config) -> Vec<Declaration> {
         vec![
             declaration::<Removability>(config),
             declaration::<UnremovableTotal>(config),
             declaration::<FindingSet>(config),
+            declaration::<Hold>(config),
+            declaration::<SuggestionSection>(config),
+            declaration::<SuggestionTotal>(config),
+            declaration::<SuggestionsTotal>(config),
         ]
     }
 
@@ -180,6 +186,7 @@ mod support {
             declaration::<Insight>(config),
             declaration::<Figure>(config),
             declaration::<InsightPart>(config),
+            declaration::<InsightSection>(config),
             declaration::<ShownCommand>(config),
         ]
     }

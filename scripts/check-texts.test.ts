@@ -108,6 +108,14 @@ describe('check-texts', () => {
       assert.deepEqual(rulesOf({ 'ui.a.failed': 'It failed' }), ['sentence']);
     });
 
+    it('reports a step over 64 characters', () => {
+      assert.deepEqual(rulesOf({ 'a.left-out.open.step': 'x'.repeat(65) }), ['length']);
+    });
+
+    it('reports a step ending with a full stop', () => {
+      assert.deepEqual(rulesOf({ 'a.left-out.open.step': 'Quit the app to free {size}.' }), ['form']);
+    });
+
     it('reports a description that does not end as a sentence', () => {
       assert.deepEqual(rulesOf({ 'a.x.description': 'Does a thing', 'a.x.label': 'X' }), ['sentence']);
     });
@@ -116,6 +124,10 @@ describe('check-texts', () => {
   describe('positive cases', () => {
     it('passes a line of 50 characters', () => {
       assert.deepEqual(rulesOf({ ...CATEGORY, 'm.c.line': 'x'.repeat(50) }), []);
+    });
+
+    it('passes a step under a left-out reason as a title, not a sentence', () => {
+      assert.deepEqual(rulesOf({ 'a.left-out.open.step': 'Quit the app to free {size}' }), []);
     });
 
     it('passes a four-word name', () => {

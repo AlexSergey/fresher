@@ -87,16 +87,15 @@ age = "400d"
 changed = "400d"
 
 [[case]]
-name = "an unfinished download changed lately is kept"
+name = "an unfinished download changed lately is held back"
 kind = "negative"
 [[case.file]]
 path = "home/Downloads/fresh.zip.crdownload"
 size = 4096
 age = "3d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "downloads.unfinished"
-reason = "downloads.left-out.recent"
 items = 1
 
 [[case]]
@@ -151,16 +150,15 @@ reason = "downloads.left-out.newer-macos"
 items = 1
 
 [[case]]
-name = "a big file opened lately is kept"
+name = "a big file opened lately is held back"
 kind = "negative"
 [[case.file]]
 path = "home/Downloads/recent.iso"
 size = 2147483648
 age = "400d"
 changed = "3d"
-[[case.left-out]]
+[[case.held]]
 category = "downloads.large-untouched"
-reason = "downloads.left-out.recent"
 items = 1
 
 # Then the positive cases. The empty file beside an unfinished Firefox download is its placeholder: it is offered only

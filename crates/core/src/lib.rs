@@ -82,7 +82,8 @@ pub use cleanup::{
 pub use command::{
     CategoryInfo, CategoryTotal, ChoiceInfo, EngineStatus, FindingOrder, FindingSet, FindingsPage, FindingsQuery,
     HiddenBy, HiddenModule, IgnoreTarget, IgnoredCount, IgnoredEntry, LastScan, Locale, ModuleInfo, Operation,
-    Overview, OwnData, SettingUpdate, SettingsFile, SettingsView, UnremovableTotal,
+    Overview, OwnData, SettingUpdate, SettingsFile, SettingsView, SuggestionSection, SuggestionTotal, SuggestionsTotal,
+    UnremovableTotal,
 };
 pub use coverage::{Coverage, NotEntered, UnreadableCount};
 pub use danger::{DangerLevel, HighLevel};
@@ -93,7 +94,7 @@ pub use disk_state::{
 };
 pub use error::{CommandError, Refusal};
 pub use event::{Event, ModuleOutcome, ScanKind, ScanOutcome};
-pub use finding::{Finding, NewFinding};
+pub use finding::{Finding, Hold, NewFinding};
 pub use flags::{BuildFlags, LargestScreen};
 pub use folder::{EntryAccess, FolderIdentity, FolderListing, FolderReader, RawEntry, ReadError};
 pub use group::ModuleGroup;
@@ -101,7 +102,8 @@ pub use hash::stable_hash;
 pub use ids::{CategoryId, FindingId, FindingKey, IdError, ModuleId, ScanId, Timestamp, ToolId, is_kebab_case};
 pub use inside::Inside;
 pub use insight::{
-    Figure, Insight, InsightError, InsightPart, MAX_FIGURES, MAX_INSIGHT_PARTS, MAX_NOTES, ShownCommand,
+    Figure, Insight, InsightError, InsightPart, InsightSection, MAX_FIGURES, MAX_INSIGHT_PARTS, MAX_NOTES,
+    ShownCommand, SystemHolder,
 };
 pub use interest::{Claim, EntryKind, Interest, InterestError, InterestSet, MarkerCheck, Match, Pattern};
 pub use journal::{ChangeJournal, Changes, JournalGap, JournalPosition};
@@ -111,7 +113,7 @@ pub use largest::{
     MAX_ITEMS, MAX_PAGE, OWN_FILE_ID, Offer, OwnPlace, OwnRow, PlaceCount, Unchanged, Withheld, archive_stem,
     is_app_bundle, is_package, kind_of, own_file, own_file_reason, own_file_title, own_project_reason,
 };
-pub use left_out::{LEFT_OUT_SHOWN, LeftOutCount, LeftOutEntry, LeftOutItem, LeftOutKind};
+pub use left_out::{LEFT_OUT_SHOWN, LeftOutCount, LeftOutEntry, LeftOutItem, LeftOutKind, STEP_ARGS, step_key};
 pub use module::{
     DescriptorError, FindingSink, Locales, Module, ModuleChoice, ModuleContext, ModuleDescriptor, ModuleError,
 };
@@ -146,8 +148,8 @@ pub use system::is_bundle_id_shaped;
 pub use system::{
     Accounts, AppIdError, Artifact, BundleId, InstallRecords, InstalledApp, InstalledApps, InstalledList, LastChange,
     LaunchAgent, ProcessEntry, Project, ProjectFinder, ProjectKind, ReaderFiles, Receipt, RunningApp, RunningApps,
-    RunningSet, SMALL_FILE_LIMIT, SmallFile, SmallFiles, SystemError, SystemFacts, SystemPorts, SystemVersion, TeamId,
-    WorkingFolder,
+    RunningSet, SMALL_FILE_LIMIT, SmallFile, SmallFiles, SwapUsage, SystemError, SystemFacts, SystemPorts,
+    SystemVersion, TeamId, WorkingFolder,
 };
 pub use system::{carrier, compare_versions};
 pub use text::{DETAIL_ARG, Text, TextArg, TextKey, TextKeyError};

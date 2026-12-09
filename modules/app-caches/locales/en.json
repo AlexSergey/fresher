@@ -26,5 +26,7 @@
   "app-caches.left-out.special": "A running program may be using it, so it is kept.",
   "app-caches.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
   "app-caches.left-out.no-system": "Fresher could not list your open apps, so it keeps this. Scan again.",
-  "app-caches.left-out.app-open": "This app, or a part of it, is open and may be using its cache. Quit it and scan again."
+  "app-caches.left-out.no-system.step": "Scan again to free {size}",
+  "app-caches.left-out.app-open": "This app, or a part of it, is open and may be using its cache. Quit it and scan again.",
+  "app-caches.left-out.app-open.step": "Quit {subject} to free {size}"
 }

@@ -21,7 +21,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&stale_projects()).for_now, ["unread", "recent", "cache-recent"]);
+        let kinds = left_out_kinds(&stale_projects());
+
+        assert_eq!(kinds.recent, ["recent", "cache-recent"]);
+        assert_eq!(kinds.needs_step, ["unread"]);
     }
 }
 
@@ -59,6 +62,29 @@ mod positive {
         let given: BTreeSet<&str> =
             runs.iter().flat_map(|run| &run.left_out).map(|item| item.reason.as_str()).collect();
         assert_eq!(given, declared);
+    }
+
+    #[test]
+    fn a_held_finding_gives_a_recent_left_out_reason_and_an_offered_one_never_does() {
+        let runs = every_run();
+
+        let reasons = |held: bool| -> BTreeSet<&str> {
+            runs.iter()
+                .flat_map(|run| &run.findings)
+                .filter(|finding| finding.hold().is_some() == held)
+                .map(|finding| finding.reason().key().as_str())
+                .collect()
+        };
+
+        assert_eq!(
+            reasons(true),
+            BTreeSet::from(["stale-projects.left-out.cache-recent", "stale-projects.left-out.recent"])
+        );
+        assert!(
+            reasons(false).iter().all(|reason| reason.starts_with("stale-projects.reason.")),
+            "{:?}",
+            reasons(false)
+        );
     }
 
     #[test]

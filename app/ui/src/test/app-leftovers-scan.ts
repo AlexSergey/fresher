@@ -14,7 +14,7 @@ import type {
 import appLeftoversTexts from '../../../../modules/app-leftovers/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, needsStepCount, recentCount } from './left-out';
 
 // A scan of the removed apps' leftovers module as the core streams it: `com.example.Gone` is no longer installed and
 // left caches, logs, settings, web data and a support folder; another app is open (its files left out as
@@ -124,7 +124,7 @@ export const APP_LEFTOVERS_MODULES: readonly ModuleInfo[] = [
 
 // One leftover held back, of the app `id`, titled by its row as its finding would be.
 const left = (category: string, key: string, id: string, row: string, folder: string, bytes: number): LeftOutCount =>
-  forNowCount(category, `app-leftovers.left-out.${key}`, sized(bytes), [
+  (key === 'used-recently' ? recentCount : needsStepCount)(category, `app-leftovers.left-out.${key}`, sized(bytes), [
     leftOutEntry({ args: { id: text(id) }, key: `app-leftovers.title.${row}` }, `${HOME}/${folder}`, sized(bytes)),
   ]);
 
@@ -182,6 +182,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals,
   unremovable: [],
 });

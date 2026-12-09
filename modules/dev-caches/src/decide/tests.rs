@@ -171,7 +171,7 @@ mod negative {
         let npm = row("npm");
         let found = Candidate { inside: Some(Inside { special: true, ..Inside::EMPTY }), ..candidate(&npm) };
 
-        assert_eq!(decide(&found, &npm, Some(&found.sign), Ok(&running(&[]))), Verdict::LeftOut(Reason::Special));
+        assert_eq!(decide(&found, &npm, Some(&found.sign), Ok(&running(&[]))), Verdict::LeftOut(Reason::Special, None));
     }
 
     #[test]
@@ -187,12 +187,12 @@ mod negative {
 
             assert_eq!(
                 decide(&found, &gradle, Some(&found.sign), Ok(&none)),
-                Verdict::LeftOut(Reason::NotYours),
+                Verdict::LeftOut(Reason::NotYours, None),
                 "{facts:?}"
             );
         }
         let foreign = Candidate { inside: Some(Inside { foreign: true, ..Inside::EMPTY }), ..candidate(&gradle) };
-        assert_eq!(decide(&foreign, &gradle, Some(&foreign.sign), Ok(&none)), Verdict::LeftOut(Reason::NotYours));
+        assert_eq!(decide(&foreign, &gradle, Some(&foreign.sign), Ok(&none)), Verdict::LeftOut(Reason::NotYours, None));
     }
 
     #[test]
@@ -200,7 +200,7 @@ mod negative {
         let xcode = row("xcode-derived-data");
         let found = candidate(&xcode);
 
-        assert_eq!(decide(&found, &xcode, Some(&found.sign), Err(NoSystem)), Verdict::LeftOut(Reason::NoSystem));
+        assert_eq!(decide(&found, &xcode, Some(&found.sign), Err(NoSystem)), Verdict::LeftOut(Reason::NoSystem, None));
     }
 
     #[test]
@@ -210,7 +210,11 @@ mod negative {
         for id in [XCODE, "com.apple.dt.xcode"] {
             let open = running(&["com.example.Editor", id]);
 
-            assert_eq!(decide(&found, &xcode, Some(&found.sign), Ok(&open)), Verdict::LeftOut(Reason::AppOpen), "{id}");
+            assert_eq!(
+                decide(&found, &xcode, Some(&found.sign), Ok(&open)),
+                Verdict::LeftOut(Reason::AppOpen, Some("App".into())),
+                "{id}"
+            );
         }
     }
 
@@ -259,7 +263,10 @@ mod negative {
             let npm = row("npm");
             let found = kept(&npm);
 
-            assert_eq!(decide(&found, &npm, Some(&found.sign), Ok(&running(&[]))), Verdict::LeftOut(Reason::Special));
+            assert_eq!(
+                decide(&found, &npm, Some(&found.sign), Ok(&running(&[]))),
+                Verdict::LeftOut(Reason::Special, None)
+            );
         }
 
         #[test]
@@ -269,8 +276,11 @@ mod negative {
                 Candidate { facts: EntryFacts { user_immutable: true, ..EntryFacts::REMOVABLE }, ..candidate(&xcode) };
             let open = running(&[XCODE]);
 
-            assert_eq!(decide(&found, &xcode, Some(&found.sign), Err(NoSystem)), Verdict::LeftOut(Reason::NotYours));
-            assert_eq!(decide(&found, &xcode, Some(&found.sign), Ok(&open)), Verdict::LeftOut(Reason::NotYours));
+            assert_eq!(
+                decide(&found, &xcode, Some(&found.sign), Err(NoSystem)),
+                Verdict::LeftOut(Reason::NotYours, None)
+            );
+            assert_eq!(decide(&found, &xcode, Some(&found.sign), Ok(&open)), Verdict::LeftOut(Reason::NotYours, None));
         }
     }
 }

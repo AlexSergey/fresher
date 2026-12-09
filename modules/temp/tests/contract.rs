@@ -30,7 +30,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&temp()).for_now, ["app-open", "recent", "no-system"]);
+        let kinds = left_out_kinds(&temp());
+
+        assert_eq!(kinds.recent, ["recent"]);
+        assert_eq!(kinds.needs_step, ["app-open", "no-system"]);
     }
 }
 
@@ -70,13 +73,19 @@ mod positive {
     }
 
     #[test]
-    fn both_finding_reasons_are_given_by_a_fixture_run() {
+    fn both_finding_reasons_are_given_by_a_fixture_run_and_a_held_one_says_it_changed_lately() {
         let runs = every_run();
 
-        let given: BTreeSet<&str> =
-            runs.iter().flat_map(|run| &run.findings).map(|finding| finding.reason().key().as_str()).collect();
+        let reasons = |held: bool| -> BTreeSet<&str> {
+            runs.iter()
+                .flat_map(|run| &run.findings)
+                .filter(|finding| finding.hold().is_some() == held)
+                .map(|finding| finding.reason().key().as_str())
+                .collect()
+        };
 
-        assert_eq!(given, BTreeSet::from(["temp.finding.reason-shared", "temp.finding.reason-user"]));
+        assert_eq!(reasons(false), BTreeSet::from(["temp.finding.reason-shared", "temp.finding.reason-user"]));
+        assert_eq!(reasons(true), BTreeSet::from(["temp.left-out.recent"]));
     }
 
     #[test]

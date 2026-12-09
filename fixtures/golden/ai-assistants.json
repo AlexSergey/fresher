@@ -569,17 +569,32 @@
     }
   },
   "recent": {
-    "findings": [],
-    "leftOut": [
+    "findings": [
       {
         "category": "ai-assistants.sessions",
-        "path": ".claude/projects/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl",
-        "reason": "ai-assistants.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "claude-code/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "module": "ai-assistants"
+        },
+        "reason": {
+          "args": {},
+          "key": "ai-assistants.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": ".claude/projects/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
+        },
         "sizes": {
           "allocated": 4096,
           "completeness": "complete",
           "logical": 4096,
           "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": ".claude/projects/-Users-gone-proj/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jsonl"
         },
         "title": {
           "args": {
@@ -601,13 +616,32 @@
       },
       {
         "category": "ai-assistants.sessions",
-        "path": ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl",
-        "reason": "ai-assistants.left-out.recent",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "claude-code/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e",
+          "module": "ai-assistants"
+        },
+        "reason": {
+          "args": {},
+          "key": "ai-assistants.left-out.recent"
+        },
+        "removal": {
+          "kind": "move-together",
+          "value": [
+            ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl",
+            ".claude/file-history/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e"
+          ]
+        },
         "sizes": {
           "allocated": 8192,
           "completeness": "complete",
           "logical": 4608,
           "reclaimable": 8192
+        },
+        "subject": {
+          "kind": "path",
+          "value": ".claude/projects/-Users-gone-proj/1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e.jsonl"
         },
         "title": {
           "args": {
@@ -618,6 +652,36 @@
             "date": {
               "kind": "date",
               "value": 1767052800
+            },
+            "project": {
+              "kind": "text",
+              "value": "-Users-gone-proj"
+            }
+          },
+          "key": "ai-assistants.title"
+        }
+      }
+    ],
+    "leftOut": [
+      {
+        "category": "ai-assistants.sessions",
+        "path": ".claude/projects/-Users-gone-proj/2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f.jsonl",
+        "reason": "ai-assistants.left-out.recent",
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 4096
+        },
+        "title": {
+          "args": {
+            "assistant": {
+              "kind": "text",
+              "value": "Claude Code"
+            },
+            "date": {
+              "kind": "date",
+              "value": 1767398400
             },
             "project": {
               "kind": "text",

@@ -77,6 +77,12 @@ impl RootVolumes {
         Self { asked: roots.to_vec(), volumes }
     }
 
+    /// The space of the first volume, the home's when it was identified: on a Mac, the start-up disk's, whose
+    /// neighbours are the system's volumes. `None` when there is none or its space was not read.
+    pub(crate) fn first_space(&self) -> Option<&DiskSpace> {
+        self.volumes.first().and_then(|volume| volume.space.as_ref())
+    }
+
     /// The roots these volumes were read for.
     pub(crate) fn asked(&self) -> &[PathBuf] {
         &self.asked

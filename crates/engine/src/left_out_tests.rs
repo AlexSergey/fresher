@@ -15,6 +15,7 @@ fn item(category: &'static str, reason: &str, size: u64) -> LeftOutItem {
         sizes: bytes(size),
         path: format!("/home/Library/Caches/{size}").into(),
         title: Text::new(TextKey::new(format!("{module}.finding.title")).unwrap()),
+        subject: None,
     }
 }
 
@@ -246,7 +247,7 @@ mod positive {
     use crate::testing::{Fixture, ScriptedWalk, TestModule, scan};
 
     #[test]
-    fn a_left_out_held_back_for_now_carries_its_items() {
+    fn a_left_out_that_needs_a_step_carries_its_items() {
         let module = TestModule::builder("alpha")
             .category("alpha.caches", DangerLevel::Safe)
             .problems(&["alpha.left-out.open"])
@@ -260,7 +261,7 @@ mod positive {
         let events = scan(&engine);
 
         let counts = left_outs(&events, "alpha");
-        assert_eq!(counts[0].kind, LeftOutKind::ForNow);
+        assert_eq!(counts[0].kind, LeftOutKind::NeedsStep);
         let shown: Vec<_> =
             counts[0].shown.iter().map(|entry| (entry.path.to_str().unwrap(), entry.title.key().as_str())).collect();
         assert_eq!(

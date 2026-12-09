@@ -1,10 +1,11 @@
-//! The left-out check of a case file: what the scan's modules left out, counted per category and reason, equals what
-//! the cases' `[[case.left-out]]` expect, exactly, in both directions.
+//! The left-out check of a case file: what the scan's modules left out, counted per category and reason (the subjects
+//! summed), equals what the cases' `[[case.left-out]]` expect, exactly, in both directions; a stated `kind` (which
+//! decides the Suggestions section) is the one the module gave.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use fresher_core::LeftOutCount;
+use fresher_core::{LeftOutCount, LeftOutKind};
 use fresher_sandbox::CaseFile;
 use serde_json::Value;
 
@@ -13,26 +14,56 @@ use crate::harness::{Failure, failure, relative};
 /// Items per (category id, reason key).
 type Counts = BTreeMap<(String, String), u32>;
 
-/// The scan's left-outs sorted by category, then reason; one module's category is in one module's report only, so a
-/// pair is never counted twice.
+/// The scan's left-outs sorted by category, then reason; a pair of them may differ in the subject.
 pub(crate) fn sorted(reported: &[LeftOutCount]) -> Vec<LeftOutCount> {
     let mut counts = reported.to_vec();
     counts.sort_by(|a, b| (a.category.as_str(), a.reason.key()).cmp(&(b.category.as_str(), b.reason.key())));
     counts
 }
 
-/// Fails when the file's expectations and the scan's left-outs differ, naming every pair that does.
+/// Fails when the file's expectations and the scan's left-outs differ, naming every pair that does, or when a case's
+/// stated kind is not the one reported, naming that case.
 pub(crate) fn check_left_outs(name: &str, file: &CaseFile, reported: &[LeftOutCount]) -> Result<(), Failure> {
     let expected: Counts = file
         .left_outs()
         .iter()
         .map(|sum| ((sum.category().as_str().to_owned(), sum.reason().as_str().to_owned()), sum.items()))
         .collect();
-    let reported: Counts = reported
+    let mut sums = Counts::new();
+    for count in reported {
+        let pair = (count.category.as_str().to_owned(), count.reason.key().as_str().to_owned());
+        *sums.entry(pair).or_default() += count.items;
+    }
+    compare(&expected, &sums).map_err(|problem| failure(name, problem))?;
+    let kinds = reported_kinds(reported);
+    for case in file.cases() {
+        for expect in case.left_out() {
+            let pair = (expect.category().as_str().to_owned(), expect.reason().as_str().to_owned());
+            if let Some(problem) = differing_kind(&pair, expect.kind(), kinds.get(&pair).copied()) {
+                return Err(failure(case.name(), problem));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The kind the modules gave each (category id, reason key).
+fn reported_kinds(reported: &[LeftOutCount]) -> BTreeMap<(String, String), LeftOutKind> {
+    reported
         .iter()
-        .map(|count| ((count.category.as_str().to_owned(), count.reason.key().as_str().to_owned()), count.items))
-        .collect();
-    compare(&expected, &reported).map_err(|problem| failure(name, problem))
+        .map(|count| ((count.category.as_str().to_owned(), count.reason.key().as_str().to_owned()), count.kind))
+        .collect()
+}
+
+/// What is wrong when a case states `want` as the kind of `pair` and the modules gave `got`; nothing when it states
+/// none or the same.
+fn differing_kind(pair: &(String, String), want: Option<LeftOutKind>, got: Option<LeftOutKind>) -> Option<String> {
+    let want = want?;
+    (Some(want) != got).then(|| {
+        let (category, reason) = pair;
+        let got = got.map_or_else(|| "none".to_owned(), |got| format!("{got:?}"));
+        format!("`{category}` left out for `{reason}`: expected kind {want:?}, got {got}")
+    })
 }
 
 /// The pairs whose counts differ, each on its own, sorted by category then reason.
@@ -89,6 +120,8 @@ mod tests {
     }
 
     mod negative {
+        use fresher_core::LeftOutKind;
+
         use super::{compare, counts};
 
         #[test]
@@ -112,6 +145,21 @@ mod tests {
             let problem = compare(&expected, &counts(&[("demo.caches", "demo.left-out.open", 3)])).unwrap_err();
 
             assert!(problem.contains("expected 2 items, got 3"), "{problem}");
+        }
+
+        #[test]
+        fn a_kind_other_than_the_stated_one_fails_naming_both() {
+            let pair = ("logs.app-logs".to_owned(), "logs.left-out.locked".to_owned());
+
+            let problem =
+                super::super::differing_kind(&pair, Some(LeftOutKind::NeedsAdministrator), Some(LeftOutKind::Locked));
+
+            assert_eq!(
+                problem.as_deref(),
+                Some(
+                    "`logs.app-logs` left out for `logs.left-out.locked`: expected kind NeedsAdministrator, got Locked"
+                )
+            );
         }
 
         #[test]
@@ -140,6 +188,15 @@ mod tests {
             let same = counts(&[("demo.caches", "demo.left-out.open", 1), ("trial.kept", "trial.error.failed", 4)]);
 
             compare(&same, &same.clone()).unwrap();
+        }
+
+        #[test]
+        fn a_kind_stated_as_reported_or_not_stated_passes() {
+            let pair = ("logs.app-logs".to_owned(), "logs.left-out.locked".to_owned());
+            let locked = Some(fresher_core::LeftOutKind::Locked);
+
+            assert_eq!(super::super::differing_kind(&pair, locked, locked), None);
+            assert_eq!(super::super::differing_kind(&pair, None, locked), None);
         }
     }
 }

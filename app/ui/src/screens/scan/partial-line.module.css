@@ -1,0 +1,14 @@
+/* The one line of a scan that missed folders, centred under the disk card, with Open Suggestions when it has steps. */
+@layer components {
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+    text-align: center;
+  }
+}

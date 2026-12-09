@@ -31,8 +31,11 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
+        let kinds = left_out_kinds(&local_ai_models());
+
+        assert_eq!(kinds.recent, Vec::<String>::new());
         assert_eq!(
-            left_out_kinds(&local_ai_models()).for_now,
+            kinds.needs_step,
             ["app-open", "no-system", "ollama-unreadable", "ollama-download", "ollama-incomplete"]
         );
     }

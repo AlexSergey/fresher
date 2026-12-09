@@ -4,7 +4,10 @@
 //! while the runtime runs, what is inside it and the Docker command that would free each part. It removes nothing and
 //! offers nothing: no finding, no left-out item, no command of its own to run for the user.
 //!
-//! It never starts a runtime. The only program it runs is the runtime's own CLI, `--host unix://<socket> --config
+//! It never starts a runtime and runs nothing but in a scan's `finish` or when the user asks to check again: the
+//! check again (`recheck`) takes the last walk's view of the sockets and disk files and asks the runtimes again.
+//!
+//! The only program it runs is the runtime's own CLI, `--host unix://<socket> --config
 //! <empty folder> system df --format json`, and only while the runtime's app runs and its socket is present, and only
 //! when the CLI carries the valid signature of the runtime's developer. The read names the socket the walk saw and a
 //! config folder nobody but the system can write, so no context, credential helper, hook or plugin folder of the
@@ -26,7 +29,7 @@ use fresher_core::{
 };
 
 use crate::decide::{Disk, NoSystem, State, Verdict, answered, decide};
-use crate::gathered::{Gathered, Seen, Spotted};
+use crate::gathered::{Gathered, LastWalk, Seen, Spotted, Walked};
 pub use crate::runtimes::RuntimesError;
 use crate::runtimes::{Runtime, Runtimes};
 
@@ -59,6 +62,8 @@ pub struct DockerModule {
     interests: Vec<Interest>,
     /// What the matches of the scan showed, waiting for its `finish`.
     gathered: Gathered,
+    /// What the last `finish` saw, for a check again.
+    last: LastWalk,
 }
 
 impl DockerModule {
@@ -70,11 +75,12 @@ impl DockerModule {
     pub fn new() -> Result<Self, DockerError> {
         let id = ModuleId::new("docker")?;
         let locales = Locales { en: include_str!("../locales/en.json") };
-        let descriptor = ModuleDescriptor::new(id, ModuleGroup::Development, Vec::new(), Vec::new(), locales)?;
+        let descriptor =
+            ModuleDescriptor::new(id, ModuleGroup::Development, Vec::new(), Vec::new(), locales)?.with_recheck();
         // A bad table fails here, when the module is built.
         let runtimes = Runtimes::shipped()?;
         let interests = runtimes.interests()?;
-        Ok(Self { descriptor, runtimes, interests, gathered: Gathered::default() })
+        Ok(Self { descriptor, runtimes, interests, gathered: Gathered::default(), last: LastWalk::default() })
     }
 }
 
@@ -97,9 +103,29 @@ impl Module for DockerModule {
     }
 
     /// Decides each runtime in the table's order and describes its card; asks a runtime only when the decision says
-    /// so. It never pushes a finding or a left-out.
+    /// so. It never pushes a finding or a left-out. What the walk saw is kept for a check again.
     fn finish(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         let seen = self.gathered.take(cx.cancel());
+        let disks = (0..self.runtimes.rows().len()).map(|index| disk(&seen, index, cx)).collect();
+        let walked = Walked { seen, disks };
+        self.last.keep(walked.clone());
+        self.describe(&walked, cx, out)
+    }
+
+    /// Describes each runtime again from what the last walk saw, asking the running ones again; before any `finish`
+    /// it describes nothing. It never pushes a finding or a left-out.
+    fn recheck(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
+        match self.last.get() {
+            Some(walked) => self.describe(&walked, cx, out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl DockerModule {
+    /// Decides each runtime in the table's order from `walked` and describes its card; asks a runtime only when the
+    /// decision says so.
+    fn describe(&self, walked: &Walked, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         let installed: OnceCell<Result<&[InstalledApp], NoSystem>> = OnceCell::new();
         let running: OnceCell<Result<&RunningSet, NoSystem>> = OnceCell::new();
         for (index, row) in self.runtimes.rows().iter().enumerate() {
@@ -116,8 +142,8 @@ impl Module for DockerModule {
                 let set = *running.get_or_init(|| cx.system().running_apps().map_err(|_| NoSystem));
                 set.map(|set| set.apps().iter().any(|running| running.bundle_ids.contains(&row.app)))
             };
-            let disk = disk(&seen, index, cx);
-            let state = match decide(app, is_running, seen.socket(index), disk) {
+            let disk = walked.disks.get(index).copied().unwrap_or(Disk::Absent);
+            let state = match decide(app, is_running, walked.seen.socket(index), disk) {
                 Verdict::Silent => continue,
                 Verdict::Describe(state) => state,
                 Verdict::Ask => match apps {

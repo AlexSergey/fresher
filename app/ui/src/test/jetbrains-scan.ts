@@ -15,7 +15,7 @@ import type {
 import jetbrainsTexts from '../../../../modules/jetbrains/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, keptCount, leftOutEntry } from './left-out';
+import { keptCount, leftOutEntry, needsStepCount } from './left-out';
 
 // A scan of the JetBrains module as the core streams it: WebStorm 2024.3 left its settings, caches and logs behind
 // (you use 2025.1 now), DataGrip is no longer installed, and the texts are the module's own, read from its locale
@@ -147,7 +147,7 @@ const openFolder = (product: string, version: string, folder: string, bytes: num
 // IDE that is open.
 export const JETBRAINS_LEFT_OUT: readonly LeftOutCount[] = [
   keptCount('jetbrains.caches', 'jetbrains.left-out.current', 3, sized(1_400 * MB)),
-  forNowCount('jetbrains.settings', 'jetbrains.left-out.running', sized(600 * MB), [
+  needsStepCount('jetbrains.settings', 'jetbrains.left-out.running', sized(600 * MB), [
     openFolder('GoLand', '2024.2', 'Application Support/JetBrains/GoLand2024.2', 400 * MB),
     openFolder('GoLand', '2024.1', 'Application Support/JetBrains/GoLand2024.1', 200 * MB),
   ]),
@@ -182,6 +182,8 @@ export const JETBRAINS_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: [
     { category: 'jetbrains.caches', count: 1, highestDanger: 'safe', sizes: sized(1_200 * MB) },
     { category: 'jetbrains.logs', count: 1, highestDanger: 'safe', sizes: sized(40 * MB) },

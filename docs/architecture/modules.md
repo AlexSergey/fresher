@@ -62,9 +62,11 @@ small `thiserror` error of its own: no panicking path.
   part returns `ModuleError::Failed { reason }` with a declared `Text` (a technical detail goes under `DETAIL_ARG`,
   never named in the sentence). An item the module recognized and does not offer is `out.left_out(LeftOutItem { … })`:
   a protected or too-new item, an app that is open, with its path and its title as its finding would carry it. Each
-  left-out reason is kept for now unless `ModuleDescriptor::with_kinds(pairs)` gives it another kind: kept for good (in
-  use, or never a candidate by its nature: the version you use, a socket), needs an administrator (the system's or
-  another user's item) or locked (by the user in Finder); the Scan screen lists the for-now items under their category
+  left-out reason gets its kind from `ModuleDescriptor::with_kinds(pairs)`, which lists every reason: kept for good (in
+  use, or never a candidate by its nature: the version you use, a socket), recent (held back only by time), needs a
+  step (held back until the user does something; also the kind of a reason not listed), needs an administrator (the
+  system's or another user's item) or locked (by the user in Finder); Clean up lists the recent and needs-a-step
+  items under their category
   and gathers the last two kinds, of every module, in the block "Fresher cannot remove these". It is not for an unreadable folder, a missing permission or a path
   no rule knows (the walk and the access status report those, and a rule that cannot tell what a path is does not
   claim it). The `Vec<NewFinding>` sink used by tests drops left-outs.
@@ -147,6 +149,7 @@ gathered on the first ask and kept for the scan, a rescan gathers it anew, nothi
 | `system_version()`           | the version of the running macOS (`SystemVersion`, major and minor); an error when it cannot be read; asked once per scan |
 | `projects()`                 | the projects the walk found: root, kinds, artifact folders and Rust caches with their sizes and last change, and the last activity; `None` during the walk |
 | `walked_folder(path)`        | whether the walk saw the path as a folder of its tree (no disk is read); `false` when the walk failed; for a module that recovers a path from a name |
+| `subtree(folder)`            | what the walk saw below a folder of its tree (`Subtree`: its sizes, newest times and whether it was read in full), one query with nothing skipped; `None` before the walk is set and for a path the walk does not hold as a folder; no disk is read |
 | `small_file(folder, name)`   | a text file of at most 4 KiB, read whole at every call through the walk's reader (a regular file only, never a link); `Missing`, `NotAFile`, `TooLong`, `NotText`, `Unreadable` otherwise. Only for a file the module's own matches showed: a name its anchored interest holds, the marker of its marker match, or a file it matched |
 
 - An app is identified by its bundle id and team id only (`BundleId` compares ignoring case), never by a loose name.
@@ -399,7 +402,24 @@ danger level as wording, its unused size, a sentence on what running it costs an
 command shown with `--context` (`builder prune --all`, `image prune --all`, `container prune`, `volume prune`; a
 `ShownCommand` never forces and never needs quoting). The disk file's figures are its largest size, what it takes on
 the disk and what is used inside. The notes say when the disk file was not seen, how the runtime gives freed space back
-and that Fresher never runs these commands. The runtime's answer decides nothing else.
+and that Fresher never runs these commands. The runtime's answer decides nothing else. Its descriptor says
+`with_recheck()` (plan [061](../plans/061-suggestions/readme.md)): `finish` keeps what the walk saw of each row's socket
+and disk file, and `recheck`, run only when the user presses Check again, decides every row anew from it with the
+system's facts read again (installed and running apps), and asks a running runtime whose socket the walk saw with the
+same read; before any `finish` it describes nothing.
+
+**`user-data` is code, and the example of a module that describes holders** (plan
+[061](../plans/061-suggestions/readme.md)): the Photos library, Mail and Messages' attachments are the user's own
+data, freed only in their apps' settings, so the module reports no finding, no left-out and no category (group Your
+files) and describes each as a `Holder` insight with its place. Its three interests are `Claim::Item`, never
+`Claim::Whole`, so the walk goes on inside and the Largest screen, the map and every other module still see what each
+holds: `Pictures/*` under the home with the suffix `.photoslibrary`, `Mail/*` under the library (kept only for a
+folder named `V` and digits) and `Messages/Attachments` under the library; only a folder is taken. In `finish` it
+sizes each holder from the walk's tree (`SystemFacts::subtree`, never a file opened) as the allocated sum of its
+folders, Mail's `V*` folders added into one, and describes it only when every folder was read in full and the sum is at
+least 1 GiB. Without Full Disk Access the walk reads neither Mail nor Messages, so nothing of them is described and the
+coverage line says why. The figure is "On your disk"; the places use the wording macOS shows in US English and are
+confirmed on a real Mac before the plan closes.
 
 **`ai-assistants` is code with a data table, and the example of a module that keeps what a running program works on**
 (plan [053](../plans/053-ai-assistants-data/readme.md)): a table, `assistants.toml`, has one row per terminal coding

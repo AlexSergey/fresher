@@ -129,7 +129,7 @@ describe('CleanupsScreen', () => {
 
     it('the list pages newest first', async () => {
       const { seen } = renderScreen(<CleanupsScreen />, { getCleanups: pagesOf(120) });
-      const list = await screen.findByRole('list', { name: 'Cleanups, newest first' });
+      const list = await screen.findByRole('list', { name: 'History, newest first' });
 
       expect(within(list).getAllByRole('button')).toHaveLength(50);
       fireEvent.click(screen.getByRole('button', { name: 'Show older cleanups' }));

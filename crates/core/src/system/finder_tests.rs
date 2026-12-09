@@ -51,7 +51,7 @@ impl DiskWalk for Answers {
 /// What the walk saw below a folder: `bytes` in it, its newest folder time and whether it was read in full.
 fn subtree(newest: Option<u64>, complete: bool, bytes: u64) -> Subtree {
     let sizes = Sizes::complete(ByteSize::new(bytes), ByteSize::new(bytes));
-    Subtree { sizes, newest: newest.map(Timestamp::from_secs), complete }
+    Subtree { sizes, newest: newest.map(Timestamp::from_secs), newest_file: None, complete }
 }
 
 /// The finder's interest index of `pattern`.

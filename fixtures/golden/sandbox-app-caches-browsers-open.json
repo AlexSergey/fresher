@@ -30,7 +30,7 @@
     {
       "category": "app-caches.browsers",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "app-caches.left-out.app-open"
@@ -94,7 +94,21 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 8192
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 8192
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Google Chrome"
+          }
+        },
+        "key": "app-caches.left-out.app-open.step"
+      },
+      "subject": "Google Chrome"
     }
   ],
   "map": {

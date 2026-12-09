@@ -20,9 +20,23 @@ fn times(reason: &str, count: usize) -> Vec<&str> {
     vec![reason; count]
 }
 
-/// The identities of the run's findings, sorted.
+/// The identities of the run's findings offered plainly, sorted.
 fn identities(run: &ModuleRun) -> Vec<&str> {
-    let mut identities: Vec<&str> = run.findings.iter().map(|finding| finding.key().identity()).collect();
+    of_hold(run, None)
+}
+
+/// The identities of the run's findings held back as recent, sorted; each is checked to be High and to carry its time.
+fn held(run: &ModuleRun) -> Vec<&str> {
+    for finding in run.findings.iter().filter(|finding| finding.hold().is_some()) {
+        assert_eq!(finding.danger(), fresher_core::DangerLevel::High, "{finding:?}");
+        assert!(finding.changed_after().is_some(), "{finding:?}");
+    }
+    of_hold(run, Some(fresher_core::Hold::Recent))
+}
+
+fn of_hold(run: &ModuleRun, hold: Option<fresher_core::Hold>) -> Vec<&str> {
+    let mut identities: Vec<&str> =
+        run.findings.iter().filter(|finding| finding.hold() == hold).map(|finding| finding.key().identity()).collect();
     identities.sort_unstable();
     identities
 }
@@ -43,7 +57,7 @@ mod negative {
     use fresher_core::{ModuleOutcome, NewFinding};
 
     use crate::support::{System, kept, not_claimed, offered, scan, subject_path};
-    use crate::{OFFERED, identities, left_out, times};
+    use crate::{OFFERED, held, identities, left_out, times};
 
     /// Another module's places, links, folders, state and lock names, a file too deep and folders outside the Library.
     #[test]
@@ -55,26 +69,32 @@ mod negative {
         assert_eq!(run.outcome, ModuleOutcome::Completed);
     }
 
+    /// The recent files of a known time are held back; the one dated in the future stays left out.
     #[test]
-    fn the_kept_home_offers_nothing_and_leaves_out_each_with_its_reason() {
+    fn the_kept_home_offers_nothing_plainly_and_leaves_out_each_with_its_reason() {
         let (_tree, run) = kept();
 
-        assert_eq!(run.findings, Vec::<NewFinding>::new());
+        assert_eq!(identities(&run), Vec::<&str>::new());
+        assert_eq!(
+            held(&run),
+            ["app-logs/Keeper/fresh.log", "app-logs/Keeper/rotated.log", "app-logs/Keeper/six-days.log"]
+        );
         let mut expected = times("logs.left-out.locked", 1);
         expected.extend(times("logs.left-out.not-yours", 2));
-        expected.extend(times("logs.left-out.recent", 4));
+        expected.extend(times("logs.left-out.recent", 1));
         expected.extend(times("logs.left-out.special", 1));
         assert_eq!(left_out(&run), expected);
     }
 
     #[test]
-    fn a_longer_setting_keeps_the_ten_day_old_log() {
+    fn a_longer_setting_holds_the_ten_day_old_log() {
         let (_tree, run) = scan("logs-offered", System::plain().stored(r#"{"logs.older-than-days": 14}"#));
 
         let expected: Vec<&str> =
             OFFERED.into_iter().filter(|identity| !identity.ends_with("writer.10d.log")).collect();
         assert_eq!(identities(&run), expected);
-        assert_eq!(left_out(&run), times("logs.left-out.recent", 2));
+        assert_eq!(held(&run), ["app-logs/Writer/writer.10d.log", "app-logs/Writer/writer.log"]);
+        assert_eq!(left_out(&run), Vec::<&str>::new());
     }
 
     #[test]
@@ -96,14 +116,15 @@ mod positive {
     use fresher_core::{DangerLevel, Removal, TextArg};
 
     use crate::support::{fixtures, offered, subject_path};
-    use crate::{OFFERED, identities, left_out, times};
+    use crate::{OFFERED, held, identities, left_out};
 
     #[test]
-    fn the_offered_home_offers_every_old_file_once() {
+    fn the_offered_home_offers_every_old_file_once_and_holds_the_fresh_one() {
         let (_tree, run) = offered();
 
         assert_eq!(identities(&run), OFFERED);
-        assert_eq!(left_out(&run), times("logs.left-out.recent", 1));
+        assert_eq!(held(&run), ["app-logs/Writer/writer.log"]);
+        assert_eq!(left_out(&run), Vec::<&str>::new());
     }
 
     /// Each file: its category, its reason with the days and the folder it states.

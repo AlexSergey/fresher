@@ -31,8 +31,28 @@ struct Recorded {
 }
 
 impl Recorded {
+    /// Each finding offered plainly, by identity.
     fn identities(&self) -> Vec<&str> {
-        self.findings.iter().map(|finding| finding.key().identity()).collect()
+        self.findings
+            .iter()
+            .filter(|finding| finding.hold().is_none())
+            .map(|finding| finding.key().identity())
+            .collect()
+    }
+
+    /// Each finding held back, by identity and reason; each is checked to be held for being recent, at High, with its
+    /// time.
+    fn held(&self) -> Vec<(&str, &str)> {
+        self.findings
+            .iter()
+            .filter(|finding| finding.hold().is_some())
+            .inspect(|finding| {
+                assert_eq!(finding.hold(), Some(fresher_core::Hold::Recent));
+                assert_eq!(finding.danger(), fresher_core::DangerLevel::High);
+                assert!(finding.changed_after().is_some());
+            })
+            .map(|finding| (finding.key().identity(), finding.reason().key().as_str()))
+            .collect()
     }
 
     /// Each left-out as its category, reason and logical bytes.
@@ -79,6 +99,7 @@ fn folder(path: &str, bytes: u64, days: u64) -> Artifact {
         path: Path::new("/home").join(path),
         sizes: Sizes::complete(size, size),
         last_change: LastChange::Known(ago(days)),
+        newest_file: None,
     }
 }
 
@@ -244,7 +265,9 @@ fn home() -> Vec<Project> {
 }
 
 mod negative {
-    use fresher_core::{LastChange, MarkerCheck, ModuleError, ProjectKind};
+    use fresher_core::{
+        Artifact, ByteSize, Completeness, LastChange, MarkerCheck, ModuleError, ProjectKind, Sizes, Timestamp,
+    };
 
     use super::{
         Recorded, Scan, ago, every_folder, folder, home, matched_git, matched_git_file, matched_inside, matched_tag,
@@ -502,15 +525,72 @@ mod negative {
     }
 
     #[test]
-    fn an_active_project_s_tagged_folder_is_left_out_recent() {
+    fn an_active_project_s_tagged_folder_is_held_back_not_offered() {
         let cache = folder("Code/web/.cache", 400, 1);
         let web =
             with_tagged(project("Code/web", &[ProjectKind::Node], Vec::new(), Vec::new(), 1), vec![cache.clone()]);
 
         let recorded = Scan::of(vec![web]).run(&[matched_tag(&cache, MarkerCheck::Valid)]);
 
+        assert_eq!(recorded.identities(), Vec::<&str>::new());
+        assert_eq!(recorded.held(), [("tool-caches/Code/web/.cache", "stale-projects.left-out.recent")]);
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
+    fn a_recent_item_that_fails_a_later_row_gets_that_rows_reason() {
+        let read_in_part = Artifact {
+            sizes: Sizes {
+                completeness: Completeness::Partial,
+                ..Sizes::complete(ByteSize::new(700), ByteSize::new(700))
+            },
+            ..folder("Code/web/node_modules", 700, 400)
+        };
+        let undated_cache = Artifact {
+            last_change: LastChange::AtLeast(ago(2)),
+            ..folder("Code/app/target/debug/incremental", 300, 2)
+        };
+        let web = project("Code/web", &[ProjectKind::Node], vec![read_in_part], Vec::new(), 1);
+        let app = project("Code/app", &[ProjectKind::Rust], Vec::new(), vec![undated_cache], 1);
+        let mut unread =
+            project("Code/old", &[ProjectKind::Node], vec![folder("Code/old/node_modules", 500, 400)], Vec::new(), 1);
+        unread.last_activity = LastChange::AtLeast(ago(1));
+        let projects = vec![web, app, unread];
+
+        let recorded = Scan::of(projects.clone()).run(&every_folder(&projects));
+
         assert_eq!(recorded.findings, []);
-        assert_eq!(recorded.left_out(), [("stale-projects.tool-caches", "stale-projects.left-out.recent", 400)]);
+        assert_eq!(
+            recorded.left_out(),
+            [
+                ("stale-projects.rust-build-cache", "stale-projects.left-out.unread", 300),
+                ("stale-projects.dependencies", "stale-projects.left-out.unread", 500),
+                ("stale-projects.dependencies", "stale-projects.left-out.unread", 700),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let future = Timestamp::from_secs(super::NOW + super::DAY);
+        let mut web =
+            project("Code/web", &[ProjectKind::Node], vec![folder("Code/web/node_modules", 700, 400)], Vec::new(), 400);
+        web.last_activity = LastChange::Known(future);
+        let cache =
+            Artifact { last_change: LastChange::Known(future), ..folder("Code/app/target/debug/incremental", 300, 2) };
+        let app = project("Code/app", &[ProjectKind::Rust], Vec::new(), vec![cache], 400);
+        let projects = vec![web, app];
+
+        let recorded = Scan::of(projects.clone()).run(&every_folder(&projects));
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(
+            recorded.left_out(),
+            [
+                ("stale-projects.rust-build-cache", "stale-projects.left-out.cache-recent", 300),
+                ("stale-projects.dependencies", "stale-projects.left-out.recent", 700),
+            ]
+        );
     }
 
     #[test]
@@ -545,21 +625,24 @@ mod negative {
     }
 
     #[test]
-    fn a_commit_in_a_nested_repository_keeps_the_whole_group() {
+    fn a_commit_in_a_nested_repository_holds_the_whole_group_back() {
         let mut projects: Vec<_> =
             home().into_iter().filter(|project| project.root.starts_with("/home/Code/shop")).collect();
         projects[1].last_activity = LastChange::Known(ago(3));
 
         let recorded = Scan::of(projects.clone()).run(&every_folder(&projects));
 
-        assert_eq!(recorded.findings, []);
+        assert_eq!(recorded.identities(), Vec::<&str>::new());
         assert_eq!(
-            recorded.left_out(),
+            recorded.held(),
             [
-                ("stale-projects.dependencies", "stale-projects.left-out.recent", 500),
-                ("stale-projects.dependencies", "stale-projects.left-out.recent", 300),
+                ("dependencies/Code/shop/node_modules", "stale-projects.left-out.recent"),
+                ("dependencies/Code/shop/packages/web/node_modules", "stale-projects.left-out.recent"),
             ]
         );
+        let bound: Vec<_> = recorded.findings.iter().map(fresher_core::NewFinding::changed_after).collect();
+        assert_eq!(bound, [Some(ago(3)); 2], "held by the group's newest change");
+        assert_eq!(recorded.left_out, []);
     }
 
     #[test]
@@ -571,12 +654,13 @@ mod negative {
         assert_eq!(finished, Err(ModuleError::Cancelled));
         assert_eq!(recorded.identities(), ["rust-build-cache/Code/fresher/target/debug/incremental"]);
         assert_eq!(
-            recorded.left_out(),
+            recorded.held(),
             [
-                ("stale-projects.rust-build-cache", "stale-projects.left-out.cache-recent", 200),
-                ("stale-projects.build-output", "stale-projects.left-out.recent", 700),
+                ("build-output/Code/fresher/target", "stale-projects.left-out.recent"),
+                ("rust-build-cache/Code/fresher/target/llvm-cov-target", "stale-projects.left-out.cache-recent"),
             ]
         );
+        assert_eq!(recorded.left_out, []);
     }
 
     #[test]
@@ -597,11 +681,47 @@ mod negative {
 }
 
 mod positive {
-    use fresher_core::{DangerLevel, MarkerCheck, ProjectKind, Removal, TextArg};
+    use fresher_core::{
+        ByteSize, CategoryDescriptor, CategoryId, DangerLevel, Hold, MarkerCheck, ModuleId, NewFinding, ProjectKind,
+        Removal, Sizes, Subject, Text, TextArg, TextKey,
+    };
 
     use super::{
         Scan, ago, every_folder, folder, home, matched, matched_git, matched_inside, matched_tag, project, with_tagged,
     };
+
+    #[test]
+    fn a_recent_item_is_held_at_high() {
+        let web =
+            project("Code/web", &[ProjectKind::Node], vec![folder("Code/web/node_modules", 700, 30)], Vec::new(), 5);
+
+        let recorded = Scan::of(vec![web.clone()]).run(&every_folder(&[web]));
+
+        let path = std::path::PathBuf::from("/home/Code/web/node_modules");
+        let category = CategoryDescriptor::new(
+            CategoryId::new(ModuleId::new("stale-projects").unwrap(), "stale-projects.dependencies").unwrap(),
+            DangerLevel::Low,
+        );
+        let title = Text::new(TextKey::new("stale-projects.title").unwrap())
+            .with("project", TextArg::Text("web".into()))
+            .with("folder", TextArg::Text("node_modules".into()));
+        let reason = Text::new(TextKey::new("stale-projects.left-out.recent").unwrap());
+        let bytes = ByteSize::new(700);
+        let expected = NewFinding::new(
+            &category,
+            "dependencies/Code/web/node_modules",
+            Subject::Path(path.clone()),
+            Sizes::complete(bytes, bytes),
+            title,
+            reason,
+            Removal::MoveToTrash(path),
+        )
+        .held(Hold::Recent, ago(5));
+        assert_eq!(recorded.findings, [expected]);
+        assert_eq!(recorded.findings[0].danger(), DangerLevel::High);
+        assert_eq!(recorded.findings[0].changed_after(), Some(ago(5)));
+        assert_eq!(recorded.left_out, []);
+    }
 
     #[test]
     fn a_stale_project_s_tagged_folder_is_offered_at_safe_with_the_tagged_reason() {
@@ -826,24 +946,27 @@ mod positive {
     }
 
     #[test]
-    fn an_active_rust_project_offers_its_old_cache_and_keeps_the_rest() {
+    fn an_active_rust_project_offers_its_old_cache_and_holds_the_rest_back() {
         let projects: Vec<_> = home().into_iter().filter(|project| project.root.ends_with("fresher")).collect();
 
         let recorded = Scan::of(projects.clone()).run(&every_folder(&projects));
 
         assert_eq!(recorded.identities(), ["rust-build-cache/Code/fresher/target/debug/incremental"]);
-        let reason = recorded.findings[0].reason();
+        let reason = recorded.findings[1].reason();
         assert_eq!(reason.key().as_str(), "stale-projects.reason.rust-build-cache");
         assert_eq!(reason.args()["days"], TextArg::Count(7));
         assert_eq!(reason.args()["command"], TextArg::Text("cargo build".into()));
-        assert_eq!(recorded.findings[0].title().args()["folder"], TextArg::Text("target/debug/incremental".into()));
+        assert_eq!(recorded.findings[1].title().args()["folder"], TextArg::Text("target/debug/incremental".into()));
         assert_eq!(
-            recorded.left_out(),
+            recorded.held(),
             [
-                ("stale-projects.rust-build-cache", "stale-projects.left-out.cache-recent", 200),
-                ("stale-projects.build-output", "stale-projects.left-out.recent", 700),
+                ("build-output/Code/fresher/target", "stale-projects.left-out.recent"),
+                ("rust-build-cache/Code/fresher/target/llvm-cov-target", "stale-projects.left-out.cache-recent"),
             ]
         );
+        let target = recorded.findings[0].sizes().logical.bytes();
+        assert_eq!(target, 1000, "a held target is told whole: picked, all of it goes");
+        assert_eq!(recorded.left_out, []);
     }
 
     #[test]
@@ -855,7 +978,7 @@ mod positive {
         let forward = Scan::of(projects.clone()).run(&every_folder(&projects));
 
         assert_eq!(forward, Scan::of(projects).run(&reversed));
-        assert_eq!(forward.findings.len(), 4);
+        assert_eq!((forward.identities().len(), forward.held().len()), (4, 3));
     }
 
     #[test]
@@ -867,8 +990,9 @@ mod positive {
         let by_default = Scan::of(vec![app.clone()]).run(&matches);
         let shorter = Scan { days: Some(200), ..Scan::of(vec![app]) }.run(&matches);
 
-        assert_eq!(by_default.findings, []);
-        assert_eq!(by_default.left_out(), [("stale-projects.dependencies", "stale-projects.left-out.recent", 500)]);
+        assert_eq!(by_default.identities(), Vec::<&str>::new());
+        assert_eq!(by_default.held(), [("dependencies/Code/app/node_modules", "stale-projects.left-out.recent")]);
+        assert_eq!(by_default.left_out, []);
         assert_eq!(shorter.identities(), ["dependencies/Code/app/node_modules"]);
         assert_eq!(shorter.left_out, []);
     }

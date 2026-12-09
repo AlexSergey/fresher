@@ -272,8 +272,12 @@ impl World {
 
 /// A Node project at `/home/<root>` whose `node_modules` the walk saw.
 fn node_project(root: &str) -> Project {
-    let artifact =
-        Artifact { path: path(root).join("node_modules"), sizes: Sizes::ZERO, last_change: LastChange::Unknown };
+    let artifact = Artifact {
+        path: path(root).join("node_modules"),
+        sizes: Sizes::ZERO,
+        last_change: LastChange::Unknown,
+        newest_file: None,
+    };
     Project {
         root: path(root),
         kinds: vec![ProjectKind::Node],

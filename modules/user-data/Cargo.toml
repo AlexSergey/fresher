@@ -1,0 +1,18 @@
+[package]
+name = "fresher-module-user-data"
+description = "The user-data module of Fresher: the Photos library, Mail and Messages' attachments, described with the place where the user frees each; it removes nothing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fresher-core = { path = "../../crates/core" }
+thiserror.workspace = true
+
+[dev-dependencies]
+fresher-testing = { path = "../../crates/testing" }

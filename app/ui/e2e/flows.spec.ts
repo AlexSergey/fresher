@@ -21,13 +21,12 @@ import { XCODE_DICTIONARY } from '../src/test/xcode-scan';
 import { type CoreScript, firstRelease, mockCore, releaseScan, SCRIPTS, withheld } from './core-mock';
 import { acceptedVersions } from './support/agreement-mock';
 import {
-  cannotRemove,
   cardNames,
   details,
   detailsOf,
   fromCardMenu,
-  leftOutOf,
   navScan,
+  navSuggestions,
   openDetails,
   scanButton,
   scanFinished,
@@ -45,6 +44,7 @@ import { highTick, tickHigh } from './support/confirm';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { revealed } from './support/largest-mock';
 import { closedGroups, settingsPage } from './support/settings';
+import { cannotRemove, heldBack, heldLine, steps, stepTile } from './support/suggestions';
 
 // The user's paths through the screens on the mocked core, by pointer and by keyboard alone.
 
@@ -344,12 +344,22 @@ const XC_ARCHIVES = xc('archives.name');
 // The docker module's own texts, as its locale file has them.
 const dk = (key: string): string => DOCKER_DICTIONARY[`docker.${key}`] ?? '';
 
-const DESCRIBED = 'Shown, never removed';
+const DESCRIBED = 'Your tools';
 
+// Suggestions' "Your tools" section: the cards of what the modules described.
 const described = (page: Page): Locator => page.getByRole('region', { name: DESCRIBED });
 
-// Scans the Xcode script with the docker module describing OrbStack.
-const openDocker = (page: Page): Promise<void> => scanned(page, SCRIPTS.docker);
+// Opens Suggestions from the sidebar, its title showing.
+const toSuggestions = async (page: Page): Promise<void> => {
+  await navSuggestions(page).click();
+  await expect(heading(page, 'Suggestions')).toBeVisible();
+};
+
+// Scans the Xcode script with the docker module describing OrbStack, then opens Suggestions.
+const openDocker = async (page: Page): Promise<void> => {
+  await scanned(page, SCRIPTS.docker);
+  await toSuggestions(page);
+};
 
 // Opens the insight screen of the one card of the section, the screen's title taking the focus.
 const openInsight = async (page: Page, title: string): Promise<void> => {
@@ -539,7 +549,7 @@ test.describe('negative cases', () => {
     await details(page).getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
 
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
 
     await expect(detailsOf(page, 'Example caches')).toBeFocused();
     await expect(page.getByRole('checkbox', { name: 'Select Example downloads' })).toBeChecked();
@@ -580,10 +590,14 @@ test.describe('negative cases', () => {
     });
   }
 
-  test('the folders of an open IDE are not offered as items, only counted on a line', async ({ page }) => {
+  test('the folders of an open IDE are not offered as items, only counted on a step', async ({ page }) => {
     await openJetbrains(page);
-    await expect(leftOutOf(page, JB.settings)).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
-    await expect(leftOutOf(page, JB.settings).getByRole('checkbox')).toHaveCount(0);
+    await toSuggestions(page);
+    const step = stepTile(page, jb('left-out.running'));
+    await expect(step).toContainText('600 MB');
+    await expect(step).toContainText('2 items');
+    await expect(step.getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, JB.settings);
 
     const settings = details(page);
@@ -626,10 +640,10 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of the temporary files are not items: nothing on them can be selected', async ({ page }) => {
     await openTemp(page);
-    await expect(leftOutOf(page, TEMP_CATEGORY)).toContainText(
-      `4,712 items left out (790 MB): ${tmp('left-out.recent')}`,
-    );
-    await expect(leftOutOf(page, TEMP_CATEGORY).getByRole('checkbox')).toHaveCount(0);
+    await toSuggestions(page);
+    await expect(heldLine(page, `4,712 items left out (790 MB): ${tmp('left-out.recent')}`)).toBeVisible();
+    await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, TEMP_CATEGORY);
 
     const category = details(page);
@@ -641,8 +655,10 @@ test.describe('negative cases', () => {
 
   test('the left-out line of the logs is not an item: nothing on it can be selected', async ({ page }) => {
     await openLogs(page);
-    await expect(leftOutOf(page, LOGS_CATEGORY)).toContainText(`1 item left out (3 MB): ${lg('left-out.recent')}`);
-    await expect(leftOutOf(page, LOGS_CATEGORY).getByRole('checkbox')).toHaveCount(0);
+    await toSuggestions(page);
+    await expect(heldLine(page, `1 item left out (3 MB): ${lg('left-out.recent')}`)).toBeVisible();
+    await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, LOGS_CATEGORY);
 
     const category = details(page);
@@ -653,11 +669,12 @@ test.describe('negative cases', () => {
 
   test('a left-out session cannot be selected and its line names its project', async ({ page }) => {
     await openAiAssistants(page);
-    const held = leftOutOf(page, AI_CATEGORY);
-    await expect(held).toContainText(`1 item left out (1 MB): ${aa('left-out.recent')}`);
-    await held.getByRole('button', { name: /^1 item left out/ }).click();
+    await toSuggestions(page);
+    const held = heldBack(page);
+    await heldLine(page, `1 item left out (1 MB): ${aa('left-out.recent')}`).click();
     await expect(held).toContainText('shop: Claude Code session of Jun 1, 2024');
     await expect(held.getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, AI_CATEGORY);
 
     const category = details(page);
@@ -710,23 +727,19 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of developer caches cannot be selected', async ({ page }) => {
     await openDevCaches(page, SCRIPTS.devCachesXcodeOpen);
-    // Xcode's build data, all left out while Xcode is open, has no card: it is listed as found but left out.
+    // Xcode's build data, all left out while Xcode is open, has no card: it is a step on Suggestions.
     await expect(cards(page).filter({ hasText: XCODE_DATA })).toHaveCount(0);
-    const leftOut = page.getByRole('region', { name: 'Found, but left out' });
-    await expect(leftOut).toContainText(`2 items left out (4.3 GB): ${dev('left-out.app-open')}`);
-    await leftOut.getByRole('button', { name: /^2 items left out \(4.3 GB\)/ }).click();
-    await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeVisible();
-    await expect(leftOut.getByRole('checkbox')).toHaveCount(0);
-    await openDetails(page, XCODE_DATA);
-    await expect(details(page)).toContainText(`2 items left out (4.3 GB): ${dev('left-out.app-open')}`);
-    await expect(details(page)).toContainText('Everything found here was left out. The lines below say why.');
-    // Nothing is offered: the header shows no "0 bytes / 0 items".
-    await expect(details(page).getByText(/^0 (bytes|items)$/)).toHaveCount(0);
-    await expect(details(page).getByRole('checkbox')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
-    // Gradle's cache of another user is in the block of what the app cannot remove, not in a tile of its own.
-    await expect(cannotRemove(page)).toContainText('1 item (35 MB):');
-    await expect(leftOutOf(page, GRADLE)).toHaveCount(0);
+    await toSuggestions(page);
+    const step = stepTile(page, dev('left-out.app-open'));
+    await expect(step).toContainText('4.3 GB');
+    await step.getByRole('button', { name: '2 items' }).click();
+    await expect(step.getByRole('list', { name: 'The items left out' })).toBeVisible();
+    await expect(steps(page).getByRole('checkbox')).toHaveCount(0);
+    // Gradle's cache of another user is under "Only you can remove", not a step.
+    await expect(steps(page)).not.toContainText('35 MB');
+    await expect(cannotRemove(page)).toContainText('Needs an administrator');
+    await expect(cannotRemove(page)).toContainText('35 MB');
+    await navScan(page).click();
     await openDetails(page, GRADLE);
 
     await expect(details(page)).not.toContainText('35 MB');
@@ -737,13 +750,14 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of removed apps cannot be selected', async ({ page }) => {
     await openLeftovers(page);
-    await expect(leftOutOf(page, LEFTOVERS_SETTINGS)).toContainText(
-      `1 item left out (3 MB): ${left('left-out.used-recently')}`,
-    );
-    await expect(leftOutOf(page, LEFTOVERS_CACHES)).toContainText(
-      `1 item left out (220 MB): ${left('left-out.running')}`,
-    );
-    await expect(leftOutOf(page, LEFTOVERS_CACHES)).not.toContainText(left('left-out.used-recently'));
+    await toSuggestions(page);
+    // Used lately, the settings wait in Held back for now; the caches of a running app are a step.
+    await expect(heldLine(page, `1 item left out (3 MB): ${left('left-out.used-recently')}`)).toBeVisible();
+    const step = stepTile(page, left('left-out.running'));
+    await expect(step).toContainText('220 MB');
+    await expect(step).not.toContainText(left('left-out.used-recently'));
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, LEFTOVERS_CACHES);
 
     await expect(details(page)).not.toContainText('left out');
@@ -763,17 +777,18 @@ test.describe('negative cases', () => {
       );
       await expect(category.getByRole('checkbox')).toHaveCount(0);
       await expect(category.getByRole('button', { name: 'Let Fresher look there' })).toBeVisible();
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
     await expect(selectionBar(page)).toHaveCount(0);
   });
 
   test('the left-out lines of downloads cannot be selected', async ({ page }) => {
     await openDownloads(page);
-    await expect(leftOutOf(page, DL_UNFINISHED)).toContainText(
-      `1 item left out (48 MB): ${dl('left-out.browser-open')}`,
-    );
-    await expect(leftOutOf(page, DL_LARGE)).toContainText(`1 item left out (1.2 GB): ${dl('left-out.recent')}`);
+    await toSuggestions(page);
+    await expect(stepTile(page, dl('left-out.browser-open'))).toContainText('48 MB');
+    await expect(heldLine(page, `1 item left out (1.2 GB): ${dl('left-out.recent')}`)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, DL_LARGE);
 
     await expect(details(page)).not.toContainText('left out');
@@ -790,13 +805,16 @@ test.describe('negative cases', () => {
 
   test('the left-out lines of old projects cannot be selected', async ({ page }) => {
     await openStaleProjects(page);
-    for (const [name, line] of [
-      [SP_BUILD, `1 item left out (900 MB): ${sp('left-out.recent')}`],
-      [SP_RUST, `1 item left out (2.1 GB): ${sp('left-out.cache-recent')}`],
-      [SP_DEPENDENCIES, `2 items left out (1.3 GB): ${sp('left-out.recent')}`],
-    ] as const) {
-      await expect(leftOutOf(page, name)).toContainText(line);
+    await toSuggestions(page);
+    for (const line of [
+      `1 item left out (900 MB): ${sp('left-out.recent')}`,
+      `1 item left out (2.1 GB): ${sp('left-out.cache-recent')}`,
+      `2 items left out (1.3 GB): ${sp('left-out.recent')}`,
+    ]) {
+      await expect(heldLine(page, line)).toBeVisible();
     }
+    await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, SP_DEPENDENCIES);
 
     await expect(details(page)).not.toContainText('left out');
@@ -807,7 +825,11 @@ test.describe('negative cases', () => {
 
   test("an open app's cache cannot be selected", async ({ page }) => {
     await openAppCaches(page);
-    await expect(leftOutOf(page, AC_NAME)).toContainText(`1 item left out (90 MB): ${ac('left-out.app-open')}`);
+    await toSuggestions(page);
+    const step = stepTile(page, ac('left-out.app-open'));
+    await expect(step).toContainText('90 MB');
+    await expect(step.getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, AC_NAME);
 
     await expect(details(page)).not.toContainText('left out');
@@ -818,19 +840,16 @@ test.describe('negative cases', () => {
 
   test('a local AI model kept while LM Studio is open cannot be selected', async ({ page }) => {
     await openLocalAiModels(page, SCRIPTS.localAiModelsLmStudioOpen);
-    // LM Studio's model, kept while LM Studio is open, has no card: it is listed as found but left out.
+    // LM Studio's model, kept while LM Studio is open, has no card: it is a step on Suggestions.
     await expect(cards(page).filter({ hasText: AI_LM_STUDIO })).toHaveCount(0);
-    const leftOut = page.getByRole('region', { name: 'Found, but left out' });
-    await expect(leftOut).toContainText(`1 item left out (4.7 GB): ${ai('left-out.app-open')}`);
-    await leftOut.getByRole('button', { name: /^1 item left out \(4.7 GB\)/ }).click();
-    await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeVisible();
-    await expect(leftOut.getByRole('checkbox')).toHaveCount(0);
-    await openDetails(page, AI_LM_STUDIO);
-    await expect(details(page)).toContainText(`1 item left out (4.7 GB): ${ai('left-out.app-open')}`);
-    await expect(details(page)).toContainText('Everything found here was left out. The lines below say why.');
-    await expect(details(page).getByRole('checkbox')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
-    await expect(cannotRemove(page)).toContainText('1 item (300 MB):');
+    await toSuggestions(page);
+    const step = stepTile(page, ai('left-out.app-open'));
+    await expect(step).toContainText('4.7 GB');
+    await step.getByRole('button', { name: '1 item' }).click();
+    await expect(step.getByRole('list', { name: 'The items left out' })).toBeVisible();
+    await expect(steps(page).getByRole('checkbox')).toHaveCount(0);
+    await expect(cannotRemove(page)).toContainText('300 MB');
+    await navScan(page).click();
     await openDetails(page, AI_HF_MODELS);
 
     await expect(details(page)).not.toContainText('300 MB');
@@ -843,20 +862,21 @@ test.describe('negative cases', () => {
     await scanned(page, SCRIPTS.localAiModelsOllamaDownload);
 
     await expect(cards(page).filter({ hasText: AI_OLLAMA })).toHaveCount(0);
-    const leftOut = page.getByRole('region', { name: 'Found, but left out' });
-    await expect(leftOut).toContainText(`1 item left out (6.3 GB): ${ai('left-out.ollama-download')}`);
-    await leftOut.getByRole('button', { name: /^1 item left out \(6.3 GB\)/ }).click();
-    await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeVisible();
-    await expect(leftOut.getByRole('checkbox')).toHaveCount(0);
-    await openDetails(page, AI_OLLAMA);
-    await expect(details(page)).toContainText(`1 item left out (6.3 GB): ${ai('left-out.ollama-download')}`);
-    await expect(details(page).getByRole('checkbox')).toHaveCount(0);
+    await toSuggestions(page);
+    const step = stepTile(page, ai('left-out.ollama-download'));
+    await expect(step).toContainText('6.3 GB');
+    await step.getByRole('button', { name: '1 item' }).click();
+    await expect(step.getByRole('list', { name: 'The items left out' })).toBeVisible();
+    await expect(steps(page).getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
   });
 
   test('a Node version not owned by you is kept and cannot be selected', async ({ page }) => {
     await openUnusedToolchains(page);
-    await expect(cannotRemove(page)).toContainText('1 item (110 MB):');
+    await navSuggestions(page).click();
+    await expect(cannotRemove(page)).toContainText('110 MB');
     await expect(cannotRemove(page).getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
 
     await openDetails(page, UT_NODE);
 
@@ -883,7 +903,7 @@ test.describe('negative cases', () => {
       );
       await expect(category.getByRole('checkbox')).toHaveCount(0);
       await expect(category.getByRole('button', { name: 'Let Fresher look there' })).toBeVisible();
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
     await expect(selectionBar(page)).toHaveCount(0);
   });
@@ -897,7 +917,7 @@ test.describe('negative cases', () => {
     await choice(page, 'keep-settings').click();
 
     await expect(selectionBar(page)).toContainText('3 items to review');
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await expect(page.getByRole('checkbox', { name: `Select ${NPM}` })).toBeChecked();
   });
 
@@ -987,20 +1007,25 @@ test.describe('negative cases', () => {
 
   test('a left-out device support folder cannot be selected', async ({ page }) => {
     await openXcode(page);
+    // Kept for good, it has nothing to do: it is no suggestion, and Xcode's scan leaves none.
+    await toSuggestions(page);
+    await expect(page.getByText('Nothing else to do')).toBeVisible();
+    await navScan(page).click();
 
     await openDetails(page, XC_DEVICE_SUPPORT);
 
-    await expect(details(page)).toContainText(`1 item kept (300 MB): ${xc('left-out.special')}`);
+    await expect(details(page)).not.toContainText('300 MB');
     await expect(page.getByRole('checkbox', { name: /left out/ })).toHaveCount(0);
     await page.getByRole('checkbox', { name: /^Select all \d+$/ }).check();
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('300 MB');
   });
 
-  test('the described section has no checkbox and adds nothing to the selection', async ({ page }) => {
+  test('the tools section has no checkbox and adds nothing to the selection', async ({ page }) => {
     await openDocker(page);
 
     await expect(described(page).getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await selectZone(page, 'Safe to remove');
     await selectZone(page, 'Usually safe');
     for (const name of await zone(page, 'Only if you are sure').getByRole('heading', { level: 3 }).allTextContents()) {
@@ -1013,11 +1038,13 @@ test.describe('negative cases', () => {
 
   test('the insight screen has no selection bar and Review never lists Docker', async ({ page }) => {
     await openDocker(page);
+    await navScan(page).click();
     await selectZone(page, 'Safe to remove');
     await selectZone(page, 'Usually safe');
     for (const name of await zone(page, 'Only if you are sure').getByRole('heading', { level: 3 }).allTextContents()) {
       await tickItemsOf(page, name);
     }
+    await toSuggestions(page);
     await openInsight(page, 'OrbStack');
 
     await expect(insightScreen(page).getByRole('checkbox')).toHaveCount(0);
@@ -1043,11 +1070,13 @@ test.describe('negative cases', () => {
     await expect(insightScreen(page).getByRole('button', { name: 'Copy' })).toHaveCount(3);
   });
 
-  test('the section is absent before a scan and while scanning', async ({ page }) => {
+  test('the tools section is absent before a scan and never on Clean up', async ({ page }) => {
     await mockCore(page, SCRIPTS.dockerHeld);
     await page.goto('/');
+    await toSuggestions(page);
     await expect(page.getByRole('heading', { level: 2, name: DESCRIBED })).toHaveCount(0);
 
+    await navScan(page).click();
     await scanButton(page).click();
     // The docker module has finished, the scan has not: nothing of what can be removed shows yet.
     await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -1056,6 +1085,8 @@ test.describe('negative cases', () => {
 
     await releaseScan(page);
     await scanFinished(page);
+    await expect(page.getByRole('heading', { level: 2, name: DESCRIBED })).toHaveCount(0);
+    await toSuggestions(page);
     await expect(described(page)).toBeVisible();
   });
 
@@ -1482,7 +1513,7 @@ test.describe('positive cases', () => {
 
     await expect(selectionBar(page)).toContainText('2 items to review');
     await expect(selectionBar(page)).not.toContainText('to check in Review');
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await expect(page.getByRole('checkbox', { name: `Select ${LEFTOVERS_CACHES}` })).toBeChecked();
     for (const name of [LEFTOVERS_SETTINGS, LEFTOVERS_DATA]) {
       await expect(tileOf(page, name)).not.toHaveAttribute('data-selected');
@@ -1638,7 +1669,7 @@ test.describe('positive cases', () => {
     await page.getByRole('button', { name: 'Stop' }).click();
 
     await expect(page.getByText('The scan was stopped', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Some folders were not scanned' })).toHaveCount(0);
+    await expect(page.getByText('Some folders were not scanned. Suggestions says how to open them.')).toHaveCount(0);
     await expect(cards(page)).toHaveText([/1 item/, /1 item/]);
     await expect(page.getByRole('button', { exact: true, name: 'Scan again' })).toBeVisible();
   });
@@ -1783,7 +1814,7 @@ test.describe('positive cases', () => {
   test('the whole path without a pointer', async ({ page }) => {
     await mockCore(page, SCRIPTS.demo);
     await page.goto('/');
-    await expect(heading(page, 'Scan')).toBeVisible();
+    await expect(heading(page, 'Clean up')).toBeVisible();
 
     await tabTo(page, scanButton(page));
     await page.keyboard.press('Enter');
@@ -1819,9 +1850,7 @@ test.describe('positive cases', () => {
     await expect(removeButton(page)).toBeEnabled();
   });
 
-  test('select, review, confirm to the Trash, the progress, the result, the Cleanups and put back', async ({
-    page,
-  }) => {
+  test('select, review, confirm to the Trash, the progress, the result, History and put back', async ({ page }) => {
     await mockCore(page, SCRIPTS.cleaningHeld);
     await reviewAll(page);
 
@@ -1846,9 +1875,9 @@ test.describe('positive cases', () => {
     const editor = items.getByRole('listitem').filter({ hasText: 'editor-cache' });
     await editor.getByRole('button', { name: 'Put back' }).click();
 
-    await expect(heading(page, 'Cleanups')).toBeFocused();
+    await expect(heading(page, 'History')).toBeFocused();
     await expectPutBack(page, 1);
-    const cleanups = page.getByRole('list', { name: 'Cleanups, newest first' });
+    const cleanups = page.getByRole('list', { name: 'History, newest first' });
     await expect(cleanups).toContainText('Put back: 1 of 3 · In the Trash: 2');
     await cleanups.getByRole('button', { name: /Jan 2, 2025/ }).click();
     await expect(editor).toContainText('Put back where it was.');
@@ -1997,7 +2026,7 @@ test.describe('positive cases', () => {
     ] as const) {
       await openDetails(page, name);
       await expect(details(page)).toContainText(level);
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
     await openDetails(page, JB.caches);
     const about = details(page);
@@ -2005,17 +2034,18 @@ test.describe('positive cases', () => {
     await expect(about).toContainText(jb('caches.if-removed'));
   });
 
-  test('the items left out are lines under their category, with their reason', async ({ page }) => {
+  test('the items left out for a step are a tile on Suggestions, with their reason', async ({ page }) => {
     await openJetbrains(page);
+    await toSuggestions(page);
 
-    // The version in use is kept for good: a quiet line under Found, but left out.
-    await expect(leftOutOf(page, JB.caches)).toContainText(`3 items kept (1.4 GB): ${jb('left-out.current')}`);
-    const settings = leftOutOf(page, JB.settings);
-    await expect(settings).toContainText(`2 items left out (600 MB): ${jb('left-out.running')}`);
-    // The folders of the open IDE are folded under their line, which opens them.
+    // The version in use is kept for good: nothing to do about it, so it is no suggestion.
+    await expect(page.getByRole('main')).not.toContainText(jb('left-out.current'));
+    const settings = stepTile(page, jb('left-out.running'));
+    await expect(settings).toContainText('600 MB');
+    // The folders of the open IDE are folded under their tile, which opens them.
     const held = settings.getByRole('list', { name: 'The items left out' });
     await expect(held).toBeHidden();
-    await settings.getByRole('button', { name: `2 items left out (600 MB): ${jb('left-out.running')}` }).click();
+    await settings.getByRole('button', { name: '2 items' }).click();
     // Each is listed by its name, its path from the home and its size.
     await expect(held.getByRole('listitem')).toHaveCount(2);
     await expect(held.getByRole('listitem').first()).toContainText('GoLand 2024.2');
@@ -2041,7 +2071,7 @@ test.describe('positive cases', () => {
     await expect(removed).toContainText('DataGrip 2024.3 settings and plugins');
   });
 
-  test('WebStorm’s findings go from the review to the Trash, and the cleanup is put back from the Cleanups', async ({
+  test('WebStorm’s findings go from the review to the Trash, and the cleanup is put back from History', async ({
     page,
   }) => {
     await reviewWebStorm(page);
@@ -2120,20 +2150,22 @@ test.describe('positive cases', () => {
     }
   });
 
-  test('the items left out are lines under the category: the recent ones, the system’s and the pipe', async ({
+  test('the items left out are on Suggestions: the recent ones held back, the system’s for you, not the pipe', async ({
     page,
   }) => {
     await openTemp(page);
+    await toSuggestions(page);
 
-    const category = leftOutOf(page, TEMP_CATEGORY);
-    await expect(category).toContainText(`4,712 items left out (790 MB): ${tmp('left-out.recent')}`);
-    await expect(category).toContainText(`1 item kept (0 bytes): ${tmp('left-out.special')}`);
-    // The system's files are in the block of what the app cannot remove.
-    await expect(category).not.toContainText(tmp('left-out.system'));
-    await expect(cannotRemove(page)).toContainText('3 items (12 MB):');
+    await expect(heldLine(page, `4,712 items left out (790 MB): ${tmp('left-out.recent')}`)).toBeVisible();
+    // The pipe is kept for good: nothing to do about it, so it is no suggestion.
+    await expect(page.getByRole('main')).not.toContainText(tmp('left-out.special'));
+    // The system's files are under "Only you can remove", not held back.
+    await expect(heldBack(page)).not.toContainText(tmp('left-out.system'));
+    await expect(cannotRemove(page).getByRole('button', { name: /^Needs an administrator/u })).toContainText('3 items');
+    await expect(cannotRemove(page)).toContainText('12 MB');
   });
 
-  test('the temporary findings go from the review to the Trash, and the cleanup is put back from the Cleanups', async ({
+  test('the temporary findings go from the review to the Trash, and the cleanup is put back from History', async ({
     page,
   }) => {
     await openTemp(page);
@@ -2208,9 +2240,7 @@ test.describe('positive cases', () => {
     await expect(page.getByRole('dialog', { name: 'Move 2 items to the Trash?' })).toContainText('Safe');
   });
 
-  test('the old logs go from the review to the Trash, and the cleanup is put back from the Cleanups', async ({
-    page,
-  }) => {
+  test('the old logs go from the review to the Trash, and the cleanup is put back from History', async ({ page }) => {
     await openLogs(page);
     await page.getByRole('checkbox', { name: `Select ${LOGS_CATEGORY}` }).check();
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
@@ -2400,7 +2430,7 @@ test.describe('positive cases', () => {
 
     await openDetails(page, XCODE_DATA);
     await expect(details(page)).toContainText('Safe to remove');
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await openDetails(page, NPM);
 
     const npm = details(page);
@@ -2492,7 +2522,7 @@ test.describe('positive cases', () => {
       for (const text of ['what', 'made-by', 'if-removed', 'comes-back']) {
         await expect(category).toContainText(left(`${key}.${text}`));
       }
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
   });
 
@@ -2504,7 +2534,7 @@ test.describe('positive cases', () => {
 
     await choice(page, 'everything').click();
 
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await expect(page.getByRole('checkbox', { name: `Select ${LEFTOVERS_CACHES}` })).toBeChecked();
     for (const name of [LEFTOVERS_SETTINGS, LEFTOVERS_DATA]) {
       await expect(tileOf(page, name)).toHaveAttribute('data-selected', 'true');
@@ -2580,7 +2610,7 @@ test.describe('positive cases', () => {
 
     await choice(page, 'keep-settings').click();
 
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
 
     await expect(page.getByRole('checkbox', { name: `Select ${LEFTOVERS_CACHES}` })).toBeChecked();
     for (const name of [LEFTOVERS_SETTINGS, LEFTOVERS_DATA]) {
@@ -2652,7 +2682,7 @@ test.describe('positive cases', () => {
       for (const text of ['what', 'made-by', 'if-removed', 'comes-back']) {
         await expect(category).toContainText(dl(`${key}.${text}`));
       }
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
   });
 
@@ -2672,7 +2702,7 @@ test.describe('positive cases', () => {
     await expect(dialog).toContainText(dl('large-untouched.if-removed'));
   });
 
-  test('the installers and the big file go to the Trash and come back from the Cleanups', async ({ page }) => {
+  test('the installers and the big file go to the Trash and come back from History', async ({ page }) => {
     await openDownloads(page);
     await page.getByRole('checkbox', { name: `Select ${DL_INSTALLERS}` }).check();
     await tickItemsOf(page, DL_LARGE);
@@ -2746,7 +2776,7 @@ test.describe('positive cases', () => {
       for (const text of ['what', 'made-by', 'if-removed', 'comes-back']) {
         await expect(category).toContainText(sp(`${key}.${text}`));
       }
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
   });
 
@@ -2762,7 +2792,7 @@ test.describe('positive cases', () => {
     await expect(items).toContainText(beforeDate.trim());
     await expect(items).toContainText('Nov 15, 2023');
     await expect(items).toContainText(afterDate.replace('{command}', 'npm install').trim());
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await openDetails(page, SP_RUST);
     await expect(details(page)).toContainText('daily · target/debug/incremental');
   });
@@ -2797,7 +2827,7 @@ test.describe('positive cases', () => {
     await expect(dialog).toContainText(sp('python-environments.if-removed'));
   });
 
-  test('a build output goes to the Trash and comes back from the Cleanups', async ({ page }) => {
+  test('a build output goes to the Trash and comes back from History', async ({ page }) => {
     await openStaleProjects(page);
     await page.getByRole('checkbox', { name: `Select ${SP_BUILD}` }).check();
     await tickItemsOf(page, SP_PYTHON);
@@ -2849,7 +2879,7 @@ test.describe('positive cases', () => {
       for (const text of ['what', 'made-by', 'if-removed', 'comes-back']) {
         await expect(category).toContainText(ai(`${key}.${text}`));
       }
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
   });
 
@@ -2865,7 +2895,7 @@ test.describe('positive cases', () => {
     await expect(items).toContainText(beforeDate.trim());
     await expect(items).toContainText('Mar 10, 2024');
     await expect(items).toContainText(afterDate.replace('{size}', '2 GB').trim());
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await openDetails(page, AI_LM_STUDIO);
     await expect(details(page)).toContainText('pub/model-a');
   });
@@ -2885,7 +2915,7 @@ test.describe('positive cases', () => {
     await expect(dialog).toContainText(ai('lm-studio.if-removed'));
   });
 
-  test('a Hugging Face model goes to the Trash and comes back from the Cleanups', async ({ page }) => {
+  test('a Hugging Face model goes to the Trash and comes back from History', async ({ page }) => {
     await openLocalAiModels(page);
     await openDetails(page, AI_HF_MODELS);
     await page.getByRole('checkbox', { name: /Select meta\/tiny/ }).check();
@@ -3067,11 +3097,16 @@ test.describe('positive cases', () => {
 
   test("an open browser's cache cannot be selected", async ({ page }) => {
     await openBrowserCaches(page);
+    // The cache of the open browser is a step on Suggestions, with nothing to tick.
+    await toSuggestions(page);
+    const step = stepTile(page, ac('left-out.app-open'));
+    await expect(step).toContainText('30 MB');
+    await expect(step.getByRole('checkbox')).toHaveCount(0);
+    await navScan(page).click();
     await openDetails(page, AC_BROWSERS);
 
     const category = details(page);
-    await expect(category).toContainText('1 item left out (30 MB)');
-    await expect(category).toContainText(ac('left-out.app-open'));
+    await expect(category).not.toContainText('30 MB');
     await expect(category.getByRole('checkbox', { name: /Firefox/ })).toHaveCount(0);
     await expect(category.getByRole('checkbox', { name: /^Select Google Chrome/ })).toHaveCount(3);
   });
@@ -3289,7 +3324,7 @@ test.describe('positive cases', () => {
       for (const text of ['what', 'made-by', 'if-removed', 'comes-back']) {
         await expect(category).toContainText(ut(`${key}.${text}`));
       }
-      await page.getByRole('button', { name: 'Back to Scan' }).click();
+      await page.getByRole('button', { name: 'Back to Clean up' }).click();
     }
   });
 
@@ -3302,7 +3337,7 @@ test.describe('positive cases', () => {
     await expect(items).toContainText('Rust 1.70.0-aarch64-apple-darwin');
     await expect(items).toContainText('Mar 10, 2024');
     await expect(items).toContainText('rustup toolchain install nightly-2023-06-01-aarch64-apple-darwin');
-    await page.getByRole('button', { name: 'Back to Scan' }).click();
+    await page.getByRole('button', { name: 'Back to Clean up' }).click();
     await openDetails(page, UT_NODE);
     await expect(details(page)).toContainText('Node v12.22.12');
     await expect(details(page)).toContainText('nvm install 12.22.12');
@@ -3323,7 +3358,7 @@ test.describe('positive cases', () => {
     await expect(dialog).toContainText(ut('node.if-removed'));
   });
 
-  test('a Rust toolchain goes to the Trash and comes back from the Cleanups', async ({ page }) => {
+  test('a Rust toolchain goes to the Trash and comes back from History', async ({ page }) => {
     await openUnusedToolchains(page);
     await openDetails(page, UT_RUST);
     await page.getByRole('checkbox', { name: /Select Rust 1\.70\.0/ }).check();
@@ -3352,11 +3387,11 @@ test.describe('positive cases', () => {
     await expect(page.getByText(ut('node-versions.description'))).toBeVisible();
   });
 
-  test('the scan screen shows the described section with the card’s figures', async ({ page }) => {
+  test('Suggestions shows the tool’s card with its figures and Check again', async ({ page }) => {
     await openDocker(page);
 
     const section = described(page);
-    await expect(section).toContainText('Fresher shows what these take');
+    await expect(section).toContainText('Free space inside them yourself');
     const card = section.getByRole('listitem').first();
     await expect(card.getByRole('heading', { level: 3, name: 'OrbStack' })).toBeVisible();
     await expect(card).toContainText('OrbStack uses 3.6 GB inside its disk file; 1.6 GB of it is unused.');
@@ -3364,6 +3399,7 @@ test.describe('positive cases', () => {
     await expect(card).toContainText('1 MB');
     await expect(card.getByText(dk('figure.inside'))).toBeVisible();
     await expect(card).toContainText('3.6 GB');
+    await expect(card.getByRole('button', { name: 'Check again' })).toBeEnabled();
   });
 
   test('Details opens the insight screen with its parts, levels and commands', async ({ page }) => {
@@ -3426,18 +3462,19 @@ test.describe('positive cases', () => {
     await expect(part.locator('code')).toHaveText(COPIED_LINE);
   });
 
-  test('Back returns to the scan screen', async ({ page }) => {
+  test('Back returns to Suggestions', async ({ page }) => {
     await openDocker(page);
     await openInsight(page, 'OrbStack');
 
     await page.getByRole('button', { name: 'Back' }).click();
 
-    await expect(heading(page, 'Scan')).toBeVisible();
+    await expect(heading(page, 'Suggestions')).toBeVisible();
     await expect(described(page)).toBeVisible();
   });
 
   test('a stopped runtime’s card says to start it and its screen lists no part', async ({ page }) => {
     await scanned(page, SCRIPTS.dockerStopped);
+    await toSuggestions(page);
 
     const card = described(page).getByRole('listitem').first();
     await expect(card).toContainText('Docker Desktop is not running');

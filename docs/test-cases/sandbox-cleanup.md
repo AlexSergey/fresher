@@ -1,4 +1,4 @@
-# Cleanups in a sandbox, with the system's Trash
+# Cleanup in a sandbox, with the system's Trash
 
 A development build in sandbox mode cleans only inside `sandbox/trial/` and moves items into the **system's** Trash
 (`--real-trash`). Nothing outside the sandbox is touched; the Trash holds only the sandbox's items afterwards. How
@@ -43,7 +43,7 @@ Scan. Offered: the four caches and `Old sample downloads`. Never offered: `look-
 
 ### SC-02 A folder in use is left out, naming the program
 
-Pick every cache but the 105 MB one and Review, tick them there (a category brought from Scan opens with nothing ticked), then remove. The confirmation leaves out the 8 MB cache as in use and
+Pick every cache but the 105 MB one and Review, tick them there (a category brought from Clean up opens with nothing ticked), then remove. The confirmation leaves out the 8 MB cache as in use and
 names the program holding it (`tail`). It is not in the plan; it is still on disk afterwards.
 
 ### SC-03 Move to the system's Trash, same names side by side
@@ -54,7 +54,7 @@ second renamed by macOS.
 
 ### SC-04 Put back all from Fresher, each to its own place
 
-Cleanups: the cleanup says all its items are in the Trash. Put back all. `work/Sample app cache` is back with its
+History: the cleanup says all its items are in the Trash. Put back all. `work/Sample app cache` is back with its
 `nested/` folder (50 MB), `finder-put-back/Sample app cache` with its 40 MB file: neither in the other's place. The
 Trash has no "Sample app cache" left.
 
@@ -82,7 +82,7 @@ anything Finder misplaced back where it belongs by hand.
 
 ### SC-09 Put back one item, and an emptied folder's file, from Fresher
 
-Cleanups: put back a single item of a cleanup (not all), and the file of the emptied folder (`entry.bin`). Each goes
+History: put back a single item of a cleanup (not all), and the file of the emptied folder (`entry.bin`). Each goes
 back to its own place; the cleanup then shows how many are still in the Trash. An item put back by Finder (SC-08) is
 shown as no longer in the Trash.
 
@@ -121,14 +121,14 @@ it runs: âŒ˜Q asks; **Keep cleaning** changes nothing and the cleanup goes on. â
 after the item in hand and quits. Closing the window asks the same. The Dock's Quit does not ask: [known
 issue](../known-issues/app-quit-during-cleanup.md).
 
-### SC-11 After a stopped cleanup, Cleanups shows it stopped
+### SC-11 After a stopped cleanup, History shows it stopped
 
-Start the app again. Cleanups shows the cleanup of SC-10 as stopped, with how many items went and how many did not;
+Start the app again. History shows the cleanup of SC-10 as stopped, with how many items went and how many did not;
 the items not reached are still on disk.
 
 ### SC-12 The disk chart after a cleanup
 
-After SC-05 and SC-06, the chart on Scan shows the space the cleanups took out. Today it keeps the old numbers:
+After SC-05 and SC-06, the chart on Clean up shows the space the cleanups took out. Today it keeps the old numbers:
 [known issue](../known-issues/fixed/ui-chart-stale-after-a-cleanup.md).
 
 ## Afterwards

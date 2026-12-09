@@ -91,6 +91,7 @@ mod app {
             system: fresher_testing::fake_system(folder),
             accounts: Arc::new(fresher_testing::FakeAccounts::default()),
             points: Arc::new(fresher_engine::bench::NoPoints),
+            swap: Arc::new(fresher_testing::FakeSwap::unknown()),
         };
         Engine::new(registry, ports, fresher_core::HighLevel::Offered).unwrap()
     }

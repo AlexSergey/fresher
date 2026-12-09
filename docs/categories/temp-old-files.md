@@ -22,7 +22,8 @@ Fresher only helps with what is still there after a week.
 
 The item goes to the Trash; the space comes back when you empty it. Apps keep their real data elsewhere and make new
 temporary files as they work. An item named after an app that is open is kept, and an item that is in use when you
-confirm is skipped.
+confirm is skipped. An item changed or read within the setting's days is held back on Suggestions: you may tick it
+there, at High.
 
 ## How the app decides
 
@@ -38,16 +39,21 @@ the first answer that applies:
 | 5  | the open apps cannot be listed                                                                               | left out: Fresher cannot list open apps        |
 | 6  | named after an app that is open: its bundle id as the whole name or followed by a dot, also with one leading dot stripped (`.com.example.App.XXXXXX`) | left out: the app is open |
 | 7  | a folder whose inside could not be read in full                                                              | not claimed                                    |
-| 8  | the newest change anywhere inside is unknown, in the future, or not more than the setting's days ago, or a file inside was read within those days | left out: changed or read recently |
-| 9  | otherwise                                                                                                    | **offered**                                    |
+| 8  | the newest change anywhere inside is unknown or in the future, or a file inside was read in the future        | left out: changed or read recently             |
+| 9  | the newest change anywhere inside is not more than the setting's days ago, or a file inside was read within those days | held back: changed or read recently (Suggestions, High) |
+| 10 | otherwise                                                                                                    | **offered**                                    |
 
-"More than N days" is exact: seven days is kept, seven days and one second is offered. The age is the newest
-modification or status change of the item and of everything inside it; an access time only keeps, never offers. A
+"More than N days" is exact: seven days is held back, seven days and one second is offered. The age is the newest
+modification or status change of the item and of everything inside it; an access time only holds back, never offers. A
 link is offered as itself; the Trash gets the link, never its target. System and administrator items are shown as left
 out with their reason and never offered.
 
 Names are read as bytes, never as text, and case is ignored: a name that is not valid UTF-8 is matched like any other,
 and a wider match only keeps more.
+
+A recent item is not hidden: it is held back on Suggestions, at High, in no total and in no plan of the whole category.
+It goes only when you tick it there yourself, the confirmation asks the High tick, and the cleaner skips it if
+anything in it changed after the scan. An item whose newest change is unknown or in the future is only left out.
 
 Places it never touches: `/private/var/tmp`, the system's other folders in `/private/var/folders` (`C/`, `0/`, `X/`
 and other users' folders), `T/TemporaryItems`, `~/Library/Autosave Information` (unsaved documents) and everything

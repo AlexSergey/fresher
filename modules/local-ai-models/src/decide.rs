@@ -47,7 +47,7 @@ impl Reason {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
             Self::AppOpen | Self::NoSystem | Self::OllamaUnreadable | Self::OllamaDownload | Self::OllamaIncomplete => {
-                LeftOutKind::ForNow
+                LeftOutKind::NeedsStep
             }
         }
     }
@@ -72,7 +72,8 @@ pub(crate) enum Verdict {
     /// Not recognized as one model of the store: nothing is said.
     NotClaimed,
     /// Recognized, kept, and reported as left out with the reason.
-    LeftOut(Reason),
+    /// The second part is the name of the running app that keeps it, for `AppOpen`.
+    LeftOut(Reason, Option<String>),
     /// Offered in `category`, named `name`, last opened or changed at `seen`.
     Offered { category: &'static str, name: ModelName, seen: Timestamp },
 }
@@ -102,16 +103,16 @@ pub(crate) fn decide(candidate: &Candidate, row: &Store, running: Result<&Runnin
     let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
     let Some(seen) = last_seen(&inside) else { return Verdict::NotClaimed };
     if inside.special {
-        return Verdict::LeftOut(Reason::Special);
+        return Verdict::LeftOut(Reason::Special, None);
     }
     let facts = candidate.facts;
     if !facts.owned_by_user || facts.system_immutable || facts.restricted || facts.user_immutable || inside.foreign {
-        return Verdict::LeftOut(Reason::NotYours);
+        return Verdict::LeftOut(Reason::NotYours, None);
     }
     if let Some(app) = &row.app {
-        let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem) };
-        if running.apps().iter().any(|open| open.bundle_ids.contains(app)) {
-            return Verdict::LeftOut(Reason::AppOpen);
+        let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem, None) };
+        if let Some(open) = running.apps().iter().find(|open| open.bundle_ids.contains(app)) {
+            return Verdict::LeftOut(Reason::AppOpen, Some(open.name.clone()));
         }
     }
     Verdict::Offered { category, name, seen }

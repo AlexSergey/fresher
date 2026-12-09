@@ -273,7 +273,7 @@ describe('CategoryScreen', () => {
       expect(screen.getByText('Everything found here was left out. The lines below say why.')).toBeVisible();
     });
 
-    it('a category with something to clean shows no left-out line: they are under Found, but left out', async () => {
+    it('a category with something to clean shows no left-out line: they are on Suggestions', async () => {
       core({ getOverview: () => IDLE });
       const { store } = await renderDetails('demo.caches');
 
@@ -343,7 +343,7 @@ describe('CategoryScreen', () => {
         expect(store.getState().failure).toStrictEqual({ kind: 'refused', refusal: NOTHING_TO_REVEAL });
       });
     });
-    it('an item the app cannot remove is not listed: it is under Found, but left out on Scan', async () => {
+    it('an item the app cannot remove is not listed: it is under Only you can remove on Suggestions', async () => {
       core({ getFindings: withAdminItem });
       await renderDetails('demo.caches');
       await screen.findByRole('listitem', { name: /^Example: browser-cache/u });
@@ -377,7 +377,7 @@ describe('CategoryScreen', () => {
       expect(screen.getByRole('listitem', { name: /^Example: editor-cache/u })).toBeInTheDocument();
     });
 
-    it('a scan starting on the details does not move the focus to Back to Scan', async () => {
+    it('a scan starting on the details does not move the focus to Back to Clean up', async () => {
       core();
       const { store } = await renderDetails('demo.caches');
       await screen.findByRole('listitem', { name: /^Example: editor-cache/u });
@@ -387,7 +387,7 @@ describe('CategoryScreen', () => {
         store.dispatch(SCAN_STARTED);
       });
 
-      expect(screen.getByRole('button', { name: 'Back to Scan' })).not.toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Back to Clean up' })).not.toHaveFocus();
     });
 
     it('the focus stays where it is when the list empties without the focus in it', async () => {
@@ -402,7 +402,7 @@ describe('CategoryScreen', () => {
       });
 
       expect(elsewhere).toHaveFocus();
-      expect(screen.getByRole('button', { name: 'Back to Scan' })).not.toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Back to Clean up' })).not.toHaveFocus();
       elsewhere.remove();
     });
   });
@@ -527,7 +527,7 @@ describe('CategoryScreen', () => {
       core();
       const { navigation } = await renderDetails('demo.caches');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Back to Scan' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Clean up' }));
 
       expect(navigation.getScreen()).toStrictEqual({ from: 'demo.caches', kind: 'scan' });
     });
@@ -607,7 +607,7 @@ describe('CategoryScreen', () => {
       ).toStrictEqual(['Show in Finder', '-', 'Ignore this item', 'Ignore all Example caches']);
     });
 
-    it('when the last row leaves, the focus goes to Back to Scan', async () => {
+    it('when the last row leaves, the focus goes to Back to Clean up', async () => {
       core();
       const { store } = await renderDetails('demo.caches');
       const options = await screen.findByRole('button', { name: 'Options for Example: editor-cache' });
@@ -617,7 +617,7 @@ describe('CategoryScreen', () => {
         store.dispatch({ overview: WITHOUT_CACHES, type: 'overview-loaded' });
       });
 
-      expect(screen.getByRole('button', { name: 'Back to Scan' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Back to Clean up' })).toHaveFocus();
     });
   });
 });

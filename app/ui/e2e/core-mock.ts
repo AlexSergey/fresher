@@ -10,12 +10,17 @@ import type {
   Finding,
   FindingsQuery,
   FoldersPage,
+  Insight,
+  LeftOutCount,
+  LeftOutKind,
   MeaningGroup,
   ModuleInfo,
   Overview,
   Refusal,
   SettingUpdate,
   StorageMap,
+  SuggestionSection,
+  SuggestionTotal,
 } from '../src/ipc/bindings.generated';
 
 import coreTexts from '../../../crates/core/locales/en.json' with { type: 'json' };
@@ -111,7 +116,9 @@ import {
   DOCKER_OVERVIEW,
   DOCKER_SCAN,
   DOCKER_SETTINGS,
+  DOCKER_STOPPED_OVERVIEW,
   DOCKER_STOPPED_SCAN,
+  ORBSTACK_INSIGHT,
 } from '../src/test/docker-scan';
 import {
   DOWNLOADS_DICTIONARY,
@@ -185,6 +192,15 @@ import {
   meaningFor,
   STORAGE_DICTIONARY,
 } from '../src/test/storage-map';
+import {
+  HELD_FINDING,
+  SUGGESTION_TOTALS,
+  SUGGESTIONS_DICTIONARY,
+  SUGGESTIONS_MODULES,
+  SUGGESTIONS_OVERVIEW,
+  SUGGESTIONS_SCAN,
+  SUGGESTIONS_TOTAL,
+} from '../src/test/suggestions-scan';
 import {
   TEMP_DICTIONARY,
   TEMP_FINDINGS,
@@ -271,6 +287,9 @@ export type CoreScript = {
   readonly onboarding?: NonNullable<OnboardingScript['onboarding']>;
   // What Check again on the first-run screen finds Full Disk Access to be: `denied` by default.
   readonly probe?: NonNullable<OnboardingScript['probe']>;
+  // Check again of a module's tools: `delay` ms after the press the core streams `events` (its `insights-changed`)
+  // and answers. Without it `check_insights` is not answered.
+  readonly recheck?: { readonly delay: number; readonly events: readonly Event[] };
   readonly refusals?: Partial<Readonly<Record<CommandKey, Refusal>>>;
   readonly scan?: readonly Event[];
   readonly scanned?: Overview;
@@ -312,6 +331,7 @@ type ByCommand = {
   readonly appsHook: string;
   readonly busy: Refusal;
   readonly cancelScan: string;
+  readonly checkInsights: string;
   readonly eventAt: string;
   readonly getFindings: string;
   readonly getOverview: string;
@@ -330,6 +350,7 @@ type ByCommand = {
   // How many events a scan paced by `interval` streams.
   readonly paced: number;
   readonly pageOf: string;
+  readonly recheck: NonNullable<CoreScript['recheck']> | null;
   readonly refusals: Readonly<Record<string, Refusal>>;
   readonly release: string;
   readonly scan: readonly Event[];
@@ -412,7 +433,8 @@ const byCommand = <T>(table: Partial<Readonly<Record<CommandKey, T>>> = {}): Rea
 // through the findings streamed so far by module, category, order, offset and limit, as the engine does. A scan paced
 // by `interval` streams its events one by one and is busy until its last. With `ignoring`, `get_findings` leaves out a
 // finding whose path is ignored or inside an ignored path, and its total with it; the overview's category totals are not
-// recomputed for an ignored item (a simplification: the core's own e2e proves them).
+// recomputed for an ignored item (a simplification: the core's own e2e proves them). `check_insights`, with `recheck`,
+// streams its events and answers after its delay.
 export const mockCore = async (page: Page, script: CoreScript = {}): Promise<void> => {
   const findings: Finding[] = (script.scan ?? []).flatMap((event) =>
     event.type === 'findings-added' ? event.findings : [],
@@ -424,6 +446,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     appsHook: APPS_HOOK,
     busy: BUSY,
     cancelScan: COMMANDS.cancelScan,
+    checkInsights: COMMANDS.checkInsights,
     eventAt: EVENT_AT,
     getFindings: COMMANDS.getFindings,
     getOverview: COMMANDS.getOverview,
@@ -441,6 +464,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     overviewOf: OVERVIEW_OF,
     paced: script.interval === undefined ? 0 : (script.scan ?? []).length,
     pageOf: PAGE_OF,
+    recheck: script.recheck ?? null,
     refusals: byCommand(script.refusals),
     release: RELEASE,
     scan: script.interval === undefined ? (script.scan ?? []) : [],
@@ -648,6 +672,16 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
         // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the core rejects with a plain object
         return Promise.reject(core.refusals[command] ?? core.busy);
       }
+      if (command === core.checkInsights && core.recheck !== null) {
+        const { delay, events } = core.recheck;
+
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            send(events);
+            resolve(null);
+          }, delay);
+        });
+      }
       if (command === core.cancelScan && running && core.stop !== null) {
         finish(core.stop.events, core.stop.overview);
 
@@ -804,6 +838,61 @@ const LARGEST_SCAN: readonly Event[] = DEMO_SCAN.map((event) =>
 const LARGEST_SCANNED: NonNullable<Overview['lastScan']> = {
   ...(DEMO_OVERVIEW.lastScan as NonNullable<Overview['lastScan']>),
   coverage: LARGEST_COVERAGE,
+};
+
+// The demo scan limited by its coverage: Desktop not entered and Full Disk Access missing are two steps on Suggestions,
+// as the core counts them.
+const DENIED_OVERVIEW: Overview = {
+  ...DEMO_OVERVIEW,
+  suggestions: [
+    { lines: 2, section: 'step', sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  ],
+  suggestionsTotal: { lines: 2, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+};
+
+// The sections of Suggestions in the core's order (`SuggestionSection`).
+const SECTION_ORDER: readonly SuggestionSection[] = ['step', 'tool', 'held-back', 'only-you', 'holder'];
+
+// A scan's overview with `lines` more lines of `allocated` bytes in one section of Suggestions, as the core sums them,
+// the sections kept in the core's order.
+const withLines = (overview: Overview, section: SuggestionSection, lines: number, allocated: number): Overview => {
+  if (lines === 0) {
+    return overview;
+  }
+  const known = overview.suggestions.find((total) => total.section === section);
+  const added: SuggestionTotal = {
+    lines: (known?.lines ?? 0) + lines,
+    section,
+    sizes: sizedOf((known?.sizes.allocated ?? 0) + allocated),
+  };
+
+  return {
+    ...overview,
+    suggestions: [...overview.suggestions.filter((total) => total.section !== section), added].sort(
+      (a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section),
+    ),
+    suggestionsTotal: {
+      lines: overview.suggestionsTotal.lines + lines,
+      sizes: sizedOf(overview.suggestionsTotal.sizes.allocated + allocated),
+    },
+  };
+};
+
+// A scan's overview with what only the user can remove counted on Suggestions, as the core sums it: one line of
+// `allocated` bytes, for its one reason.
+const withOnlyYou = (overview: Overview, allocated: number): Overview => withLines(overview, 'only-you', 1, allocated);
+
+// A scan's overview with its left-out counts counted on Suggestions, as the core sums them: each count left out until
+// the user does a step is a line of "Needs a step from you", each one held back by time a line of "Held back for now";
+// a count kept for good is on neither.
+const withLeftOutLines = (overview: Overview, scan: readonly Event[]): Overview => {
+  const counts = scan.flatMap((event) => (event.type === 'module-finished' ? event.leftOut : []));
+  const ofKind = (kind: LeftOutKind): readonly LeftOutCount[] => counts.filter((count) => count.kind === kind);
+  const bytes = (of: readonly LeftOutCount[]): number => of.reduce((sum, { sizes }) => sum + sizes.allocated, 0);
+  const steps = ofKind('needs-step');
+  const recent = ofKind('recent');
+
+  return withLines(withLines(overview, 'step', steps.length, bytes(steps)), 'held-back', recent.length, bytes(recent));
 };
 
 const LARGEST_OVERVIEW: Overview = { ...DEMO_OVERVIEW, lastScan: LARGEST_SCANNED };
@@ -1301,6 +1390,66 @@ const DENIED_ANSWERS = {
 };
 
 // The scripts the flows and the screenshots play.
+// OrbStack asked again after the user ran its build cache's command: 512 MB less used inside, the build cache empty.
+const ORBSTACK_CHECKED: Insight = {
+  ...ORBSTACK_INSIGHT,
+  figures: ORBSTACK_INSIGHT.figures.map((figure) =>
+    figure.label.key === 'docker.figure.inside' ? { ...figure, size: 3_075_201_090 } : figure,
+  ),
+  parts: ORBSTACK_INSIGHT.parts.map((part) =>
+    part.label.key === 'docker.part.build-cache.label' ? { ...part, size: 0 } : part,
+  ),
+  summary: {
+    ...ORBSTACK_INSIGHT.summary,
+    args: {
+      ...ORBSTACK_INSIGHT.summary.args,
+      inside: { kind: 'size', value: 3_075_201_090 },
+      unused: { kind: 'size', value: 1_112_200_000 },
+    },
+  },
+};
+
+// What the Suggestions script answers before a scan: every module of the scan, their texts and settings.
+const SUGGESTIONS_ANSWERS = {
+  ...ANSWERS,
+  getDictionary: { ...SUGGESTIONS_DICTIONARY, ...STORAGE_DICTIONARY, ...CLEANUP_DICTIONARY },
+  getModules: SUGGESTIONS_MODULES,
+  getSettings: {
+    ...DOCKER_SETTINGS,
+    settings: [...DOCKER_SETTINGS.settings, ...APP_CACHES_SETTINGS.settings, ...TEMP_SETTINGS.settings],
+    values: { ...DOCKER_SETTINGS.values, ...APP_CACHES_SETTINGS.values, ...TEMP_SETTINGS.values },
+  },
+  updateSetting: null,
+} as const;
+
+// The cleanup of the one held-back item the user ticked: moved to the Trash; Held back keeps the recent items' line.
+const suggestionsCleanup = (): CleanupScript => {
+  const detail = movedDetailOf(planOf([HELD_FINDING]), 3, 1_735_819_200);
+  const held = HELD_FINDING.sizes.allocated;
+
+  return {
+    after: {
+      ...SUGGESTIONS_OVERVIEW,
+      suggestions: SUGGESTION_TOTALS.map((total) =>
+        total.section === 'held-back'
+          ? { ...total, lines: total.lines - 1, sizes: sizedOf(total.sizes.allocated - held) }
+          : total,
+      ),
+      suggestionsTotal: {
+        lines: SUGGESTIONS_TOTAL.lines - 1,
+        sizes: sizedOf(SUGGESTIONS_TOTAL.sizes.allocated - held),
+      },
+    },
+    details: [detail],
+    history: { blocked: null, cleanups: [detail.summary], offset: 0, total: 1, waiting: held },
+  };
+};
+
+// The core's answer to Check again of the docker module: OrbStack's new figures.
+const ORBSTACK_RECHECKED: readonly Event[] = [
+  { insights: [ORBSTACK_CHECKED], module: 'docker', scan: 1, type: 'insights-changed' },
+];
+
 export const SCRIPTS = {
   // The AI assistants module's scan, streamed at once, with a cleanup that skips the session written to meanwhile.
   aiAssistants: {
@@ -1308,7 +1457,7 @@ export const SCRIPTS = {
     cleanup: AI_ASSISTANTS_CLEANUP,
     ignoring: true,
     scan: AI_ASSISTANTS_SCAN,
-    scanned: AI_ASSISTANTS_OVERVIEW,
+    scanned: withLeftOutLines(AI_ASSISTANTS_OVERVIEW, AI_ASSISTANTS_SCAN),
   },
   // The installed app caches scan, streamed at once; the cleanup empties Editor's two folders.
   appCaches: {
@@ -1316,7 +1465,7 @@ export const SCRIPTS = {
     cleanup: appCachesCleanup(),
     ignoring: true,
     scan: APP_CACHES_SCAN,
-    scanned: APP_CACHES_OVERVIEW,
+    scanned: withLeftOutLines(APP_CACHES_OVERVIEW, APP_CACHES_SCAN),
   },
   // The browser and web-engine caches scan, streamed at once; the cleanup empties Chrome's Default caches.
   appCachesBrowsers: {
@@ -1324,7 +1473,7 @@ export const SCRIPTS = {
     cleanup: appCachesBrowsersCleanup(),
     ignoring: true,
     scan: APP_CACHES_BROWSERS_SCAN,
-    scanned: APP_CACHES_BROWSERS_OVERVIEW,
+    scanned: withLeftOutLines(APP_CACHES_BROWSERS_OVERVIEW, APP_CACHES_BROWSERS_SCAN),
   },
   // The removed apps' leftovers scan, streamed at once, with cleanup, ignoring and its storage meaning.
   appLeftovers: {
@@ -1333,7 +1482,7 @@ export const SCRIPTS = {
     ignoring: true,
     meaning: APP_LEFTOVERS_MEANING,
     scan: APP_LEFTOVERS_SCAN,
-    scanned: APP_LEFTOVERS_OVERVIEW,
+    scanned: withLeftOutLines(APP_LEFTOVERS_OVERVIEW, APP_LEFTOVERS_SCAN),
   },
   // The same beside the developer caches module, which found npm's cache: a choice must leave its selection alone.
   appLeftoversWithDevCaches: {
@@ -1397,11 +1546,12 @@ export const SCRIPTS = {
   cleanupsEmpty: { answers: CLEANING_ANSWERS, cleanup: {} },
   // The demo scan, streamed at once.
   demo: { answers: ANSWERS, scan: DEMO_SCAN, scanned: DEMO_OVERVIEW },
-  // Full Disk Access refused and the scan limited by it: after the scan, the overview shows the coverage notices.
+  // Full Disk Access refused and the scan limited by it: after the scan, Clean up says so in one line and Suggestions
+  // shows the steps.
   denied: {
     answers: DENIED_ANSWERS,
     scan: DEMO_SCAN.map((event) => (event.type === 'scan-coverage' ? { ...event, coverage: LIMITED_COVERAGE } : event)),
-    scanned: DEMO_OVERVIEW,
+    scanned: DENIED_OVERVIEW,
   },
   // The developer caches scan with Xcode closed, streamed at once, with cleanup, ignoring and its storage meaning.
   devCaches: {
@@ -1417,7 +1567,8 @@ export const SCRIPTS = {
     answers: DEV_CACHES_ANSWERS,
     ignoring: true,
     scan: DEV_CACHES_XCODE_OPEN_SCAN,
-    scanned: DEV_CACHES_XCODE_OPEN_OVERVIEW,
+    // Gradle's cache of another user.
+    scanned: withLeftOutLines(withOnlyYou(DEV_CACHES_XCODE_OPEN_OVERVIEW, 35_000_000), DEV_CACHES_XCODE_OPEN_SCAN),
   },
   // A development build on the real home folder: the banner says nothing can be removed outside a sandbox.
   development: {
@@ -1452,7 +1603,7 @@ export const SCRIPTS = {
     answers: DOCKER_ANSWERS,
     ignoring: true,
     scan: DOCKER_STOPPED_SCAN,
-    scanned: DOCKER_OVERVIEW,
+    scanned: DOCKER_STOPPED_OVERVIEW,
   },
   // The downloads and installers scan, streamed at once; the cleanup moves the installers and the big file.
   downloads: {
@@ -1461,7 +1612,7 @@ export const SCRIPTS = {
     ignoring: true,
     meaning: DOWNLOADS_MEANING,
     scan: DOWNLOADS_SCAN,
-    scanned: DOWNLOADS_OVERVIEW,
+    scanned: withLeftOutLines(DOWNLOADS_OVERVIEW, DOWNLOADS_SCAN),
   },
   // Downloads not allowed yet: the module could not look, every category says what it needs.
   downloadsUnavailable: {
@@ -1506,7 +1657,7 @@ export const SCRIPTS = {
     ignoring: true,
     meaning: JETBRAINS_MEANING,
     scan: JETBRAINS_SCAN,
-    scanned: JETBRAINS_OVERVIEW,
+    scanned: withLeftOutLines(JETBRAINS_OVERVIEW, JETBRAINS_SCAN),
   },
   // A thousand findings in three categories, paged by the lists.
   large: {
@@ -1549,7 +1700,11 @@ export const SCRIPTS = {
     answers: LOCAL_AI_MODELS_ANSWERS,
     ignoring: true,
     scan: LOCAL_AI_MODELS_LM_STUDIO_OPEN_SCAN,
-    scanned: LOCAL_AI_MODELS_LM_STUDIO_OPEN_OVERVIEW,
+    // A Hugging Face model of another user.
+    scanned: withLeftOutLines(
+      withOnlyYou(LOCAL_AI_MODELS_LM_STUDIO_OPEN_OVERVIEW, 300_000_000),
+      LOCAL_AI_MODELS_LM_STUDIO_OPEN_SCAN,
+    ),
   },
   // The local AI models scan with Ollama's three models offered; the cleanup moves the first one.
   localAiModelsOllama: {
@@ -1564,7 +1719,7 @@ export const SCRIPTS = {
     answers: LOCAL_AI_MODELS_ANSWERS,
     ignoring: true,
     scan: OLLAMA_DOWNLOAD_SCAN,
-    scanned: OLLAMA_DOWNLOAD_OVERVIEW,
+    scanned: withLeftOutLines(OLLAMA_DOWNLOAD_OVERVIEW, OLLAMA_DOWNLOAD_SCAN),
   },
   // The logs module's scan, streamed at once, with cleanup and ignoring.
   logs: {
@@ -1572,7 +1727,7 @@ export const SCRIPTS = {
     cleanup: LOGS_CLEANUP,
     ignoring: true,
     scan: LOGS_SCAN,
-    scanned: LOGS_OVERVIEW,
+    scanned: withLeftOutLines(LOGS_OVERVIEW, LOGS_SCAN),
   },
   // Some folders could not be read: the scan ends partial, the caches' size a lower bound.
   partial: { answers: ANSWERS, scan: DEMO_PARTIAL_SCAN, scanned: DEMO_PARTIAL },
@@ -1612,16 +1767,33 @@ export const SCRIPTS = {
     ]),
     ignoring: true,
     scan: STALE_PROJECTS_SCAN,
-    scanned: STALE_PROJECTS_OVERVIEW,
+    scanned: withLeftOutLines(STALE_PROJECTS_OVERVIEW, STALE_PROJECTS_SCAN),
   },
   // The temporary files module's scan, streamed at once, with cleanup, ignoring, and the two temporary folders as
   // places of the storage map's volume.
+  // A scan with something in every section of Suggestions: a step, OrbStack (Check again answers its new figures
+  // after a moment), an item held back (the cleanup moves it once ticked), what only you can remove and two holders.
+  suggestions: {
+    answers: SUGGESTIONS_ANSWERS,
+    cleanup: suggestionsCleanup(),
+    recheck: { delay: 1_500, events: ORBSTACK_RECHECKED },
+    scan: SUGGESTIONS_SCAN,
+    scanned: SUGGESTIONS_OVERVIEW,
+  },
+  // The same while Check again waits for OrbStack: the core does not answer within a test.
+  suggestionsAsking: {
+    answers: SUGGESTIONS_ANSWERS,
+    recheck: { delay: 600_000, events: ORBSTACK_RECHECKED },
+    scan: SUGGESTIONS_SCAN,
+    scanned: SUGGESTIONS_OVERVIEW,
+  },
   temp: {
     answers: TEMP_ANSWERS,
     cleanup: TEMP_CLEANUP,
     ignoring: true,
     scan: TEMP_SCAN,
-    scanned: TEMP_OVERVIEW,
+    // The system's temporary files only an administrator removes.
+    scanned: withLeftOutLines(withOnlyYou(TEMP_OVERVIEW, 12_000_000), TEMP_SCAN),
     storage: { map: TEMP_MAP },
   },
   // The demo scan; the Trash holds 23 GB, 20 GB of it from earlier cleanups.
@@ -1651,7 +1823,8 @@ export const SCRIPTS = {
     cleanup: unusedToolchainsCleanup(),
     ignoring: true,
     scan: UNUSED_TOOLCHAINS_SCAN,
-    scanned: UNUSED_TOOLCHAINS_OVERVIEW,
+    // A Node version of another user.
+    scanned: withOnlyYou(UNUSED_TOOLCHAINS_OVERVIEW, 110_000_000),
   },
   // Documents not allowed yet, the Node switch at its default, off: the module could not look.
   unusedToolchainsNoDocuments: {

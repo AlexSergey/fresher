@@ -2,8 +2,8 @@
 //! category with its sizes. The text keys are built once, with the module.
 
 use fresher_core::{
-    CategoryDescriptor, FindingSink, IdError, LeftOutItem, LeftOutKind, NewFinding, Removal, Subject, Text, TextArg,
-    TextKey, TextKeyError,
+    CategoryDescriptor, FindingSink, Hold, IdError, LeftOutItem, LeftOutKind, NewFinding, Removal, Subject, Text,
+    TextArg, TextKey, TextKeyError,
 };
 
 use crate::categories::Category;
@@ -133,24 +133,29 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| self.left_out.get(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.left_out.get(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.left_out.get(reason).clone(), reason.kind())).collect()
     }
 
-    /// Reports `entry` of `category` as `verdict` says: nothing when it is not claimed.
+    /// Reports `entry` of `category` as `verdict` says: nothing when it is not claimed; a held entry as the finding it
+    /// would be offered as, its reason the recent left-out text, held by its newest change.
     pub(crate) fn tell(&self, entry: &Entry, category: Category, verdict: Verdict, out: &mut dyn FindingSink) {
         let descriptor = self.categories.get(category);
         match verdict {
             Verdict::NotClaimed => {}
-            Verdict::LeftOut(reason) => out.left_out(LeftOutItem {
+            Verdict::LeftOut(reason, subject) => out.left_out(LeftOutItem {
                 category: descriptor.id(),
                 reason: self.left_out.get(reason).clone(),
                 sizes: entry.sizes,
                 path: entry.path.clone(),
                 title: self.title(entry),
+                subject,
             }),
+            Verdict::Held { newest } => {
+                let reason = Text::new(self.left_out.get(Reason::Recent).clone());
+                out.push(self.finding(descriptor, category, entry, reason).held(Hold::Recent, newest));
+            }
             Verdict::Offered { reason } => {
                 let (text, app) = self.reason(reason);
                 let finding = self.finding(descriptor, category, entry, text);

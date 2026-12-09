@@ -28,7 +28,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&unused_toolchains()).for_now, ["partial-scan", "default-unknown", "pin-unknown"]);
+        let kinds = left_out_kinds(&unused_toolchains());
+
+        assert_eq!(kinds.recent, Vec::<String>::new());
+        assert_eq!(kinds.needs_step, ["partial-scan", "default-unknown", "pin-unknown"]);
     }
 }
 

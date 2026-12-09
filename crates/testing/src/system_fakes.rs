@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use fresher_core::{
     Accounts, AppIdError, AutoEmpty, BundleFacts, BundleId, ByteSize, CancelToken, EntryFacts, FinderSettings,
     InstallRecords, InstalledApp, InstalledApps, InstalledList, LaunchAgent, ProcessEntry, Receipt, RunningApp,
-    RunningApps, Sizes, SystemError, SystemPorts, SystemVersion, TeamId, Timestamp, WorkingFolder,
+    RunningApps, Sizes, SwapUsage, SystemError, SystemPorts, SystemVersion, TeamId, Timestamp, WorkingFolder,
 };
 
 use crate::fakes::lock;
@@ -376,6 +376,36 @@ impl Accounts for FakeAccounts {
     }
 }
 
+/// The swap in use a test sets, or an error: by default the system "cannot say".
+#[derive(Clone, Debug)]
+pub struct FakeSwap {
+    answer: Result<ByteSize, SystemError>,
+}
+
+impl FakeSwap {
+    /// Answers that the swap cannot be read.
+    pub fn unknown() -> Self {
+        Self { answer: Err(SystemError { reason: "no swap stated".into() }) }
+    }
+
+    /// Answers `size` as the swap in use.
+    pub fn used(size: ByteSize) -> Self {
+        Self { answer: Ok(size) }
+    }
+}
+
+impl Default for FakeSwap {
+    fn default() -> Self {
+        Self::unknown()
+    }
+}
+
+impl SwapUsage for FakeSwap {
+    fn used(&self) -> Result<ByteSize, SystemError> {
+        self.answer.clone()
+    }
+}
+
 /// The installer receipts and the macOS version a test sets; counts the asks. By default no receipts and a failing
 /// version ("no version stated").
 #[derive(Debug)]
@@ -442,9 +472,16 @@ impl InstallRecords for FakeInstallRecords {
 #[cfg(test)]
 mod tests {
     mod negative {
-        use fresher_core::{Accounts, InstallRecords, InstalledApps, InstalledList, RunningApps, SystemError};
+        use fresher_core::{
+            Accounts, InstallRecords, InstalledApps, InstalledList, RunningApps, SwapUsage, SystemError,
+        };
 
-        use crate::{FakeAccounts, FakeInstallRecords, FakeInstalledApps, FakeRunningApps};
+        use crate::{FakeAccounts, FakeInstallRecords, FakeInstalledApps, FakeRunningApps, FakeSwap};
+
+        #[test]
+        fn an_unknown_swap_is_an_error() {
+            assert!(FakeSwap::unknown().used().is_err());
+        }
 
         #[test]
         fn a_failing_fake_answers_its_error_every_time() {

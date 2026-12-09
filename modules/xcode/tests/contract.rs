@@ -21,7 +21,10 @@ mod negative {
 
     #[test]
     fn what_only_passes_is_never_kept_for_good() {
-        assert_eq!(left_out_kinds(&xcode()).for_now, ["no-system", "app-open"]);
+        let kinds = left_out_kinds(&xcode());
+
+        assert_eq!(kinds.recent, Vec::<String>::new());
+        assert_eq!(kinds.needs_step, ["no-system", "app-open"]);
     }
 }
 

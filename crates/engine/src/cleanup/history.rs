@@ -993,6 +993,7 @@ mod tests {
                 system: fixture.system,
                 accounts: fixture.accounts,
                 points: fixture.points,
+                swap: fixture.swap,
             };
             let engine =
                 crate::Engine::new(crate::Registry::new().unwrap(), ports, fresher_core::HighLevel::Offered).unwrap();

@@ -1,4 +1,12 @@
-import type { Dictionary, Event, Insight, ModuleInfo, SettingsView, TextArg } from '../ipc/bindings.generated';
+import type {
+  Dictionary,
+  Event,
+  Insight,
+  ModuleInfo,
+  Overview,
+  SettingsView,
+  TextArg,
+} from '../ipc/bindings.generated';
 
 import dockerTexts from '../../../../modules/docker/locales/en.json' with { type: 'json' };
 import { FULL_COVERAGE } from './demo-scan';
@@ -81,6 +89,8 @@ export const ORBSTACK_INSIGHT: Insight = {
       size: 41_200_000,
     },
   ],
+  section: 'tool',
+  size: 1_048_576,
   summary: {
     args: { inside: size(3_587_201_090), runtime: text('OrbStack'), unused: size(1_624_200_000) },
     key: 'docker.summary.answered',
@@ -97,6 +107,8 @@ export const DOCKER_DESKTOP_STOPPED_INSIGHT: Insight = {
   identity: 'docker-desktop',
   notes: [key('docker.runtime.docker-desktop.gives-back')],
   parts: [],
+  section: 'tool',
+  size: 4_194_304,
   summary: { args: { runtime: text('Docker Desktop') }, key: 'docker.summary.stopped' },
   title: { args: { runtime: text('Docker Desktop') }, key: 'docker.title' },
 };
@@ -134,8 +146,25 @@ const scanOf = (insight: Insight): readonly Event[] => [
 export const DOCKER_SCAN: readonly Event[] = scanOf(ORBSTACK_INSIGHT);
 export const DOCKER_STOPPED_SCAN: readonly Event[] = scanOf(DOCKER_DESKTOP_STOPPED_INSIGHT);
 
-// Docker adds nothing to what is offered: the totals and the overview are Xcode's.
-export const DOCKER_OVERVIEW = XCODE_OVERVIEW;
+// Docker adds nothing to what is offered: the totals and the overview are Xcode's, but for the tool's one line on
+// Suggestions, the size of its disk file, as the core counts it.
+const withTool = (insight: Insight): Overview => {
+  const sizes = {
+    allocated: insight.size,
+    completeness: 'complete',
+    logical: insight.size,
+    reclaimable: insight.size,
+  } as const;
+
+  return {
+    ...XCODE_OVERVIEW,
+    suggestions: [{ lines: 1, section: 'tool', sizes }],
+    suggestionsTotal: { lines: 1, sizes },
+  };
+};
+
+export const DOCKER_OVERVIEW: Overview = withTool(ORBSTACK_INSIGHT);
+export const DOCKER_STOPPED_OVERVIEW: Overview = withTool(DOCKER_DESKTOP_STOPPED_INSIGHT);
 
 export const DOCKER_SETTINGS: SettingsView = {
   ...XCODE_SETTINGS,

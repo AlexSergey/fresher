@@ -23,7 +23,7 @@ is left is the confirmation's own run: the time from the last ask to the last pa
 
 ## How it is kept safe
 
-Everything moves to the Trash, so a bundle moved while its app runs is put back from Cleanups; the running process
+Everything moves to the Trash, so a bundle moved while its app runs is put back from History; the running process
 keeps its open files, and macOS lets a running app's bundle be moved. The data an app writes while its folders move is
 what the user would lose if the Trash were emptied before putting it back; the Trash is never emptied by Fresher.
 

@@ -42,8 +42,9 @@ applies:
 | 4   | a part, or something inside it, is not yours, locked, restricted or a system file            | kept for good: removing it needs an administrator  |
 | 5   | the process list, a running session's file or an assistant's working folder cannot be read   | left out: Fresher cannot tell (every session of that assistant) |
 | 6   | the session's id is a running session's, or an assistant works in its project or below it    | kept, not shown: there is nothing to do about it   |
-| 7   | the newest write to any part is at most the setting's days ago (14 by default, 7 at least)   | left out: written to lately                        |
-| 8   | otherwise                                                                                    | **offered**                                        |
+| 7   | no part has a known time, or the newest write to a part is in the future                     | left out: written to lately                        |
+| 8   | the newest write to any part is at most the setting's days ago (14 by default, 7 at least)   | held back: written to lately (Suggestions, High)   |
+| 9   | otherwise                                                                                    | **offered**                                        |
 
 What "an assistant works there" means, and when Fresher keeps everything:
 
@@ -57,6 +58,10 @@ What "an assistant works there" means, and when Fresher keeps everything:
 - A project folder that is a link is never followed or offered; when an assistant works in a folder of the link's name,
   or below it, every session of that assistant is kept and not shown, as the link's target is not read.
 - A `.json` entry of the running sessions' folder that is not a regular file named by a process id is "cannot tell".
+
+A session written to lately is not hidden: it is held back on Suggestions, at High, in no total and in no plan of the
+whole category. It goes only when you tick it there yourself, with its folders, as an offered session does; a session
+whose sizes do not add up or whose parts cannot go together stays left out.
 
 Never offered: anything that is not a session (settings, instructions, history, memory, skills, plugins, agents,
 commands, credentials, caches, backups, a name that is not a UUID). The module reads names, sizes and times; it never

@@ -1,6 +1,6 @@
 import { stories as storiesOf } from '../../gallery/story';
 import { DEMO_LEFT_OUT } from '../../test/demo-scan';
-import { forNowCount, keptCount, leftOutEntry } from '../../test/left-out';
+import { keptCount, leftOutEntry, needsStepCount } from '../../test/left-out';
 import { withTexts } from '../../test/story-data';
 import { LeftOutLines } from './left-out-lines';
 
@@ -14,7 +14,7 @@ const sized = (bytes: number): typeof DEMO_LEFT_OUT.sizes => ({
 });
 
 // Twelve caches of apps that are open: the two largest listed, the rest only counted.
-const MANY = forNowCount(
+const MANY = needsStepCount(
   'demo.caches',
   'demo.left-out.open',
   sized(1_240 * MB),

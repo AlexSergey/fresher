@@ -10,9 +10,9 @@ mod settings;
 
 use fresher_core::{
     ByteSize, CategoryDescriptor, CategoryIcon, CategoryId, Completeness, DangerLevel, DescriptorError, FindingSink,
-    IdError, Interest, LeftOutItem, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError, ModuleGroup,
-    ModuleId, NewFinding, Removal, RemovalError, SettingError, Sizes, Subject, Text, TextArg, TextKey, TextKeyError,
-    ToolCommand, ToolId,
+    IdError, Interest, LeftOutItem, LeftOutKind, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError,
+    ModuleGroup, ModuleId, NewFinding, Removal, RemovalError, SettingError, Sizes, Subject, Text, TextArg, TextKey,
+    TextKeyError, ToolCommand, ToolId,
 };
 
 /// The made-up root every example path is under.
@@ -110,7 +110,8 @@ impl DemoModule {
         let locales = Locales { en: include_str!("../locales/en.json") };
         let (failed, left_out) = (TextKey::new("demo.error.failed")?, TextKey::new("demo.left-out.open")?);
         let descriptor = ModuleDescriptor::new(id, ModuleGroup::Debug, categories, settings, locales)?
-            .with_problems(vec![failed.clone(), left_out.clone()])?;
+            .with_problems(vec![failed.clone(), left_out.clone()])?
+            .with_kinds(vec![(left_out.clone(), LeftOutKind::NeedsStep)])?;
         Ok(Self {
             descriptor,
             tool: ToolId::new("demo-tool")?,
@@ -162,6 +163,7 @@ impl DemoModule {
             sizes: Sizes::complete(bytes, bytes),
             path: [DEMO_ROOT, "Library/Caches", name].iter().collect(),
             title: Text::new(self.title.clone()).with("name", TextArg::Text(name.to_owned())),
+            subject: None,
         }
     }
 }

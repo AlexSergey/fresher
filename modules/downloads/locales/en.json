@@ -43,12 +43,17 @@
   "downloads.reason.macos-installer": "This Mac runs macOS {running}, which is as new as this installer or newer.",
   "downloads.reason.large-untouched": "{size}, not opened from Finder or changed since {date}. It is your own file: keep it if you are not sure.",
   "downloads.left-out.no-system": "Fresher could not ask macOS about your apps or its version, so it keeps this file. Scan again.",
+  "downloads.left-out.no-system.step": "Scan again to free {size}",
   "downloads.left-out.apps-unread": "Fresher could not read every app in your apps folders, so it cannot be sure which app this installer is for.",
+  "downloads.left-out.apps-unread.step": "Check your apps folders, then scan again to free {size}",
   "downloads.left-out.browser-open": "The browser that was downloading this is open, so the download may still finish. Quit it, then scan again.",
+  "downloads.left-out.browser-open.step": "Quit {subject} to free {size}",
   "downloads.left-out.recent": "It changed within the days set in Settings. A scan after those days offers it.",
   "downloads.left-out.not-older": "Fresher cannot tell that the app you have is as new as this installer, so it is kept. Install it, or remove it yourself if you do not need it.",
+  "downloads.left-out.not-older.step": "Install the app, then scan again to free {size}",
   "downloads.left-out.newer-macos": "This installer is for a newer macOS than this Mac runs, so it is kept.",
   "downloads.left-out.scan-again": "Fresher could not look at this in full, so it keeps it. Scan again to check.",
+  "downloads.left-out.scan-again.step": "Scan again to free {size}",
   "downloads.left-out.special": "A running program may be using it, so it is kept.",
   "downloads.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it."
 }

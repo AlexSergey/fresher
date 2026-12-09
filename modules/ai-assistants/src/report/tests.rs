@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
-    ByteSize, CategoryDescriptor, CategoryId, DangerLevel, EntryFacts, EntryKind, FindingSink, Inside, LeftOutItem,
-    ModuleId, NewFinding, Parts, Removal, Sizes, Subject, TextArg, Timestamp,
+    ByteSize, CategoryDescriptor, CategoryId, DangerLevel, EntryFacts, EntryKind, FindingSink, Hold, Inside,
+    LeftOutItem, ModuleId, NewFinding, Parts, Removal, Sizes, Subject, Text, TextArg, TextKey, Timestamp,
 };
 
 use super::Report;
@@ -33,10 +33,13 @@ impl FindingSink for Sink {
     }
 }
 
-fn report() -> Report {
+fn report_category() -> CategoryDescriptor {
     let id = ModuleId::new("ai-assistants").unwrap();
-    Report::new(CategoryDescriptor::new(CategoryId::new(id, "ai-assistants.sessions").unwrap(), DangerLevel::High))
-        .unwrap()
+    CategoryDescriptor::new(CategoryId::new(id, "ai-assistants.sessions").unwrap(), DangerLevel::High)
+}
+
+fn report() -> Report {
+    Report::new(report_category()).unwrap()
 }
 
 fn part(kind: EntryKind, path: String, bytes: u64, written: u64) -> Candidate {
@@ -100,6 +103,31 @@ mod negative {
     }
 
     #[test]
+    fn a_recent_item_is_never_offered_plainly() {
+        let held = Verdict::Held { newest: Timestamp::from_secs(WRITTEN + 60) };
+
+        let sink = tell(&session(), &found(), held);
+
+        assert_eq!(sink.left_out.len(), 0);
+        let finding = one(&sink.findings);
+        assert_eq!(finding.hold(), Some(Hold::Recent));
+        assert_eq!(finding.danger(), DangerLevel::High);
+        assert_eq!(finding.changed_after(), Some(Timestamp::from_secs(WRITTEN + 60)));
+    }
+
+    #[test]
+    fn a_recent_session_that_cannot_be_offered_stays_left_out() {
+        let mut overflowing = session();
+        overflowing.transcript.sizes = Sizes::complete(ByteSize::new(u64::MAX), ByteSize::new(u64::MAX));
+        let held = Verdict::Held { newest: Timestamp::from_secs(WRITTEN + 60) };
+
+        for sink in [tell(&session(), &found(), Verdict::LeftOut(Reason::Recent)), tell(&overflowing, &found(), held)] {
+            assert_eq!(sink.findings.len(), 0);
+            assert_eq!(one(&sink.left_out).reason.as_str(), "ai-assistants.left-out.recent");
+        }
+    }
+
+    #[test]
     fn a_left_out_session_carries_its_projects_title() {
         let sink = tell(&session(), &found(), Verdict::LeftOut(Reason::Recent));
 
@@ -134,6 +162,31 @@ mod positive {
         assert_eq!(finding.subject(), &Subject::Path(transcript()));
         assert_eq!(finding.sizes().logical, ByteSize::new(7));
         assert_eq!(finding.key().identity(), format!("claude-code/-home-me-app/{ID}"));
+    }
+
+    #[test]
+    fn a_recent_item_is_held_at_high_with_its_time() {
+        let newest = Timestamp::from_secs(WRITTEN + 60);
+
+        let sink = tell(&session(), &found(), Verdict::Held { newest });
+
+        assert_eq!(sink.left_out.len(), 0);
+        let offered = tell(&session(), &found(), Verdict::Offered);
+        let offered = one(&offered.findings);
+        let reason = Text::new(TextKey::new("ai-assistants.left-out.recent").unwrap());
+        let expected = NewFinding::new(
+            &report_category(),
+            offered.key().identity(),
+            offered.subject().clone(),
+            offered.sizes(),
+            offered.title().clone(),
+            reason,
+            offered.removal().clone(),
+        )
+        .held(Hold::Recent, newest);
+        assert_eq!(one(&sink.findings), &expected);
+        assert_eq!(expected.danger(), DangerLevel::High);
+        assert_eq!(expected.changed_after(), Some(newest));
     }
 
     #[test]

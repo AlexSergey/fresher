@@ -1,4 +1,4 @@
-/* An empty or failed area: its icon in a soft halo of the accent (or High's glow), centred with its text. */
+/* An empty or failed area: its icon in a soft halo of the accent (High's glow, or Safe's), centred with its text. */
 @layer components {
   .state {
     --empty-state-fg: var(--accent-text);
@@ -16,6 +16,11 @@
   .state[data-tone='danger'] {
     --empty-state-fg: var(--level-high-fg);
     --empty-state-glow: var(--level-high-glow);
+  }
+
+  .state[data-tone='safe'] {
+    --empty-state-fg: var(--level-safe-fg);
+    --empty-state-glow: var(--level-safe-glow);
   }
 
   .halo {

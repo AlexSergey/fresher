@@ -3,9 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
 import {
-  cannotRemove,
   details,
-  leftOutOf,
+  navSuggestions,
   openDetails,
   scanButton,
   scanFinished,
@@ -17,6 +16,15 @@ import { openFirstRun, toNotYet, toOn, toWaiting } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
+import {
+  cannotRemove,
+  heldBack,
+  openSuggestions,
+  steps,
+  suggestionSection,
+  suggestionsTile,
+  tools,
+} from './support/suggestions';
 
 // The automated checker over every screen in each of its states and every story of the gallery: no violation of
 // WCAG 2.1 A and AA. Motion is off, so nothing is checked mid-animation.
@@ -60,7 +68,7 @@ const violations = async (page: Page, include?: string): Promise<readonly Violat
 const open = async (page: Page, script: CoreScript): Promise<void> => {
   await mockCore(page, script);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Scan' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Clean up' })).toBeVisible();
   await expect(scanButton(page)).toBeVisible();
 };
 
@@ -286,7 +294,7 @@ test.describe('positive cases', () => {
     test('the Scan screen after a partial scan', async ({ page }) => {
       await open(page, SCRIPTS.partial);
       await scan(page, '2.6 GB');
-      await expect(page.getByRole('heading', { name: 'Some folders were not scanned' })).toBeVisible();
+      await expect(page.getByText(/^3 folders could not be read, and no permission opens them\./u)).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);
     });
@@ -317,7 +325,18 @@ test.describe('positive cases', () => {
     test('the Scan screen with Full Disk Access denied after a limited scan', async ({ page }) => {
       await open(page, SCRIPTS.denied);
       await scan(page, '2.6 GB');
-      await expect(page.getByText('Fresher cannot see every folder')).toBeVisible();
+      await expect(page.getByText('Some folders were not scanned. Suggestions says how to open them.')).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('Suggestions with the steps that open what a limited scan missed', async ({ page }) => {
+      await open(page, SCRIPTS.denied);
+      await scan(page, '2.6 GB');
+      await page.getByRole('button', { name: 'Open Suggestions' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Suggestions' })).toBeVisible();
+      await expect(page.getByRole('listitem', { name: 'Turn on Full Disk Access' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Open System Settings' })).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);
     });
@@ -328,29 +347,31 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
-    for (const [script, category, line] of [
-      ['jetbrains', 'Old JetBrains IDE settings', '2 items left out (600 MB)'],
-      ['temp', 'Old temporary files', '4,712 items left out (790 MB)'],
-      ['logs', 'Old app logs', '1 item left out (3 MB)'],
-      ['aiAssistants', 'Old AI assistant sessions', '1 item left out (1 MB)'],
-      ['appCaches', 'App caches', '1 item left out (90 MB)'],
-      ['appCachesBrowsers', 'Browser caches', '1 item left out (30 MB)'],
-      ['appLeftovers', 'Caches of removed apps', '1 item left out (220 MB)'],
-      ['downloads', 'Unfinished downloads', '1 item left out (48 MB)'],
-      ['staleProjects', 'Packages of old projects', '2 items left out (1.3 GB)'],
+    // What each category left out, where it now lives on Suggestions: a step's tile, or a line held back by time.
+    for (const [script, category, section, line] of [
+      ['jetbrains', 'Old JetBrains IDE settings', 'Needs a step from you', '600 MB'],
+      ['temp', 'Old temporary files', 'Held back for now', '4,712 items left out (790 MB)'],
+      ['logs', 'Old app logs', 'Held back for now', '1 item left out (3 MB)'],
+      ['aiAssistants', 'Old AI assistant sessions', 'Held back for now', '1 item left out (1 MB)'],
+      ['appCaches', 'App caches', 'Needs a step from you', '90 MB'],
+      ['appCachesBrowsers', 'Browser caches', 'Needs a step from you', '30 MB'],
+      ['appLeftovers', 'Caches of removed apps', 'Needs a step from you', '220 MB'],
+      ['downloads', 'Unfinished downloads', 'Needs a step from you', '48 MB'],
+      ['staleProjects', 'Packages of old projects', 'Held back for now', '2 items left out (1.3 GB)'],
     ] as const) {
-      test(`the left-out tile of ${category} on Scan`, async ({ page }) => {
+      test(`the left-out lines of ${category} on Suggestions`, async ({ page }) => {
         await mockCore(page, SCRIPTS[script]);
         await page.goto('/');
         await scanButton(page).click();
         await scanFinished(page);
-        const tile = leftOutOf(page, category);
-        await expect(tile).toContainText(line);
-        await tile.scrollIntoViewIfNeeded();
+        await openSuggestions(page);
+        const lines = suggestionSection(page, section);
+        await expect(lines).toContainText(line);
+        await lines.scrollIntoViewIfNeeded();
 
         expect(await violations(page)).toStrictEqual([]);
         // Opened, the lines' items pass too.
-        const closed = tile.locator('button[aria-expanded="false"]', { hasText: 'left out' });
+        const closed = lines.locator('button[aria-expanded="false"]');
         for (let left = await closed.count(); left > 0; left -= 1) {
           await closed.first().click();
         }
@@ -358,17 +379,18 @@ test.describe('positive cases', () => {
       });
     }
 
-    test('the block of what the app cannot remove, opened', async ({ page }) => {
+    test('Suggestions with what only you can remove, opened', async ({ page }) => {
       await mockCore(page, SCRIPTS.temp);
       await page.goto('/');
       await scanButton(page).click();
       await scanFinished(page);
+      await navSuggestions(page).click();
       const block = cannotRemove(page);
-      await expect(block).toContainText('3 items (12 MB):');
+      await expect(block).toContainText('12 MB');
       await block.scrollIntoViewIfNeeded();
 
       expect(await violations(page)).toStrictEqual([]);
-      await block.getByRole('button', { name: /^3 items/u }).click();
+      await block.getByRole('button', { name: /^Needs an administrator/u }).click();
       await expect(block.getByRole('list', { name: 'The items Fresher cannot remove' })).toBeVisible();
       expect(await violations(page)).toStrictEqual([]);
     });
@@ -381,16 +403,63 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
-    test('the Scan screen with the described section', async ({ page }) => {
+    test('Suggestions with the tools section', async ({ page }) => {
       await mockCore(page, SCRIPTS.docker);
       await page.goto('/');
       await scanButton(page).click();
       await scanFinished(page);
-      const section = page.getByRole('region', { name: 'Shown, never removed' });
+      await navSuggestions(page).click();
+      const section = page.getByRole('region', { name: 'Your tools' });
       await expect(section).toContainText('OrbStack');
-      // The totals have arrived: the layout no longer moves.
-      await expect(page.locator('[data-card]')).toHaveCount(4);
       await section.scrollIntoViewIfNeeded();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('Suggestions with every section, a held-back item ticked', async ({ page }) => {
+      await mockCore(page, SCRIPTS.suggestions);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      await openSuggestions(page);
+      await expect(page.getByRole('region', { exact: true, name: 'Your data and the system' })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+      await heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }).check();
+      await expect(page.getByRole('region', { name: 'Selection' })).toBeVisible();
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('Suggestions while Check again asks a tool', async ({ page }) => {
+      await mockCore(page, SCRIPTS.suggestionsAsking);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      await openSuggestions(page);
+      await tools(page).getByRole('button', { name: 'Check again' }).click();
+      await expect(tools(page).getByRole('status')).toHaveText('Asking OrbStack…');
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('Suggestions with nothing to suggest', async ({ page }) => {
+      await mockCore(page, SCRIPTS.xcode);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      await openSuggestions(page);
+      await expect(page.getByText('Nothing else to do')).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('Clean up with the suggestions tile', async ({ page }) => {
+      await mockCore(page, SCRIPTS.suggestions);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      const tile = suggestionsTile(page);
+      await tile.scrollIntoViewIfNeeded();
 
       expect(await violations(page)).toStrictEqual([]);
     });
@@ -404,31 +473,29 @@ test.describe('positive cases', () => {
         await page.goto('/');
         await scanButton(page).click();
         await scanFinished(page);
-        await page
-          .getByRole('region', { name: 'Shown, never removed' })
-          .getByRole('button', { name: 'Details' })
-          .click();
+        await navSuggestions(page).click();
+        await page.getByRole('region', { name: 'Your tools' }).getByRole('button', { name: 'Details' }).click();
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
 
         expect(await violations(page)).toStrictEqual([]);
       });
     }
 
-    test('the Scan screen with a category found but left out', async ({ page }) => {
+    test('Suggestions with a category found but left out', async ({ page }) => {
       await mockCore(page, SCRIPTS.devCachesXcodeOpen);
       await page.goto('/');
       await scanButton(page).click();
       await scanFinished(page);
-      const leftOut = page.getByRole('region', { name: 'Found, but left out' });
-      await expect(leftOut).toContainText('2 items left out (4.3 GB)');
-      // The totals have arrived: Gradle's caches are a card, and their cache of another user is in the block.
+      // The totals have arrived: Gradle's caches are a card.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
-      await expect(cannotRemove(page)).toContainText('1 item (35 MB):');
+      await openSuggestions(page);
+      const leftOut = steps(page);
+      await expect(leftOut).toContainText('4.3 GB');
       await leftOut.scrollIntoViewIfNeeded();
 
       expect(await violations(page)).toStrictEqual([]);
       // Opened, its items pass too.
-      await leftOut.getByRole('button', { name: /^2 items left out/ }).click();
+      await leftOut.getByRole('button', { name: '2 items' }).click();
       // Each item held back is listed by its name and its path (cut in the middle, whole for assistive technology).
       const items = leftOut.getByRole('list', { name: 'The items left out' });
       await expect(items.getByRole('listitem').first()).toBeVisible();
@@ -690,7 +757,7 @@ test.describe('positive cases', () => {
 
     test('the cleanups and one cleanup', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
-      await go(page, 'Cleanups', 'Cleanups');
+      await go(page, 'History', 'History');
       await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);

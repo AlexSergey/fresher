@@ -15,7 +15,7 @@ import staleTexts from '../../../../modules/stale-projects/locales/en.json' with
 import { iconOf } from './category-icons';
 import { FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
-import { forNowCount, leftOutEntry } from './left-out';
+import { leftOutEntry, recentCount } from './left-out';
 
 // A scan of the old projects module as the core streams it: the packages of two folders of one project, a build
 // folder, a Python environment and a Rust incremental cache and a Python tool cache are offered; two more `node_modules` and a `target` are
@@ -168,14 +168,14 @@ const recent = (project: string, folder: string, bytes: number): LeftOutEntry =>
 
 // Two projects that changed within the days, and a Rust build cache a build used this week.
 export const STALE_PROJECTS_LEFT_OUT: readonly LeftOutCount[] = [
-  forNowCount('stale-projects.dependencies', 'stale-projects.left-out.recent', sized(1_300 * MB), [
+  recentCount('stale-projects.dependencies', 'stale-projects.left-out.recent', sized(1_300 * MB), [
     recent('blog', 'node_modules', 800 * MB),
     recent('admin', 'node_modules', 500 * MB),
   ]),
-  forNowCount('stale-projects.build-output', 'stale-projects.left-out.recent', sized(900 * MB), [
+  recentCount('stale-projects.build-output', 'stale-projects.left-out.recent', sized(900 * MB), [
     recent('blog', 'dist', 900 * MB),
   ]),
-  forNowCount('stale-projects.rust-build-cache', 'stale-projects.left-out.cache-recent', sized(2_100 * MB), [
+  recentCount('stale-projects.rust-build-cache', 'stale-projects.left-out.cache-recent', sized(2_100 * MB), [
     recent('engine', 'target', 2_100 * MB),
   ]),
 ];
@@ -217,6 +217,8 @@ export const STALE_PROJECTS_OVERVIEW: Overview = {
     settingsChanged: false,
   },
   status: { state: 'idle' },
+  suggestions: [],
+  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
   totals: STALE_PROJECTS_TOTALS,
   unremovable: [],
 };

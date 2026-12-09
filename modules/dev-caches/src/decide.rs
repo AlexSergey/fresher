@@ -35,18 +35,19 @@ impl Reason {
         match self {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::AppOpen | Self::NoSystem => LeftOutKind::ForNow,
+            Self::AppOpen | Self::NoSystem => LeftOutKind::NeedsStep,
         }
     }
 }
 
 /// What becomes of one cache folder.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Verdict {
     /// Not recognized as the tool's whole cache: nothing is said.
     NotClaimed,
     /// Recognized, kept, and reported as left out with the reason.
-    LeftOut(Reason),
+    /// The second part is the name of the running app that keeps it, for `AppOpen`.
+    LeftOut(Reason, Option<String>),
     /// Offered in the row's category.
     Offered,
 }
@@ -82,16 +83,16 @@ pub(crate) fn decide(
     }
     let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
     if inside.special {
-        return Verdict::LeftOut(Reason::Special);
+        return Verdict::LeftOut(Reason::Special, None);
     }
     let facts = candidate.facts;
     if !facts.owned_by_user || facts.system_immutable || facts.restricted || facts.user_immutable || inside.foreign {
-        return Verdict::LeftOut(Reason::NotYours);
+        return Verdict::LeftOut(Reason::NotYours, None);
     }
     if let Some(app) = &row.app {
-        let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem) };
-        if running.apps().iter().any(|open| open.bundle_ids.contains(app)) {
-            return Verdict::LeftOut(Reason::AppOpen);
+        let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem, None) };
+        if let Some(open) = running.apps().iter().find(|open| open.bundle_ids.contains(app)) {
+            return Verdict::LeftOut(Reason::AppOpen, Some(open.name.clone()));
         }
     }
     Verdict::Offered

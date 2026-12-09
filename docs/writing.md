@@ -32,6 +32,9 @@ script can hold are marked "(checked)" and run by `npm run check:texts`.
   one or two sentences). A description for every label (checked), except in the UI's own `ui.` texts and for a part
   described by its `detail` and `effect`.
 - **A left-out or skip reason**: what stopped Fresher, then what you can do.
+- **A step** (`<reason>.step`, for a left-out reason that waits for the user): a short imperative title, what to do
+  and what it frees ("Quit {subject} to free {size}"); it names only `{size}` and `{subject}` (the open app), no full
+  stop.
 - **A result**: what happened, what did not, what next.
 - **A refusal**: what was refused, that nothing was removed when it is a cleanup, what to do.
 - **A hint**: what the control does or what the number counts, in one sentence.
@@ -63,16 +66,16 @@ remove, Usually safe, Look before removing and Only if you are sure.
 ## 4. Lengths (checked)
 
 By the key's last segment (a plural `.one` or `.other` counts as the segment before it), in characters, placeholders
-counted as written: `name` 48, `label` 48, `line` 50, `title` 64, `made-by` 160, `description` 200, `what` 220,
-`comes-back` 220, `if-removed` 240, any other 240. A category's `name` also has at most 4 words (a `ui.` name labels a
-screen and is not counted in words).
+counted as written: `name` 48, `label` 48, `line` 50, `title` 64, `step` 64, `made-by` 160, `description` 200,
+`what` 220, `comes-back` 220, `if-removed` 240, any other 240. A category's `name` also has at most 4 words (a `ui.`
+name labels a screen and is not counted in words).
 
 ## 5. Form (checked)
 
 - No double space and no space at either end.
-- A category's `line` has no full stop.
-- `description`, `what`, `made-by`, `if-removed`, `comes-back`, and the texts under `left-out.`, `skip.` and `failed.`
-  end with ".", "…" or ":" (a text followed by a list or an address).
+- A category's `line` and a `step` have no full stop.
+- `description`, `what`, `made-by`, `if-removed`, `comes-back`, and the texts under `left-out.` (but a `step`), `skip.`
+  and `failed.` end with ".", "…" or ":" (a text followed by a list or an address).
 
 ## 6. The banned words (checked)
 

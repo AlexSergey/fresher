@@ -125,7 +125,7 @@ mod negative {
         let inside = Some(Inside { special: true, foreign: true, ..Inside::EMPTY });
         let found = Candidate { inside, ..folder(SIMULATOR_CACHES, "CoreSimulator/Caches") };
 
-        assert_eq!(verdict(&found, Ok(&running(&[]))), (Verdict::LeftOut(Reason::Special, Named::Fixed), 0));
+        assert_eq!(verdict(&found, Ok(&running(&[]))), (Verdict::LeftOut(Reason::Special, Named::Fixed, None), 0));
     }
 
     #[test]
@@ -136,7 +136,7 @@ mod negative {
         let restricted = EntryFacts { restricted: true, ..EntryFacts::REMOVABLE };
         let locked = EntryFacts { user_immutable: true, ..EntryFacts::REMOVABLE };
         let caches = || folder(SIMULATOR_CACHES, "CoreSimulator/Caches");
-        let kept = Verdict::LeftOut(Reason::NotYours, Named::Fixed);
+        let kept = Verdict::LeftOut(Reason::NotYours, Named::Fixed, None);
         for facts in [theirs, flagged, restricted, locked] {
             assert_eq!(verdict(&Candidate { facts, ..caches() }, Ok(&none)), (kept.clone(), 0), "{facts:?}");
         }
@@ -148,7 +148,7 @@ mod negative {
     fn it_is_kept_when_the_running_apps_cannot_be_listed() {
         let found = folder(PREVIEWS, "Xcode/UserData/Previews");
 
-        assert_eq!(verdict(&found, Err(NoSystem)), (Verdict::LeftOut(Reason::NoSystem, Named::Fixed), 1));
+        assert_eq!(verdict(&found, Err(NoSystem)), (Verdict::LeftOut(Reason::NoSystem, Named::Fixed, None), 1));
     }
 
     #[test]
@@ -157,7 +157,11 @@ mod negative {
         for id in ["com.apple.dt.Xcode", "COM.APPLE.DT.XCODE"] {
             let open = running(&[("Mail", &["com.example.Mail"]), ("Xcode", &[id])]);
 
-            assert_eq!(verdict(&found, Ok(&open)), (Verdict::LeftOut(Reason::AppOpen, Named::Fixed), 1), "{id}");
+            assert_eq!(
+                verdict(&found, Ok(&open)),
+                (Verdict::LeftOut(Reason::AppOpen, Named::Fixed, Some("Xcode".into())), 1),
+                "{id}"
+            );
         }
     }
 
@@ -168,7 +172,7 @@ mod negative {
 
         let (decided, asked) = verdict(&found, Ok(&open));
 
-        assert!(matches!(decided, Verdict::LeftOut(Reason::AppOpen, Named::Archive(_))), "{decided:?}");
+        assert!(matches!(decided, Verdict::LeftOut(Reason::AppOpen, Named::Archive(_), Some(_))), "{decided:?}");
         assert_eq!(asked, 1);
     }
 }
@@ -220,7 +224,7 @@ mod positive {
     fn support(name: &str, reason: Option<Reason>) -> Verdict {
         let named = Named::DeviceSupport(device_support(name.as_ref()).unwrap());
         match reason {
-            Some(reason) => Verdict::LeftOut(reason, named),
+            Some(reason) => Verdict::LeftOut(reason, named, None),
             None => Verdict::Offered(named),
         }
     }
@@ -317,7 +321,7 @@ mod property {
 
             let (decided, asked) = verdict(&found, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, _));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
     }

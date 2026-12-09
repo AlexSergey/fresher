@@ -1,0 +1,153 @@
+/*
+ * "Needs a step from you" in two columns (one below 480 px of its container): each step a tile edged in the section's
+ * colour, its icon on the section's tint, the step as the title over its reason, then the size big with the items'
+ * toggle beside it. A capability's notice spans both columns.
+ */
+@layer components {
+  .frame {
+    container-type: inline-size;
+  }
+
+  .grid {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    list-style: none;
+  }
+
+  @container (min-width: 480px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .tile {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: var(--space-4) 18px;
+    border: 1px solid var(--section-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-tile);
+    box-shadow: var(--elevation-1-shadow);
+    gap: 10px;
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .icon {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    background: var(--section-tint);
+    color: var(--section-fg);
+  }
+
+  .words {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(14rem / 13);
+    font-weight: 600;
+    line-height: var(--type-body-line);
+  }
+
+  .reason {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .foot {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .size {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .count,
+  .toggle {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    gap: var(--space-0-5);
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle:hover {
+    color: var(--text-primary);
+  }
+
+  .toggle:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+  }
+
+  .chevron {
+    display: inline-flex;
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .chevron {
+      transition: none;
+    }
+  }
+
+  :root[data-motion='reduced'] .chevron {
+    transition: none;
+  }
+
+  .items {
+    padding-top: 10px;
+    border-top: 1px solid var(--border-divider);
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .items[hidden] {
+    display: none;
+  }
+
+  .coverage {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+}

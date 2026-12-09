@@ -1,10 +1,10 @@
 {
-  "leftOut": [
+  "held": [
     [
       "build-output",
       "recent",
       1,
-      24576
+      28672
     ],
     [
       "dependencies",
@@ -19,6 +19,7 @@
       8192
     ]
   ],
+  "leftOut": [],
   "offered": [
     {
       "category": "stale-projects.build-output",

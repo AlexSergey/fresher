@@ -28,7 +28,7 @@
     {
       "category": "dev-caches.xcode-derived-data",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "dev-caches.left-out.app-open"
@@ -58,7 +58,21 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 0
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Xcode"
+          }
+        },
+        "key": "dev-caches.left-out.app-open.step"
+      },
+      "subject": "Xcode"
     }
   ],
   "map": {

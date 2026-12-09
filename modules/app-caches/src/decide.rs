@@ -39,18 +39,19 @@ impl Reason {
         match self {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::NoSystem | Self::AppOpen => LeftOutKind::ForNow,
+            Self::NoSystem | Self::AppOpen => LeftOutKind::NeedsStep,
         }
     }
 }
 
 /// What becomes of one folder.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Verdict<'a> {
     /// Not recognized as an installed app's cache: nothing is said.
     NotClaimed,
     /// Recognized as a cache of the owner's app, kept, and reported as left out with the reason.
-    LeftOut(Reason, Owner<'a>),
+    /// The third part is the name of the running app that keeps it, for `AppOpen`.
+    LeftOut(Reason, Owner<'a>, Option<String>),
     /// Offered as a cache of the owner's app.
     Offered(Owner<'a>),
 }
@@ -110,16 +111,21 @@ pub(crate) fn decide<'a, 'r>(
         return Verdict::NotClaimed;
     }
     if inside.special {
-        return Verdict::LeftOut(Reason::Special, owner);
+        return Verdict::LeftOut(Reason::Special, owner, None);
     }
     let facts = candidate.facts;
     if !facts.owned_by_user || facts.system_immutable || facts.restricted || facts.user_immutable || inside.foreign {
-        return Verdict::LeftOut(Reason::NotYours, owner);
+        return Verdict::LeftOut(Reason::NotYours, owner, None);
     }
-    let Ok(running) = running() else { return Verdict::LeftOut(Reason::NoSystem, owner) };
-    let runs = running.apps().iter().any(|open| open.bundle_ids.iter().any(|id| owner.app.owns(id)));
-    if runs || running.owner_of(&candidate.path).is_some() {
-        return Verdict::LeftOut(Reason::AppOpen, owner);
+    let Ok(running) = running() else { return Verdict::LeftOut(Reason::NoSystem, owner, None) };
+    let opened = running
+        .apps()
+        .iter()
+        .find(|open| open.bundle_ids.iter().any(|id| owner.app.owns(id)))
+        .map(|open| open.name.as_str())
+        .or_else(|| running.owner_of(&candidate.path));
+    if let Some(name) = opened {
+        return Verdict::LeftOut(Reason::AppOpen, owner, Some(name.to_owned()));
     }
     Verdict::Offered(owner)
 }

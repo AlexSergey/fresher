@@ -61,10 +61,9 @@ impl LeftOutKeys {
         Reason::ALL.into_iter().map(|reason| self.of(reason).clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = Reason::ALL.into_iter().filter(|reason| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|reason| (self.of(reason).clone(), reason.kind())).collect()
+        Reason::ALL.into_iter().map(|reason| (self.of(reason).clone(), reason.kind())).collect()
     }
 }
 
@@ -230,12 +229,13 @@ impl Module for DevCachesModule {
             };
             match decide(candidate, row, sign, running) {
                 Verdict::NotClaimed => {}
-                Verdict::LeftOut(reason) => out.left_out(LeftOutItem {
+                Verdict::LeftOut(reason, subject) => out.left_out(LeftOutItem {
                     category: texts.category.id(),
                     reason: self.left_out.of(reason).clone(),
                     sizes: candidate.sizes,
                     path: candidate.path.clone(),
                     title: title(candidate, row, texts),
+                    subject,
                 }),
                 Verdict::Offered => out.push(self.finding(candidate, row, texts)),
             }

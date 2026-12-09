@@ -40,7 +40,7 @@ impl Reason {
         match self {
             Self::Special => LeftOutKind::Kept,
             Self::NotYours => LeftOutKind::NeedsAdministrator,
-            Self::PartialScan | Self::DefaultUnknown | Self::PinUnknown => LeftOutKind::ForNow,
+            Self::PartialScan | Self::DefaultUnknown | Self::PinUnknown => LeftOutKind::NeedsStep,
         }
     }
 }

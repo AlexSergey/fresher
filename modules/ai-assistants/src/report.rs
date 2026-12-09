@@ -2,7 +2,7 @@
 //! transcript first, or a left-out line with the sizes of every part. The text keys are built once, with the module.
 
 use fresher_core::{
-    CategoryDescriptor, Completeness, FindingSink, LeftOutItem, LeftOutKind, NewFinding, Parts, Removal, Sizes,
+    CategoryDescriptor, Completeness, FindingSink, Hold, LeftOutItem, LeftOutKind, NewFinding, Parts, Removal, Sizes,
     Subject, Text, TextArg, TextKey, TextKeyError, Timestamp,
 };
 
@@ -43,14 +43,14 @@ impl Report {
         self.left_out.iter().map(|(_, key)| key.clone()).collect()
     }
 
-    /// The kind of each reason that does not keep an item only for now.
+    /// The kind of every left-out reason.
     pub(crate) fn kinds(&self) -> Vec<(TextKey, LeftOutKind)> {
-        let kinds = self.left_out.iter().filter(|(reason, _)| reason.kind() != LeftOutKind::ForNow);
-        kinds.map(|(reason, key)| (key.clone(), reason.kind())).collect()
+        self.left_out.iter().map(|(reason, key)| (key.clone(), reason.kind())).collect()
     }
 
-    /// Reports `verdict` on `session` of `row`, whose project is `project`: a finding, a left-out, or nothing (not claimed, or busy). A
-    /// session without a known time is dated `now` (it is only ever left out as recent).
+    /// Reports `verdict` on `session` of `row`, whose project is `project`: a finding, a held finding, a left-out, or
+    /// nothing (not claimed, or busy). A session without a known time is dated `now` (it is only ever left out as
+    /// recent). A held session whose sizes do not add up or whose parts cannot go together stays left out as recent.
     pub(crate) fn tell(
         &self,
         row: &Row,
@@ -60,43 +60,62 @@ impl Report {
         now: Timestamp,
         out: &mut dyn FindingSink,
     ) {
-        let reason = match verdict {
-            Verdict::NotClaimed | Verdict::Busy => return,
-            Verdict::LeftOut(reason) => Some(reason),
-            Verdict::Offered => None,
-        };
         let newest = newest(session);
-        let date = newest.unwrap_or(now);
         let title = Text::new(self.title.clone())
             .with("project", TextArg::Text(project.title()))
             .with("assistant", TextArg::Text(row.name.clone()))
-            .with("date", TextArg::Date(date));
-        let transcript = session.transcript.path.clone();
-        if let Some(reason) = reason {
-            let Some((_, key)) = self.left_out.iter().find(|(of, _)| *of == reason) else { return };
-            out.left_out(LeftOutItem {
-                category: self.category.id(),
-                reason: key.clone(),
-                sizes: sum(session),
-                path: transcript,
-                title,
-            });
-            return;
+            .with("date", TextArg::Date(newest.unwrap_or(now)));
+        match verdict {
+            Verdict::NotClaimed | Verdict::Busy => {}
+            Verdict::LeftOut(reason) => self.leave_out(session, reason, title, out),
+            Verdict::Held { newest } => {
+                let Some((_, key)) = self.left_out.iter().find(|(of, _)| *of == Reason::Recent) else { return };
+                match self.finding(row, session, title.clone(), Text::new(key.clone())) {
+                    Some(finding) => out.push(finding.held(Hold::Recent, newest)),
+                    None => self.leave_out(session, Reason::Recent, title, out),
+                }
+            }
+            Verdict::Offered => {
+                // An offered session has a known time and sizes that add up; anything else is not offered.
+                let Some(newest) = newest else { return };
+                let reason = match project {
+                    Project::Found { path } => {
+                        Text::new(self.reason_found.clone()).with("path", TextArg::Path(path.clone()))
+                    }
+                    Project::NotFound { name } => Text::new(self.reason_not_found.clone())
+                        .with("assistant", TextArg::Text(row.name.clone()))
+                        .with("name", TextArg::Text(name.clone())),
+                }
+                .with("date", TextArg::Date(newest));
+                if let Some(finding) = self.finding(row, session, title, reason) {
+                    out.push(finding.unchanged_since(newest));
+                }
+            }
         }
-        // An offered session has a known time and sizes that add up; anything else is not offered.
-        let (Some(newest), Some(sizes)) = (newest, checked_sum(session)) else { return };
-        let Some(removal) = removal(session) else { return };
-        let reason = match project {
-            Project::Found { path } => Text::new(self.reason_found.clone()).with("path", TextArg::Path(path.clone())),
-            Project::NotFound { name } => Text::new(self.reason_not_found.clone())
-                .with("assistant", TextArg::Text(row.name.clone()))
-                .with("name", TextArg::Text(name.clone())),
-        }
-        .with("date", TextArg::Date(newest));
+    }
+
+    /// The session as a left-out line for `reason`, with the sizes of every part.
+    fn leave_out(&self, session: &Session, reason: Reason, title: Text, out: &mut dyn FindingSink) {
+        let Some((_, key)) = self.left_out.iter().find(|(of, _)| *of == reason) else { return };
+        out.left_out(LeftOutItem {
+            category: self.category.id(),
+            reason: key.clone(),
+            sizes: sum(session),
+            path: session.transcript.path.clone(),
+            title,
+            subject: None,
+        });
+    }
+
+    /// The session's finding: its parts to the Trash together, the transcript first; `None` when its sizes do not
+    /// add up or its parts cannot go together. A held session is built the same way, so the cleaner checks it as any
+    /// other.
+    fn finding(&self, row: &Row, session: &Session, title: Text, reason: Text) -> Option<NewFinding> {
+        let sizes = checked_sum(session)?;
+        let removal = removal(session)?;
         let identity = format!("{}/{}/{}", row.id, session.project_folder, session.id.as_str());
-        let finding =
-            NewFinding::new(&self.category, identity, Subject::Path(transcript), sizes, title, reason, removal);
-        out.push(finding.unchanged_since(newest));
+        let subject = Subject::Path(session.transcript.path.clone());
+        Some(NewFinding::new(&self.category, identity, subject, sizes, title, reason, removal))
     }
 }
 

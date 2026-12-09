@@ -127,12 +127,20 @@ fn running(name: &str, id: &str) -> RunningApp {
 }
 
 mod negative {
-    use fresher_core::{EntryKind, Inside};
+    use fresher_core::{DangerLevel, EntryKind, Hold, Inside, NewFinding, Timestamp};
     use fresher_testing::FakeRunningApps;
 
-    use super::{Recorded, Scan, file, running, user};
+    use super::{DAY, NOW, Recorded, Scan, file, running, user};
 
     const CATEGORY: &str = "temp.old-files";
+
+    #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let recorded = Scan::new().run(&[user("app.lock", 30)]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject, None);
+    }
 
     #[test]
     fn a_match_of_no_place_or_with_no_name_is_not_claimed() {
@@ -160,7 +168,7 @@ mod negative {
             theirs,
             locked,
             user("com.example.Editor.tmp", 30),
-            user("fresh.tmp", 1),
+            fresher_core::Match { modified: None, ..user("fresh.tmp", 1) },
         ]);
 
         assert_eq!(recorded.findings, []);
@@ -210,12 +218,47 @@ mod negative {
     }
 
     #[test]
-    fn a_longer_setting_keeps_a_ten_day_item() {
+    fn a_longer_setting_holds_a_ten_day_item() {
         let scan = Scan { stored: r#"{"temp.older-than-days": 14}"#, ..Scan::new() };
 
         let recorded = scan.run(&[user("ten-days", 10)]);
 
-        assert_eq!(recorded.left_out(), [(CATEGORY, "temp.left-out.recent", 100)]);
+        assert_eq!(recorded.left_out(), []);
+        assert_eq!(recorded.findings.iter().map(NewFinding::hold).collect::<Vec<_>>(), [Some(Hold::Recent)]);
+    }
+
+    #[test]
+    fn a_recent_item_of_unknown_time_stays_left_out() {
+        let unknown = fresher_core::Match { changed: None, ..user("unknown.tmp", 1) };
+        let future = fresher_core::Match { modified: Some(Timestamp::from_secs(NOW + DAY)), ..user("future.tmp", 30) };
+        let folder = fresher_core::Match {
+            kind: EntryKind::Folder,
+            accessed: None,
+            inside: Some(Inside { newest_change: None, ..Inside::EMPTY }),
+            ..user("build", 30)
+        };
+
+        let recorded = Scan::new().run(&[unknown, future, folder]);
+
+        assert_eq!(recorded.findings, []);
+        assert_eq!(recorded.left_out(), [(CATEGORY, "temp.left-out.recent", 100); 3]);
+    }
+
+    #[test]
+    fn a_recent_item_is_never_offered_plainly() {
+        let read = fresher_core::Match { accessed: Some(Timestamp::from_secs(NOW - DAY)), ..user("read.dat", 30) };
+
+        let recorded = Scan::new().run(&[user("fresh.tmp", 1), user("six-days", 6), read]);
+
+        assert_eq!(recorded.findings.len(), 3);
+        assert!(
+            recorded.findings.iter().all(|finding| finding.hold() == Some(Hold::Recent)
+                && finding.danger() == DangerLevel::High
+                && finding.changed_after().is_some()),
+            "{:?}",
+            recorded.findings
+        );
+        assert_eq!(recorded.left_out, []);
     }
 }
 
@@ -223,8 +266,8 @@ mod positive {
     use std::path::Path;
 
     use fresher_core::{
-        ByteSize, CategoryDescriptor, CategoryId, DangerLevel, EntryKind, Inside, ModuleId, NewFinding, Removal, Sizes,
-        Subject, Text, TextArg, TextKey, Timestamp,
+        ByteSize, CategoryDescriptor, CategoryId, DangerLevel, EntryKind, Hold, Inside, ModuleId, NewFinding, Removal,
+        Sizes, Subject, Text, TextArg, TextKey, Timestamp,
     };
     use fresher_testing::installed_app;
 
@@ -232,6 +275,19 @@ mod positive {
 
     use super::{DAY, NOW, Recorded, SHARED_TEMP, Scan, USER_TEMP, file, user};
     use crate::TempModule;
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let scan = Scan {
+            running: fresher_testing::FakeRunningApps::new(vec![super::running("Editor", "com.example.Editor")]),
+            ..Scan::new()
+        };
+
+        let recorded = scan.run(&[user("com.example.Editor.tmp", 30)]);
+
+        assert_eq!(recorded.left_out.len(), 1);
+        assert_eq!(recorded.left_out[0].subject.as_deref(), Some("Editor"));
+    }
 
     #[test]
     fn two_names_differing_only_in_bytes_that_are_not_utf8_get_two_identities() {
@@ -301,6 +357,40 @@ mod positive {
     }
 
     #[test]
+    fn a_recent_item_is_held_at_high_with_its_time() {
+        let viewer = installed_app("com.example.Viewer", "Viewer", "1.0").unwrap();
+        let scan = Scan { installed: vec![viewer], ..Scan::new() };
+
+        let recorded = scan.run(&[user("com.example.Viewer", 2)]);
+
+        let path = Path::new(USER_TEMP).join("com.example.Viewer");
+        let category = CategoryDescriptor::new(
+            CategoryId::new(ModuleId::new("temp").unwrap(), "temp.old-files").unwrap(),
+            DangerLevel::Safe,
+        );
+        let title = Text::new(TextKey::new("temp.finding.title").unwrap())
+            .with("name", TextArg::Text("com.example.Viewer".into()));
+        let reason = Text::new(TextKey::new("temp.left-out.recent").unwrap());
+        let bytes = ByteSize::new(100);
+        let newest = Timestamp::from_secs(NOW - 2 * DAY);
+        let expected = NewFinding::new(
+            &category,
+            "user-temp/com.example.Viewer",
+            Subject::Path(path.clone()),
+            Sizes::complete(bytes, bytes),
+            title,
+            reason,
+            Removal::MoveToTrash(path),
+        )
+        .for_app(fresher_core::BundleId::new("com.example.Viewer").unwrap())
+        .held(Hold::Recent, newest);
+        assert_eq!(recorded.findings, [expected]);
+        assert_eq!(recorded.findings[0].danger(), DangerLevel::High);
+        assert_eq!(recorded.findings[0].changed_after(), Some(newest));
+        assert_eq!(recorded.left_out, []);
+    }
+
+    #[test]
     fn an_old_item_of_the_shared_place_has_its_identity_and_reason() {
         let recorded = Scan::new().run(&[file(1, &format!("{SHARED_TEMP}/old-build.log"), 10)]);
 
@@ -347,7 +437,8 @@ mod positive {
 
     #[test]
     fn the_answer_does_not_depend_on_the_walks_order() {
-        let matches = [user("a", 30), user("app.lock", 30), user("b", 1)];
+        let matches =
+            [user("a", 30), user("app.lock", 30), user("b", 1), fresher_core::Match { modified: None, ..user("c", 1) }];
         let mut reversed = matches.clone();
         reversed.reverse();
 
@@ -365,7 +456,7 @@ mod positive {
         let backward = answers(&Scan::new().run(&reversed));
 
         assert_eq!(forward, backward);
-        assert_eq!(forward.0, ["user-temp/a"]);
+        assert_eq!(forward.0, ["user-temp/a", "user-temp/b"]);
         assert_eq!(forward.1, ["temp.left-out.lock", "temp.left-out.recent"]);
     }
 }

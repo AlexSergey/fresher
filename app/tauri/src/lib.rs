@@ -122,6 +122,7 @@ fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send
         commands::open_access_settings,
         commands::open_website,
         commands::reveal_finding,
+        commands::check_insights,
         commands::relaunch,
         commands::prepare_cleanup,
         commands::discard_cleanup,

@@ -185,6 +185,23 @@ mod positive {
     use super::*;
 
     #[test]
+    fn the_newest_file_time_is_the_newest_file_change_anywhere_below_it_skips_included() {
+        let mut project = Project::new();
+        let in_place = crate::tree::node::time_bits(at(5_000));
+        project.tree.join_newest(project.modules, in_place).unwrap();
+        project.tree.join_newest(project.src, crate::tree::node::time_bits(at(300))).unwrap();
+        project.tree.freeze();
+
+        let whole = answer(&project.tree, "/home/p", &["/home/p/node_modules"]).unwrap();
+        let modules = answer(&project.tree, "/home/p/node_modules", &[]).unwrap();
+        let src = answer(&project.tree, "/home/p/src", &[]).unwrap();
+
+        assert_eq!((whole.newest, whole.newest_file), (at(200), at(5_000)));
+        assert_eq!((modules.newest, modules.newest_file), (at(950), at(5_000)));
+        assert_eq!(src.newest_file, at(300));
+    }
+
+    #[test]
     fn the_newest_time_is_the_newest_folder_below_it() {
         assert_eq!(Project::new().ask("/home/p", &[]).unwrap().newest, at(950));
         assert_eq!(Project::new().ask("/home/p/src", &[]).unwrap().newest, at(200));

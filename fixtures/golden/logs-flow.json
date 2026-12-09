@@ -1,14 +1,14 @@
 {
+  "held": [
+    [
+      "logs.app-logs",
+      "home/Library/Logs/Writer/writer.log"
+    ]
+  ],
   "leftOut": {
     "app-leftovers": [],
     "jetbrains": [],
-    "logs": [
-      [
-        "logs.app-logs",
-        "logs.left-out.recent",
-        1
-      ]
-    ]
+    "logs": []
   },
   "logsFindings": [
     {

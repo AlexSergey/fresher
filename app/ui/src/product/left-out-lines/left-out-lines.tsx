@@ -1,6 +1,6 @@
 import { type JSX, useId, useState } from 'react';
 
-import type { LeftOutCount, LeftOutEntry } from '../../ipc/bindings.generated';
+import type { LeftOutCount, LeftOutEntry, LeftOutKind } from '../../ipc/bindings.generated';
 
 import { PathText } from '../../design/data/path-text/path-text';
 import { SizeText } from '../../design/data/size-text/size-text';
@@ -13,7 +13,7 @@ import { honestSize } from '../sizes';
 import styles from './left-out-lines.module.css';
 
 export type LeftOutLinesProps = {
-  // Each line held back for now as a bar with an `i` icon, as a category's details show them.
+  // Each line held back by time or a step as a bar with an `i` icon, as a category's details show them.
   readonly bar?: boolean;
   // The engine's counts for one category: one per reason.
   readonly counts: readonly LeftOutCount[];
@@ -24,7 +24,7 @@ export type LeftOutLinesProps = {
 };
 
 // The line over one count, in the core's words; the translator picks the plural form by the count. A count kept for
-// good says "kept", one held back for now "left out".
+// good says "kept", one held back by time or a step "left out".
 const summaryOf = ({ items, kind, sizes }: LeftOutCount): string =>
   tText({
     args: { count: { kind: 'count', value: items }, size: { kind: 'size', value: sizes.allocated } },
@@ -44,12 +44,15 @@ const Item = ({ entry, home }: { readonly entry: LeftOutEntry; readonly home: nu
   </li>
 );
 
+// Whether a count is held back by time or by a step: its items are listed and its line folds.
+const listsItems = (kind: LeftOutKind): boolean => kind === 'recent' || kind === 'needs-step';
+
 // How many items the core counted but did not list.
 const moreOf = (count: LeftOutCount): number => count.items - count.shown.length;
 
-// The items of a count held back for now: the largest the core kept, then how many more it only counted. Hidden while
-// the line is folded.
-const Items = ({
+// The items of a count held back by time or a step: the largest the core kept, then how many more it only counted. Hidden while
+// the line (or a step's tile) is folded.
+export const LeftOutItems = ({
   count,
   hidden,
   home,
@@ -81,13 +84,13 @@ type LineProps = {
   readonly open: boolean;
 };
 
-// One reason's line. Held back for now with items to show, the sentence is the toggle that unfolds them; otherwise it
+// One reason's line. Held back by time or a step with items to show, the sentence is the toggle that unfolds them; otherwise it
 // is a plain line.
 const Line = ({ bar, count, home, open: initiallyOpen }: LineProps): JSX.Element => {
   const itemsId = useId();
   const [open, setOpen] = useState(initiallyOpen);
-  const icon = bar && count.kind === 'for-now' ? <Icon className={styles.icon ?? ''} icon={Info} /> : null;
-  const foldable = count.kind === 'for-now' && (count.shown.length > 0 || moreOf(count) > 0);
+  const icon = bar && listsItems(count.kind) ? <Icon className={styles.icon ?? ''} icon={Info} /> : null;
+  const foldable = listsItems(count.kind) && (count.shown.length > 0 || moreOf(count) > 0);
 
   return (
     <li className={styles.line} data-foldable={foldable ? true : undefined} data-kind={count.kind}>
@@ -112,7 +115,7 @@ const Line = ({ bar, count, home, open: initiallyOpen }: LineProps): JSX.Element
               <Icon icon={ChevronRight} />
             </span>
           </button>
-          <Items count={count} hidden={!open} home={home} id={itemsId} />
+          <LeftOutItems count={count} hidden={!open} home={home} id={itemsId} />
         </>
       ) : (
         <span className={styles.summary}>
@@ -125,14 +128,14 @@ const Line = ({ bar, count, home, open: initiallyOpen }: LineProps): JSX.Element
   );
 };
 
-// The counts held back for now first, then the ones kept for good, each part in the core's order.
+// The counts held back by time or a step first, then the ones kept for good, each part in the core's order.
 const ordered = (counts: readonly LeftOutCount[]): readonly LeftOutCount[] => [
-  ...counts.filter(({ kind }) => kind === 'for-now'),
+  ...counts.filter(({ kind }) => listsItems(kind)),
   ...counts.filter(({ kind }) => kind === 'kept'),
 ];
 
 // What a category recognized and did not offer, one line per reason: how many items, how big and why. A line held
-// back for now is folded: its sentence is a toggle that shows each item by name, path and size. A count kept for good
+// back by time or a step is folded: its sentence is a toggle that shows each item by name, path and size. A count kept for good
 // (the version you use) is one quiet line with no item, after the others. Nothing is counted here but the items the
 // core did not list: the numbers and the texts come from the core.
 export const LeftOutLines = ({

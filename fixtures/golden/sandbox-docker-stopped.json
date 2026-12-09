@@ -30,6 +30,8 @@
         }
       ],
       "parts": [],
+      "section": "tool",
+      "size": 4194304,
       "summary": {
         "args": {
           "runtime": {
@@ -59,6 +61,8 @@
         }
       ],
       "parts": [],
+      "section": "tool",
+      "size": 0,
       "summary": {
         "args": {
           "runtime": {

@@ -8,7 +8,7 @@
     {
       "category": "unused-toolchains.node",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "unused-toolchains.left-out.pin-unknown"
@@ -38,12 +38,21 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          }
+        },
+        "key": "unused-toolchains.left-out.pin-unknown.step"
       }
     },
     {
       "category": "unused-toolchains.rust",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "unused-toolchains.left-out.default-unknown"
@@ -73,6 +82,15 @@
         "completeness": "complete",
         "logical": 4096,
         "reclaimable": 4096
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 4096
+          }
+        },
+        "key": "unused-toolchains.left-out.default-unknown.step"
       }
     }
   ],

@@ -2,7 +2,7 @@ import type { CategoryId, CategoryTotal, DangerLevel, Finding, FindingId, Sizes 
 import type { Picked, Selection } from '../../state/selection';
 
 import { ZONE_ORDER } from '../../product/danger-zone/zones';
-import { NOTHING_SELECTED } from '../../state/selection';
+import { isHeld, NOTHING_SELECTED } from '../../state/selection';
 import { summarize } from '../../state/selection-summary';
 
 // One category brought to Review as the review screen shows it: what of it goes, how many of its listed items are not
@@ -34,7 +34,13 @@ export type ReviewLevel = {
 // check lists all its findings too, only the ones ticked one by one ticked.
 type ReviewRows =
   | { readonly excluded: ReadonlyMap<FindingId, Picked>; readonly kind: 'category'; readonly listed: number }
-  | { readonly findings: readonly Finding[]; readonly kind: 'picked'; readonly ticked: ReadonlyMap<FindingId, Picked> }
+  | {
+      readonly findings: readonly Finding[];
+      // Whether its findings are held back: a held pick and an ordinary pick of one category are two tiles.
+      readonly held: boolean;
+      readonly kind: 'picked';
+      readonly ticked: ReadonlyMap<FindingId, Picked>;
+    }
   | { readonly kind: 'to-check'; readonly listed: number; readonly ticked: ReadonlyMap<FindingId, Picked> };
 
 const categoryGroupOf = (
@@ -96,11 +102,12 @@ const toCheckGroupOf = (
 // store's rule; the tile is at the highest level of all of them.
 const pickedGroupOf = (
   category: CategoryId,
+  held: boolean,
   findings: readonly Finding[],
   ticked: ReadonlyMap<FindingId, Picked>,
   totals: readonly CategoryTotal[],
 ): null | ReviewGroup => {
-  const own = new Map([...ticked].filter(([, finding]) => finding.category === category));
+  const own = new Map(findings.filter((finding) => ticked.has(finding.id)).map((finding) => [finding.id, finding]));
   const part = { ...NOTHING_SELECTED, findings: own };
   const { count, sizes } = summarize(part, totals);
   const all = summarize({ ...NOTHING_SELECTED, findings: new Map(findings.map((one) => [one.id, one])) }, totals);
@@ -112,7 +119,7 @@ const pickedGroupOf = (
         count,
         highest: all.highest,
         part,
-        rows: { findings: findings.toSorted(largestFirst), kind: 'picked', ticked: own },
+        rows: { findings: findings.toSorted(largestFirst), held, kind: 'picked', ticked: own },
         sizes,
         unchecked: findings.length - own.size,
         whole: all.sizes,
@@ -123,12 +130,17 @@ const levelIndex = (level: DangerLevel): number => ZONE_ORDER.indexOf(level);
 
 // What is brought to Review by category, each summed with the store's rule (`summarize`), in the groups' order (Safe,
 // Low, Medium, High), the largest whole first within one (ticking a row never moves a tile); every one is shown,
-// ticked or not, but a category the overview no longer lists.
+// ticked or not, but a category the overview no longer lists. Held-back picks are always a tile of picked findings,
+// apart from their category's own tile and shown whether the overview lists their category or not (it never counts
+// them): each is listed at its own level, High, with its own reason, and an ordinary pick of the same category keeps a
+// tile of its own at its own level.
 export const reviewGroups = (selection: Selection, totals: readonly CategoryTotal[]): readonly ReviewGroup[] => {
   const groups: (null | ReviewGroup)[] = [];
 
   for (const category of selection.toCheck) {
-    const ticked = new Map([...selection.findings].filter(([, finding]) => finding.category === category));
+    const ticked = new Map(
+      [...selection.findings].filter(([, finding]) => finding.category === category && !isHeld(finding)),
+    );
     groups.push(toCheckGroupOf(category, ticked, totals));
   }
 
@@ -136,18 +148,22 @@ export const reviewGroups = (selection: Selection, totals: readonly CategoryTota
     groups.push(categoryGroupOf(category, excluded, totals));
   }
 
-  const picked = new Map<CategoryId, Finding[]>();
+  // Picked findings by category and whether they are held back.
+  const picked = new Map<string, { category: CategoryId; findings: Finding[]; held: boolean }>();
 
-  // The findings of a category to check are listed in its own group.
+  // The findings of a category to check are listed in its own group; a held-back pick never is.
   for (const finding of [...selection.findings.values(), ...selection.brought.values()]) {
-    if (selection.toCheck.has(finding.category)) {
+    const held = isHeld(finding);
+    if (selection.toCheck.has(finding.category) && !held) {
       continue;
     }
-    picked.set(finding.category, [...(picked.get(finding.category) ?? []), finding]);
+    const key = `${held ? 'held' : 'picked'}:${finding.category}`;
+    const tile = picked.get(key) ?? { category: finding.category, findings: [], held };
+    picked.set(key, { ...tile, findings: [...tile.findings, finding] });
   }
 
-  for (const [category, findings] of picked) {
-    groups.push(pickedGroupOf(category, findings, selection.findings, totals));
+  for (const { category, findings, held } of picked.values()) {
+    groups.push(pickedGroupOf(category, held, findings, selection.findings, totals));
   }
 
   return groups

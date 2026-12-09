@@ -217,6 +217,16 @@ mod negative {
     use crate::AppCachesModule;
 
     #[test]
+    fn a_left_out_not_about_an_open_app_has_no_subject() {
+        let recorded = Scan::new().run(&browsers());
+
+        let special: Vec<_> =
+            recorded.left_out.iter().filter(|item| item.reason.as_str() == "app-caches.left-out.special").collect();
+        assert_eq!(special.len(), 1);
+        assert_eq!(special[0].subject, None);
+    }
+
+    #[test]
     fn a_match_of_no_interest_is_not_claimed() {
         let past_the_last = AppCachesModule::new().unwrap().interests().len();
         for interest in [past_the_last, 99] {
@@ -392,6 +402,18 @@ mod positive {
     };
     use crate::AppCachesModule;
     use crate::gathered::Source;
+
+    #[test]
+    fn an_open_app_is_named_in_the_left_out() {
+        let scan = Scan::running(FakeRunningApps::new(vec![running("Google Chrome", &[CHROME])]));
+
+        let recorded = scan.run(&browsers());
+
+        let open: Vec<_> =
+            recorded.left_out.iter().filter(|item| item.reason.as_str() == "app-caches.left-out.app-open").collect();
+        assert_eq!(open.len(), 2);
+        assert!(open.iter().all(|item| item.subject.as_deref() == Some("Google Chrome")));
+    }
 
     #[test]
     fn a_browser_cache_is_titled_by_its_browser_profile_and_folder() {

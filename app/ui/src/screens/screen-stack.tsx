@@ -38,6 +38,7 @@ export const screenKey = (screen: Screen): string => {
     case 'review':
     case 'scan':
     case 'settings':
+    case 'suggestions':
       return screen.kind;
     case 'category':
       return `category:${screen.category}`;
@@ -71,8 +72,8 @@ const ScreenLayer = ({ children, layer, onGone }: ScreenLayerProps): JSX.Element
       return;
     }
 
-    const { from, fromInsight } =
-      layer.screen.kind === 'scan' ? layer.screen : { from: undefined, fromInsight: undefined };
+    const from = layer.screen.kind === 'scan' ? layer.screen.from : undefined;
+    const fromInsight = layer.screen.kind === 'suggestions' ? layer.screen.fromInsight : undefined;
     const returned =
       (from !== undefined && focusCard(ref.current, from)) ||
       (fromInsight !== undefined && focusInsightCard(ref.current, fromInsight));

@@ -46,7 +46,7 @@ describe('App', () => {
   });
 
   describe('positive cases', () => {
-    it('opens on Scan in the frame', async () => {
+    it('opens on Clean up in the frame', async () => {
       mockCore({
         getAccessStatus: () => GRANTED,
         getDictionary: () => DEMO_DICTIONARY,
@@ -57,8 +57,8 @@ describe('App', () => {
 
       render(<App store={createCoreStore()} />);
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Scan' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { current: 'page', name: 'Scan' })).toHaveAttribute('aria-current', 'page');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Clean up' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { current: 'page', name: 'Clean up' })).toHaveAttribute('aria-current', 'page');
     });
   });
 });

@@ -24,9 +24,10 @@ export const focusCard = (element: HTMLElement | null, category: string): boolea
   return details !== null;
 };
 
-// The same for an insight's card (`module/identity`).
+// The same for a tool's card (`module/identity`): its Details, the card's last button.
 export const focusInsightCard = (element: HTMLElement | null, insight: string): boolean => {
-  const details = element?.querySelector<HTMLElement>(`[data-insight="${CSS.escape(insight)}"] button`) ?? null;
+  const buttons = element?.querySelectorAll<HTMLElement>(`[data-insight="${CSS.escape(insight)}"] button`) ?? [];
+  const details = [...buttons].at(-1) ?? null;
 
   details?.focus({ preventScroll: true });
 

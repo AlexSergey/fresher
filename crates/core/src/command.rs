@@ -49,16 +49,64 @@ pub struct Overview {
     pub last_scan: Option<LastScan>,
     pub totals: Vec<CategoryTotal>,
     /// Every finding of the current scan summed, a path counted once; the weakest completeness wins. Ignored findings
-    /// are left out of it and of the totals.
+    /// are left out of it and of the totals, and so are held findings.
     pub found: Sizes,
     /// The findings the app cannot remove (it needs an administrator, the user locked it, macOS protects it), per
     /// removability, in `Removability` order: they are in no total, no `found` and no plan of a category, and the
-    /// UI lists them apart. Ignored findings are left out of it.
+    /// UI lists them apart. Ignored findings are left out of it. A held finding is in none of the totals, `found` or
+    /// this, unless the app cannot remove it: removability wins over a hold.
     pub unremovable: Vec<UnremovableTotal>,
     /// How many entries the ignore lists hold.
     pub ignored: IgnoredCount,
     /// The registered modules the ignore lists hide, each with the reason, in registration order.
     pub hidden_modules: Vec<HiddenModule>,
+    /// What Suggestions shows, per section in `SuggestionSection` order, a section with no line left out: its lines
+    /// and their allocated sums. Lines are what the section draws: a step is each count left out for a step and each
+    /// place a scan did not enter for a permission (a tool's or one this system lacks is none); a tool and a holder
+    /// are each insight of that section, adding its size; held back is each held finding and each count left out
+    /// only by time; only you is each reason with something the app cannot remove (findings and left-out counts
+    /// merged, at most three). Hidden modules, ignored categories and ignored findings are left out, and so is what
+    /// is kept for good. None of it is in `found`: the sidebar's count is `suggestions_total.lines`.
+    pub suggestions: Vec<SuggestionTotal>,
+    /// Every section of `suggestions` together: their lines and their sizes added (the weakest completeness wins);
+    /// zero lines and zero bytes before a scan or when nothing is suggested. None of it is in `found`.
+    pub suggestions_total: SuggestionsTotal,
+}
+
+/// A section of Suggestions, in the order the screen shows them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum SuggestionSection {
+    /// Left out until the user does something: an app is open, a place the scan could not enter.
+    Step,
+    /// A tool's insights.
+    Tool,
+    /// Held back only by time.
+    HeldBack,
+    /// What only the user can remove: it needs an administrator, it is locked, macOS protects it.
+    OnlyYou,
+    /// What the user's data and the system hold.
+    Holder,
+}
+
+/// The lines of one section of Suggestions and their sizes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+pub struct SuggestionTotal {
+    pub section: SuggestionSection,
+    pub lines: u32,
+    pub sizes: Sizes,
+}
+
+/// All the lines of Suggestions and their sizes, every section together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+pub struct SuggestionsTotal {
+    pub lines: u32,
+    pub sizes: Sizes,
+}
+
+impl SuggestionsTotal {
+    /// Nothing suggested.
+    pub const ZERO: Self = Self { lines: 0, sizes: Sizes::ZERO };
 }
 
 /// The findings of one removability the app cannot remove, summed.
@@ -209,13 +257,17 @@ pub enum FindingOrder {
     Largest,
 }
 
-/// Which findings a page holds: those the app offers (it can remove them), or those it cannot remove.
+/// Which findings a page holds. Removability wins over a hold: a held finding the app cannot remove is unremovable.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum FindingSet {
+    /// Those the app can remove and holds back for nothing.
     #[default]
     Offered,
+    /// Those the app cannot remove, held back or not.
     Unremovable,
+    /// Those the app can remove but holds back: shown apart, planned only when picked by id.
+    HeldBack,
 }
 
 /// The input of `get_findings`: a page of the last scan's findings, optionally of one module or category; the offered
@@ -516,6 +568,12 @@ mod tests {
                 unremovable: Vec::new(),
                 ignored: crate::IgnoredCount::default(),
                 hidden_modules: Vec::new(),
+                suggestions: vec![crate::SuggestionTotal {
+                    section: crate::SuggestionSection::HeldBack,
+                    lines: 1,
+                    sizes: Sizes::ZERO,
+                }],
+                suggestions_total: crate::SuggestionsTotal { lines: 1, sizes: Sizes::ZERO },
             };
             let demo = ModuleId::new("demo").unwrap();
             let total = CategoryTotal {
@@ -527,7 +585,10 @@ mod tests {
             let access =
                 AccessStatus { capabilities: vec![CapabilityState::new(Capability::AllFiles, Access::Unknown)] };
 
-            assert_eq!(serde_json::to_value(overview).unwrap()["lastScan"], json!(null));
+            let overview = serde_json::to_value(overview).unwrap();
+            assert_eq!(overview["lastScan"], json!(null));
+            assert_eq!(overview["suggestions"][0]["section"], "held-back");
+            assert_eq!(overview["suggestionsTotal"]["lines"], 1);
             assert_eq!(
                 serde_json::from_value::<crate::IgnoreTarget>(json!({ "kind": "finding", "finding": 3 })).unwrap(),
                 crate::IgnoreTarget::Finding { finding: crate::FindingId::new(3) }

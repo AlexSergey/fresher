@@ -13,8 +13,8 @@ export type EmptyStateProps = {
   // One sentence under the title.
   readonly text: string;
   readonly title: string;
-  // `danger` draws the icon in High's colour, for a failure.
-  readonly tone?: 'accent' | 'danger';
+  // `danger` draws the icon in High's colour, for a failure; `safe` in Safe's, for an area with nothing left to do.
+  readonly tone?: 'accent' | 'danger' | 'safe';
 };
 
 // An icon in a soft halo, a title, one sentence and an optional action, centred in its container.

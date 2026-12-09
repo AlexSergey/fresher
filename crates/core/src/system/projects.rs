@@ -155,6 +155,9 @@ pub struct Artifact {
     pub sizes: Sizes,
     /// The newest change of it and of every folder inside it.
     pub last_change: LastChange,
+    /// The newest change of a file inside it, as the walk saw it (`Subtree::newest_file`); `None` when it holds none or
+    /// the walk did not see it. Never a reason to keep or offer: only the bound a held finding's cleaner check reads.
+    pub newest_file: Option<Timestamp>,
 }
 
 /// A project found during the scan's walk, with what the walk saw of it.

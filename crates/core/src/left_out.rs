@@ -6,13 +6,28 @@ use std::path::PathBuf;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::{ByteSize, CategoryId, Sizes, Text, TextKey};
+use crate::{ByteSize, CategoryId, Sizes, Text, TextArg, TextKey};
 
-/// How many items of one for-now count the engine keeps to show, the largest first; the rest are only counted.
+/// How many items of one listed count the engine keeps to show, the largest first; the rest are only counted.
 pub const LEFT_OUT_SHOWN: usize = 10;
 
-/// An item a module recognized and did not offer, reported with `FindingSink::left_out`. Left-outs of one category
-/// and one reason add up into one count; the largest of a for-now reason are kept to be shown by name and path.
+/// The arg of a step text that names what the step frees: the count's allocated size.
+const STEP_SIZE_ARG: &str = "size";
+
+/// The arg of a step text that names the open app, when the left-outs of its count say which.
+const STEP_SUBJECT_ARG: &str = "subject";
+
+/// The args a step text may name: the size it frees and its subject.
+pub const STEP_ARGS: [&str; 2] = [STEP_SIZE_ARG, STEP_SUBJECT_ARG];
+
+/// The key of the step text of the left-out `reason`, the title of what the user can do: `<reason>.step`.
+pub fn step_key(reason: &TextKey) -> TextKey {
+    TextKey::from_valid(format!("{}.step", reason.as_str()))
+}
+
+/// An item a module recognized and did not offer, reported with `FindingSink::left_out`. Left-outs of one category,
+/// one reason and one subject add up into one count; the largest of a reason whose kind lists them are kept to be
+/// shown by name and path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LeftOutItem {
     pub category: CategoryId,
@@ -25,19 +40,24 @@ pub struct LeftOutItem {
     pub path: PathBuf,
     /// Its name, as a finding of it would be titled.
     pub title: Text,
+    /// The open app's name, when the reason is about one app.
+    pub subject: Option<String>,
 }
 
-/// Why a module keeps what it left out: for good, only while something passing holds it back, or because Fresher
-/// cannot remove it (it needs an administrator, or the user locked it).
+/// Why a module keeps what it left out: for good, only until time passes, until the user does something, or because
+/// Fresher cannot remove it (it needs an administrator, or the user locked it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum LeftOutKind {
     /// The item is in use, or never a candidate by its nature (the version you use, a socket, the system's file):
     /// nothing is to be done and the next scan keeps it too. The Scan screen does not show it.
     Kept,
-    /// The item would be offered, but a passing condition holds it back (an app is open, it changed lately, a list
-    /// could not be read): each item is shown with what to do.
-    ForNow,
+    /// The item would be offered, but it is held back only by time: changed within the days set in Settings, an app
+    /// removed lately, a log written lately. Each item is shown; the next scan after enough days offers it.
+    Recent,
+    /// The item would be offered, but it is held back until the user does something: an app is open, a download
+    /// runs, a list could not be read, Fresher could not tell, a partial scan. Each item is shown with what to do.
+    NeedsStep,
     /// Only an administrator can remove it (it is the system's or another user's): each item is shown, gathered with
     /// every module's in one block, with what the user can do.
     NeedsAdministrator,
@@ -52,7 +72,7 @@ impl LeftOutKind {
     }
 }
 
-/// One item of a for-now count, as the UI lists it: its name, its path and its size.
+/// One item of a listed count, as the UI lists it: its name, its path and its size.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct LeftOutEntry {
@@ -62,13 +82,21 @@ pub struct LeftOutEntry {
     pub sizes: Sizes,
 }
 
-/// The engine's sum of the left-outs of one category and one reason.
+/// The engine's sum of the left-outs of one category, one reason and one subject.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct LeftOutCount {
     pub category: CategoryId,
     pub reason: Text,
     pub kind: LeftOutKind,
+    /// The open app's name its left-outs give, when the reason is about one app.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub subject: Option<String>,
+    /// What the user can do to free it, titled with the size it frees: set by `finish_step`, only for `NeedsStep`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub step: Option<Text>,
     pub items: u32,
     pub sizes: Sizes,
     /// The largest items of a count whose kind lists them, at most `LEFT_OUT_SHOWN`, the largest first, then by path;
@@ -77,9 +105,21 @@ pub struct LeftOutCount {
 }
 
 impl LeftOutCount {
-    /// No item yet of `category` left out for `reason`, of `kind`.
-    pub const fn new(category: CategoryId, reason: Text, kind: LeftOutKind) -> Self {
-        Self { category, reason, kind, items: 0, sizes: Sizes::ZERO, shown: Vec::new() }
+    /// No item yet of `category` left out for `reason`, of `kind`, about `subject`.
+    pub const fn new(category: CategoryId, reason: Text, kind: LeftOutKind, subject: Option<String>) -> Self {
+        Self { category, reason, kind, subject, step: None, items: 0, sizes: Sizes::ZERO, shown: Vec::new() }
+    }
+
+    /// Titles the step of a count that needs one, once every item is added: the text `<reason>.step` with the
+    /// allocated size it frees as `size` and the subject, when known, as `subject`. A count of another kind has none.
+    pub fn finish_step(&mut self) {
+        self.step = (self.kind == LeftOutKind::NeedsStep).then(|| {
+            let step = Text::new(step_key(self.reason.key())).with(STEP_SIZE_ARG, TextArg::Size(self.sizes.allocated));
+            match &self.subject {
+                Some(name) => step.with(STEP_SUBJECT_ARG, TextArg::Text(name.clone())),
+                None => step,
+            }
+        });
     }
 
     /// Counts one more item: the count and the sizes saturate instead of overflowing, and the weakest completeness is
@@ -121,7 +161,7 @@ mod tests {
 
     fn count(kind: LeftOutKind) -> LeftOutCount {
         let category = CategoryId::new(ModuleId::new("demo").unwrap(), "demo.caches").unwrap();
-        LeftOutCount::new(category, Text::new(TextKey::new("demo.left-out.open").unwrap()), kind)
+        LeftOutCount::new(category, Text::new(TextKey::new("demo.left-out.open").unwrap()), kind, None)
     }
 
     fn item(path: &str, sizes: Sizes) -> LeftOutItem {
@@ -131,6 +171,7 @@ mod tests {
             sizes,
             path: PathBuf::from(path),
             title: Text::new(TextKey::new("demo.finding.title").unwrap()),
+            subject: None,
         }
     }
 
@@ -148,7 +189,7 @@ mod tests {
 
         #[test]
         fn a_left_out_count_never_overflows() {
-            let mut sum = count(LeftOutKind::ForNow);
+            let mut sum = count(LeftOutKind::NeedsStep);
             sum.items = u32::MAX;
             let huge = Sizes::complete(ByteSize::new(u64::MAX), ByteSize::new(u64::MAX));
 
@@ -180,8 +221,8 @@ mod tests {
         }
 
         #[test]
-        fn a_for_now_count_shows_only_its_largest_items() {
-            let mut sum = count(LeftOutKind::ForNow);
+        fn a_count_that_needs_a_step_shows_only_its_largest_items() {
+            let mut sum = count(LeftOutKind::NeedsStep);
 
             for bytes in 1..=u64::try_from(LEFT_OUT_SHOWN).unwrap() + 5 {
                 sum.add(item(&format!("/{bytes:02}"), of(bytes)));
@@ -192,11 +233,37 @@ mod tests {
             assert_eq!(shown_paths(&sum).first(), Some(&"/15"));
             assert_eq!(shown_paths(&sum).last(), Some(&"/06"));
         }
+
+        #[test]
+        fn a_recent_count_shows_only_its_largest_items() {
+            let mut sum = count(LeftOutKind::Recent);
+
+            for bytes in 1..=u64::try_from(LEFT_OUT_SHOWN).unwrap() + 5 {
+                sum.add(item(&format!("/{bytes:02}"), of(bytes)));
+            }
+
+            assert_eq!(sum.items, 15);
+            assert_eq!(sum.shown.len(), LEFT_OUT_SHOWN);
+            assert_eq!(shown_paths(&sum).first(), Some(&"/15"));
+            assert_eq!(shown_paths(&sum).last(), Some(&"/06"));
+        }
+
+        #[test]
+        fn a_count_of_another_kind_has_no_step() {
+            for kind in [LeftOutKind::Kept, LeftOutKind::Recent, LeftOutKind::NeedsAdministrator, LeftOutKind::Locked] {
+                let mut sum = count(kind);
+                sum.add(item("/a", of(1)));
+
+                sum.finish_step();
+
+                assert_eq!(sum.step, None, "{kind:?}");
+            }
+        }
     }
 
     mod positive {
         use super::{count, item, of, shown_paths};
-        use crate::{ByteSize, Completeness, LeftOutKind, Sizes};
+        use crate::{ByteSize, Completeness, LeftOutKind, Sizes, TextArg};
 
         #[test]
         fn left_out_counts_add_items_and_sizes() {
@@ -215,8 +282,8 @@ mod tests {
         }
 
         #[test]
-        fn a_for_now_count_shows_its_items_largest_first_then_by_path() {
-            let mut sum = count(LeftOutKind::ForNow);
+        fn a_count_that_needs_a_step_shows_its_items_largest_first_then_by_path() {
+            let mut sum = count(LeftOutKind::NeedsStep);
 
             sum.add(item("/small", of(1)));
             sum.add(item("/b", of(5)));
@@ -224,6 +291,33 @@ mod tests {
 
             assert_eq!(shown_paths(&sum), ["/a", "/b", "/small"]);
             assert_eq!(sum.shown[0].title.key().as_str(), "demo.finding.title");
+        }
+
+        #[test]
+        fn a_needs_step_count_titles_its_step_with_its_size() {
+            let mut sum = count(LeftOutKind::NeedsStep);
+            sum.add(item("/a", Sizes::complete(ByteSize::new(1), ByteSize::new(4096))));
+            sum.add(item("/b", Sizes::complete(ByteSize::new(1), ByteSize::new(8192))));
+
+            sum.finish_step();
+
+            let step = sum.step.unwrap();
+            assert_eq!(step.key().as_str(), "demo.left-out.open.step");
+            assert_eq!(step.args().len(), 1);
+            assert_eq!(step.args().get("size"), Some(&TextArg::Size(ByteSize::new(12_288))));
+        }
+
+        #[test]
+        fn a_subject_reaches_the_step() {
+            let mut sum = count(LeftOutKind::NeedsStep);
+            sum.subject = Some("Xcode".into());
+            sum.add(item("/a", of(4096)));
+
+            sum.finish_step();
+
+            let step = sum.step.unwrap();
+            assert_eq!(step.args().get("subject"), Some(&TextArg::Text("Xcode".into())));
+            assert_eq!(step.args().get("size"), Some(&TextArg::Size(ByteSize::new(4096))));
         }
     }
 }

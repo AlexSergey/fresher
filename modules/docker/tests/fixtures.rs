@@ -142,6 +142,16 @@ mod positive {
     }
 
     #[test]
+    fn the_card_stands_for_its_disk_file_on_disk() {
+        let insight = &answered().run.insights[0];
+
+        let on_disk = insight.figures().iter().find(|figure| label(figure) == "docker.figure.on-disk");
+        assert_eq!(Some(insight.size()), on_disk.map(|figure| figure.size));
+        assert_ne!(insight.size(), fresher_core::ByteSize::ZERO);
+        assert_eq!(unseen().run.insights[0].size(), fresher_core::ByteSize::ZERO);
+    }
+
+    #[test]
     fn an_unseen_disk_place_says_how_to_see_it() {
         let insight = &unseen().run.insights[0];
 

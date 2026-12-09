@@ -22,6 +22,9 @@ mod error;
 mod estimate;
 #[cfg(test)]
 mod facts_tests;
+#[cfg(test)]
+mod held_tests;
+mod holders;
 mod ignore;
 #[cfg(test)]
 mod ignore_module_tests;
@@ -39,6 +42,7 @@ mod point;
 mod point_home;
 #[cfg(test)]
 mod point_tests;
+mod recheck;
 mod registry;
 mod results;
 mod reveal;
@@ -48,6 +52,9 @@ mod session;
 mod settings;
 mod state;
 mod storage;
+mod suggestions;
+#[cfg(test)]
+mod suggestions_tests;
 #[cfg(test)]
 mod testing;
 mod throttle;

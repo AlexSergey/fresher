@@ -79,6 +79,20 @@
   tests), `live.rs` (the processes and their folders, only for the row's names), the details and the review, which show
   names, sizes and dates only; review.
 
+## The user's own data
+
+- **Rule:** the `user-data` module (plan 061) only sizes the Photos libraries in `~/Pictures`, Mail's `V<digits>`
+  folders and Messages' attachments, from the sizes the walk already summed below them. It opens no file in them,
+  reads no message, photo or attachment, keeps nothing but the sizes and sends nothing.
+- **Why:** these folders hold the user's photos, mail and messages; their sizes are all Fresher needs to say where the
+  space went and where in macOS the user makes it smaller.
+- **Enforced by:** `modules/user-data/src/places.rs` (each holder sized by `SystemFacts::subtree`, the walk's sums,
+  never a file read) and its tests (`modules/user-data/src/tests.rs`); review.
+- **Rule:** the swap in use is read from the system's counter `vm.swapusage` by `sysctlbyname`, read-only: no process,
+  no root, no prompt, nothing set.
+- **Enforced by:** `crates/macos/src/ffi/sysctl.rs` (the new-value pointer is null) and `MacSwap`
+  (`crates/system/src/swap.rs`); review.
+
 ## Local data only
 
 - **Rule:** scan results, the scan cache, history and settings are stored only in the app's own folder in

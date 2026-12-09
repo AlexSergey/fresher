@@ -46,6 +46,12 @@ const selected = (
 
 const NOTHING_TO_CHECK = { categories: 0, unticked: 0 };
 
+// Changed lately in `demo.caches`: held back, in none of its category's sums, at High.
+const HELD: Picked = {
+  ...findingOf({ bytes: 7, category: 'demo.caches', id: 9, level: 'high', name: 'held' }),
+  hold: 'recent',
+};
+
 describe('summarize', () => {
   describe('negative cases', () => {
     it('counts nothing when nothing is selected', () => {
@@ -186,6 +192,20 @@ describe('summarizeBrought', () => {
 
       expect(summary).toEqual({ count: 0, highest: null, sizes: sizes(0), toCheck: { categories: 1, unticked: 100 } });
     });
+
+    it('a held-back pick is not one of its category to check', () => {
+      const summary = summarizeBrought(
+        { ...NOTHING_SELECTED, findings: new Map([[HELD.id, HELD]]), toCheck: new Set(['demo.caches']) },
+        TOTALS,
+      );
+
+      expect(summary).toEqual({
+        count: 1,
+        highest: 'high',
+        sizes: sizes(7),
+        toCheck: { categories: 1, unticked: 100 },
+      });
+    });
   });
 
   describe('positive cases', () => {
@@ -200,6 +220,19 @@ describe('summarizeBrought', () => {
       );
 
       expect(summary).toEqual({ count: 4, highest: 'high', sizes: sizes(3_010), toCheck: NOTHING_TO_CHECK });
+    });
+
+    it('a held-back pick counts beside its category brought whole, at High', () => {
+      const summary = summarizeBrought(
+        {
+          ...NOTHING_SELECTED,
+          findings: new Map([[HELD.id, { ...HELD, category: 'demo.downloads' }]]),
+          toCheck: new Set(['demo.downloads']),
+        },
+        TOTALS,
+      );
+
+      expect(summary).toEqual({ count: 4, highest: 'high', sizes: sizes(3_007), toCheck: NOTHING_TO_CHECK });
     });
   });
 });

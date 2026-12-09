@@ -268,7 +268,8 @@ fn seen(project: Found, answers: &mut impl Iterator<Item = Option<Subtree>>) -> 
         for path in paths {
             if let Some(subtree) = answers.next().flatten() {
                 let last_change = LastChange::of(subtree.newest, subtree.complete);
-                described.push(Artifact { path, sizes: subtree.sizes, last_change });
+                let newest_file = subtree.newest_file;
+                described.push(Artifact { path, sizes: subtree.sizes, last_change, newest_file });
             }
         }
         described
@@ -292,6 +293,7 @@ fn unseen(project: Found) -> Project {
         path,
         sizes: Sizes { completeness: Completeness::Partial, ..Sizes::ZERO },
         last_change: LastChange::Unknown,
+        newest_file: None,
     };
     Project {
         root: project.root,

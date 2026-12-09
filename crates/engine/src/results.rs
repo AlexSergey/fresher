@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use fresher_core::{
-    BundleId, ByteSize, CategoryDescriptor, CategoryId, CategoryTotal, CleanupId, CommandError, Completeness,
+    BundleId, ByteSize, CategoryDescriptor, CategoryId, CategoryTotal, CleanupId, CommandError, Completeness, Coverage,
     DiskState, Finding, FindingId, FindingOrder, FindingSet, FindingsPage, HiddenBy, HiddenModule, IgnoredCount,
-    LastScan, Method, ModuleGroup, ModuleId, Place, Removability, Sizes, Subject, UnremovableTotal,
+    Insight, LastScan, LeftOutCount, Method, ModuleGroup, ModuleId, Place, Removability, ScanId, Sizes, Subject,
+    SuggestionTotal, UnremovableTotal,
 };
 
 use crate::claims::Claims;
@@ -18,6 +19,7 @@ use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
 use crate::storage::roots::RootVolumes;
 use crate::storage::shares::Shares;
+use crate::suggestions::{self, Described};
 use crate::withheld::Withheld;
 
 /// The findings of one scan, in id order. Ids keep increasing across scans, so an id from an earlier scan is unknown.
@@ -56,8 +58,8 @@ pub(crate) struct Results {
     state_volumes: RootVolumes,
     /// The places walked outside the roots by the scan that committed `state`.
     state_walked: Arc<[Place]>,
-    /// The findings of the scan that committed `state` that name their app: the map's apps are of that scan, never of
-    /// a later one that did not commit.
+    /// The findings of the scan that committed `state` that name their app, the held ones left out: the map's apps
+    /// are of that scan, never of a later one that did not commit.
     state_findings: Arc<[Finding]>,
     /// The Mac's other accounts read at `state`'s commit: in memory only, never written.
     state_accounts: Arc<[String]>,
@@ -71,6 +73,11 @@ pub(crate) struct Results {
     scan_settings: u64,
     /// The claims of the findings once the scan resolved them; until then every finding counts its own sizes.
     claims: Option<Claims>,
+    /// What each module of the current scan left out and described, as its `ModuleFinished` published it, and the
+    /// system's holders under the core's id: in memory only, never stored.
+    described: Vec<Described>,
+    /// The scan `described` is of: the last one begun.
+    described_scan: Option<ScanId>,
 }
 
 impl fmt::Debug for Results {
@@ -102,6 +109,8 @@ impl fmt::Debug for Results {
             .field("settings_revision", &self.settings_revision)
             .field("scan_settings", &self.scan_settings)
             .field("claims", &self.claims.is_some())
+            .field("described", &self.described.len())
+            .field("described_scan", &self.described_scan)
             .finish()
     }
 }
@@ -146,15 +155,18 @@ impl Results {
             settings_revision: 0,
             scan_settings: 0,
             claims: None,
+            described: Vec::new(),
+            described_scan: None,
         }
     }
 
-    /// Forgets the previous scan's findings and the picks for those of a scan of `roots` and of the `places` outside
-    /// them, whose volumes are `volumes`, planned with the settings of revision `settings`; gives the first id of the
-    /// new scan (`None` when the ids ran out). The paths the picks removed stay until a new state is kept: they are of
-    /// the state still kept.
+    /// Forgets the previous scan's findings and the picks for those of `scan`, a scan of `roots` and of the `places`
+    /// outside them, whose volumes are `volumes`, planned with the settings of revision `settings`; gives the first id
+    /// of the new scan (`None` when the ids ran out). The paths the picks removed stay until a new state is kept: they
+    /// are of the state still kept.
     pub(crate) fn begin(
         &mut self,
+        scan: ScanId,
         roots: &[PathBuf],
         places: &[Place],
         volumes: RootVolumes,
@@ -167,6 +179,8 @@ impl Results {
         self.volumes = volumes;
         self.limited.clear();
         self.claims = None;
+        self.described.clear();
+        self.described_scan = Some(scan);
         self.scanning = true;
         self.scan_settings = settings;
         self.next_id
@@ -187,6 +201,37 @@ impl Results {
         self.last = Some(last);
         self.next_id = next_id;
         self.scanning = false;
+    }
+
+    /// Keeps what `module` left out and described in the current scan, in place of what it gave before.
+    pub(crate) fn keep_described(&mut self, module: ModuleId, left_out: Vec<LeftOutCount>, insights: Vec<Insight>) {
+        self.described.retain(|described| described.module != module);
+        self.described.push(Described { module, left_out, insights });
+    }
+
+    /// Keeps `insights` as what `module` describes in `scan`, in place of what it described before; a module that
+    /// described nothing yet gets an entry with no left-outs. Ignored for any scan but the last one begun: answers
+    /// whether they were kept.
+    pub(crate) fn replace_insights(&mut self, scan: ScanId, module: ModuleId, insights: Vec<Insight>) -> bool {
+        if self.described_scan != Some(scan) {
+            return false;
+        }
+        match self.described.iter_mut().find(|described| described.module == module) {
+            Some(described) => described.insights = insights,
+            None => self.described.push(Described { module, left_out: Vec::new(), insights }),
+        }
+        true
+    }
+
+    /// Whether `module` describes something in the current scan.
+    pub(crate) fn describes(&self, module: ModuleId) -> bool {
+        self.described.iter().any(|described| described.module == module && !described.insights.is_empty())
+    }
+
+    /// What Suggestions shows, per section with a line, under the ignore lists and the High switch; the places
+    /// `coverage` did not enter are steps. Nothing of it is in `found`.
+    pub(crate) fn suggestions(&self, coverage: Option<&Coverage>) -> Vec<SuggestionTotal> {
+        suggestions::totals(self.shown(), &self.described, &self.ignored, coverage)
     }
 
     /// The findings of the current scan, in id order, the ignored ones too.
@@ -217,22 +262,23 @@ impl Results {
         Some(FindingId::new(id))
     }
 
-    /// The findings the user sees, in id order: those neither the ignore lists nor the High switch hide.
+    /// The findings the user sees, in id order: those neither the ignore lists nor the High switch hide. Held findings
+    /// are among them: a pick by id plans one.
     pub(crate) fn visible(&self) -> Vec<Finding> {
         self.shown().cloned().collect()
     }
 
-    /// The categories of the findings the user sees whose app `owns` names.
+    /// The categories of the findings the user sees whose app `owns` names; a held finding adds none.
     pub(crate) fn app_categories(&self, owns: impl Fn(&BundleId) -> bool) -> HashSet<CategoryId> {
         self.shown()
-            .filter(|finding| finding.finding().app().is_some_and(&owns))
+            .filter(|finding| !is_held(finding) && finding.finding().app().is_some_and(&owns))
             .map(|f| f.finding().category())
             .collect()
     }
 
-    /// The findings the user sees that name their app, in id order.
+    /// The findings the user sees that name their app, in id order; held findings are not among them.
     pub(crate) fn shown_of_apps(&self) -> Vec<Finding> {
-        self.shown().filter(|finding| finding.finding().app().is_some()).cloned().collect()
+        self.shown().filter(|finding| !is_held(finding) && finding.finding().app().is_some()).cloned().collect()
     }
 
     /// The ignore lists every answer applies.
@@ -275,12 +321,13 @@ impl Results {
         self.findings.iter().filter(|finding| self.is_shown(finding))
     }
 
-    /// The shown findings the app can remove: the only ones it offers, counts and sums.
+    /// The shown findings the app can remove and holds back for nothing: the only ones it offers, counts and sums.
     fn offered(&self) -> impl Iterator<Item = &Finding> + Clone {
-        self.shown().filter(|finding| finding.removability().is_removable())
+        self.shown().filter(|finding| finding.removability().is_removable() && !is_held(finding))
     }
 
-    /// The shown findings the app cannot remove, summed per removability in its order; none when there are none.
+    /// The shown findings the app cannot remove, summed per removability in its order; none when there are none. A
+    /// held finding the app cannot remove is among them: removability wins over a hold.
     pub(crate) fn unremovable(&self) -> Vec<UnremovableTotal> {
         let mut totals: BTreeMap<Removability, UnremovableTotal> = BTreeMap::new();
         for finding in self.shown().filter(|finding| !finding.removability().is_removable()) {
@@ -415,9 +462,15 @@ impl Results {
         self.state_volumes = volumes;
         self.state_accounts = Arc::from(accounts);
         self.state_walked = Arc::from(self.walked.as_slice());
-        self.state_findings =
-            self.findings.iter().filter(|finding| finding.finding().app().is_some()).cloned().collect();
-        self.state_withheld = Arc::new(self.withheld.with_raised(&self.findings));
+        self.state_findings = self
+            .findings
+            .iter()
+            .filter(|finding| !is_held(finding) && finding.finding().app().is_some())
+            .cloned()
+            .collect();
+        // A held finding claims nothing, so its path is no owner to hide: raising it could hide another finding's.
+        let unheld: Vec<Finding> = self.findings.iter().filter(|finding| !is_held(finding)).cloned().collect();
+        self.state_withheld = Arc::new(self.withheld.with_raised(&unheld));
     }
 
     pub(crate) fn state(&self) -> Option<Arc<dyn DiskState>> {
@@ -483,13 +536,19 @@ impl Results {
         found.or_else(pick).cloned().ok_or(CommandError::UnknownFinding { id })
     }
 
+    /// A page of the shown findings of `filter.set`: removability wins over a hold, so a held finding the app cannot
+    /// remove is on the unremovable page, and the held-back page holds only what the app could remove.
     pub(crate) fn page(&self, filter: Filter<'_>) -> FindingsPage {
-        let set = match filter.set {
-            FindingSet::Offered => true,
-            FindingSet::Unremovable => false,
+        let in_set = |finding: &Finding| {
+            let removable = finding.removability().is_removable();
+            match filter.set {
+                FindingSet::Offered => removable && !is_held(finding),
+                FindingSet::Unremovable => !removable,
+                FindingSet::HeldBack => removable && is_held(finding),
+            }
         };
         let matching = self.shown().filter(|finding| {
-            finding.removability().is_removable() == set
+            in_set(finding)
                 && filter.module.is_none_or(|module| finding.module() == module)
                 && filter.category.is_none_or(|category| finding.finding().category().as_str() == category)
         });
@@ -607,6 +666,11 @@ impl fmt::Debug for Committed {
 pub(crate) struct Cleaned {
     pub(crate) path: PathBuf,
     pub(crate) method: Method,
+}
+
+/// Whether `finding` is held back: shown apart, in no total, claim or whole-category plan.
+pub(crate) const fn is_held(finding: &Finding) -> bool {
+    finding.finding().hold().is_some()
 }
 
 /// The finding `id` of `findings`, in id order.
@@ -748,7 +812,8 @@ mod tests {
             results.set_next_id(Some(2));
             let pick = picked(&mut results, "/f/mine.iso");
 
-            let first = results.begin(&[], &[], crate::storage::roots::RootVolumes::default(), 0);
+            let first =
+                results.begin(fresher_core::ScanId::new(1), &[], &[], crate::storage::roots::RootVolumes::default(), 0);
 
             assert_eq!(results.own(), []);
             assert_eq!(first, Some(pick.id().get() + 1));

@@ -1,0 +1,103 @@
+/*
+ * "Held back for now": one card edged in the section's colour. Each row: the box, the name over its path, the High
+ * badge, the size and Show in Finder, a divider under it; a ticked row lit in the accent's tint. Then the counted
+ * rest, the folded left-out lines, and the note on the section's tint with its icon in the section's colour.
+ */
+@layer components {
+  .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: var(--space-4) 18px;
+    border: 1px solid var(--section-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-tile);
+    box-shadow: var(--elevation-1-shadow);
+    gap: 10px;
+  }
+
+  .rows {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    gap: var(--space-3);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .row:last-child {
+    border-bottom: 0;
+  }
+
+  .row[data-ticked] {
+    border-bottom-color: transparent;
+    border-radius: var(--radius-md);
+    background-color: var(--accent-chip);
+  }
+
+  .names {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .title {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    font-weight: 500;
+    line-height: var(--type-body-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .size {
+    flex: none;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .more {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .counts {
+    margin: 0 calc(var(--space-3) * -1);
+  }
+
+  .note {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    padding: var(--space-2) 10px;
+    border-radius: var(--radius-md);
+    background: var(--section-tint);
+    color: var(--text-primary);
+    font-size: var(--type-footnote-size);
+    gap: var(--space-2);
+    line-height: var(--type-footnote-line);
+  }
+
+  .note > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--section-fg);
+  }
+}

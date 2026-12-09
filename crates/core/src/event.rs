@@ -33,10 +33,17 @@ pub enum Event {
         module: ModuleId,
         outcome: ModuleOutcome,
         /// What the module recognized and did not offer, counted per category and reason with the largest items of a
-        /// for-now reason, sorted by category, then by reason key. Not the `leftOut` of a cleanup plan's view: a different type with a different payload.
+        /// reason whose kind lists them, sorted by category, then by reason key. Not the `leftOut` of a cleanup plan's view: a different type with a different payload.
         #[serde(rename = "leftOut")]
         left_out: Vec<LeftOutCount>,
         /// What the module described and does not offer, in the order it gave it.
+        insights: Vec<Insight>,
+    },
+    /// The insights of one module replaced; for the system's holders, module `core`. Sent once per scan that got
+    /// through, after the modules' `ModuleFinished` and before `ScanCoverage`.
+    InsightsChanged {
+        scan: ScanId,
+        module: ModuleId,
         insights: Vec<Insight>,
     },
     /// What the scan saw and what it did not; sent right before `ScanFinished`.
@@ -202,20 +209,33 @@ mod tests {
                 json!({ "type": "scan-finished", "scan": 1, "outcome": { "kind": "partial" }, "kind": { "kind": "full" } })
             );
             assert_eq!(serde_json::to_value(ScanOutcome::Stopped).unwrap(), json!({ "kind": "stopped" }));
+            assert_eq!(
+                serde_json::to_value(Event::InsightsChanged {
+                    scan: ScanId::new(1),
+                    module: ModuleId::system(),
+                    insights: vec![]
+                })
+                .unwrap(),
+                json!({ "type": "insights-changed", "scan": 1, "module": "core", "insights": [] })
+            );
         }
 
         #[test]
         fn module_finished_serializes_its_left_outs() {
             let category = crate::CategoryId::new(ModuleId::new("demo").unwrap(), "demo.caches").unwrap();
             let reason = TextKey::new("demo.left-out.open").unwrap();
-            let mut count = crate::LeftOutCount::new(category, Text::new(reason.clone()), crate::LeftOutKind::ForNow);
+            let mut count =
+                crate::LeftOutCount::new(category, Text::new(reason.clone()), crate::LeftOutKind::NeedsStep, None);
+            count.subject = Some("Xcode".into());
             count.add(crate::LeftOutItem {
                 category,
                 reason,
                 sizes: crate::Sizes::complete(ByteSize::new(1), ByteSize::new(4096)),
                 path: "/a".into(),
                 title: Text::new(TextKey::new("demo.finding.title").unwrap()),
+                subject: Some("Xcode".into()),
             });
+            count.finish_step();
             let finished = Event::ModuleFinished {
                 scan: ScanId::new(3),
                 module: ModuleId::new("demo").unwrap(),
@@ -234,7 +254,15 @@ mod tests {
                     "leftOut": [{
                         "category": "demo.caches",
                         "reason": { "key": "demo.left-out.open", "args": {} },
-                        "kind": "for-now",
+                        "kind": "needs-step",
+                        "subject": "Xcode",
+                        "step": {
+                            "key": "demo.left-out.open.step",
+                            "args": {
+                                "size": { "kind": "size", "value": 4096 },
+                                "subject": { "kind": "text", "value": "Xcode" }
+                            }
+                        },
                         "items": 1,
                         "sizes": { "logical": 1, "allocated": 4096, "reclaimable": 4096, "completeness": "complete" },
                         "shown": [{
@@ -307,6 +335,7 @@ mod tests {
                 "scan-progress",
                 "findings-added",
                 "module-finished",
+                "insights-changed",
                 "scan-finished",
                 "setting-changed",
                 "access-changed",

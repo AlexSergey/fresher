@@ -7,6 +7,7 @@ import {
   answerOnboarding,
   cancelCleanup,
   cancelScan,
+  checkInsights,
   CommandFailed,
   COMMANDS,
   confirmCleanup,
@@ -395,6 +396,7 @@ describe('the IPC module', () => {
       const granted = allFiles('granted');
       const desktop = { kind: 'folder', value: 'desktop' } as const;
       mockCore({
+        checkInsights: answer(null),
         openAccessSettings: answer(null),
         openWebsite: answer(null),
         refreshAccess: answer(granted),
@@ -407,15 +409,24 @@ describe('the IPC module', () => {
       await revealFinding(7);
       await relaunch();
       await openWebsite();
+      await checkInsights('docker');
 
-      expect(seen).toStrictEqual([{}, { capability: desktop }, { finding: 7 }, {}, {}]);
+      expect(seen).toStrictEqual([{}, { capability: desktop }, { finding: 7 }, {}, {}, { module: 'docker' }]);
       expect([
         COMMANDS.refreshAccess,
         COMMANDS.openAccessSettings,
         COMMANDS.revealFinding,
         COMMANDS.relaunch,
         COMMANDS.openWebsite,
-      ]).toEqual(['refresh_access', 'open_access_settings', 'reveal_finding', 'relaunch', 'open_website']);
+        COMMANDS.checkInsights,
+      ]).toEqual([
+        'refresh_access',
+        'open_access_settings',
+        'reveal_finding',
+        'relaunch',
+        'open_website',
+        'check_insights',
+      ]);
     });
 
     it('passes the demo commands their arguments by name', async () => {

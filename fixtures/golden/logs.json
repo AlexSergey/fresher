@@ -134,6 +134,42 @@
     },
     {
       "category": "logs.app-logs",
+      "danger": "high",
+      "hold": "recent",
+      "key": {
+        "identity": "app-logs/Writer/writer.log",
+        "module": "logs"
+      },
+      "reason": {
+        "args": {},
+        "key": "logs.left-out.recent"
+      },
+      "removal": {
+        "kind": "move-to-trash",
+        "value": "Library/Logs/Writer/writer.log"
+      },
+      "sizes": {
+        "allocated": 0,
+        "completeness": "complete",
+        "logical": 4096,
+        "reclaimable": 0
+      },
+      "subject": {
+        "kind": "path",
+        "value": "Library/Logs/Writer/writer.log"
+      },
+      "title": {
+        "args": {
+          "name": {
+            "kind": "text",
+            "value": "writer.log"
+          }
+        },
+        "key": "logs.title"
+      }
+    },
+    {
+      "category": "logs.app-logs",
       "danger": "safe",
       "key": {
         "identity": "app-logs/a/b/c/d/e/six.log",
@@ -331,28 +367,6 @@
           "name": {
             "kind": "text",
             "value": "Writer-2026-10-01-101010.ips"
-          }
-        },
-        "key": "logs.title"
-      }
-    }
-  ],
-  "leftOut": [
-    {
-      "category": "logs.app-logs",
-      "path": "Library/Logs/Writer/writer.log",
-      "reason": "logs.left-out.recent",
-      "sizes": {
-        "allocated": 0,
-        "completeness": "complete",
-        "logical": 4096,
-        "reclaimable": 0
-      },
-      "title": {
-        "args": {
-          "name": {
-            "kind": "text",
-            "value": "writer.log"
           }
         },
         "key": "logs.title"

@@ -185,8 +185,8 @@
     },
     {
       "category": "jetbrains.caches",
-      "items": 3,
-      "kind": "for-now",
+      "items": 1,
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "jetbrains.left-out.running"
@@ -213,7 +213,38 @@
             },
             "key": "jetbrains.finding.title"
           }
+        }
+      ],
+      "sizes": {
+        "allocated": 0,
+        "completeness": "complete",
+        "logical": 1048576,
+        "reclaimable": 0
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "CLion"
+          }
         },
+        "key": "jetbrains.left-out.running.step"
+      },
+      "subject": "CLion"
+    },
+    {
+      "category": "jetbrains.caches",
+      "items": 2,
+      "kind": "needs-step",
+      "reason": {
+        "args": {},
+        "key": "jetbrains.left-out.running"
+      },
+      "shown": [
         {
           "path": "home/Library/Caches/JetBrains/GoLand2024.3",
           "sizes": {
@@ -262,14 +293,28 @@
       "sizes": {
         "allocated": 0,
         "completeness": "complete",
-        "logical": 3145728,
+        "logical": 2097152,
         "reclaimable": 0
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "GoLand"
+          }
+        },
+        "key": "jetbrains.left-out.running.step"
+      },
+      "subject": "GoLand"
     },
     {
       "category": "jetbrains.caches",
       "items": 1,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "jetbrains.left-out.unknown-version"
@@ -303,6 +348,15 @@
         "completeness": "complete",
         "logical": 1048576,
         "reclaimable": 0
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          }
+        },
+        "key": "jetbrains.left-out.unknown-version.step"
       }
     },
     {
@@ -340,7 +394,7 @@
     {
       "category": "jetbrains.settings",
       "items": 2,
-      "kind": "for-now",
+      "kind": "needs-step",
       "reason": {
         "args": {},
         "key": "jetbrains.left-out.running"
@@ -396,12 +450,26 @@
         "completeness": "complete",
         "logical": 8192,
         "reclaimable": 0
-      }
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 0
+          },
+          "subject": {
+            "kind": "text",
+            "value": "GoLand"
+          }
+        },
+        "key": "jetbrains.left-out.running.step"
+      },
+      "subject": "GoLand"
     },
     {
       "category": "jetbrains.uninstalled",
       "items": 3,
-      "kind": "for-now",
+      "kind": "recent",
       "reason": {
         "args": {},
         "key": "jetbrains.left-out.used-recently"

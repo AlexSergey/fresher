@@ -437,7 +437,7 @@ export const expectPutBack = async (page: Page, count: number): Promise<void> =>
   const said = count === 1 ? '1 item is back where it was.' : `${String(count)} items are back where they were.`;
 
   await expect(page.getByRole('region', { name: 'Notifications' })).toContainText(said);
-  await expect(page.getByRole('list', { name: 'Cleanups, newest first' })).toContainText(
+  await expect(page.getByRole('list', { name: 'History, newest first' })).toContainText(
     `Put back: ${String(count)} of`,
   );
 };

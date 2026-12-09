@@ -8,7 +8,7 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use fresher_core::{EntryFacts, EntryKind, Timestamp};
+use fresher_core::{ByteSize, EntryFacts, EntryKind, Sizes, Timestamp};
 
 use crate::facts_lens::{Stated, StatedFacts, StatedFlag, StatedOwner};
 
@@ -73,6 +73,16 @@ impl<'a> Seen<'a> {
         }
     }
 
+    /// The entry's own sizes, as [`own_sizes`] reads them from the disk, a file's stated allocated size in place of the
+    /// disk's.
+    pub(crate) fn own_sizes(&self, kind: EntryKind) -> Sizes {
+        let sizes = own_sizes(&self.metadata, kind);
+        match self.stated.and_then(|stated| stated.allocated) {
+            Some(allocated) if kind == EntryKind::File => Sizes::complete(sizes.logical, allocated),
+            _ => sizes,
+        }
+    }
+
     /// Whether `user` may write to the entry, by its mode bits.
     fn writable(&self, user: Option<u32>) -> bool {
         let bit = if user == Some(self.owner()) { 0o200 } else { 0o002 };
@@ -90,6 +100,15 @@ pub(crate) fn disk_kind(metadata: &Metadata) -> EntryKind {
         EntryKind::File
     } else {
         EntryKind::Other
+    }
+}
+
+/// The size of the entry itself: a file's or a socket's, pipe's or device's bytes; nothing for a folder or a link.
+pub(crate) fn own_sizes(metadata: &Metadata, kind: EntryKind) -> Sizes {
+    if matches!(kind, EntryKind::File | EntryKind::Other) {
+        Sizes::complete(ByteSize::new(metadata.len()), ByteSize::new(metadata.blocks() * 512))
+    } else {
+        Sizes::ZERO
     }
 }
 
