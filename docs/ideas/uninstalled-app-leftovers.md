@@ -60,3 +60,7 @@ as two buttons on the module's page, "Remove everything" and "Keep settings", ea
 plain description. A removed app's name is shown in the storage map, and Spotlight must see every mounted volume.
 **Still an idea:** group containers, launch agents, folders named after the app's name, a choice per app instead of per
 module, and a later proof of an app's removal for apps that are not sandboxed and never saved a window.
+
+**A way to prove the rules (2026-12-09):** install an app on a clean virtual machine, use it, remove it, and record
+every file it created and left. A leftover rule is then backed by what the app was seen to write, not by a guess, and
+the recording becomes a fixture for the rule's test.

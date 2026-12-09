@@ -28,3 +28,11 @@ Open questions:
 
 - The danger level of replacing with clones, and whether it is offered first, before deletion.
 - Which folders to skip by default (Photos library internals, iCloud placeholders not downloaded).
+
+**Not links (2026-12-09):** replacing a copy with a hard link or a symbolic link is not offered. With a hard link,
+editing one "copy" changes the other; a symbolic link breaks when its target is moved or removed, and apps that open
+the path may not follow it. An APFS clone has neither problem: each copy changes on its own and the space is shared
+until it does.
+
+**Asked for (2026-12-09):** a reader of the Habr article asked whether Fresher finds duplicates; the first request
+from outside for this idea.

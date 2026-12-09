@@ -67,3 +67,6 @@ One file per idea, `<topic>.md`:
 | [What stays, in view](./what-stays-in-view.md) | 2026-12-01 | user | Scan and the confirmation say what a cleanup never touches and how much each category keeps, not only what goes |
 | [Suggestions](./suggestions.md) | 2026-12-03 | user | its own sidebar entry for advice Fresher never acts on: an unused app feature's big download (the assistant's machine image) with the steps, Docker's cards, the big data holders and the system's, tools' clean-up commands; takes over Yours to decide's two advice sections, maybe all of it; what cannot be removed shows here as information, never in a cleanup list; for 0.4.0 |
 | [Themes](./themes.md) | 2026-12-04 | user | a light look and later themes that may draw components differently; the groundwork (theme slot, only semantic tokens in components) in plan 059 |
+| [iPhone and iPad backups](./device-backups.md) | 2026-12-09 | user | local device backups, one per device with its name, date and size; High, never ticked; iCloud backups untouched |
+| [A command-line report](./command-line-report.md) | 2026-12-09 | user | the same scan in the terminal as text or JSON; only reads, never deletes |
+| [A receipt after a cleanup](./cleanup-receipt.md) | 2026-12-09 | user | "Save receipt": what went, from where, how big and how to get it back, as a text file the user saves |
