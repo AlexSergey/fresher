@@ -2,6 +2,9 @@
 
 **Since:** 2026-12-03 · **For:** 0.4.0 (the user, 2026-12-04; was 0.5.0)
 
+**Plan:** draft [061](../plans/061-suggestions/readme.md), one sidebar entry with Yours to decide as its sections (the
+user, 2026-12-09).
+
 ## Problem
 
 Some big holders are not Fresher's to remove, yet the user would remove them if told what they are and how. A tester's

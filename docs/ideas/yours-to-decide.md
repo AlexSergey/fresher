@@ -3,6 +3,9 @@
 **Since:** 2026-11-30 · **For:** 0.4.0, after plan [053](../plans/053-ai-assistants-data/readme.md) (the user,
 2026-11-30)
 
+**Plan:** draft [061](../plans/061-suggestions/readme.md): becomes sections of Suggestions, one sidebar entry (the
+user, 2026-12-09).
+
 ## Problem
 
 After a scan, the Scan screen lists two kinds of things Fresher found but does not tick for the user: "Found, but left
