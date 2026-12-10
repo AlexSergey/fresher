@@ -20,3 +20,5 @@ add up to gigabytes: package managers' and tools' caches Fresher does not know y
   the installed apps' caches do (plan 034's table): one row = one tool, its place, its kind, its danger level.
 - Each row goes through the same bar as any category: a proven owner, regenerable, no "Other".
 - Feedback from testers adds rows; a row nobody can check stays here.
+- Candidates to check (2026-12-10): the caches of more AI code editors built on the same editor as Cursor
+  (Windsurf, VS Code's own caches), as rows of the installed apps' cache table.

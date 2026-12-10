@@ -17,3 +17,8 @@ an unexplained part of "System Data".
 - Open questions: where exactly the assets live on each macOS version and whether their size can be read without
   administrator rights; whether turning the feature off really frees the space, and how soon; whether other system
   model assets (dictation, translation languages) belong in the same place.
+- **A configuration profile** (2026-12-10): macOS honours management settings that turn off the generative features
+  and stop the models' downloads, without touching system protection. The app could offer such a profile as a file
+  the user installs and removes in System Settings themselves. Open: it is a management setting meant for companies'
+  Macs; what else it turns off, how it looks to the user ("this Mac is managed"), and whether it belongs in a cleaner
+  at all; until settled, the advice stays the System Settings switch.

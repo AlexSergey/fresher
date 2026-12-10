@@ -19,6 +19,9 @@ Apple's backup.
   kept, full trees for recent scans only.
 - History has points only where the user scanned: no background scans ([`../goal.md`](../goal.md), section 8). The
   timeline says so ("no scan between 3 and 17 March").
+- **What a macOS update brought** (2026-12-10): each saved point keeps the system's version, so the history marks
+  the first scan after an update and says what grew across it ("since macOS 27.2: system storage +6 GB, Xcode's
+  device support +4 GB"). Read at scan time only, never by watching for updates.
 
 Open questions:
 

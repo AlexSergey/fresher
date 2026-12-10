@@ -19,6 +19,9 @@ explain ([`../goal.md`](../goal.md), section 1).
   - iOS device backups, simulators, Docker's disk image — linked to their own categories.
 - A reconciliation line: "macOS says X GB used; we explain Y GB; the rest is what we cannot read without Full Disk
   Access / root" — the remainder is named for what it is, never called "Other".
+- **Side by side with Settings' bar** (2026-12-10): the same number as System Settings → Storage shows ("System Data
+  98 GB", nothing to act on) next to Fresher's breakdown of the same gigabytes, each part with its danger level or
+  "information only". A screen of its own or the head of the map; the same picture can open the website.
 
 Open questions:
 

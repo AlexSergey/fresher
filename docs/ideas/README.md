@@ -70,3 +70,6 @@ One file per idea, `<topic>.md`:
 | [iPhone and iPad backups](./device-backups.md) | 2026-12-09 | user | local device backups, one per device with its name, date and size; High, never ticked; iCloud backups untouched |
 | [A command-line report](./command-line-report.md) | 2026-12-09 | user | the same scan in the terminal as text or JSON; only reads, never deletes |
 | [A receipt after a cleanup](./cleanup-receipt.md) | 2026-12-09 | user | "Save receipt": what went, from where, how big and how to get it back, as a text file the user saves |
+| [Why it is safe to remove](./why-it-is-safe.md) | 2026-12-10 | user | an evidence card on a finding from facts already read: lockfile, unchanged for N months, no app open, the command that makes it again, Trash |
+| [A read-only interface for AI coding agents](./ai-agent-interface.md) | 2026-12-10 | user | a local stdio server an agent asks "is there room for N GB, what could free it"; only reads, never deletes, "open Fresher to clean" |
+| [Keeping build folders out of Spotlight](./spotlight-exclusion.md) | 2026-12-10 | user | `.metadata_never_index` in build and dependency folders; advice first: writing into the user's folders needs its own rules |

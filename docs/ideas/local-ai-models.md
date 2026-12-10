@@ -51,3 +51,6 @@ Open questions:
 - Is the tool's own command required (it may need the tool's server running), or is moving the folder to the Trash
   enough when the tool is not running?
 - Datasets in the Hugging Face cache: the same section, or one of their own?
+- More stores to check on a real install (2026-12-10): PyTorch's hub cache (`~/.cache/torch`, `TORCH_HOME`), the
+  checkpoints folder of image-generation apps (their `models/` folder is the user's choice of models: at most Medium,
+  and only where the app's install is proven).
