@@ -3,11 +3,11 @@
 use std::fs;
 use std::path::PathBuf;
 
+use fresher_core::plist::read_strings;
 use fresher_core::{InstallRecords, Receipt, SystemError, SystemVersion, Timestamp};
 
 use crate::bundle::read_capped;
 use crate::macos_version::macos_version;
-use crate::plist::read_strings;
 
 /// Where the system keeps its installer receipts, under the root.
 const RECEIPTS: &str = "var/db/receipts";
@@ -77,13 +77,21 @@ fn receipt(file: &std::path::Path) -> Option<Receipt> {
 
 #[cfg(test)]
 mod tests {
+    /// An XML receipt of one string entry.
+    fn xml_receipt(key: &str, value: &str) -> String {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\
+             <key>{key}</key><string>{value}</string></dict></plist>\n"
+        )
+    }
+
     mod negative {
         use std::fs;
 
         use fresher_core::InstallRecords;
 
+        use super::xml_receipt;
         use crate::MacInstallRecords;
-        use crate::plist::fixture::dict_of_strings;
 
         fn receipts_folder(root: &std::path::Path) -> std::path::PathBuf {
             let folder = root.join("var/db/receipts");
@@ -104,7 +112,7 @@ mod tests {
         fn a_receipt_without_a_package_name_or_unreadable_is_skipped() {
             let root = tempfile::tempdir().unwrap();
             let folder = receipts_folder(root.path());
-            fs::write(folder.join("a.plist"), dict_of_strings(&[("PackageIdentifier", "com.example.a")])).unwrap();
+            fs::write(folder.join("a.plist"), xml_receipt("PackageIdentifier", "com.example.a")).unwrap();
             fs::write(folder.join("b.plist"), "not a plist").unwrap();
             fs::write(folder.join("c.bom"), "ignored").unwrap();
 
@@ -116,7 +124,7 @@ mod tests {
             let root = tempfile::tempdir().unwrap();
             let folder = receipts_folder(root.path());
             for name in ["a.plist", "b.plist", "c.plist"] {
-                fs::write(folder.join(name), dict_of_strings(&[("PackageFileName", "T.pkg")])).unwrap();
+                fs::write(folder.join(name), xml_receipt("PackageFileName", "T.pkg")).unwrap();
             }
 
             assert!(MacInstallRecords::limited(root.path(), 3).receipts().is_ok());
@@ -139,7 +147,11 @@ mod tests {
 
         use crate::MacInstallRecords;
         use crate::macos_version::fixture::system_version;
-        use crate::plist::fixture::dict_of_strings;
+
+        /// A binary receipt of `PackageFileName` = `Other.pkg`, as the system's writer lays it out.
+        const BINARY_RECEIPT: &[u8] = b"bplist00\xd1\x01\x02_\x10\x0fPackageFileNameYOther.pkg\x08\x0b\x1d\
+            \x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x03\
+            \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'";
 
         fn set_time(path: &std::path::Path, seconds: u64) {
             File::options()
@@ -158,7 +170,7 @@ mod tests {
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\
                        <key>PackageFileName</key><string>Tool-3.1.pkg</string></dict></plist>\n";
             fs::write(folder.join("b.plist"), xml).unwrap();
-            fs::write(folder.join("a.plist"), dict_of_strings(&[("PackageFileName", "Other.pkg")])).unwrap();
+            fs::write(folder.join("a.plist"), BINARY_RECEIPT).unwrap();
             set_time(&folder.join("a.plist"), 1_000);
             set_time(&folder.join("b.plist"), 2_000);
 

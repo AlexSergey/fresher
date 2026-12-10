@@ -2,14 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use super::PlistError;
+use super::{PlistError, PlistValue, date};
 
 /// The deepest nesting of a skipped value.
 const MAX_DEPTH: usize = 64;
 /// The longest entity name between `&` and `;`, `#x10FFFF` included.
 const MAX_ENTITY: usize = 10;
 
-pub(super) fn read_strings(bytes: &[u8]) -> Result<BTreeMap<String, String>, PlistError> {
+pub(super) fn read_values(bytes: &[u8]) -> Result<BTreeMap<String, PlistValue>, PlistError> {
     let mut reader = Reader { bytes, pos: 0 };
     let mut first = reader.next_element()?;
     let in_plist = matches!(first, Token::Start(b"plist"));
@@ -32,7 +32,7 @@ pub(super) fn read_strings(bytes: &[u8]) -> Result<BTreeMap<String, String>, Pli
     Ok(map)
 }
 
-fn read_dict(reader: &mut Reader<'_>) -> Result<BTreeMap<String, String>, PlistError> {
+fn read_dict(reader: &mut Reader<'_>) -> Result<BTreeMap<String, PlistValue>, PlistError> {
     let mut map = BTreeMap::new();
     loop {
         let key = match reader.next_element()? {
@@ -45,10 +45,15 @@ fn read_dict(reader: &mut Reader<'_>) -> Result<BTreeMap<String, String>, PlistE
         match reader.next_element()? {
             Token::Start(b"string") => {
                 let value = reader.read_text(b"string")?;
-                map.insert(key, value);
+                map.insert(key, PlistValue::Text(value));
             }
             Token::Empty(b"string") => {
-                map.insert(key, String::new());
+                map.insert(key, PlistValue::Text(String::new()));
+            }
+            Token::Start(b"date") => {
+                if let Some(date) = date::from_xml(&reader.read_text(b"date")?) {
+                    map.insert(key, PlistValue::Date(date));
+                }
             }
             Token::Empty(_) => {}
             Token::Start(name) => reader.skip_element(name)?,

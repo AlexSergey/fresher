@@ -1,0 +1,20 @@
+{
+  "device-backups.local-backups.name": "iPhone and iPad backups",
+  "device-backups.local-backups.line": "Backups Finder made of your devices",
+  "device-backups.local-backups.what": "Copies of an iPhone's or iPad's photos, messages, settings and app data that Finder (iTunes on older macOS) saved on this Mac.",
+  "device-backups.local-backups.made-by": "Finder, when you back up a device connected to this Mac.",
+  "device-backups.local-backups.if-removed": "The backup goes to the Trash. It may be the only copy of that device's photos and messages: once you empty the Trash, you cannot restore the device from it. A backup in iCloud is a separate copy and is not touched.",
+  "device-backups.local-backups.comes-back": "Only when you back up that device to this Mac again.",
+  "device-backups.enabled.label": "iPhone and iPad backups",
+  "device-backups.enabled.description": "Finds backups of iPhones and iPads that Finder keeps on this Mac, with each device's name and backup date. Backups in iCloud are not touched.",
+  "device-backups.older-than-days.label": "Offer backups unchanged for",
+  "device-backups.older-than-days.description": "A backup made or changed more recently is held back. It cannot be set below 30 days.",
+  "device-backups.title": "{device}",
+  "device-backups.title-unknown": "Backup {id}",
+  "device-backups.reason": "A backup of {model}, made {date}. It may be the only copy of this device's photos and messages.",
+  "device-backups.left-out.cannot-tell": "Fresher could not read this backup's description, so it cannot tell whose it is. Look at it in Finder: select your device, then Manage Backups.",
+  "device-backups.left-out.cannot-tell.step": "Check this backup in Finder to free {size}",
+  "device-backups.left-out.special": "A running program may be using it, so it is kept.",
+  "device-backups.left-out.not-yours": "Some of it belongs to macOS or another user, or is locked, so only an administrator can remove it.",
+  "device-backups.left-out.recent": "Made or changed within the days set in Settings. A scan after those days offers it."
+}

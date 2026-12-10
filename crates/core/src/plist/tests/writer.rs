@@ -7,6 +7,9 @@ pub(super) enum Object {
     Utf16(String),
     Int(u64),
     Bool(bool),
+    Date(f64),
+    /// Data of this many zero bytes.
+    Data(usize),
     Array(Vec<usize>),
     Dict(Vec<(usize, usize)>),
 }
@@ -55,7 +58,7 @@ impl Writer {
 }
 
 /// A binary property list whose top-level object is a dictionary of ASCII strings.
-pub(crate) fn dict_of_strings(entries: &[(&str, &str)]) -> Vec<u8> {
+pub(super) fn dict_of_strings(entries: &[(&str, &str)]) -> Vec<u8> {
     let mut writer = Writer::default();
     let pairs = entries.iter().map(|(key, value)| (writer.ascii(key), writer.ascii(value))).collect();
     let top = writer.add(Object::Dict(pairs));
@@ -80,6 +83,14 @@ fn encode(object: &Object, ref_size: u8, bytes: &mut Vec<u8>) {
             push_be(bytes, *value, 8);
         }
         Object::Bool(value) => bytes.push(if *value { 0x09 } else { 0x08 }),
+        Object::Data(len) => {
+            push_marker(bytes, 0x4, *len);
+            bytes.resize(bytes.len() + len, 0);
+        }
+        Object::Date(seconds) => {
+            bytes.push(0x33);
+            bytes.extend_from_slice(&seconds.to_be_bytes());
+        }
         Object::Array(items) => {
             push_marker(bytes, 0xA, items.len());
             for &item in items {

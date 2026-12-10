@@ -4,20 +4,23 @@
 
 use std::collections::BTreeMap;
 
-use super::{BINARY_MAGIC, PlistError};
+use super::{BINARY_MAGIC, PlistError, PlistValue, date};
 
 const TRAILER_LEN: usize = 32;
 const DICT: u8 = 0xD;
 const INT: u8 = 0x1;
 const ASCII_STRING: u8 = 0x5;
 const UTF16_STRING: u8 = 0x6;
+/// The marker of a date: a big-endian `f64` of 8 bytes follows.
+const DATE: u8 = 0x33;
 /// The length nibble that says the length follows as an integer object.
 const LENGTH_FOLLOWS: u8 = 0xF;
-/// The most bytes of string the keys and values of one dictionary may decode to, together. Many keys may refer to one
-/// shared string object, so without a bound a 1 MiB file could decode to gigabytes; a real property list is far below.
-const MAX_DECODED: usize = 4 * super::MAX_PLIST;
+/// The most bytes of string the keys and values of one dictionary may decode to, together, as a multiple of the
+/// read's size limit. Many keys may refer to one shared string object, so without a bound a 1 MiB file could decode to
+/// gigabytes; a real property list is far below.
+const MAX_DECODED_PER_BYTE: usize = 4;
 
-pub(super) fn read_strings(bytes: &[u8]) -> Result<BTreeMap<String, String>, PlistError> {
+pub(super) fn read_values(bytes: &[u8], limit: usize) -> Result<BTreeMap<String, PlistValue>, PlistError> {
     let document = Document::parse(bytes)?;
     let top = document.object_offset(document.top)?;
     let marker = document.object_byte(top)?;
@@ -32,12 +35,12 @@ pub(super) fn read_strings(bytes: &[u8]) -> Result<BTreeMap<String, String>, Pli
     document.objects(refs, refs_len).map_err(|_| malformed("the dictionary is larger than the data"))?;
 
     let mut map = BTreeMap::new();
-    let mut budget = MAX_DECODED;
+    let mut budget = limit.saturating_mul(MAX_DECODED_PER_BYTE);
     for index in 0..count {
         let key_ref = document.object_ref(refs, index)?;
         let Some(key) = document.string(key_ref, &mut budget)? else { continue };
         let value_ref = document.object_ref(refs, count.saturating_add(index))?;
-        if let Some(value) = document.string(value_ref, &mut budget)? {
+        if let Some(value) = document.value(value_ref, &mut budget)? {
             map.insert(key, value);
         }
     }
@@ -137,6 +140,17 @@ impl<'a> Document<'a> {
         let start = after_marker.saturating_add(1);
         let length = to_usize(be_uint(self.objects(start, size)?))?;
         Ok((length, start.saturating_add(size)))
+    }
+
+    /// A string or a date; `None` for any other kind, or for a value that cannot be decoded.
+    fn value(&self, object: usize, budget: &mut usize) -> Result<Option<PlistValue>, PlistError> {
+        let offset = self.object_offset(object)?;
+        if self.object_byte(offset)? != DATE {
+            return Ok(self.string(object, budget)?.map(PlistValue::Text));
+        }
+        let seconds = self.objects(offset.saturating_add(1), 8)?;
+        let seconds = <[u8; 8]>::try_from(seconds).map_err(|_| malformed("a date is outside the data"))?;
+        Ok(date::from_binary(f64::from_be_bytes(seconds)).map(PlistValue::Date))
     }
 
     /// The text of a string object; `None` for any other kind, or for a string that cannot be decoded. Its bytes are

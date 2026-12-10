@@ -10,6 +10,7 @@ use crate::{
     SystemError, SystemVersion, TeamId, WorkingFolder,
 };
 
+use super::property_list::{self, PROPERTY_LIST_LIMIT, PropertyList};
 use super::small_file::{SMALL_FILE_LIMIT, SmallFile, SmallFiles, judge};
 
 /// The ports of the system's facts, composed by the app (the macOS adapters) or a test (the fakes).
@@ -162,6 +163,13 @@ impl SystemFacts {
     /// matched.
     pub fn small_file(&self, folder: &Path, name: &str) -> SmallFile {
         judge(self.ports.files.head(folder, name, SMALL_FILE_LIMIT + 1))
+    }
+
+    /// The asked `keys` of the property list `name` in `folder` that hold a string or a date, read whole when it is a
+    /// regular file of at most `PROPERTY_LIST_LIMIT` bytes. Read anew at every call; nothing is kept, logged or
+    /// written; a link is never followed. A module reads only a file its own matches showed.
+    pub fn property_list(&self, folder: &Path, name: &str, keys: &[&str]) -> PropertyList {
+        property_list::judge(self.ports.files.head(folder, name, PROPERTY_LIST_LIMIT + 1), keys)
     }
 
     /// The projects the walk found; `None` while the walk runs (they are known before any module's `finish`).

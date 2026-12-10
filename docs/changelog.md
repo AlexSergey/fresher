@@ -29,6 +29,10 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Photos, Mail and Messages attachments of 1 GiB or more** are named with the place to clean them in their app.
   Fresher only reads sizes, never opens a library or a message. Several Photos libraries are one line, and a library
   Fresher cannot read in full hides the line.
+- **iPhone and iPad backups** that Finder keeps on your Mac are listed one per device, with its name, model, the date
+  of the backup and its size, at "Only if you are sure"; nothing is ticked for you, and backups in iCloud are not
+  touched. Built from the published format and not yet checked on a real backup: if you have one, tell us what
+  Fresher shows.
 
 ### Your tools
 

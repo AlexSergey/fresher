@@ -1,6 +1,6 @@
 # iPhone and iPad backups
 
-**Since:** 2026-12-09 · **Plan:** draft [063](../plans/063-device-backups/readme.md), for 0.4.0
+**Since:** 2026-12-09 · **Plan:** taken by plan [063](../plans/063-device-backups/readme.md), for 0.4.0 (marking the current phone stays an idea)
 
 ## Problem
 

@@ -4,9 +4,9 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use fresher_core::plist::{MAX_PLIST, read_strings};
 use fresher_core::{BundleId, TeamId};
 
-use crate::plist::{MAX_PLIST, read_strings};
 use crate::signature::team_id;
 
 /// The bundle extensions an app's processes and helpers run from.
@@ -262,7 +262,7 @@ mod tests {
         fn an_oversized_plist_is_not_read() {
             let root = tempfile::tempdir().unwrap();
             let app = bundle(&root.path().join("Big.app"), &[]);
-            let padding = " ".repeat(crate::plist::MAX_PLIST);
+            let padding = " ".repeat(fresher_core::plist::MAX_PLIST);
             let plist = format!(
                 "<plist><dict><key>CFBundleIdentifier</key><string>com.example.Big</string></dict></plist>{padding}"
             );

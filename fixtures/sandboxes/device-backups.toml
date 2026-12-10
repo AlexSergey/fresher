@@ -1,0 +1,480 @@
+# The device-backups module: the iPhone and iPad backups Finder keeps in
+# `home/Library/Application Support/MobileSync/Backup`, one folder per device. They are built here from the published
+# format (an `Info.plist` and a `Manifest.plist` of XML, `Manifest.db`, hashed folders of files) and have not been
+# checked against a real backup. Every plist value is invented. `IMEI`, `Phone Number`, `Serial Number` and
+# `Build Version` are decoys: the module reads only the five keys it needs, and no report may show a decoy.
+#
+# Every entry states its age and status change (40 or 90 days, 305 for an archived one, 3 for a recent one);
+# the big files are filled with data (4096 bytes and 1 MiB). A backup's age is the newest change inside it.
+feature = "device-backups"
+module = "device-backups"
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "a stray file and a backup-shaped folder elsewhere are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/.DS_Store"
+size = 4096
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPhone</string>
+	<key>Display Name</key>
+	<string>Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-09-10T09:00:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 13</string>
+	<key>Product Type</key>
+	<string>iPhone14,5</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Manifest.db"
+size = 4096
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/3d"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "90d"
+changed = "90d"
+
+
+[[case]]
+name = "a folder without Info.plist is left out"
+kind = "negative"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e/Manifest.db"
+size = 4096
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.left-out]]
+category = "device-backups.local-backups"
+reason = "device-backups.left-out.cannot-tell"
+items = 1
+
+
+[[case]]
+name = "an Info.plist without a last backup date is left out"
+kind = "negative"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPhone</string>
+	<key>Display Name</key>
+	<string>Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 13</string>
+	<key>Product Type</key>
+	<string>iPhone14,5</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Manifest.db"
+size = 4096
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/3d"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.left-out]]
+category = "device-backups.local-backups"
+reason = "device-backups.left-out.cannot-tell"
+items = 1
+
+
+[[case]]
+name = "a backup changed 3 days ago is held back"
+kind = "negative"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPhone</string>
+	<key>Display Name</key>
+	<string>Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-11-22T09:15:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 13</string>
+	<key>Product Type</key>
+	<string>iPhone14,5</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Manifest.db"
+size = 4096
+fill = "data"
+age = "3d"
+changed = "3d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/3d"
+age = "3d"
+changed = "3d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "3d"
+changed = "3d"
+[[case.held]]
+category = "device-backups.local-backups"
+items = 1
+
+
+[[case]]
+name = "an old iPhone backup goes to the Trash"
+kind = "positive"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+age = "40d"
+changed = "40d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPhone</string>
+	<key>Display Name</key>
+	<string>Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-11-22T09:15:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 13</string>
+	<key>Product Type</key>
+	<string>iPhone14,5</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "40d"
+changed = "40d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "40d"
+changed = "40d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.db"
+size = 4096
+fill = "data"
+age = "40d"
+changed = "40d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d"
+age = "40d"
+changed = "40d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "40d"
+changed = "40d"
+[case.expect]
+item = "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+category = "device-backups.local-backups"
+danger = "high"
+after-cleanup = "in-trash"
+
+
+[[case]]
+name = "an encrypted iPad backup goes like any other"
+kind = "positive"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPad</string>
+	<key>Display Name</key>
+	<string>Test iPad</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-10-03T18:40:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Type</key>
+	<string>iPad13,1</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<true/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Manifest.db"
+size = 4096
+fill = "data"
+age = "90d"
+changed = "90d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/3d"
+age = "90d"
+changed = "90d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "90d"
+changed = "90d"
+[case.expect]
+item = "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+category = "device-backups.local-backups"
+danger = "high"
+after-cleanup = "in-trash"
+
+
+[[case]]
+name = "an archived backup goes too"
+kind = "positive"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+age = "305d"
+changed = "305d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Info.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Old Test iPhone</string>
+	<key>Display Name</key>
+	<string>Old Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-03-01T10:15:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 11</string>
+	<key>Product Type</key>
+	<string>iPhone12,1</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+</dict>
+</plist>
+'''
+age = "305d"
+changed = "305d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.plist"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+age = "305d"
+changed = "305d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.db"
+size = 4096
+fill = "data"
+age = "305d"
+changed = "305d"
+[[case.dir]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d"
+age = "305d"
+changed = "305d"
+[[case.file]]
+path = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 1048576
+fill = "data"
+age = "305d"
+changed = "305d"
+[case.expect]
+item = "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+category = "device-backups.local-backups"
+danger = "high"
+after-cleanup = "in-trash"

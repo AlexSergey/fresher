@@ -79,10 +79,10 @@ module (`ModuleDescriptor::with_kinds`, which lists every reason; the user's dec
   freed".
 - **Recent**: the item would be offered, but it is held back only by time: it changed within the days set in Settings,
   its app was removed lately, a log was written lately. A later scan offers it. In `temp`, `logs`, `ai-assistants`,
-  `downloads` and `stale-projects` such an item, its newest time known and not in the future, is reported as a held
-  finding instead (plan 061), and only when every other row of its decision would offer it (the time row is asked
-  last): shown on Suggestions, at High, in no total and no plan of the whole category, removed only when the user ticks
-  it; one of unknown or future time stays a recent left-out.
+  `downloads`, `device-backups` and `stale-projects` such an item, its newest time known and not in the future, is
+  reported as a held finding instead (plan 061), and only when every other row of its decision would offer it (the
+  time row is asked last): shown on Suggestions, at High, in no total and no plan of the whole category, removed
+  only when the user ticks it; one of unknown or future time stays a recent left-out.
 - **Needs a step**: the item would be offered, but it is held back until the user does something: an app is open, a
   download runs, a list or a folder could not be read, Fresher could not tell, a scan was partial. A reason a module
   does not list has this kind.
@@ -97,6 +97,7 @@ is for good or not Fresher's to remove. The reasons, by module:
 | `app-caches`        | `special`                                                | `not-yours`                     | none                      | `no-system`, `app-open`                                                                              |
 | `app-leftovers`     | `installed-elsewhere`, `special`                         | `not-yours`                     | `used-recently`           | `no-system`, `apps-unread`, `running`, `scan-again`, `spotlight-unread`                              |
 | `dev-caches`        | `special`                                                | `not-yours`                     | none                      | `app-open`, `no-system`                                                                              |
+| `device-backups`    | `special`                                                | `not-yours`                     | `recent`                  | `cannot-tell`                                                                                        |
 | `downloads`         | `newer-macos`, `special`                                 | `not-yours`                     | `recent`                  | `no-system`, `apps-unread`, `browser-open`, `not-older`, `scan-again`                                |
 | `jetbrains`         | `current`, `newer`, `unknown-ide`, `installed-elsewhere` | none                            | `used-recently`           | `running`, `unknown-version`, `no-system`, `vendor-app-open`, `apps-unread`, `spotlight-unread`      |
 | `local-ai-models`   | `special`                                                | `not-yours`                     | none                      | `app-open`, `no-system`, `ollama-unreadable`, `ollama-download`, `ollama-incomplete`                 |
@@ -147,6 +148,7 @@ bindings.
 | `downloads.installers` | Low | none (the module's code, `modules/downloads`) | [`downloads-installers.md`](./downloads-installers.md) |
 | `downloads.macos-installers` | Low | none (the module's code, `modules/downloads`) | [`downloads-macos-installers.md`](./downloads-macos-installers.md) |
 | `downloads.large-untouched` | High | none (the module's code, `modules/downloads`) | [`downloads-large-untouched.md`](./downloads-large-untouched.md) |
+| `device-backups.local-backups` | High | none (the module's code, `modules/device-backups`) | [`device-backups-local-backups.md`](./device-backups-local-backups.md) |
 | `stale-projects.dependencies` | Low | none (the module's code, `modules/stale-projects`) | [`stale-projects-dependencies.md`](./stale-projects-dependencies.md) |
 | `stale-projects.build-output` | Low | none (the module's code, `modules/stale-projects`) | [`stale-projects-build-output.md`](./stale-projects-build-output.md) |
 | `stale-projects.python-environments` | Medium | none (the module's code, `modules/stale-projects`) | [`stale-projects-python-environments.md`](./stale-projects-python-environments.md) |

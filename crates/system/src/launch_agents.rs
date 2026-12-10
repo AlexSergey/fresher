@@ -5,9 +5,9 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use fresher_core::LaunchAgent;
+use fresher_core::plist::read_strings;
 
 use crate::bundle::read_capped;
-use crate::plist::read_strings;
 
 /// The key of the program a launch agent runs, a top-level string.
 const PROGRAM: &str = "Program";
@@ -89,7 +89,7 @@ mod tests {
 
         use super::{PROGRAM, write, xml};
         use crate::launch_agents::launch_agents;
-        use crate::plist::MAX_PLIST;
+        use fresher_core::plist::MAX_PLIST;
 
         #[test]
         fn a_link_is_not_read() {
@@ -155,7 +155,12 @@ mod tests {
 
         use super::{PROGRAM, write, xml};
         use crate::launch_agents::launch_agents;
-        use crate::plist::fixture::dict_of_strings;
+
+        /// A binary launch agent of `Label` = `x` and `Program` = [`PROGRAM`], as the system's writer lays it out.
+        const BINARY_AGENT: &[u8] = b"bplist00\xd2\x01\x02\x03\x04ULabelWProgramQx\
+            _\x10-/Applications/Editor.app/Contents/MacOS/agent\x08\x0d\x13\x1b\x1d\
+            \x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x05\
+            \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00M";
 
         #[test]
         fn an_xml_agent_s_program_is_read() {
@@ -168,9 +173,8 @@ mod tests {
         #[test]
         fn a_binary_agent_s_program_is_read() {
             let root = tempfile::tempdir().unwrap();
-            let binary = dict_of_strings(&[("Label", "x"), ("Program", PROGRAM)]);
-            let second = write(root.path(), "b.plist", &binary);
-            let first = write(root.path(), "a.plist", &binary);
+            let second = write(root.path(), "b.plist", BINARY_AGENT);
+            let first = write(root.path(), "a.plist", BINARY_AGENT);
 
             assert_eq!(
                 launch_agents(root.path()),

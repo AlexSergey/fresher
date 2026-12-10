@@ -2,8 +2,9 @@
 
 use std::path::Path;
 
+use fresher_core::plist::read_strings;
+
 use crate::bundle::read_capped;
-use crate::plist::read_strings;
 
 /// A macOS version: `14.5` is major 14, minor 5.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -13,7 +13,6 @@ workspace = true
 [dependencies]
 fresher-core = { path = "../core" }
 fresher-macos = { path = "../macos" }
-thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

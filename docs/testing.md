@@ -775,6 +775,19 @@ The case files:
   `home/Code` is dated once, in the first positive, because a negative owns every folder above its paths and none may
   own the folder holding another case's offer.
 
+- `device-backups.toml`: the `device-backups` module, offered from `home/Library/Application Support/MobileSync/Backup`,
+  one folder per backup, built from the published format (an `Info.plist` and a `Manifest.plist` of XML,
+  `Manifest.db`, hashed folders of files) and not yet checked against a real backup. A file such as `.DS_Store` and a
+  backup-shaped folder under `MobileSync/Other` are never claimed; a folder without `Info.plist` and one whose
+  `Info.plist` has no `Last Backup Date` are left out (`cannot-tell`); a backup changed 3 days ago is held back
+  (`[[case.held]]`, on Suggestions). An old iPhone backup, an encrypted iPad backup (named by its device, its model
+  from `Product Type`) and an archived one (`-YYYYMMDD-HHMMSS`) go to the Trash as High, ticked by no one. The
+  `Info.plist` values are invented, and `IMEI`, `Phone Number`, `Serial Number` and `Build Version` are decoys the
+  module must never read, so no report may show them. Every entry states its age and status change (40, 90 or 305
+  days, 3 for the held one), and the big files are filled with data. `tests/device_backups.rs` runs the module alone
+  over `fixtures/homes/device-backups-flow.toml` (no other module reads `MobileSync`): the real scanner and cleaner, a
+  backup to the Trash and put back, one changed after the scan left alone.
+
 - `unused-toolchains.toml`, `unused-toolchains-unknown.toml`, `unused-toolchains-off.toml` and
   `unused-toolchains-documents-denied.toml`: the `unused-toolchains` module, with access to Desktop, Documents and
   Downloads granted in the first (the module needs them, since its pins may be there) and the Node switch on. Rustup's

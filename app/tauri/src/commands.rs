@@ -883,6 +883,7 @@ mod tests {
                     "dev-caches",
                     "app-leftovers",
                     "downloads",
+                    "device-backups",
                     "jetbrains",
                     "stale-projects",
                     "local-ai-models",

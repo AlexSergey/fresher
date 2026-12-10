@@ -37,6 +37,7 @@ mod largest;
 mod left_out;
 mod module;
 mod onboarding;
+pub mod plist;
 mod point;
 mod ports;
 mod removability;
@@ -147,9 +148,9 @@ pub use subject::Subject;
 pub use system::is_bundle_id_shaped;
 pub use system::{
     Accounts, AppIdError, Artifact, BundleId, InstallRecords, InstalledApp, InstalledApps, InstalledList, LastChange,
-    LaunchAgent, ProcessEntry, Project, ProjectFinder, ProjectKind, ReaderFiles, Receipt, RunningApp, RunningApps,
-    RunningSet, SMALL_FILE_LIMIT, SmallFile, SmallFiles, SwapUsage, SystemError, SystemFacts, SystemPorts,
-    SystemVersion, TeamId, WorkingFolder,
+    LaunchAgent, PROPERTY_LIST_LIMIT, ProcessEntry, Project, ProjectFinder, ProjectKind, PropertyList, ReaderFiles,
+    Receipt, RunningApp, RunningApps, RunningSet, SMALL_FILE_LIMIT, SmallFile, SmallFiles, SwapUsage, SystemError,
+    SystemFacts, SystemPorts, SystemVersion, TeamId, WorkingFolder,
 };
 pub use system::{carrier, compare_versions};
 pub use text::{DETAIL_ARG, Text, TextArg, TextKey, TextKeyError};

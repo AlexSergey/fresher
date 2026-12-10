@@ -109,4 +109,4 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 060 | [What Fresher cannot remove is not offered](./060-what-fresher-cannot-remove/readme.md) | ✔️ done | 0.3.0 | core, engine, app/tauri, app/ui, e2e, docs |
 | 061 | [Suggestions: one screen for everything Fresher does not tick](./061-suggestions/readme.md) | 🔨 in progress | 0.4.0 | core, system, engine, modules, app/tauri, app/ui, sandbox, e2e, docs |
 | 062 | [Diagnostics, the bug report and the overdue deferred items](./062-diagnostics/readme.md) | ✅ approved | 0.4.0 | core, engine, store, cleaner, app/tauri, app/ui, e2e, docs |
-| 063 | [iPhone and iPad backups](./063-device-backups/readme.md) | ✅ approved | 0.4.0 | core, modules, testing, sandbox, e2e, docs |
+| 063 | [iPhone and iPad backups](./063-device-backups/readme.md) | 🔨 in progress | 0.4.0 | core, system, modules, testing, sandbox, e2e, app/tauri, docs |

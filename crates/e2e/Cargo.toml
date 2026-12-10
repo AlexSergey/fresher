@@ -22,6 +22,7 @@ fresher-module-app-caches = { path = "../../modules/app-caches" }
 fresher-module-app-leftovers = { path = "../../modules/app-leftovers" }
 fresher-module-demo = { path = "../../modules/demo" }
 fresher-module-dev-caches = { path = "../../modules/dev-caches" }
+fresher-module-device-backups = { path = "../../modules/device-backups" }
 fresher-module-docker = { path = "../../modules/docker" }
 fresher-module-downloads = { path = "../../modules/downloads" }
 fresher-module-jetbrains = { path = "../../modules/jetbrains" }

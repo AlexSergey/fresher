@@ -1,0 +1,441 @@
+# A home for the device-backups module with four backups old enough to offer: an iPhone with every key, 40
+# days old; an iPad whose `Info.plist` has only `Device Name` and `Product Type`, 90 days old, in a newer device's
+# folder; a backup Finder archived (its folder's name ends with the date), 305 days old; and an "encrypted" backup, 60
+# days old, whose `Manifest.plist` says so (the module never opens it). Every value in it is invented; `Phone Number`,
+# `IMEI` and `Serial Number` are decoys no report may show.
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Info.plist"
+age = "40d"
+changed = "40d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Applications</key>
+	<dict>
+		<key>com.example.notes</key>
+		<dict>
+			<key>iTunesMetadata</key>
+			<data>bm90IGEgcmVhbCBhcHAncyBtZXRhZGF0YQ==</data>
+			<key>PlaceholderIcon</key>
+			<data>aW52ZW50ZWQgaWNvbiBieXRlcw==</data>
+		</dict>
+	</dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPhone</string>
+	<key>Display Name</key>
+	<string>Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-11-22T09:15:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 13</string>
+	<key>Product Type</key>
+	<string>iPhone14,5</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+	<key>iTunes Version</key>
+	<string>12.13.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.plist"
+age = "40d"
+changed = "40d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.db"
+size = 2097152
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Status.plist"
+size = 512
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/00"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/00/00a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3"
+size = 1048576
+age = "40d"
+changed = "40d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 52428800
+age = "40d"
+changed = "40d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/ff"
+age = "40d"
+changed = "40d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/ff/ff0e1d2c3b4a59687766554433221100ffeeddcc"
+size = 4096
+age = "40d"
+changed = "40d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+age = "90d"
+changed = "90d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Info.plist"
+age = "90d"
+changed = "90d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Applications</key>
+	<dict>
+		<key>com.example.notes</key>
+		<dict>
+			<key>iTunesMetadata</key>
+			<data>bm90IGEgcmVhbCBhcHAncyBtZXRhZGF0YQ==</data>
+			<key>PlaceholderIcon</key>
+			<data>aW52ZW50ZWQgaWNvbiBieXRlcw==</data>
+		</dict>
+	</dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Test iPad</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-10-03T18:40:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Type</key>
+	<string>iPad13,1</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+	<key>iTunes Version</key>
+	<string>12.13.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Manifest.plist"
+age = "90d"
+changed = "90d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Manifest.db"
+size = 2097152
+age = "90d"
+changed = "90d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/Status.plist"
+size = 512
+age = "90d"
+changed = "90d"
+fill = "data"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/00"
+age = "90d"
+changed = "90d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/00/00a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3"
+size = 1048576
+age = "90d"
+changed = "90d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/3d"
+age = "90d"
+changed = "90d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 52428800
+age = "90d"
+changed = "90d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/ff"
+age = "90d"
+changed = "90d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E/ff/ff0e1d2c3b4a59687766554433221100ffeeddcc"
+size = 4096
+age = "90d"
+changed = "90d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+age = "305d"
+changed = "305d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Info.plist"
+age = "305d"
+changed = "305d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Applications</key>
+	<dict>
+		<key>com.example.notes</key>
+		<dict>
+			<key>iTunesMetadata</key>
+			<data>bm90IGEgcmVhbCBhcHAncyBtZXRhZGF0YQ==</data>
+			<key>PlaceholderIcon</key>
+			<data>aW52ZW50ZWQgaWNvbiBieXRlcw==</data>
+		</dict>
+	</dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Old Test iPhone</string>
+	<key>Display Name</key>
+	<string>Old Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-03-01T10:15:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 11</string>
+	<key>Product Type</key>
+	<string>iPhone12,1</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+	<key>iTunes Version</key>
+	<string>12.13.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.plist"
+age = "305d"
+changed = "305d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.db"
+size = 2097152
+age = "305d"
+changed = "305d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Status.plist"
+size = 512
+age = "305d"
+changed = "305d"
+fill = "data"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/00"
+age = "305d"
+changed = "305d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/00/00a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3"
+size = 1048576
+age = "305d"
+changed = "305d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d"
+age = "305d"
+changed = "305d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 52428800
+age = "305d"
+changed = "305d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/ff"
+age = "305d"
+changed = "305d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/ff/ff0e1d2c3b4a59687766554433221100ffeeddcc"
+size = 4096
+age = "305d"
+changed = "305d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e"
+age = "60d"
+changed = "60d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/Info.plist"
+age = "60d"
+changed = "60d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Applications</key>
+	<dict>
+		<key>com.example.notes</key>
+		<dict>
+			<key>iTunesMetadata</key>
+			<data>bm90IGEgcmVhbCBhcHAncyBtZXRhZGF0YQ==</data>
+			<key>PlaceholderIcon</key>
+			<data>aW52ZW50ZWQgaWNvbiBieXRlcw==</data>
+		</dict>
+	</dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Encrypted Test iPhone</string>
+	<key>Display Name</key>
+	<string>Encrypted Test iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-11-02T20:05:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 15 Pro</string>
+	<key>Product Type</key>
+	<string>iPhone16,1</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+	<key>iTunes Version</key>
+	<string>12.13.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/Manifest.plist"
+age = "60d"
+changed = "60d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<true/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/Manifest.db"
+size = 2097152
+age = "60d"
+changed = "60d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/Status.plist"
+size = 512
+age = "60d"
+changed = "60d"
+fill = "data"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/00"
+age = "60d"
+changed = "60d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/00/00a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3"
+size = 1048576
+age = "60d"
+changed = "60d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/3d"
+age = "60d"
+changed = "60d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 52428800
+age = "60d"
+changed = "60d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/ff"
+age = "60d"
+changed = "60d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e/ff/ff0e1d2c3b4a59687766554433221100ffeeddcc"
+size = 4096
+age = "60d"
+changed = "60d"

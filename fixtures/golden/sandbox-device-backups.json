@@ -1,0 +1,474 @@
+{
+  "cleanup": {
+    "items": [
+      {
+        "action": "remove",
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500",
+        "trash": "in-trash"
+      }
+    ],
+    "leftOut": []
+  },
+  "findings": [
+    {
+      "app": null,
+      "category": "device-backups.local-backups",
+      "danger": "high",
+      "logical": 1053564,
+      "module": "device-backups",
+      "subject": "home/Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+    },
+    {
+      "app": null,
+      "category": "device-backups.local-backups",
+      "danger": "high",
+      "logical": 1053624,
+      "module": "device-backups",
+      "subject": "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+    },
+    {
+      "app": null,
+      "category": "device-backups.local-backups",
+      "danger": "high",
+      "logical": 1053624,
+      "module": "device-backups",
+      "subject": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a"
+    },
+    {
+      "app": null,
+      "category": "device-backups.local-backups",
+      "danger": "high",
+      "logical": 1053632,
+      "module": "device-backups",
+      "subject": "home/Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+    }
+  ],
+  "leftOut": [
+    {
+      "category": "device-backups.local-backups",
+      "items": 2,
+      "kind": "needs-step",
+      "reason": {
+        "args": {},
+        "key": "device-backups.left-out.cannot-tell"
+      },
+      "shown": [
+        {
+          "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f",
+          "sizes": {
+            "allocated": 1060864,
+            "completeness": "complete",
+            "logical": 1053560,
+            "reclaimable": 1060864
+          },
+          "title": {
+            "args": {
+              "id": {
+                "kind": "text",
+                "value": "3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f"
+              }
+            },
+            "key": "device-backups.title-unknown"
+          }
+        },
+        {
+          "path": "home/Library/Application Support/MobileSync/Backup/2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e",
+          "sizes": {
+            "allocated": 4096,
+            "completeness": "complete",
+            "logical": 4096,
+            "reclaimable": 4096
+          },
+          "title": {
+            "args": {
+              "id": {
+                "kind": "text",
+                "value": "2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e"
+              }
+            },
+            "key": "device-backups.title-unknown"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 1064960,
+        "completeness": "complete",
+        "logical": 1057656,
+        "reclaimable": 1064960
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 1064960
+          }
+        },
+        "key": "device-backups.left-out.cannot-tell.step"
+      }
+    }
+  ],
+  "map": {
+    "places": [],
+    "volumes": [
+      {
+        "capacity": 1073741824,
+        "name": "Sandbox",
+        "parts": [
+          {
+            "allocated": 3182592,
+            "part": {
+              "kind": "explained"
+            }
+          },
+          {
+            "allocated": 3190784,
+            "part": {
+              "kind": "your-folders"
+            }
+          },
+          {
+            "allocated": 67071351,
+            "part": {
+              "kind": "remainder",
+              "outsideScan": true,
+              "reasons": [
+                {
+                  "kind": "snapshots-and-bookkeeping"
+                },
+                {
+                  "kind": "changed-during-scan"
+                }
+              ]
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "mac-os"
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "swap-and-sleep"
+            }
+          },
+          {
+            "allocated": 731861641,
+            "part": {
+              "kind": "disk-own"
+            }
+          },
+          {
+            "allocated": 268435456,
+            "part": {
+              "kind": "free"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "trash": {
+    "after": [
+      {
+        "fromCleanups": 3182592,
+        "goneBy": null,
+        "index": 0,
+        "volume": "Sandbox",
+        "waiting": 3182592
+      }
+    ],
+    "before": []
+  },
+  "treeAfter": {
+    "entries": [
+      {
+        "kind": "file",
+        "logical_size": 115,
+        "path": ".fresher-sandbox"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications"
+      },
+      {
+        "kind": "file",
+        "logical_size": 0,
+        "path": "EXPECTED.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System/Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 628,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 264,
+        "path": "home/.Trash/00008110-001A2B3C4D5E801E/Manifest.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 687,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 265,
+        "path": "home/.Trash/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c/Manifest.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 695,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 265,
+        "path": "home/.Trash/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500/Manifest.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/MobileSync/Backup/.DS_Store"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup/2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/MobileSync/Backup/2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e/Manifest.db"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 623,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 265,
+        "path": "home/Library/Application Support/MobileSync/Backup/3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f/Manifest.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 687,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 265,
+        "path": "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a/Manifest.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Other"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/3d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+      },
+      {
+        "kind": "file",
+        "logical_size": 687,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Info.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Manifest.db"
+      },
+      {
+        "kind": "file",
+        "logical_size": 265,
+        "path": "home/Library/Application Support/MobileSync/Other/1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d/Manifest.plist"
+      },
+      {
+        "kind": "file",
+        "logical_size": 5928,
+        "path": "world.toml"
+      }
+    ],
+    "totalLogicalSize": 6335863
+  }
+}

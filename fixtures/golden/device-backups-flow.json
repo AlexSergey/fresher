@@ -1,0 +1,69 @@
+{
+  "backups": [
+    {
+      "category": "device-backups.local-backups",
+      "danger": "high",
+      "key": {
+        "identity": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c",
+        "module": "device-backups"
+      },
+      "module": "device-backups",
+      "reason": {
+        "args": {
+          "date": {
+            "kind": "date",
+            "value": 1763802900
+          },
+          "model": {
+            "kind": "text",
+            "value": "iPhone 13"
+          }
+        },
+        "key": "device-backups.reason"
+      },
+      "removability": "removable",
+      "removal": {
+        "kind": "move-to-trash",
+        "value": "~/home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+      },
+      "sizes": {
+        "allocated": 77824,
+        "completeness": "complete",
+        "logical": 70584,
+        "reclaimable": 77824
+      },
+      "subject": {
+        "kind": "path",
+        "value": "~/home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+      },
+      "title": {
+        "args": {
+          "device": {
+            "kind": "text",
+            "value": "Test iPhone"
+          }
+        },
+        "key": "device-backups.title"
+      }
+    }
+  ],
+  "held": [
+    [
+      "device-backups.local-backups",
+      "home/Library/Application Support/MobileSync/Backup/4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a"
+    ]
+  ],
+  "leftOut": [
+    [
+      "device-backups.local-backups",
+      "device-backups.left-out.cannot-tell",
+      1
+    ]
+  ],
+  "offered": [
+    [
+      "device-backups.local-backups",
+      "home/Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+    ]
+  ]
+}

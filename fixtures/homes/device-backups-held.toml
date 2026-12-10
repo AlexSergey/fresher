@@ -1,0 +1,113 @@
+# A home for the device-backups module with one backup made 3 days ago: every row but the time row offers
+# it, so it is held back at High. Every value in it is invented; `Phone Number`, `IMEI` and `Serial Number` are decoys
+# no report may show.
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162"
+age = "3d"
+changed = "3d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/Info.plist"
+age = "3d"
+changed = "3d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Applications</key>
+	<dict>
+		<key>com.example.notes</key>
+		<dict>
+			<key>iTunesMetadata</key>
+			<data>bm90IGEgcmVhbCBhcHAncyBtZXRhZGF0YQ==</data>
+			<key>PlaceholderIcon</key>
+			<data>aW52ZW50ZWQgaWNvbiBieXRlcw==</data>
+		</dict>
+	</dict>
+	<key>Build Version</key>
+	<string>21A000</string>
+	<key>Device Name</key>
+	<string>Fresh iPhone</string>
+	<key>Display Name</key>
+	<string>Fresh iPhone</string>
+	<key>IMEI</key>
+	<string>350000000000017</string>
+	<key>Last Backup Date</key>
+	<date>2025-12-29T08:30:00Z</date>
+	<key>Phone Number</key>
+	<string>+1 555 0142 7781</string>
+	<key>Product Name</key>
+	<string>iPhone 15</string>
+	<key>Product Type</key>
+	<string>iPhone15,4</string>
+	<key>Serial Number</key>
+	<string>C0FFEE0TEST1</string>
+	<key>iTunes Version</key>
+	<string>12.13.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/Manifest.plist"
+age = "3d"
+changed = "3d"
+text = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>IsEncrypted</key>
+	<false/>
+	<key>Version</key>
+	<string>10.0</string>
+</dict>
+</plist>
+'''
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/Manifest.db"
+size = 2097152
+age = "3d"
+changed = "3d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/Status.plist"
+size = 512
+age = "3d"
+changed = "3d"
+fill = "data"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/00"
+age = "3d"
+changed = "3d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/00/00a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3"
+size = 1048576
+age = "3d"
+changed = "3d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/3d"
+age = "3d"
+changed = "3d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/3d/3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60"
+size = 52428800
+age = "3d"
+changed = "3d"
+
+[[dir]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/ff"
+age = "3d"
+changed = "3d"
+
+[[file]]
+path = "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162/ff/ff0e1d2c3b4a59687766554433221100ffeeddcc"
+size = 4096
+age = "3d"
+changed = "3d"

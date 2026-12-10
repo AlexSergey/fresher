@@ -22,7 +22,6 @@ mod installs;
 mod known_folders;
 mod launch_agents;
 mod macos_version;
-mod plist;
 mod process;
 mod running;
 mod signature;

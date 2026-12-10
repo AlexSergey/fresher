@@ -65,6 +65,8 @@ pub(crate) enum ComposeError {
     Logs(#[from] fresher_module_logs::LogsError),
     #[error("the downloads module cannot be built: {0}")]
     Downloads(#[from] fresher_module_downloads::DownloadsError),
+    #[error("the device backups module cannot be built: {0}")]
+    DeviceBackups(#[from] fresher_module_device_backups::DeviceBackupsError),
     #[error("the stale-projects module cannot be built: {0}")]
     StaleProjects(#[from] fresher_module_stale_projects::StaleProjectsError),
     #[error("the local-ai-models module cannot be built: {0}")]
@@ -603,6 +605,7 @@ fn modules() -> Result<Vec<Box<dyn Module>>, ComposeError> {
         Box::new(fresher_module_dev_caches::DevCachesModule::new()?),
         Box::new(fresher_module_app_leftovers::AppLeftoversModule::new()?),
         Box::new(fresher_module_downloads::DownloadsModule::new()?),
+        Box::new(fresher_module_device_backups::DeviceBackupsModule::new()?),
         Box::new(fresher_module_jetbrains::JetBrainsModule::new()?),
         Box::new(fresher_module_stale_projects::StaleProjectsModule::new()?),
         Box::new(fresher_module_local_ai_models::LocalAiModelsModule::new()?),
@@ -1071,6 +1074,7 @@ mod tests {
                     "dev-caches",
                     "app-leftovers",
                     "downloads",
+                    "device-backups",
                     "jetbrains",
                     "stale-projects",
                     "local-ai-models",
@@ -1090,6 +1094,7 @@ mod tests {
                     "dev-caches",
                     "app-leftovers",
                     "downloads",
+                    "device-backups",
                     "jetbrains",
                     "stale-projects",
                     "local-ai-models",
@@ -1125,6 +1130,7 @@ mod tests {
                     "dev-caches",
                     "app-leftovers",
                     "downloads",
+                    "device-backups",
                     "jetbrains",
                     "stale-projects",
                     "local-ai-models",

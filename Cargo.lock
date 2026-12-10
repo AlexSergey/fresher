@@ -1037,6 +1037,7 @@ dependencies = [
  "fresher-module-app-leftovers",
  "fresher-module-demo",
  "fresher-module-dev-caches",
+ "fresher-module-device-backups",
  "fresher-module-docker",
  "fresher-module-downloads",
  "fresher-module-jetbrains",
@@ -1104,6 +1105,7 @@ dependencies = [
  "fresher-module-app-leftovers",
  "fresher-module-demo",
  "fresher-module-dev-caches",
+ "fresher-module-device-backups",
  "fresher-module-docker",
  "fresher-module-downloads",
  "fresher-module-jetbrains",
@@ -1209,6 +1211,17 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "toml 1.2.1+spec-1.1.0",
+]
+
+[[package]]
+name = "fresher-module-device-backups"
+version = "0.3.0"
+dependencies = [
+ "fresher-core",
+ "fresher-testing",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
@@ -1412,7 +1425,6 @@ dependencies = [
  "fresher-testing",
  "proptest",
  "tempfile",
- "thiserror 2.0.21",
  "tracing",
 ]
 

@@ -1,0 +1,471 @@
+{
+  "held": {
+    "findings": [
+      {
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "hold": "recent",
+        "key": {
+          "identity": "00008110-000C1D2E3F405162",
+          "module": "device-backups"
+        },
+        "reason": {
+          "args": {
+            "date": {
+              "kind": "date",
+              "value": 1766997000
+            },
+            "model": {
+              "kind": "text",
+              "value": "iPhone 15"
+            }
+          },
+          "key": "device-backups.reason"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162"
+        },
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580289,
+          "reclaimable": 12288
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/MobileSync/Backup/00008110-000C1D2E3F405162"
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Fresh iPhone"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      }
+    ],
+    "outcome": {
+      "kind": "completed"
+    }
+  },
+  "left-out": {
+    "findings": [],
+    "leftOut": [
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 8192,
+          "completeness": "complete",
+          "logical": 55579298,
+          "reclaimable": 8192
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 8192,
+          "completeness": "complete",
+          "logical": 55580125,
+          "reclaimable": 8192
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55579360,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580178,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580129,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580117,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580178,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8",
+        "reason": "device-backups.left-out.cannot-tell",
+        "sizes": {
+          "allocated": 8192,
+          "completeness": "complete",
+          "logical": 55579298,
+          "reclaimable": 8192
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "reason": "device-backups.left-out.special",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580291,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "reason": "device-backups.left-out.not-yours",
+        "sizes": {
+          "allocated": 16384,
+          "completeness": "complete",
+          "logical": 55584387,
+          "reclaimable": 16384
+        },
+        "title": {
+          "args": {
+            "id": {
+              "kind": "text",
+              "value": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+            }
+          },
+          "key": "device-backups.title-unknown"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "path": "Library/Application Support/MobileSync/Backup/b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
+        "reason": "device-backups.left-out.recent",
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580291,
+          "reclaimable": 12288
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Future iPhone"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      }
+    ],
+    "outcome": {
+      "kind": "completed"
+    }
+  },
+  "not-claimed": {
+    "findings": [],
+    "outcome": {
+      "kind": "completed"
+    }
+  },
+  "offered": {
+    "findings": [
+      {
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "key": {
+          "identity": "00008110-001A2B3C4D5E801E",
+          "module": "device-backups"
+        },
+        "reason": {
+          "args": {
+            "date": {
+              "kind": "date",
+              "value": 1759516800
+            },
+            "model": {
+              "kind": "text",
+              "value": "iPad13,1"
+            }
+          },
+          "key": "device-backups.reason"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+        },
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580175,
+          "reclaimable": 12288
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/MobileSync/Backup/00008110-001A2B3C4D5E801E"
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Test iPad"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "key": {
+          "identity": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c",
+          "module": "device-backups"
+        },
+        "reason": {
+          "args": {
+            "date": {
+              "kind": "date",
+              "value": 1763802900
+            },
+            "model": {
+              "kind": "text",
+              "value": "iPhone 13"
+            }
+          },
+          "key": "device-backups.reason"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+        },
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580287,
+          "reclaimable": 12288
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/MobileSync/Backup/0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c"
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Test iPhone"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "key": {
+          "identity": "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500",
+          "module": "device-backups"
+        },
+        "reason": {
+          "args": {
+            "date": {
+              "kind": "date",
+              "value": 1740824100
+            },
+            "model": {
+              "kind": "text",
+              "value": "iPhone 11"
+            }
+          },
+          "key": "device-backups.reason"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+        },
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580295,
+          "reclaimable": 12288
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/MobileSync/Backup/9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d-20250301-101500"
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Old Test iPhone"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      },
+      {
+        "category": "device-backups.local-backups",
+        "danger": "high",
+        "key": {
+          "identity": "e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e",
+          "module": "device-backups"
+        },
+        "reason": {
+          "args": {
+            "date": {
+              "kind": "date",
+              "value": 1762113900
+            },
+            "model": {
+              "kind": "text",
+              "value": "iPhone 15 Pro"
+            }
+          },
+          "key": "device-backups.reason"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e"
+        },
+        "sizes": {
+          "allocated": 12288,
+          "completeness": "complete",
+          "logical": 55580310,
+          "reclaimable": 12288
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Application Support/MobileSync/Backup/e1d2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e"
+        },
+        "title": {
+          "args": {
+            "device": {
+              "kind": "text",
+              "value": "Encrypted Test iPhone"
+            }
+          },
+          "key": "device-backups.title"
+        }
+      }
+    ],
+    "outcome": {
+      "kind": "completed"
+    }
+  }
+}

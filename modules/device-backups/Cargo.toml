@@ -1,0 +1,20 @@
+[package]
+name = "fresher-module-device-backups"
+description = "The device-backups module of Fresher: the iPhone and iPad backups Finder keeps on this Mac."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fresher-core = { path = "../../crates/core" }
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+fresher-testing = { path = "../../crates/testing" }
+serde_json.workspace = true

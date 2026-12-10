@@ -151,6 +151,7 @@ gathered on the first ask and kept for the scan, a rescan gathers it anew, nothi
 | `walked_folder(path)`        | whether the walk saw the path as a folder of its tree (no disk is read); `false` when the walk failed; for a module that recovers a path from a name |
 | `subtree(folder)`            | what the walk saw below a folder of its tree (`Subtree`: its sizes, newest times and whether it was read in full), one query with nothing skipped; `None` before the walk is set and for a path the walk does not hold as a folder; no disk is read |
 | `small_file(folder, name)`   | a text file of at most 4 KiB, read whole at every call through the walk's reader (a regular file only, never a link); `Missing`, `NotAFile`, `TooLong`, `NotText`, `Unreadable` otherwise. Only for a file the module's own matches showed: a name its anchored interest holds, the marker of its marker match, or a file it matched |
+| `property_list(folder, name, keys)` | the asked keys of a property list (XML or binary) of at most 64 MiB, read whole at every call through the same reader as `small_file` (a regular file only, never a link): only the keys asked, only strings and dates (`Values`); `Missing`, `NotAFile`, `TooLong`, `Malformed`, `Unreadable` otherwise. Only for a file the module's own matches showed; nothing is logged or kept in the scan cache (a module keeps the name, model and date it shows in a finding; the cleanup journal keeps those of a removed item) |
 
 - An app is identified by its bundle id and team id only (`BundleId` compares ignoring case), never by a loose name.
   `BundleId::names(name)` tells whether a folder's or a file's name is named after the id: the whole name, or the id
@@ -447,6 +448,18 @@ transcript alone), and carries `unchanged_since`, the newest time the scan saw o
 guard skips an item written to after the scan, so a session an assistant resumed between the scan and the confirmation
 is left alone (a write within the same second is not caught, and an assistant started after the scan is caught by the
 open-file check only).
+
+**`device-backups` is code, and the example of a module that reads a property list's keys** (plan
+[063](../plans/063-device-backups/readme.md)): one interest, `MobileSync/Backup/*` under `Application Support`,
+`Claim::Whole`, holding `Info.plist` and `Manifest.plist`. `on_match` only gathers; `finish` decides each backup folder
+in path order by a pure table (`decide.rs`): the rows that need no read first (not a folder, not read in full or a
+signature file missing, `special`, `not-yours`), then, only for a folder that passed them,
+`cx.system().property_list(folder, "Info.plist", keys)` for the five keys of the backup's description (the device's
+name, its model, the backup's date; every other value, the phone number and the serial first, never reaches the
+module), then the time row on the newest change inside. A backup it cannot describe is left out as `cannot-tell`; a
+failed read is logged by its reason only, never with a path, a name or a value. `Manifest.plist` is never opened, and
+nothing else inside a backup is read. A finding is `High`, a `MoveToTrash` of the folder with `unchanged_since`; one
+changed lately is held back (`Hold::Recent`).
 
 A module may mix both: its own interests come after the rules' ones, so `matched.interest` still indexes the rules
 first.

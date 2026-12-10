@@ -106,6 +106,16 @@
 - **Enforced by:** the contract of `SystemFacts::small_file` (`SmallFiles`, one bounded no-follow read) and its tests;
   that a module reads only files its matches showed is a rule of review
   ([`../architecture/modules.md`](../architecture/modules.md)).
+- **Rule:** a module may read the asked keys of a property list its own matches showed: at most 64 MiB, a regular
+  file only, never through a link, read anew at each call, only the strings and dates of the asked keys; the values
+  are never logged, kept in the scan cache (which holds only the scanned file tree) or sent anywhere. As used, the
+  `device-backups` module reads the five keys `Display Name`, `Device Name`, `Product Name`, `Product Type` and
+  `Last Backup Date` of a backup's `Info.plist`, and no other file of the backup. Only the device's name, model and
+  backup date reach a finding's title and reason. The cleanup journal keeps a removed backup's title and reason (name,
+  model, date) in the data folder, as it keeps every removed item's path and reason, for History and put back. Every
+  other value of the file, the phone number, IMEI and serial number first, never leaves the core.
+- **Enforced by:** the contract of `SystemFacts::property_list` (one bounded no-follow read, only the asked keys
+  returned) and its tests; that a module reads only files its matches showed is a rule of review.
 - **Rule:** a scan point (`points.jsonl`, plan [056](../plans/056-growth-since-last-scan/readme.md)) holds the names
   of categories, modules, apps and top-level folders of the home with their ids, sizes, a time and versions; never a
   deeper path, a file's content, an item's name or another account's name. No string in a point contains `/`, and

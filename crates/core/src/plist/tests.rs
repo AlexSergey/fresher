@@ -3,7 +3,8 @@ pub(super) mod writer;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use super::{MAX_PLIST, PlistError, read_strings};
+use super::{MAX_PLIST, PlistError, PlistValue, read_strings, read_values};
+use crate::Timestamp;
 use writer::{Object, Writer, dict_of_strings};
 
 const XML_HEADER: &str = concat!(
@@ -153,6 +154,37 @@ fn info_plist_binary() -> Vec<u8> {
     writer.finish(top)
 }
 
+/// 2001-01-01T00:00:00Z, where a binary date counts from, in seconds since the Unix epoch.
+const BINARY_EPOCH: u64 = 978_307_200;
+/// 2024-02-29T12:00:00Z in seconds since the Unix epoch.
+const LEAP_DAY_NOON: u64 = 1_709_208_000;
+
+fn values(entries: &[(&str, PlistValue)]) -> BTreeMap<String, PlistValue> {
+    entries.iter().map(|(key, value)| ((*key).to_owned(), value.clone())).collect()
+}
+
+fn text(value: &str) -> PlistValue {
+    PlistValue::Text(value.to_owned())
+}
+
+fn date(secs: u64) -> PlistValue {
+    PlistValue::Date(Timestamp::from_secs(secs))
+}
+
+/// An XML dictionary of the string `s` = `kept` and the key `d` whose value is `element`.
+fn xml_with_date(element: &str) -> Vec<u8> {
+    xml(&format!("<dict><key>s</key><string>kept</string><key>d</key>{element}</dict>"))
+}
+
+/// A binary dictionary of the string `s` = `kept` and the date `d` of `seconds` since 2001-01-01T00:00:00Z.
+fn binary_with_date(seconds: f64) -> Vec<u8> {
+    let mut writer = Writer::default();
+    let (string_key, string) = (writer.ascii("s"), writer.ascii("kept"));
+    let (date_key, date) = (writer.ascii("d"), writer.add(Object::Date(seconds)));
+    let top = writer.add(Object::Dict(vec![(string_key, string), (date_key, date)]));
+    writer.finish(top)
+}
+
 mod negative {
     use super::*;
 
@@ -293,6 +325,14 @@ mod negative {
     }
 
     #[test]
+    fn markup_inside_an_xml_date_is_malformed() {
+        assert!(matches!(
+            read_values(&xml_with_date("<date>2024-02-29T12:00:00Z<b/></date>"), MAX_PLIST),
+            Err(PlistError::Malformed(_))
+        ));
+    }
+
+    #[test]
     fn a_length_that_is_not_an_integer_is_malformed() {
         let mut writer = Writer::default();
         let key = writer.ascii("key");
@@ -406,10 +446,70 @@ mod negative {
         bytes.extend_from_slice(b"</string></dict></plist>");
         assert!(malformed(&bytes));
     }
+    #[test]
+    fn an_xml_date_not_in_the_one_form_drops_only_its_entry() {
+        for element in [
+            "<date>2024-02-29T12:00:00+01:00</date>",
+            "<date>2024-02-29T12:00Z</date>",
+            "<date>2024-02-29T12:00:00.5Z</date>",
+            "<date>2024-02-2aT12:00:00Z</date>",
+            "<date>2024-13-01T12:00:00Z</date>",
+            "<date>2024-01-32T12:00:00Z</date>",
+            "<date>2023-02-29T12:00:00Z</date>",
+            "<date>2024-02-29T24:00:00Z</date>",
+            "<date>1969-12-31T23:59:59Z</date>",
+            "<date> 2024-02-29T12:00:00Z</date>",
+            "<date></date>",
+            "<date/>",
+        ] {
+            assert_eq!(
+                read_values(&xml_with_date(element), MAX_PLIST),
+                Ok(values(&[("s", text("kept"))])),
+                "{element}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_binary_date_that_is_not_finite_or_before_1970_drops_only_its_entry() {
+        for seconds in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -978_307_201.0, f64::MAX] {
+            assert_eq!(
+                read_values(&binary_with_date(seconds), MAX_PLIST),
+                Ok(values(&[("s", text("kept"))])),
+                "{seconds}"
+            );
+        }
+    }
+
+    #[test]
+    fn read_values_above_its_limit_is_too_large() {
+        let bytes = xml_with_date("<date>2024-02-29T12:00:00Z</date>");
+        assert_eq!(read_values(&bytes, bytes.len() - 1), Err(PlistError::TooLarge));
+        assert_eq!(read_values(&binary_with_date(0.0), 10), Err(PlistError::TooLarge));
+    }
+
+    #[test]
+    fn read_strings_never_returns_a_date() {
+        let expected = map(&[("s", "kept")]);
+        assert_eq!(read_strings(&xml_with_date("<date>2024-02-29T12:00:00Z</date>")), Ok(expected.clone()));
+        assert_eq!(read_strings(&binary_with_date(0.0)), Ok(expected));
+    }
 }
 
 mod positive {
     use super::*;
+
+    #[test]
+    fn a_small_plist_whose_keys_share_one_longish_string_is_read() {
+        let mut writer = Writer::default();
+        let shared = writer.ascii(&"A".repeat(200));
+        let pairs = (0..10).map(|key| (writer.ascii(&format!("k{key}")), shared)).collect();
+        let top = writer.add(Object::Dict(pairs));
+        let bytes = writer.finish(top);
+
+        assert!(bytes.len() < 400, "{}", bytes.len());
+        assert_eq!(read_strings(&bytes).map(|strings| strings.len()), Ok(10));
+    }
 
     #[test]
     fn keys_sharing_one_value_each_read_it() {
@@ -621,6 +721,79 @@ mod positive {
         let mut bytes = xml("<dict><key>a</key><string>b</string></dict>");
         bytes.resize(MAX_PLIST, b'\n');
         assert_eq!(read_strings(&bytes), Ok(map(&[("a", "b")])));
+    }
+    #[test]
+    fn reads_a_string_and_a_date_from_xml_and_binary() {
+        let expected = values(&[("s", text("kept")), ("d", date(BINARY_EPOCH))]);
+        assert_eq!(read_values(&xml_with_date("<date>2001-01-01T00:00:00Z</date>"), MAX_PLIST), Ok(expected.clone()));
+        assert_eq!(read_values(&binary_with_date(0.0), MAX_PLIST), Ok(expected));
+
+        let leap_day = values(&[("s", text("kept")), ("d", date(LEAP_DAY_NOON))]);
+        let since_2001 = f64::from(u32::try_from(LEAP_DAY_NOON - BINARY_EPOCH).unwrap());
+        assert_eq!(read_values(&xml_with_date("<date>2024-02-29T12:00:00Z</date>"), MAX_PLIST), Ok(leap_day.clone()));
+        assert_eq!(read_values(&binary_with_date(since_2001), MAX_PLIST), Ok(leap_day));
+    }
+
+    #[test]
+    fn reads_the_first_and_last_dates_of_the_xml_form() {
+        let first = xml_with_date("<date>1970-01-01T00:00:00Z</date>");
+        assert_eq!(read_values(&first, MAX_PLIST), Ok(values(&[("s", text("kept")), ("d", date(0))])));
+        let last = xml_with_date("<date>2000-12-31T23:59:59Z</date>");
+        assert_eq!(read_values(&last, MAX_PLIST), Ok(values(&[("s", text("kept")), ("d", date(BINARY_EPOCH - 1))])));
+    }
+
+    #[test]
+    fn drops_the_fraction_of_a_second_of_a_binary_date() {
+        for (seconds, expected) in [(0.75, BINARY_EPOCH), (-0.25, BINARY_EPOCH - 1), (-978_307_200.0, 0)] {
+            assert_eq!(
+                read_values(&binary_with_date(seconds), MAX_PLIST),
+                Ok(values(&[("s", text("kept")), ("d", date(expected))])),
+                "{seconds}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_date_nested_in_a_skipped_dictionary_is_not_returned() {
+        let bytes = xml(concat!(
+            "<dict><key>nested</key><dict><key>d</key><date>2024-02-29T12:00:00Z</date></dict>",
+            "<key>s</key><string>kept</string></dict>",
+        ));
+        assert_eq!(read_values(&bytes, MAX_PLIST), Ok(values(&[("s", text("kept"))])));
+
+        let mut writer = Writer::default();
+        let (date_key, inner_date) = (writer.ascii("d"), writer.add(Object::Date(0.0)));
+        let inner = writer.add(Object::Dict(vec![(date_key, inner_date)]));
+        let (nested_key, string_key, string) = (writer.ascii("nested"), writer.ascii("s"), writer.ascii("kept"));
+        let top = writer.add(Object::Dict(vec![(nested_key, inner), (string_key, string)]));
+        assert_eq!(read_values(&writer.finish(top), MAX_PLIST), Ok(values(&[("s", text("kept"))])));
+    }
+
+    #[test]
+    fn a_large_skipped_data_before_the_wanted_keys_does_not_stop_the_read() {
+        let limit = 64 * 1024 * 1024;
+        let expected = values(&[("d", date(LEAP_DAY_NOON)), ("s", text("kept"))]);
+        let base64 = "A".repeat(2 * MAX_PLIST);
+        let body = format!(
+            "<dict><key>blob</key><data>{base64}</data><key>s</key><string>kept</string>\
+             <key>d</key><date>2024-02-29T12:00:00Z</date></dict>"
+        );
+        assert_eq!(read_values(&xml(&body), limit), Ok(expected.clone()));
+
+        let mut writer = Writer::default();
+        let (blob_key, blob) = (writer.ascii("blob"), writer.add(Object::Data(2 * MAX_PLIST)));
+        let (string_key, string) = (writer.ascii("s"), writer.ascii("kept"));
+        let since_2001 = f64::from(u32::try_from(LEAP_DAY_NOON - BINARY_EPOCH).unwrap());
+        let (date_key, date) = (writer.ascii("d"), writer.add(Object::Date(since_2001)));
+        let top = writer.add(Object::Dict(vec![(blob_key, blob), (string_key, string), (date_key, date)]));
+        assert_eq!(read_values(&writer.finish(top), limit), Ok(expected));
+    }
+
+    #[test]
+    fn a_string_beyond_four_mebibytes_is_read_when_the_limit_allows_it() {
+        let long = "a".repeat(5 * MAX_PLIST);
+        let bytes = dict_of_strings(&[("long", &long)]);
+        assert_eq!(read_values(&bytes, 6 * MAX_PLIST), Ok(values(&[("long", text(&long))])));
     }
 }
 

@@ -505,6 +505,7 @@ mod positive {
         dev_caches => "dev-caches",
         dev_caches_unsigned => "dev-caches-unsigned",
         dev_caches_xcode_open => "dev-caches-xcode-open",
+        device_backups => "device-backups",
         docker => "docker",
         docker_left_behind => "docker-left-behind",
         docker_no_answer => "docker-no-answer",
