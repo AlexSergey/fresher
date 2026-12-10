@@ -1,6 +1,6 @@
 # 062 — Diagnostics, the bug report and the overdue deferred items
 
-**Status:** 📝 draft · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, engine, store, cleaner,
+**Status:** ✅ approved · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, engine, store, cleaner,
 app/tauri, app/ui, e2e, docs
 
 Drafted on 2026-12-09. The user (translated): "let's do all the deferred things as one plan". It takes the five items
@@ -43,3 +43,9 @@ saves what Fresher saw, for them to read and attach to an issue; today each prob
 3. Scan cache cleared by writing an empty cache, no new deletion path in the cleaner.
 4. The home run stays the user's step at the end of the plan; it does not block the merge.
 5. The five deferred files leave `docs/deferred/` when this plan is done, each linked from the conclusions.
+
+## Decisions
+
+- 2026-12-10, the user: the draft is approved with the agent's calls above as they are (translated: "yes, I approve
+  both"). Built on 2026-12-11..12 in parallel with 063, walked by the user by hand and released in 0.4.0 on
+  2026-12-13.

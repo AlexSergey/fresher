@@ -1,6 +1,6 @@
 # 063 — iPhone and iPad backups
 
-**Status:** 📝 draft · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, modules, testing, sandbox, e2e,
+**Status:** ✅ approved · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, modules, testing, sandbox, e2e,
 docs
 
 Drafted on 2026-12-09 from the idea [iPhone and iPad backups](../../ideas/device-backups.md). The user (2026-12-09,
@@ -8,7 +8,7 @@ translated): "take the backups (but I have none on my Mac)". A draft in one file
 
 ## Goals
 
-- A new module `device-backups` (group Apple devices or System, to settle in the design), one category: local backups
+- A new module `device-backups` (group Files: files the user keeps), one category: local backups
   in `~/Library/Application Support/MobileSync/Backup`, one finding per backup with the device's name and model, the
   backup's date and size, read from the backup's own description files (`Info.plist`, `Manifest.plist`, `Status.plist`).
 - Danger level **High**, never ticked by default. The description: a backup may be the only copy of a phone's photos
@@ -35,3 +35,10 @@ translated): "take the backups (but I have none on my Mac)". A draft in one file
 3. Encrypted backups are listed like the others: their description files are readable without the password.
 4. Parallel with 061 and 062: it touches only a new module, its fixtures and docs, plus one row in the module
    registry.
+
+## Decisions
+
+- 2026-12-10, the user: the draft is approved with the agent's calls above as they are (translated: "yes, I approve
+  both"). The module goes into the existing group **Files** ("files you downloaded or keep yourself"); no new group
+  for one category. Built on 2026-12-11..12 in parallel with 062, released in 0.4.0 on 2026-12-13; if it is not
+  ready, 0.4.0 ships without it.
