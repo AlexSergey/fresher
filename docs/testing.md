@@ -1364,12 +1364,30 @@ outputs: the tools' folder (`ANALYZE_BIN`), the walked root (`ANALYZE_ROOT`), th
 (`ANALYZE_OUT`), the clock (`ANALYZE_NOW`) and the swap folder (`ANALYZE_VM`) are injected, so they never read the real
 home.
 
+## Affected tests
+
+While working, run the tests of what changed, not the whole suite: `npm run test:affected`
+(`scripts/test-affected.ts`). It maps the changed files (uncommitted, staged or new; with `--base <ref>`, also what the
+branch committed since it) to the workspace crates that hold them and runs those crates' tests with every crate that
+depends on them (the nextest filter `rdeps(...)`); `--direct` runs the crates alone (`package(...)`), the quickest
+check of a change still in progress. UI source files run the Vitest files related to them (`vitest related`), script
+and tool files the scripts' tests. A change to a file the whole workspace reads (`Cargo.toml`, `Cargo.lock`,
+`.config/nextest.toml`, `rust-toolchain.toml`, `fixtures/`) runs every Rust test; a UI config or a root manifest runs
+every UI test; docs and the Playwright suite run nothing. The whole suite with coverage still runs before every push
+and in CI: the affected run is the inner loop, never the gate.
+
+Two settings of `.config/nextest.toml` keep the whole run short (132 s to 70 s on the developer's Mac, 2026-12-11):
+the compile-fail tests (`binary(types)`) run alone (`threads-required = 'num-cpus'`), as their own cargo build takes
+every core and every other test waited behind it; the sandbox autotests, one at a time, start first (`priority`), so
+their chain runs beside the rest.
+
 ## Commands
 
 | Command                        | Runs                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------- |
 | `npm test`                     | Rust tests, UI unit tests, the repository scripts' tests                              |
 | `npm run test:rust`            | `cargo nextest run --workspace --locked`                                              |
+| `npm run test:affected`        | the tests of what changed (`--direct`, `--base <ref>`; "Affected tests")             |
 | `npm run test:ui`              | `vitest run` in `app/ui`                                                              |
 | `npm run test:scripts`         | `node --test scripts/*.test.ts tools/**/*.test.ts`                                    |
 | `npm run analysis:read -- <report>` | summarises an analyzer report (plan 057)                                         |

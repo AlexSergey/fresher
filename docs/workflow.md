@@ -50,6 +50,8 @@ changelog and the steps to cut one.
   separate files or crates. Each subagent gets a clear brief (goal, files, what is already decided, what to return).
 - Work that depends on another result stays sequential; two agents never edit the same files at once.
 - The main session keeps the decisions, reviews what the subagents return and verifies it before reporting.
+- While a step is built, the tests run on what changed (`npm run test:affected`, `--direct` for the crate alone;
+  [`testing.md`](./testing.md), "Affected tests"); the whole suite runs once at the end of a step and in the hooks.
 
 ## End of work
 

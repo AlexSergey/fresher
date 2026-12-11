@@ -200,3 +200,6 @@ versions used locally; nextest runs with its `ci` profile (`.config/nextest.toml
 2. Cargo tools: `cargo install --locked cargo-about cargo-deny cargo-machete cargo-nextest cargo-llvm-cov`
 3. Repository tools: `brew install gitleaks typos-cli taplo actionlint shellcheck`
 4. Node (version in `.nvmrc`), then `npm install` at the root — it installs the git hooks (`prepare`).
+5. System Settings > Privacy & Security > Developer Tools: add the terminal and the editor, then restart them. macOS
+   then skips its malware check of every newly built binary on its first run, which the test binaries pay after
+   every build.

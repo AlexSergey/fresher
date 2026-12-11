@@ -11,10 +11,18 @@ retries = 0
 [profile.ci.junit]
 path = "junit.xml"
 
-# The sandbox autotests build real file trees and walk them: one at a time, so a slow disk never starves a scan.
+# The sandbox autotests build real file trees and walk them: one at a time, so a slow disk never starves a scan. The
+# chain starts first, so it runs beside the rest of the suite instead of after it.
 [test-groups]
 sandboxes = { max-threads = 1 }
 
 [[profile.default.overrides]]
 filter = 'binary(sandboxes)'
 test-group = 'sandboxes'
+priority = 100
+
+# The compile-fail tests run a cargo build of their own, which takes every core: alone, so the other tests do not wait
+# behind it (the full run went from 132 s to 70 s).
+[[profile.default.overrides]]
+filter = 'binary(types)'
+threads-required = 'num-cpus'

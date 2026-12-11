@@ -225,7 +225,8 @@ Never edit generated code manually.
 
 ## Cost Saving Rules
 
-- Run only affected tests when possible (`cargo nextest run -p <crate>`, `npx vitest run <file>`)
+- Run only affected tests when possible: `npm run test:affected` (`--direct` for the changed crates alone), or
+  `cargo nextest run -p <crate>`, `npx vitest run <file>`
 - Do not run the entire test suite for small isolated changes
 - If only one test file was modified, run only that test file
 - Read only files relevant to the current task
