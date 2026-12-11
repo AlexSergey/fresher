@@ -35,7 +35,7 @@ removal against the disk with a script instead of the user reading the window li
 ## Non-goals
 
 - Anything in a release build: the opt-in session log of the deferred item
-  [session-log-file](../../deferred/session-log-file.md) may reuse the writer later, with its own decisions (privacy
+  [session-log-file](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/session-log-file.md) may reuse the writer later, with its own decisions (privacy
   text, location, rotation).
 - Recording clicks that never reach the core (a checkbox, a scroll, a page): the record is of what the core was asked
   to do and what it answered.
@@ -412,7 +412,7 @@ Negatives first, everywhere. The safety tests carry the plan:
 
 - Plan 007 (sandbox mode) is unchanged; its runs are recorded as `sandbox-<name>`.
 - Plan 008 (the cleaner): one reach and one skip reason more; the threat model gains the dry run.
-- The deferred [session log file](../../deferred/session-log-file.md) may reuse `dev_runs/files.rs` (a new file per
+- The deferred [session log file](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/session-log-file.md) may reuse `dev_runs/files.rs` (a new file per
   run, an append-only event file, an atomic snapshot) and `english.rs`; its privacy decisions stay its own.
 - The deferred [debug panel and developer command line](../../deferred/dev-debug-panel.md): "print a dry run" is
   answered on the real Mac by the dry run and the record.

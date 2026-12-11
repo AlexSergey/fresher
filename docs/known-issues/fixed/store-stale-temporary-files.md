@@ -23,7 +23,7 @@ store's atomically written files (`atomically_written_files` in `crates/store/sr
 more ASCII letters or digits. It deletes for good at the cleaner's single deletion point (they are the app's scratch
 files, not the user's). A failure is logged and never stops the start. The restriction is in
 [`../../restrictions/deletion-safety.md`](../../restrictions/deletion-safety.md), "Scanning is read-only"; the rest of
-[the deferred item](../../deferred/own-data-clearing.md) stays deferred.
+[the deferred item](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/own-data-clearing.md) stays deferred.
 
 A limit, kept on purpose: the folder is opened through no link, so a data folder whose path holds a link anywhere (the
 folder itself, or a folder above it, linked elsewhere) is never cleared. It fails safe: the start logs a warning, goes

@@ -349,6 +349,8 @@ pub(crate) struct ScriptedWalk {
     fallback: Option<FullScanReason>,
     error: Option<WalkError>,
     commit_error: Option<WalkError>,
+    clear_error: Option<WalkError>,
+    clears: Arc<Mutex<u32>>,
     panics: bool,
     deaf: bool,
     hold: Option<Gate>,
@@ -363,6 +365,8 @@ pub(crate) struct ScriptedWalk {
     subtree_queries: Arc<Mutex<Vec<Vec<SubtreeQuery>>>>,
     /// The path of every match delivered, in order.
     delivered: Arc<Mutex<Vec<PathBuf>>>,
+    /// The clock the walk moves, and by how much when it ends and when it commits.
+    ticking: Option<(Arc<FakeClock>, Duration, Duration)>,
 }
 
 /// Lets a held [`ScriptedWalk`] finish.
@@ -482,10 +486,27 @@ impl ScriptedWalk {
         self
     }
 
+    /// The walk takes `walk` on `clock` before it ends (or fails), and its commit takes `commit`.
+    pub(crate) fn taking(mut self, clock: &Arc<FakeClock>, walk: Duration, commit: Duration) -> Self {
+        self.ticking = Some((Arc::clone(clock), walk, commit));
+        self
+    }
+
     /// The commit fails with `error`.
     pub(crate) fn failing_commit(mut self, error: WalkError) -> Self {
         self.commit_error = Some(error);
         self
+    }
+
+    /// Clearing the cache fails with `error`.
+    pub(crate) fn failing_clear(mut self, error: WalkError) -> Self {
+        self.clear_error = Some(error);
+        self
+    }
+
+    /// How many times the cache was cleared.
+    pub(crate) fn clears(&self) -> Arc<Mutex<u32>> {
+        Arc::clone(&self.clears)
     }
 
     /// The claims of every commit, in order.
@@ -556,6 +577,11 @@ impl std::fmt::Debug for ScriptedWalk {
 }
 
 impl DiskWalk for ScriptedWalk {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        *self.clears.lock().unwrap() += 1;
+        self.clear_error.clone().map_or(Ok(()), Err)
+    }
+
     fn walk(
         &self,
         request: &WalkRequest<'_>,
@@ -592,6 +618,9 @@ impl DiskWalk for ScriptedWalk {
             }
         }
         self.progress.iter().for_each(|progress| on_progress(*progress));
+        if let Some((clock, walk, _)) = &self.ticking {
+            clock.advance(*walk);
+        }
         if self.panics {
             panic_now("the walk panics");
         }
@@ -612,6 +641,9 @@ impl DiskWalk for ScriptedWalk {
     fn commit(&self, claims: &[ClaimedPath]) -> Result<Arc<dyn DiskState>, WalkError> {
         let mut commits = self.commits.lock().unwrap();
         commits.push(claims.to_vec());
+        if let Some((clock, _, commit)) = &self.ticking {
+            clock.advance(*commit);
+        }
         if let Some(error) = &self.commit_error {
             return Err(error.clone());
         }

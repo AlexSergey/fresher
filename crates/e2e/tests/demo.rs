@@ -33,6 +33,10 @@ mod app {
     struct NoWalk;
 
     impl DiskWalk for NoWalk {
+        fn clear_cache(&self) -> Result<(), WalkError> {
+            Ok(())
+        }
+
         fn walk(
             &self,
             _request: &WalkRequest<'_>,
@@ -56,6 +60,10 @@ mod app {
     pub(crate) struct HeldWalk;
 
     impl DiskWalk for HeldWalk {
+        fn clear_cache(&self) -> Result<(), WalkError> {
+            Ok(())
+        }
+
         fn walk(
             &self,
             _request: &WalkRequest<'_>,

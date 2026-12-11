@@ -23,6 +23,7 @@ mod tests {
 
     use crate::cleanup::outcome_sample;
     use crate::error::tests::one_of_each as one_error_of_each;
+    use crate::scan_stopped_text;
 
     fn completeness_segment(completeness: Completeness) -> &'static str {
         match completeness {
@@ -110,7 +111,7 @@ mod tests {
             .chain(Unchanged::ALL.map(Unchanged::text_key))
             .chain(own_file_keys())
             .chain([unpacked().key().clone()]);
-        let start = std::iter::once(key("core.start.failed".into()));
+        let start = [key("core.start.failed".into()), scan_stopped_text().key().clone()];
         let trash = [sandbox_trash(), SandboxTrashAt::System.text()].map(|text| text.key().clone());
         let left_out = left_out_summaries().into_iter().map(|text| text.key().clone());
         let apps = apps_keys();

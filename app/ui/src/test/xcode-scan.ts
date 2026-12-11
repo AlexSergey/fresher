@@ -15,6 +15,7 @@ import xcodeTexts from '../../../../modules/xcode/locales/en.json' with { type: 
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { keptCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the xcode module as the core streams it: two iOS device support folders (the newer one carries the
 // "recent" reason), Xcode's previews, the simulators' caches and one archive are offered, each for the app Xcode; one
@@ -186,6 +187,7 @@ export const XCODE_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

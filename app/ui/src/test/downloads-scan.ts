@@ -17,6 +17,7 @@ import { iconOf } from './category-icons';
 import { accessStatus, FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, needsStepCount, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the downloads and installers module as the core streams it, and a second state of the same module before
 // Downloads is allowed. In the first one an unfinished download and its empty placeholder, a Safari download, a
@@ -226,6 +227,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

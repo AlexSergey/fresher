@@ -17,8 +17,8 @@ pub use journal::{
     JournalProblem, JournalState, PutBackRecord, RecordedCleanup, VolumeSpace,
 };
 pub use outcome::{
-    BlockedReason, CleanupReport, Ended, Failure, ItemOutcome, ItemReport, OutcomeCounts, PartlyWay, PutBackOutcome,
-    RecordedOutcome, SkipCode, SkipReason, TrashState,
+    BlockedReason, CleanupReport, Ended, Failure, FailureKind, ItemOutcome, ItemReport, OutcomeCounts, PartlyWay,
+    PutBackOutcome, RecordedOutcome, SkipCode, SkipReason, TrashState,
 };
 pub use plan::{
     Action, ActionKind, CategoryPick, CleanupId, CleanupPlan, CleanupSelection, ItemIdentity, LeftOut, MAX_PLAN_ITEMS,

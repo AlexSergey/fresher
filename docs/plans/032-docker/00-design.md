@@ -341,7 +341,7 @@ Negative cases first everywhere (rule 8, [`../../testing.md`](../../testing.md))
   says how to see the rest.
 - **The UI misses a restore's events**: insights, like left-outs, arrive with `ModuleFinished`; a UI that connects after
   a restore shows none until the next scan (the same gap as left-outs, in
-  [`diagnostics-screen.md`](../../deferred/diagnostics-screen.md)).
+  [`diagnostics-screen.md`](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/diagnostics-screen.md)).
 - **Rebase over plans 031, 033, 034 and 037**: they add modules (registration lines, module lists), case files, a `trash`
   section in every sandbox golden (037) and the Trash line on the scan screen (037). Mechanical: merge the lists,
   regenerate the goldens and `bindings.generated.ts`, keep both sections of the scan screen.

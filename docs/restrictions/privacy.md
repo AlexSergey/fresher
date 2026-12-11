@@ -79,6 +79,35 @@
   tests), `live.rs` (the processes and their folders, only for the row's names), the details and the review, which show
   names, sizes and dates only; review.
 
+## The session log and the report
+
+- **Rule** (plan [062](../plans/062-diagnostics/readme.md)): the session log is kept in memory, at most 2 000 lines of
+  `info` and above. It reaches the disk only while the user turns on "Record a log file for this session" (Settings →
+  Advanced): one file in the data folder for that session, at most 1 MiB, with the last session's file kept beside it;
+  the switch is off again at every launch. Nothing is sent anywhere. Deny by default: each value is cut at 300
+  characters, the home is written `~`, a value that is one path in the home is kept whole, and a value with any other
+  `/` (a path outside the home, a path with a link or a `..` in it, a `%2F` for a slash) is left out whole. A `/`
+  continues a home path only after a letter, a digit, `.`, `_`, `-` or `/`, never after a `%XX` escape. A target or a
+  field name that is not a code identifier is written `unknown`. A panic is logged with its source file's name and
+  line only, never its message. A name with no `/` passes these rules, so no call site logs an entry's or a file's
+  name: a rescan that reads every folder logs only the reason's code (`check-failed`, `entry-added`), never the folder
+  or the entry it names. No file contents are ever logged.
+- **Rule:** the report ("Save a report…") is shown whole before it is saved; the home's paths are left out of it by
+  default, and one switch puts them back, still only paths inside the home. It holds no scan's path: a scan's fallback
+  shows only its kind, the recent problems keep no detail, and the previous session's lines pass the same rules again.
+  It is written only where the user saves it, by the system's dialog, and is exactly the text that was shown; the app
+  sends it nowhere.
+- **Why:** paths alone reveal a lot about a person; a report is made to be read and passed on, so it must be safe to
+  read by anyone, and the user must see it first.
+- **Enforced by:** the rules of `crates/diagnostics/src/redact.rs` and their tests, negatives first
+  (`crates/diagnostics/src/tests/redact.rs`), and a property test that splices paths in and out of the home into
+  values (`tests/property.rs`); the report's tests and its golden text (`tests/report.rs`,
+  `crates/diagnostics/tests/golden/report.md`); the recent problems keep no `detail` (`crates/engine/src/problems.rs`
+  tests); `save_report` takes only the id of a text the app kept (`app/tauri/src/diagnostics/`); the session files are
+  written by `fresher-store` alone; a failed check's log lines name no entry or folder
+  (`a_failed_check_logs_no_entry_or_folder_name`, `crates/e2e/tests/diagnostics.rs`). Review for call sites: no file
+  contents and no entry's name in a log field.
+
 ## The user's own data
 
 - **Rule:** the `user-data` module (plan 061) only sizes the Photos libraries in `~/Pictures`, Mail's `V<digits>`

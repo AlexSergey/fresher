@@ -163,7 +163,7 @@ All delegated to the agent by the user on 2026-11-16, recommended option taken:
 4. **An ignore has no expiry**, and an ignored item stays ignored while its identity (its path) is the same.
 5. **An unreadable settings file blocks cleaning, not scanning** (already built in 008). Clearing the scan cache and
    the stale temporary files stays out: the app deletes only through `fresher-cleaner`, and no exception for its own
-   data folder is agreed ([deferred](../../deferred/own-data-clearing.md)).
+   data folder is agreed ([deferred](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/own-data-clearing.md)).
 6. **Target version 0.5.5** — the user's decision of 2026-11-16 (replacing the delegated 0.6.0): many features are still
    to come. Plan 009 targets 0.5.5 too: whichever branch is merged into `main` first bumps the workspace to 0.5.5, the
    second keeps it.

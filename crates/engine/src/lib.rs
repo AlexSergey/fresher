@@ -15,6 +15,7 @@ pub mod bench;
 mod bus;
 mod claims;
 mod cleanup;
+mod clear_cache;
 mod coverage;
 mod disk;
 mod engine;
@@ -42,6 +43,9 @@ mod point;
 mod point_home;
 #[cfg(test)]
 mod point_tests;
+mod problems;
+#[cfg(test)]
+mod problems_tests;
 mod recheck;
 mod registry;
 mod results;
@@ -51,6 +55,8 @@ mod scan_settings_tests;
 mod session;
 mod settings;
 mod state;
+#[cfg(test)]
+mod stats_tests;
 mod storage;
 mod suggestions;
 #[cfg(test)]

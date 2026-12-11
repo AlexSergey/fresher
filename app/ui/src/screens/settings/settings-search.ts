@@ -25,10 +25,11 @@ export type SearchHit = {
   readonly labelRanges: readonly Range[];
 };
 
-const CORE_SECTIONS = ['general', 'scan', 'ignored', 'permissions', 'updates', 'about'] as const;
+const CORE_SECTIONS = ['general', 'scan', 'ignored', 'permissions', 'updates', 'advanced', 'about'] as const;
 
 const SECTION_NAMES = {
   about: 'ui.screen.settings.group.about',
+  advanced: 'ui.screen.settings.group.advanced',
   general: 'ui.screen.settings.group.general',
   ignored: 'ui.screen.settings.group.ignored',
   permissions: 'ui.screen.settings.group.permissions',
@@ -106,9 +107,14 @@ export const settingsEntries = (
   });
   const core = CORE_SECTIONS.flatMap((kind): readonly SearchEntry[] => {
     const name = t(SECTION_NAMES[kind]);
-    // Updates says what it is about, so "version" finds it too.
+    // Updates and Advanced say what they are about, so "version" and "log" find them too.
     const section: SearchEntry = {
-      description: kind === 'updates' ? t('ui.screen.settings.updates.about') : '',
+      description:
+        kind === 'updates'
+          ? t('ui.screen.settings.updates.about')
+          : kind === 'advanced'
+            ? t('ui.screen.settings.advanced.about')
+            : '',
       key: null,
       label: name,
       page: { kind },

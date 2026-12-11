@@ -12,10 +12,10 @@ use fresher_core::{
     Build, Capability, CleanupId, Clock, Event, Finding, LeftOutCount, ModuleId, ModuleInfo, SCAN_ROOTS, ScanId,
     SettingKey, SettingValue,
 };
+use fresher_diagnostics::english;
 use fresher_engine::Engine;
 use serde::Serialize;
 
-use super::english::english;
 use super::files::{self, RunFiles};
 use super::record::{
     ACTED, ActionRecord, ClearItem, ClearRecord, FORMAT, FindingRecord, LeftOutRecord, ModuleRecord, Record,

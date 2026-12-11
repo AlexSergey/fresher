@@ -503,7 +503,21 @@
         "kind": "completed"
       },
       "scan": 1,
-      "settingsChanged": false
+      "settingsChanged": false,
+      "stats": {
+        "entries": 16,
+        "fallback": "no-cache",
+        "findings": 15,
+        "notScanned": 1,
+        "phases": {
+          "access": 0,
+          "commit": 0,
+          "modules": 0,
+          "total": 0,
+          "walk": 0
+        },
+        "unreadable": 0
+      }
     },
     "status": {
       "state": "idle"

@@ -32,11 +32,11 @@ something matched beyond what exists, and any diagnostics screen are deferred."
 
 ## Non-goals (deferred, each with its file in [`../../deferred/`](../../deferred/README.md))
 
-- [A log file of a session](../../deferred/session-log-file.md), opt-in, and the scan's phase timings.
-- [The bug-report file](../../deferred/bug-report-file.md) the user makes and sends, with the notice after an
+- [A log file of a session](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/session-log-file.md), opt-in, and the scan's phase timings.
+- [The bug-report file](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/bug-report-file.md) the user makes and sends, with the notice after an
   unexpected exit.
 - [Why an item matched](../../deferred/match-explanations.md), beyond the finding's reason text that exists today.
-- [A diagnostics corner](../../deferred/diagnostics-screen.md) of settings: versions, permissions, scan statistics,
+- [A diagnostics corner](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/diagnostics-screen.md) of settings: versions, permissions, scan statistics,
   recent problems, the problems of past cleanups.
 - Crash upload, telemetry, remote logging: forbidden, never planned.
 
@@ -202,7 +202,7 @@ Taken by delegation on 2026-11-17 (the user's instruction: accept the recommende
    that look at findings only, drops left-outs and says so in its doc comment; the testing harness and the engine keep
    them.
 4. **Left-outs are event-only, like a module's failure**: a scan restored from the cache shows no left-out lines.
-   Keeping them in the scan cache waits for the [diagnostics corner](../../deferred/diagnostics-screen.md).
+   Keeping them in the scan cache waits for the [diagnostics corner](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/diagnostics-screen.md).
    **Reworded 2026-11-17:** left-outs are event-only: after a restart the UI knows the restored scan only from the
    overview, so no left-out line shows until the next scan. (The restore runs during setup, before the UI subscribes,
    and its events are not replayed; modules without interests, such as the demo, do not run on a restore at all.)

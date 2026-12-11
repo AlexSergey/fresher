@@ -15,6 +15,7 @@ import appLeftoversTexts from '../../../../modules/app-leftovers/locales/en.json
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, needsStepCount, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the removed apps' leftovers module as the core streams it: `com.example.Gone` is no longer installed and
 // left caches, logs, settings, web data and a support folder; another app is open (its files left out as
@@ -180,6 +181,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

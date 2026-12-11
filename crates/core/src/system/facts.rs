@@ -391,6 +391,10 @@ mod tests {
     struct Held(Vec<PathBuf>);
 
     impl DiskWalk for Held {
+        fn clear_cache(&self) -> Result<(), crate::WalkError> {
+            Ok(())
+        }
+
         fn walk(
             &self,
             _request: &crate::WalkRequest<'_>,

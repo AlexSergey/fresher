@@ -16,6 +16,7 @@ import tempTexts from '../../../../modules/temp/locales/en.json' with { type: 'j
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { adminCount, keptCount, leftOutEntry, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 import { DEMO_MAP_COMPLETE } from './storage-map';
 
 // A scan of the temporary files module as the core streams it: old items in the user's temporary folder and in the
@@ -128,6 +129,7 @@ export const TEMP_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

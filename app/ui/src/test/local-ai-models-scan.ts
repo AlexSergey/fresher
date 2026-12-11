@@ -15,6 +15,7 @@ import { iconOf } from './category-icons';
 import { FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { adminCount, leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the local AI models module as the core streams it: two Hugging Face models and a dataset, an LM Studio
 // model are offered; one more Hugging Face model is left out (its folder is not the user's). The second scan has
@@ -204,6 +205,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

@@ -80,6 +80,7 @@ export const SettingsScreen = (): JSX.Element => {
             general={groups.general}
             groups={groups.modules}
             modules={modules ?? []}
+            onSelect={setPage}
             page={page}
             scan={groups.scan}
             settings={settings}

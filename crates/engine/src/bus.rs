@@ -1,19 +1,28 @@
 //! The event bus: every event goes to every live subscriber, in the order it was published.
 
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use fresher_core::Event;
+
+use crate::problems::Problems;
 
 /// Fans events out to subscribers. A subscriber whose receiver is gone is dropped; nobody is ever waited for.
 #[derive(Debug, Default)]
 pub struct EventBus {
     subscribers: Mutex<Vec<Sender<Event>>>,
+    /// Sees every event before the subscribers do.
+    problems: Option<Arc<Problems>>,
 }
 
 impl EventBus {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// A bus whose every event goes to `problems` first.
+    pub(crate) fn keeping(problems: Arc<Problems>) -> Self {
+        Self { subscribers: Mutex::default(), problems: Some(problems) }
     }
 
     /// A new receiver of every event published from now on.
@@ -25,6 +34,9 @@ impl EventBus {
 
     /// Sends a copy of `event` to every live subscriber.
     pub fn publish(&self, event: &Event) {
+        if let Some(problems) = &self.problems {
+            problems.observe(event);
+        }
         self.lock().retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }
 

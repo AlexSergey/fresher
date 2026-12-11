@@ -1,0 +1,153 @@
+/* The Advanced page: its line, then headed groups of facts, tiles and problems. */
+@layer components {
+  .about {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+  }
+
+  .page {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  /* A fact: its name at the start, its value at the end. */
+  .fact {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--space-3) 0;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    gap: var(--space-4);
+    line-height: var(--type-body-line);
+  }
+
+  .factName {
+    color: var(--text-secondary);
+  }
+
+  .factValue {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .block {
+    display: grid;
+    padding: var(--space-3) 0 var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .quiet {
+    margin: 0;
+    padding: var(--space-3) 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  /* The phase timings: a row of small tiles. */
+  .tiles {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    list-style: none;
+  }
+
+  .tileName {
+    color: var(--text-secondary);
+    font-size: var(--type-label-size);
+    font-weight: var(--type-label-weight);
+    letter-spacing: var(--type-label-tracking);
+    line-height: var(--type-label-line);
+    text-transform: uppercase;
+  }
+
+  .tileValue {
+    color: var(--text-primary);
+    font-size: var(--type-title-3-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--type-title-3-weight);
+    line-height: var(--type-title-3-line);
+  }
+
+  .problems {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .problems > * + * {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .problem {
+    display: grid;
+    padding: var(--space-3) 0;
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    gap: var(--space-1);
+    line-height: var(--type-body-line);
+  }
+
+  .problemTime {
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--type-footnote-line);
+  }
+
+  /* The problem's code, muted and in the mono face: what to quote in a report. */
+  .code {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .switchRow {
+    display: grid;
+    padding: var(--space-3) 0;
+    gap: var(--space-2);
+  }
+
+  /* The report dialog: the switch, a failure line and the text in a scrolling monospace block. */
+  .reportBody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .reportError {
+    margin: 0;
+    color: var(--level-high-fg);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .reportText {
+    overflow: auto;
+    max-height: 50vh;
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin: 0;
+    background-color: var(--surface-raised);
+    font-family: var(--font-mono);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+    user-select: text;
+    white-space: pre-wrap;
+  }
+}

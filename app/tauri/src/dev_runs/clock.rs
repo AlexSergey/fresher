@@ -1,6 +1,6 @@
 //! UTC date and time of a `SystemTime`, for the file names and the record.
 
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 /// A UTC instant in whole seconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,8 +30,9 @@ pub(crate) fn utc(time: SystemTime) -> Utc {
 }
 
 /// The instant `secs` whole seconds after the epoch.
+#[cfg(test)]
 pub(crate) fn at_secs(secs: u64) -> SystemTime {
-    SystemTime::UNIX_EPOCH + Duration::from_secs(secs)
+    SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs)
 }
 
 /// The proleptic Gregorian date of a day count since 1970-01-01 (eras of 400 years, March-based years).
@@ -66,6 +67,7 @@ impl Utc {
     }
 
     /// `YYYY-MM-DD`.
+    #[cfg(test)]
     pub(crate) fn date(&self) -> String {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
     }

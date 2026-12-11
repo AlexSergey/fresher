@@ -3,6 +3,7 @@ import type { Dictionary, Event, Finding, LeftOutCount, Overview } from '../ipc/
 import { APP_CACHES_DICTIONARY, cacheFinding, sized, text } from './app-caches-scan';
 import { FULL_COVERAGE } from './demo-scan';
 import { leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the browser and web-engine caches as the core streams it: three cache folders of two Chrome profiles, each
 // titled by its browser, profile and folder, two of Redis Insight's, titled by the app and the folder, and Firefox's
@@ -98,6 +99,7 @@ export const APP_CACHES_BROWSERS_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

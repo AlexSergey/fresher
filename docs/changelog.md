@@ -22,6 +22,19 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Steps for what Fresher could not see**: a place it was not allowed into is a step on Suggestions,
   "Turn on Full Disk Access".
 
+### Advanced and reports
+
+- **Settings has a new page, Advanced**, that answers "is Fresher working, and what did it not do?": the version and
+  your Mac, the permissions, the last scan's numbers with the time each phase took, and the recent problems, in plain
+  words and with no file paths.
+- **Save a report…** shows you the whole report first, leaves the paths of your home folder out unless you ask for
+  them, and writes it only where you save it. Fresher sends nothing: you read it and you send it yourself.
+- **After a crash, Fresher says so** on the next start and offers the report.
+- **A log of the session**: Fresher keeps its recent log in memory, and "Record a log file for this session" writes it
+  to its own folder until you quit. It shows your home as `~` and leaves out any other path.
+- **Clear the scan cache** in "Fresher's own data" forgets what Fresher remembers of the last scan, so the next scan
+  reads every folder again. Nothing on your disk is removed.
+
 ### What Fresher finds
 
 - **Swap in use and a macOS update waiting to be installed** are named under "Your data and the system", with where

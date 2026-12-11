@@ -16,6 +16,7 @@ import { iconOf } from './category-icons';
 import { accessStatus, FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { adminCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the unused toolchains module as the core streams it, with the Node switch on: two Rust toolchains and a
 // Node version are offered; another Node version is left out (it belongs to another user). An item is offered or left
@@ -190,6 +191,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

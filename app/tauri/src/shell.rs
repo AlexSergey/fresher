@@ -3,6 +3,7 @@
 //! While a cleanup runs, closing the window or quitting from the app menu (⌘Q) asks first. When the window gains
 //! focus the system's permissions are checked again, off the event loop's thread.
 
+use crate::diagnostics::Session;
 use crate::instance::InstanceLock;
 use crate::start_failure::holds_exit;
 use fresher_core::{CommandError, EngineStatus, Operation};
@@ -120,10 +121,13 @@ pub(crate) fn quit_after_cleanup<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Cancels the running operation (a scan, or a cleanup after the item in flight) and waits for its thread, so the
-/// process ends with nothing half done.
+/// process ends with nothing half done; then the session is marked as ended cleanly.
 pub(crate) fn on_exit<R: Runtime>(app: &AppHandle<R>) {
     if let Some(engine) = app.try_state::<Engine>() {
         engine.shutdown();
+    }
+    if let Some(session) = app.try_state::<Session>() {
+        session.end();
     }
 }
 

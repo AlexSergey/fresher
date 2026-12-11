@@ -28,6 +28,10 @@ impl Answers {
 }
 
 impl DiskWalk for Answers {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        Ok(())
+    }
+
     fn walk(
         &self,
         _request: &WalkRequest<'_>,

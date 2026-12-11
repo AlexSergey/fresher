@@ -23,6 +23,10 @@ struct FakeWalk {
 }
 
 impl DiskWalk for FakeWalk {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        Ok(())
+    }
+
     fn walk(
         &self,
         _request: &WalkRequest<'_>,

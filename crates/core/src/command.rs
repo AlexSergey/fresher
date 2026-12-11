@@ -10,8 +10,8 @@ use crate::settings::schema::ENABLED;
 use crate::{
     AccessStatus, Availability, ByteSize, CategoryDescriptor, CategoryId, CleanupId, CommandError, Coverage,
     DangerLevel, Finding, FindingId, ModuleDescriptor, ModuleGroup, ModuleId, NodeId, Removability, ResolvedSettings,
-    ScanId, ScanKind, ScanOutcome, SettingDescriptor, SettingKey, SettingProblem, SettingValue, SettingsSchema, Sizes,
-    Timestamp,
+    ScanId, ScanKind, ScanOutcome, ScanStats, SettingDescriptor, SettingKey, SettingProblem, SettingValue,
+    SettingsSchema, Sizes, Timestamp,
 };
 
 /// A long operation of the engine; only one runs at a time.
@@ -185,6 +185,8 @@ pub struct LastScan {
     /// A setting that applies at the next scan changed since this scan: "Rescan to apply".
     #[serde(rename = "settingsChanged")]
     pub settings_changed: bool,
+    /// What the scan read and how long each phase took.
+    pub stats: ScanStats,
 }
 
 /// The findings of one category in the last scan.
@@ -501,7 +503,7 @@ mod tests {
             Access, AccessStatus, Availability, ByteSize, Capability, CapabilityState, CategoryDescriptor, CategoryId,
             CategoryInfo, CategoryTotal, Coverage, DangerLevel, EngineStatus, FindingOrder, FindingsQuery, LastScan,
             Locale, Locales, ModuleDescriptor, ModuleGroup, ModuleId, ModuleInfo, Need, Operation, Overview, ScanId,
-            ScanKind, ScanOutcome, SettingDescriptor, SettingKey, SettingKind, SettingUpdate, SettingValue,
+            ScanKind, ScanOutcome, ScanStats, SettingDescriptor, SettingKey, SettingKind, SettingUpdate, SettingValue,
             SettingsFile, SettingsSchema, SettingsView, Sizes, StoredSettings, Timestamp,
         };
 
@@ -515,6 +517,7 @@ mod tests {
                 coverage: Coverage::default(),
                 changed_since: None,
                 settings_changed: false,
+                stats: ScanStats::default(),
             };
             let changed = LastScan { changed_since: Some(crate::CleanupId::new(5)), ..last.clone() };
             assert_eq!(serde_json::to_value(changed).unwrap()["changedSince"], 5);
@@ -528,6 +531,14 @@ mod tests {
                     "kind": { "kind": "rescan", "changedFolders": 4 },
                     "coverage": { "notEntered": [], "unreadable": [] },
                     "settingsChanged": false,
+                    "stats": {
+                        "entries": 0,
+                        "unreadable": 0,
+                        "notScanned": 0,
+                        "findings": 0,
+                        "fallback": null,
+                        "phases": { "access": 0, "walk": 0, "modules": 0, "commit": 0, "total": 0 },
+                    },
                 })
             );
         }

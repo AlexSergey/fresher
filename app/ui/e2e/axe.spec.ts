@@ -12,6 +12,7 @@ import {
   tickItemsOf,
 } from './support/cards';
 import { requestQuit } from './support/cleanup-mock';
+import { advancedGroup, diagnosticsWith, exitNotice, openReport } from './support/diagnostics';
 import { openFirstRun, toNotYet, toOn, toWaiting } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
@@ -772,6 +773,31 @@ test.describe('positive cases', () => {
       await open(page, SCRIPTS.settings);
       await go(page, 'Settings', 'General');
       await expect(page.getByRole('button', { name: 'Reset all settings…' })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the Advanced page of the settings', async ({ page }) => {
+      await open(page, diagnosticsWith({ getPreviousExit: { kind: 'clean' } }));
+      await go(page, 'Settings', 'General');
+      await settingsPage(page, 'Advanced', 'Advanced');
+      await expect(advancedGroup(page, 'Recent problems')).toContainText('The Demo module could not finish.');
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the report dialog', async ({ page }) => {
+      await open(page, diagnosticsWith({ getPreviousExit: { kind: 'clean' } }));
+      await go(page, 'Settings', 'General');
+      await settingsPage(page, 'Advanced', 'Advanced');
+      await openReport(page);
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('the notice after an unexpected exit', async ({ page }) => {
+      await open(page, diagnosticsWith({}));
+      await expect(exitNotice(page)).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);
     });

@@ -36,6 +36,20 @@
       "kind": "partial"
     },
     "scan": 1,
-    "settingsChanged": false
+    "settingsChanged": false,
+    "stats": {
+      "entries": 5,
+      "fallback": null,
+      "findings": 8,
+      "notScanned": 1,
+      "phases": {
+        "access": 0,
+        "commit": 0,
+        "modules": 0,
+        "total": 0,
+        "walk": 0
+      },
+      "unreadable": 0
+    }
   }
 }

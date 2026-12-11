@@ -22,6 +22,7 @@ import {
   FULL_COVERAGE,
   IDLE,
 } from '../test/demo-scan';
+import { noStats } from '../test/scan-stats';
 import { SAMPLE_STORAGE_MAP } from '../test/storage-map';
 import { type CoreAction, type CoreState, INITIAL_STATE, reduce } from './reduce';
 import { NOTHING_SELECTED } from './selection';
@@ -205,6 +206,7 @@ describe('reduce', () => {
             outcome: { kind: 'partial' },
             scan: 1,
             settingsChanged: false,
+            stats: noStats,
           },
         }),
       ]);

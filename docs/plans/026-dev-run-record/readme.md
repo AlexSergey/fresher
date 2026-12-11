@@ -88,7 +88,7 @@ and run the checks.
 
 ## Ideas and deferred items this touches
 
-- [A log file of a session](../../deferred/session-log-file.md): stays deferred; this plan's writer (a new file per
+- [A log file of a session](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/session-log-file.md): stays deferred; this plan's writer (a new file per
   run, an append-only event file, an atomic snapshot) and its English texts are there to reuse (02/03 writes it in).
 - [The debug panel and the developer command line](../../deferred/dev-debug-panel.md): its "print a dry run" is
   answered on the real Mac by the dry run and the record; the panel and the rest stay deferred (02/03 writes it in).

@@ -60,7 +60,7 @@ impl InstallRecords for MacInstallRecords {
     }
 }
 
-/// The receipt in `file`, or `None` (logged by its file name) when it cannot be read, names no package or has no time.
+/// The receipt in `file`, or `None` (logged without its name) when it cannot be read, names no package or has no time.
 fn receipt(file: &std::path::Path) -> Option<Receipt> {
     let read = || {
         let strings = read_strings(&read_capped(file)?).ok()?;
@@ -70,7 +70,7 @@ fn receipt(file: &std::path::Path) -> Option<Receipt> {
     };
     let receipt = read();
     if receipt.is_none() {
-        tracing::warn!(file = ?file.file_name(), "an installer receipt is skipped");
+        tracing::warn!("an installer receipt is skipped");
     }
     receipt
 }

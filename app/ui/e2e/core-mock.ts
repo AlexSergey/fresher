@@ -110,6 +110,7 @@ import {
   DEV_CACHES_XCODE_OPEN_OVERVIEW,
   DEV_CACHES_XCODE_OPEN_SCAN,
 } from '../src/test/dev-caches-scan';
+import { WITH_PROBLEMS } from '../src/test/diagnostics';
 import {
   DOCKER_DICTIONARY,
   DOCKER_MODULES,
@@ -333,6 +334,7 @@ type ByCommand = {
   readonly cancelScan: string;
   readonly checkInsights: string;
   readonly eventAt: string;
+  readonly getDiagnostics: string;
   readonly getFindings: string;
   readonly getOverview: string;
   readonly getStorageMap: string;
@@ -350,9 +352,12 @@ type ByCommand = {
   // How many events a scan paced by `interval` streams.
   readonly paced: number;
   readonly pageOf: string;
+  readonly prepareReport: string;
   readonly recheck: NonNullable<CoreScript['recheck']> | null;
+  readonly recordSessionLog: string;
   readonly refusals: Readonly<Record<string, Refusal>>;
   readonly release: string;
+  readonly saveReport: string;
   readonly scan: readonly Event[];
   readonly scanned: null | Overview;
   readonly scanning: null | Overview;
@@ -448,6 +453,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     cancelScan: COMMANDS.cancelScan,
     checkInsights: COMMANDS.checkInsights,
     eventAt: EVENT_AT,
+    getDiagnostics: COMMANDS.getDiagnostics,
     getFindings: COMMANDS.getFindings,
     getOverview: COMMANDS.getOverview,
     getStorageMap: COMMANDS.getStorageMap,
@@ -464,9 +470,12 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     overviewOf: OVERVIEW_OF,
     paced: script.interval === undefined ? 0 : (script.scan ?? []).length,
     pageOf: PAGE_OF,
+    prepareReport: COMMANDS.prepareReport,
     recheck: script.recheck ?? null,
+    recordSessionLog: COMMANDS.recordSessionLog,
     refusals: byCommand(script.refusals),
     release: RELEASE,
+    saveReport: COMMANDS.saveReport,
     scan: script.interval === undefined ? (script.scan ?? []) : [],
     scanned: script.scanned ?? null,
     scanning: script.scanning ?? null,
@@ -500,7 +509,11 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     let listed = 0;
     const opened: number[] = [];
 
-    Object.assign(globalThis, { __openedTrash: opened });
+    // The report's calls: the paths each `prepare_report` was asked with, and the ids `save_report` was asked to write.
+    const reportPaths: unknown[] = [];
+    const reportsSaved: unknown[] = [];
+
+    Object.assign(globalThis, { __openedTrash: opened, __reportPaths: reportPaths, __reportsSaved: reportsSaved });
 
     const send = (events: readonly Event[]): void => {
       const deliver = channel === undefined ? undefined : callbacks.get(channel);
@@ -587,6 +600,31 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
       },
     });
 
+    // The report's commands and the log's switch (the Advanced page): the text shows the paths switch, the log's state
+    // answers what the switch set, and the calls are kept for the test to read.
+    const diagnosticsOf = (command: string, args: Readonly<Record<string, unknown>>): Promise<unknown> | undefined => {
+      if (command === core.prepareReport && command in answers) {
+        const preview = answers[command] as { readonly text: string };
+
+        reportPaths.push(args.paths);
+
+        return Promise.resolve({
+          ...preview,
+          text: args.paths === 'in-home' ? `${preview.text}\nOpened: ~/Projects/app` : preview.text,
+        });
+      }
+      if (command === core.recordSessionLog && core.getDiagnostics in answers) {
+        const state = answers[core.getDiagnostics] as { readonly log: object };
+
+        answers[core.getDiagnostics] = { ...state, log: { ...state.log, recording: args.on } };
+      }
+      if (command === core.saveReport) {
+        reportsSaved.push(args.id);
+      }
+
+      return undefined;
+    };
+
     // `get_trash` answers the script's view (none by default); `open_trash` records the index, or refuses one the last
     // answer did not have.
     const trashOf = (command: string, args: Readonly<Record<string, unknown>>): Promise<unknown> | undefined => {
@@ -658,6 +696,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
             ignoring?.(command, args, answers) ??
             largest?.(command, args) ??
             apps?.(command, args) ??
+            diagnosticsOf(command, args) ??
             trashOf(command, args));
 
       if (answered !== undefined) {
@@ -798,13 +837,27 @@ const ANSWERS = {
     version: '0.0.1',
   },
   cancelScan: null,
+  clearScanCache: { budget: 50_000_000, total: 1_000_000 },
   getAccessStatus: GRANTED,
+  getDiagnostics: {
+    access: GRANTED,
+    chip: 'apple-silicon',
+    lastScan: null,
+    log: { dropped: 0, lines: 0, recording: false },
+    macos: '15.2',
+    previousExit: { kind: 'clean' },
+    problems: { dropped: 0, problems: [] },
+  },
   getDictionary: { ...SCRIPTS_DICTIONARY, ...STORAGE_DICTIONARY },
   getModules: DEMO_MODULES,
   getOverview: IDLE,
+  getPreviousExit: { kind: 'clean' },
   getSettings: DEMO_SETTINGS,
   getStorageMap: DEMO_MAP_NO_SCAN,
   getStorageMeaning: DEMO_MEANING_SCANNING,
+  prepareReport: { fileName: 'fresher-report.txt', id: 1, text: '# Fresher report' },
+  recordSessionLog: { dropped: 0, lines: 0, recording: true },
+  saveReport: 'saved',
   startScan: 1,
   updateSetting: null,
 } as const;
@@ -1580,6 +1633,26 @@ export const SCRIPTS = {
         home: '/Users/someone',
         version: '0.1.0',
       },
+    },
+  },
+  // Settings with the Advanced page's answers: a scan, two problems, the last session ended unexpectedly, the report's
+  // text, and the scan cache cleared by a press.
+  diagnostics: {
+    answers: {
+      ...ANSWERS,
+      getDiagnostics: WITH_PROBLEMS,
+      getDictionary: {
+        ...ANSWERS.getDictionary,
+        ...ACCESS_DICTIONARY,
+        'core.access.state.granted': 'Allowed',
+        'core.access.state.not-asked': 'Not asked yet',
+        'core.problem.module-failed': 'The Demo module could not finish.',
+        'core.problem.scan-stopped': 'The scan was stopped before it finished.',
+      },
+      getOwnData: { budget: 50_000_000, total: 2_000_000 },
+      getPreviousExit: { kind: 'unexpected', recordedLog: false },
+      getSettings: SETTINGS_OF_EVERY_KIND,
+      prepareReport: { fileName: 'fresher-report.txt', id: 1, text: '# Fresher report\n\n## This Mac\nmacOS 15.2' },
     },
   },
   // Xcode's scan with the docker module describing OrbStack (answered, four parts, three commands) and offering nothing.

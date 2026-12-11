@@ -25,6 +25,8 @@ pub trait DiskWalk: Send + Sync {
     ) -> Result<WalkSummary, WalkError>;
     /// Records the scan's claims and keeps its state; called only after a walk that was not cancelled.
     fn commit(&self, claims: &[ClaimedPath]) -> Result<Arc<dyn DiskState>, WalkError>;
+    /// Empties the cache of the last tree, so the next walk reads every folder. Deletes nothing.
+    fn clear_cache(&self) -> Result<(), WalkError>;
     /// What the last walk saw below each of `queries`, in their order, from its tree before `commit`: no disk is
     /// read. `None` for a path that is not a folder of that tree (never
     /// walked, inside a folder claimed whole, a link, a file) and for every query before any walk.
@@ -103,7 +105,7 @@ pub struct ClaimedPath {
 
 /// Why a walk asked for a rescan read every folder instead. Logged by the engine and kept in the development run
 /// record, never shown in the interface.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum FullScanReason {
     NoCache,
@@ -121,11 +123,30 @@ pub enum FullScanReason {
     AskedByUser,
 }
 
+impl FullScanReason {
+    /// The reason's kebab-case name without its details: what the log keeps, since a failed check names an entry.
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::NoCache => "no-cache",
+            Self::BrokenCache => "broken-cache",
+            Self::OtherFingerprint => "other-fingerprint",
+            Self::OtherRoots => "other-roots",
+            Self::OtherAvoidList => "other-avoid-list",
+            Self::OtherVolume => "other-volume",
+            Self::JournalGap(_) => "journal-gap",
+            Self::TooManyChanges => "too-many-changes",
+            Self::CheckFailed(_) => "check-failed",
+            Self::AskedByUser => "asked-by-user",
+        }
+    }
+}
+
 /// The first folder of a rescan's sample that differed from the cached tree, and how.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckFailure {
     /// The folder as a path inside its scan root; empty for the root itself.
+    #[ts(type = "string")]
     pub folder: PathBuf,
     pub difference: CheckDifference,
     /// How many folders of the sample differed.
@@ -133,7 +154,7 @@ pub struct CheckFailure {
 }
 
 /// What the check of a rescan found different in a folder; an entry is named by its name in the folder.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum CheckDifference {
     /// The folder's identity could not be read.
@@ -147,17 +168,34 @@ pub enum CheckDifference {
     /// The small files folded into the folder differ, first in this part of their sums.
     Folded(FoldedPart),
     /// A kept entry of the tree is not in the listing.
-    EntryMissing(PathBuf),
+    EntryMissing(#[ts(type = "string")] PathBuf),
     /// The listing holds an entry the tree does not keep.
-    EntryAdded(PathBuf),
+    EntryAdded(#[ts(type = "string")] PathBuf),
     /// A kept entry is of another kind.
-    Kind(PathBuf),
+    Kind(#[ts(type = "string")] PathBuf),
     /// A kept file has other sizes.
-    Size(PathBuf),
+    Size(#[ts(type = "string")] PathBuf),
+}
+
+impl CheckDifference {
+    /// The difference's kebab-case name without the entry it names: what the log keeps.
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::NotIdentified => "not-identified",
+            Self::NotRead => "not-read",
+            Self::Summed => "summed",
+            Self::Incomplete => "incomplete",
+            Self::Folded(_) => "folded",
+            Self::EntryMissing(_) => "entry-missing",
+            Self::EntryAdded(_) => "entry-added",
+            Self::Kind(_) => "kind",
+            Self::Size(_) => "size",
+        }
+    }
 }
 
 /// A part of the sums of a folder's folded files.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
 pub enum FoldedPart {
     Files,
@@ -242,6 +280,8 @@ pub enum WalkError {
     RootUnreadable { index: usize, kind: io::ErrorKind },
     #[error("the scan could not be committed: {kind}")]
     Commit { kind: io::ErrorKind },
+    #[error("the scan cache could not be cleared: {kind}")]
+    ClearCache { kind: io::ErrorKind },
 }
 
 #[cfg(test)]
@@ -317,6 +357,48 @@ mod tests {
                 serde_json::to_value(FullScanReason::CheckFailed(folded)).unwrap()["check-failed"]["difference"],
                 serde_json::json!({ "folded": "logical" })
             );
+        }
+
+        #[test]
+        fn a_code_is_the_serialized_name_without_its_details() {
+            use std::path::PathBuf;
+
+            use crate::{CheckDifference, CheckFailure, FoldedPart, FullScanReason, JournalGap};
+
+            let named = |value: serde_json::Value| {
+                value.as_str().or_else(|| value.as_object()?.keys().next().map(String::as_str)).unwrap().to_owned()
+            };
+            let entry = || PathBuf::from("secret-name");
+            let differences = [
+                CheckDifference::NotIdentified,
+                CheckDifference::NotRead,
+                CheckDifference::Summed,
+                CheckDifference::Incomplete,
+                CheckDifference::Folded(FoldedPart::Files),
+                CheckDifference::EntryMissing(entry()),
+                CheckDifference::EntryAdded(entry()),
+                CheckDifference::Kind(entry()),
+                CheckDifference::Size(entry()),
+            ];
+            for difference in differences {
+                assert_eq!(difference.code(), named(serde_json::to_value(&difference).unwrap()));
+            }
+            let failure = CheckFailure { folder: entry(), difference: CheckDifference::Kind(entry()), folders: 1 };
+            let reasons = [
+                FullScanReason::NoCache,
+                FullScanReason::BrokenCache,
+                FullScanReason::OtherFingerprint,
+                FullScanReason::OtherRoots,
+                FullScanReason::OtherAvoidList,
+                FullScanReason::OtherVolume,
+                FullScanReason::JournalGap(JournalGap::Reset),
+                FullScanReason::TooManyChanges,
+                FullScanReason::CheckFailed(failure),
+                FullScanReason::AskedByUser,
+            ];
+            for reason in reasons {
+                assert_eq!(reason.code(), named(serde_json::to_value(&reason).unwrap()));
+            }
         }
 
         #[test]

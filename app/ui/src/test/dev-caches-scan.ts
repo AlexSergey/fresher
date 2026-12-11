@@ -16,6 +16,7 @@ import devCachesTexts from '../../../../modules/dev-caches/locales/en.json' with
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { adminCount, leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // Scans of the developer caches module as the core streams them. The module's own texts are read from its locale
 // file, so a changed text changes the tests. Shared by the e2e files.
@@ -229,6 +230,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

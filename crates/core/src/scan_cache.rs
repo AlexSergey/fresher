@@ -13,6 +13,8 @@ pub trait ScanCache: Send + Sync {
     fn load_previous(&self, scope: ScopeKey) -> Result<Option<Vec<u8>>, StoreError>;
     /// Makes `body` the current generation of `scope`; the current one becomes the previous.
     fn save(&self, scope: ScopeKey, body: &[u8]) -> Result<(), StoreError>;
+    /// Empties every generation that exists, so the next scan reads every folder. Nothing is created or deleted.
+    fn clear(&self) -> Result<(), StoreError>;
 }
 
 /// What a cache is of: a stable hash of the canonical scan roots and their volume ids.

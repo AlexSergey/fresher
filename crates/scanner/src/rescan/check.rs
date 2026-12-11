@@ -93,7 +93,11 @@ pub(crate) fn not_named(tree: &Tree, differed: Vec<Differed>, changes: &[Changes
 pub(crate) fn failure(tree: &Tree, differed: Vec<Differed>) -> Option<CheckFailure> {
     let folders = u32::try_from(differed.len()).unwrap_or(u32::MAX);
     let (node, difference) = differed.into_iter().next()?;
-    tracing::warn!(folders, ?difference, "the journal missed changes the check found; a full scan follows");
+    tracing::warn!(
+        folders,
+        difference = difference.code(),
+        "the journal missed changes the check found; a full scan follows"
+    );
     Some(CheckFailure { folder: inside_root(tree, node), difference, folders })
 }
 

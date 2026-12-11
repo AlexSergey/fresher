@@ -1030,6 +1030,7 @@ version = "0.3.0"
 dependencies = [
  "fresher-cleaner",
  "fresher-core",
+ "fresher-diagnostics",
  "fresher-engine",
  "fresher-macos",
  "fresher-module-ai-assistants",
@@ -1093,11 +1094,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fresher-diagnostics"
+version = "0.3.0"
+dependencies = [
+ "fresher-core",
+ "fresher-testing",
+ "proptest",
+ "tracing",
+]
+
+[[package]]
 name = "fresher-e2e"
 version = "0.3.0"
 dependencies = [
  "fresher-cleaner",
  "fresher-core",
+ "fresher-diagnostics",
  "fresher-engine",
  "fresher-macos",
  "fresher-module-ai-assistants",
@@ -1124,6 +1136,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "tracing",
 ]
 
 [[package]]

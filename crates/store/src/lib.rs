@@ -14,6 +14,7 @@ mod migrate;
 mod own_files;
 mod points;
 mod scan_cache;
+mod session;
 mod settings_file;
 mod versioned;
 
@@ -23,4 +24,5 @@ pub use journal::FileCleanupJournal;
 pub use own_files::atomically_written_files;
 pub use points::{FileScanPoints, PointsRead, StoredApp, StoredCategory, StoredFolder, StoredModule, StoredPoint};
 pub use scan_cache::{CachePolicy, FileScanCache};
+pub use session::{FileSessionLog, FileSessionMarker, LastSession, SESSION_LOG_CAP};
 pub use settings_file::FileSettingsStore;

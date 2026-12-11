@@ -4,7 +4,6 @@
 
 pub(crate) mod clock;
 pub(crate) mod commands;
-pub(crate) mod english;
 pub(crate) mod files;
 pub(crate) mod record;
 pub(crate) mod run;

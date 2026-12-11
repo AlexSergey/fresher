@@ -140,6 +140,22 @@ pub(crate) fn engine_with_points(
     access: FakeAccess,
     points: Arc<dyn fresher_core::ScanPoints>,
 ) -> Engine {
+    let mut registry = Registry::new().unwrap();
+    registry.register(Box::new(DemoModule::new().unwrap())).unwrap();
+    registry.register(Box::new(Probe::new())).unwrap();
+    engine_with_registry(root, data, journal, reader, access, points, registry)
+}
+
+/// [`engine_with_points`], the modules of `registry` in place of the demo and the probe.
+pub(crate) fn engine_with_registry(
+    root: &Path,
+    data: &Path,
+    journal: Arc<dyn ChangeJournal>,
+    reader: Arc<dyn FolderReader>,
+    access: FakeAccess,
+    points: Arc<dyn fresher_core::ScanPoints>,
+    registry: Registry,
+) -> Engine {
     let volumes = FakeVolumes::default()
         .with("/", VolumeFacts { id: VolumeId::new(1), device: 1, case_sensitive: false, used: ByteSize::new(1) });
     let options = ScannerOptions {
@@ -151,9 +167,6 @@ pub(crate) fn engine_with_points(
     let cache = Arc::new(FileScanCache::new(DataFolder::open(data).unwrap()));
     let scanner = Scanner::new(reader, Arc::new(volumes), journal, cache, home_anchor(root), options)
         .with_clock(Arc::clone(&clock) as _);
-    let mut registry = Registry::new().unwrap();
-    registry.register(Box::new(DemoModule::new().unwrap())).unwrap();
-    registry.register(Box::new(Probe::new())).unwrap();
     let ports = Ports {
         walk: Arc::new(scanner),
         settings: Arc::new(FileSettingsStore::new(DataFolder::open(data).unwrap())),

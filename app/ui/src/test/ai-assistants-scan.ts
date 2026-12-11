@@ -15,6 +15,7 @@ import aiAssistantsTexts from '../../../../modules/ai-assistants/locales/en.json
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the AI assistants module as the core streams it: two old Claude Code sessions, one of a project that is
 // still there and one of a project Fresher did not find, and one session left out (written to recently). The texts are the module's own and the core's, read from their locale
@@ -129,6 +130,7 @@ export const AI_ASSISTANTS_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

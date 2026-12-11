@@ -9,6 +9,7 @@ import type {
 } from '../ipc/bindings.generated';
 
 import { DEMO_DICTIONARY, FULL_COVERAGE } from './demo-scan';
+import { noStats } from './scan-stats';
 
 // A scan of many findings of the demo module, the same on every run: for the unit tests, the e2e mock and the
 // performance spec. Sizes spread over four orders of magnitude (10 kB to 100 MB), every danger level appears.
@@ -148,6 +149,7 @@ export const largeScan = ({
         outcome: { kind: 'completed' },
         scan: 1,
         settingsChanged: false,
+        stats: noStats,
       },
       status: { state: 'idle' },
       suggestions: [],

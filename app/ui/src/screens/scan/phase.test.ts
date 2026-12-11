@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { LastScan, ScanOutcome } from '../../ipc/bindings.generated';
 
 import { FULL_COVERAGE } from '../../test/demo-scan';
+import { noStats } from '../../test/scan-stats';
 import { phaseOf, scanFailure } from './phase';
 
 const REASON = { args: {}, key: 'core.scan.outcome.failed' };
@@ -14,6 +15,7 @@ const last = (outcome: ScanOutcome): LastScan => ({
   outcome,
   scan: 1,
   settingsChanged: false,
+  stats: noStats,
 });
 
 describe('phaseOf', () => {

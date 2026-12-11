@@ -76,7 +76,7 @@ tests run over every `CommandError` through `one_of_each`, so they cover `Unknow
 
 - [Best practices](../../ideas/best-practices.md): "reasons for every skip" (built here for modules), "why it matched,
   and how sure" and the read-only report ([deferred](../../deferred/match-explanations.md),
-  [deferred](../../deferred/bug-report-file.md)).
+  [deferred](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/bug-report-file.md)).
 - The [storage explainer](../../ideas/storage-explainer.md): its "not measured" reasons are plan 012's; this plan
   adds nothing to them.
 

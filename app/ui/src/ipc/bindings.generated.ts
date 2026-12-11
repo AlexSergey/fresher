@@ -77,7 +77,7 @@ export type Refusal = { error: CommandError, text: Text, };
  * Why a command was refused; serialized with a `code` tag. The UI shows `text()`, never the `Display` form, which is
  * for logs.
  */
-export type CommandError = { "code": "busy", running: Operation, } | { "code": "not-running" } | { "code": "unknown-finding", id: FindingId, } | { "code": "unknown-module", id: string, } | { "code": "unknown-setting", key: string, } | { "code": "invalid-setting-value", key: SettingKey, } | { "code": "unknown-locale", locale: string, } | { "code": "settings-read-only" } | { "code": "storage" } | { "code": "no-scan" } | { "code": "stale-node" } | { "code": "missing-capability", capability: Capability, } | { "code": "no-settings-pane", capability: Capability, } | { "code": "internal" } | { "code": "unknown-category", id: string, } | { "code": "nothing-to-clean" } | { "code": "too-many-items", limit: number, } | { "code": "plan-gone" } | { "code": "plan-mismatch" } | { "code": "cleaning-blocked", reason: BlockedReason, } | { "code": "unknown-cleanup", id: CleanupId, } | { "code": "unknown-cleanup-item" } | { "code": "not-in-trash" } | { "code": "cannot-ignore" } | { "code": "unknown-volume" } | { "code": "unknown-group", id: string, } | { "code": "nothing-to-reveal" } | { "code": "unknown-trash", index: number, } | { "code": "not-own-item" } | { "code": "unknown-app", id: AppId, } | { "code": "uninstall-refused", reason: NotOffered, } | { "code": "agreement-changed" } | { "code": "high-risk-not-understood" } | { "code": "high-withheld" } | { "code": "not-there" };
+export type CommandError = { "code": "busy", running: Operation, } | { "code": "not-running" } | { "code": "unknown-finding", id: FindingId, } | { "code": "unknown-module", id: string, } | { "code": "unknown-setting", key: string, } | { "code": "invalid-setting-value", key: SettingKey, } | { "code": "unknown-locale", locale: string, } | { "code": "settings-read-only" } | { "code": "storage" } | { "code": "no-scan" } | { "code": "stale-node" } | { "code": "missing-capability", capability: Capability, } | { "code": "no-settings-pane", capability: Capability, } | { "code": "internal" } | { "code": "unknown-category", id: string, } | { "code": "nothing-to-clean" } | { "code": "too-many-items", limit: number, } | { "code": "plan-gone" } | { "code": "plan-mismatch" } | { "code": "cleaning-blocked", reason: BlockedReason, } | { "code": "unknown-cleanup", id: CleanupId, } | { "code": "unknown-cleanup-item" } | { "code": "not-in-trash" } | { "code": "cannot-ignore" } | { "code": "unknown-volume" } | { "code": "unknown-group", id: string, } | { "code": "nothing-to-reveal" } | { "code": "unknown-trash", index: number, } | { "code": "not-own-item" } | { "code": "unknown-app", id: AppId, } | { "code": "uninstall-refused", reason: NotOffered, } | { "code": "agreement-changed" } | { "code": "high-risk-not-understood" } | { "code": "high-withheld" } | { "code": "not-there" } | { "code": "report-gone" };
 
 /**
  * The answer of `get_overview`.
@@ -140,7 +140,11 @@ changedSince?: CleanupId,
 /**
  * A setting that applies at the next scan changed since this scan: "Rescan to apply".
  */
-settingsChanged: boolean, };
+settingsChanged: boolean, 
+/**
+ * What the scan read and how long each phase took.
+ */
+stats: ScanStats, };
 
 /**
  * The sizes of the ignore lists, for the overview's quiet note.
@@ -1474,3 +1478,152 @@ export type SuggestionTotal = { section: SuggestionSection, lines: number, sizes
  * All the lines of Suggestions and their sizes, every section together.
  */
 export type SuggestionsTotal = { lines: number, sizes: Sizes, };
+
+/**
+ * What one scan read and how long each phase took, on the engine's clock.
+ */
+export type ScanStats = { 
+/**
+ * Entries the walk read; 0 for a walk that did not end.
+ */
+entries: number, 
+/**
+ * Folders that could not be read, every reason summed.
+ */
+unreadable: number, 
+/**
+ * Folders not entered on purpose (other volumes, avoided places).
+ */
+notScanned: number, 
+/**
+ * Findings of this scan, the withheld and the ignored ones included.
+ */
+findings: number, 
+/**
+ * Why a rescan read every folder; `None` when it did not.
+ */
+fallback: FullScanReason | null, phases: ScanPhases, };
+
+/**
+ * Milliseconds per phase; `total` is from `ScanStarted` to `ScanFinished` (the phases need not add up to it). A
+ * phase that did not run is 0.
+ */
+export type ScanPhases = { 
+/**
+ * The permissions and the tools checked.
+ */
+access: number, 
+/**
+ * The walk, the modules' `on_match` included.
+ */
+walk: number, 
+/**
+ * Every module's `finish`.
+ */
+modules: number, 
+/**
+ * The claims resolved and the state committed, the cache's save included.
+ */
+commit: number, total: number, };
+
+/**
+ * Why a walk asked for a rescan read every folder instead. Logged by the engine and kept in the development run
+ * record, never shown in the interface.
+ */
+export type FullScanReason = "no-cache" | "broken-cache" | "other-fingerprint" | "other-roots" | "other-avoid-list" | "other-volume" | { "journal-gap": JournalGap } | "too-many-changes" | { "check-failed": CheckFailure } | "asked-by-user";
+
+/**
+ * The first folder of a rescan's sample that differed from the cached tree, and how.
+ */
+export type CheckFailure = { 
+/**
+ * The folder as a path inside its scan root; empty for the root itself.
+ */
+folder: string, difference: CheckDifference, 
+/**
+ * How many folders of the sample differed.
+ */
+folders: number, };
+
+/**
+ * What the check of a rescan found different in a folder; an entry is named by its name in the folder.
+ */
+export type CheckDifference = "not-identified" | "not-read" | "summed" | "incomplete" | { "folded": FoldedPart } | { "entry-missing": string } | { "entry-added": string } | { "kind": string } | { "size": string };
+
+/**
+ * A part of the sums of a folder's folded files.
+ */
+export type FoldedPart = "files" | "logical" | "allocated" | "reclaimable";
+
+/**
+ * Why the journal cannot tell what changed; the rescan becomes a full scan.
+ */
+export type JournalGap = "no-journal" | "reset" | "dropped" | "wrapped" | "root-changed" | "too-old" | "cancelled" | "failed";
+
+/**
+ * Everything the Advanced page shows, from memory only.
+ */
+export type Diagnostics = { 
+/**
+ * The macOS version, `15.2`; `None` when it cannot be read.
+ */
+macos: string | null, chip: Chip, previousExit: PreviousExit, access: AccessStatus, lastScan: LastScan | null, problems: RecentProblems, log: SessionLogState, };
+
+/**
+ * The problems of this session, the oldest first, and how many older ones were dropped.
+ */
+export type RecentProblems = { problems: Array<RecentProblem>, dropped: number, };
+
+/**
+ * A problem of this session, kept for the Advanced page and the report. Its text holds no path.
+ */
+export type RecentProblem = { at: Timestamp, kind: ProblemKind, text: Text, };
+
+/**
+ * What went wrong.
+ */
+export type ProblemKind = { "kind": "module-failed", module: ModuleId, } | { "kind": "scan-stopped" } | { "kind": "cleanup-failed", failure: FailureKind, 
+/**
+ * Items that failed this way in that cleanup.
+ */
+count: number, };
+
+/**
+ * A failure's code, without its detail: the `<failure>` of `core.cleanup.failed.<failure>`.
+ */
+export type FailureKind = "trash-refused" | "landed-elsewhere" | "delete-failed" | "tool-failed" | "tool-missing" | "partly" | "partly-deleted";
+
+/**
+ * The Mac's chip family.
+ */
+export type Chip = "apple-silicon" | "intel";
+
+/**
+ * How the previous session ended, read from the clean-exit marker at launch.
+ */
+export type PreviousExit = { "kind": "first" } | { "kind": "clean" } | { "kind": "unexpected", recordedLog: boolean, };
+
+/**
+ * The session log's state: whether it is also written to a file, and how many lines it holds.
+ */
+export type SessionLogState = { recording: boolean, lines: number, dropped: number, };
+
+/**
+ * Whether the home's paths are in a report.
+ */
+export type ReportPaths = "left-out" | "in-home";
+
+/**
+ * The id of one prepared report: what `save_report` writes is the text under this id.
+ */
+export type ReportId = number;
+
+/**
+ * A report's whole text, as it would be saved.
+ */
+export type ReportPreview = { id: ReportId, text: string, fileName: string, };
+
+/**
+ * How a save ended.
+ */
+export type ReportSaved = "saved" | "cancelled";

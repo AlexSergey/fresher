@@ -369,6 +369,11 @@ impl ScanCache for MemoryScanCache {
         kept.previous = kept.current.replace(body.to_vec());
         Ok(())
     }
+
+    fn clear(&self) -> Result<(), StoreError> {
+        lock(&self.generations).values_mut().for_each(|kept| *kept = Generations::default());
+        Ok(())
+    }
 }
 
 #[cfg(test)]

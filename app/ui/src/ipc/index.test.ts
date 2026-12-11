@@ -8,6 +8,7 @@ import {
   cancelCleanup,
   cancelScan,
   checkInsights,
+  clearScanCache,
   CommandFailed,
   COMMANDS,
   confirmCleanup,
@@ -21,6 +22,7 @@ import {
   getApps,
   getCleanup,
   getCleanups,
+  getDiagnostics,
   getDictionary,
   getFindings,
   getLargest,
@@ -30,6 +32,7 @@ import {
   getOnboarding,
   getOverview,
   getOwnData,
+  getPreviousExit,
   getSettings,
   getStorageMap,
   getTrash,
@@ -40,9 +43,11 @@ import {
   pickFolder,
   pickOwnItem,
   prepareCleanup,
+  prepareReport,
   probeSystemAccess,
   putBack,
   quitAfterCleanup,
+  recordSessionLog,
   refreshAccess,
   relaunch,
   resetSettings,
@@ -51,6 +56,7 @@ import {
   revealFinding,
   revealInTrash,
   revealNode,
+  saveReport,
   startScan,
   subscribe,
   updateSetting,
@@ -265,6 +271,43 @@ describe('the IPC module', () => {
 
       expect(seen).toStrictEqual([{ query: { unused: 'a-year' } }, { app }, { app }]);
       expect([COMMANDS.getApps, COMMANDS.getApp, COMMANDS.revealApp]).toEqual(['get_apps', 'get_app', 'reveal_app']);
+    });
+
+    it('passes the diagnostics commands their arguments by name', async () => {
+      const { answer, seen } = recorder();
+      const log = { dropped: 0, lines: 3, recording: true };
+      mockCore({
+        clearScanCache: answer({ budget: 50, total: 0 }),
+        getDiagnostics: answer(null),
+        getPreviousExit: answer({ kind: 'clean' }),
+        prepareReport: answer({ fileName: 'r.txt', id: 4, text: 'x' }),
+        recordSessionLog: answer(log),
+        saveReport: answer('saved'),
+      });
+
+      await getDiagnostics();
+      await expect(recordSessionLog(true)).resolves.toEqual(log);
+      await expect(prepareReport('in-home')).resolves.toMatchObject({ id: 4 });
+      await expect(saveReport(4)).resolves.toBe('saved');
+      await expect(getPreviousExit()).resolves.toEqual({ kind: 'clean' });
+      await expect(clearScanCache()).resolves.toEqual({ budget: 50, total: 0 });
+
+      expect(seen).toStrictEqual([{}, { on: true }, { paths: 'in-home' }, { id: 4 }, {}, {}]);
+      expect([
+        COMMANDS.getDiagnostics,
+        COMMANDS.recordSessionLog,
+        COMMANDS.prepareReport,
+        COMMANDS.saveReport,
+        COMMANDS.getPreviousExit,
+        COMMANDS.clearScanCache,
+      ]).toEqual([
+        'get_diagnostics',
+        'record_session_log',
+        'prepare_report',
+        'save_report',
+        'get_previous_exit',
+        'clear_scan_cache',
+      ]);
     });
 
     it('passes the agreement commands their arguments by name', async () => {

@@ -27,6 +27,7 @@ import { ScanScreen } from './scan/scan-screen';
 import { screenKey, ScreenStack } from './screen-stack';
 import { SettingsScreen } from './settings/settings-screen';
 import { SuggestionsScreen } from './suggestions/suggestions-screen';
+import { UnexpectedExitNotice } from './unexpected-exit-notice';
 import { useAppInfo } from './use-app-info';
 import { moduleOfCategory, useModules } from './use-modules';
 import { useMotionSetting } from './use-motion-setting';
@@ -139,6 +140,7 @@ export const AppFrame = (): JSX.Element => {
 
     return (
       <AppShell sidebar={<FrameSidebar onNavigate={navigation.navigate} screen={screen} />}>
+        {loaded && !unreachable ? <UnexpectedExitNotice /> : null}
         {unreachable ? (
           <div className={styles.unreachable}>
             <ErrorState

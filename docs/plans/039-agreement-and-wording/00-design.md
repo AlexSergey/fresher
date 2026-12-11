@@ -26,7 +26,7 @@ zone. And improve the hint texts across the whole app. Make this a plan too."
 - Any change to what is removed, how, or when: the confirmation, the Trash, the journal, the cleaner stay as they are.
 - Sending or syncing the acceptance; accounts; a licence server.
 - Translations ([idea](../../ideas/ui-translations.md)); the README and the release page (plans 040 and 013).
-- The bug-report file ([deferred](../../deferred/bug-report-file.md)); the licence notices of dependencies
+- The bug-report file ([deferred](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/bug-report-file.md)); the licence notices of dependencies
   ([deferred](../../deferred/licence-notices.md)).
 
 ## What already exists (read on 33d51a6c)

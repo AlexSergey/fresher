@@ -16,6 +16,7 @@ mod demo;
 mod dev_fresh;
 #[cfg(debug_assertions)]
 mod dev_runs;
+mod diagnostics;
 #[cfg(debug_assertions)]
 mod dry_run;
 mod events;
@@ -37,6 +38,9 @@ mod storage_commands;
 #[cfg(test)]
 mod testing;
 
+use std::sync::Arc;
+
+use fresher_diagnostics::SessionLog;
 use tauri::Manager;
 
 /// Sandbox mode, for the autotests of the sandboxes: debug builds only.
@@ -48,6 +52,8 @@ pub use sandbox::{
 /// Builds and runs the app until its window is closed; opening it again brings that window forward instead, and a
 /// second process does not start (`instance`).
 pub fn run() -> Result<(), tauri::Error> {
+    // First: every line of the session is kept from here on, and a panic is logged.
+    let log = diagnostics::install();
     let app = tauri::Builder::default()
         // The window never leaves the app's own page.
         .plugin(navigation::guard())
@@ -55,10 +61,10 @@ pub fn run() -> Result<(), tauri::Error> {
         .plugin(tauri_plugin_dialog::init())
         .menu(shell::menu)
         .on_menu_event(|app, event| shell::on_menu_event(app, &event))
-        .setup(|app| {
+        .setup(move |app| {
             // A failed start ends the app after a native message; setup itself succeeds so the event loop runs and
             // the message can show.
-            if let Err(error) = start(app) {
+            if let Err(error) = start(app, &log) {
                 start_failure::report(app.handle(), &*error);
             }
             Ok(())
@@ -135,6 +141,12 @@ fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send
         commands::get_trash,
         commands::open_trash,
         commands::quit_after_cleanup,
+        diagnostics::commands::record_session_log,
+        diagnostics::commands::get_previous_exit,
+        diagnostics::commands::get_diagnostics,
+        diagnostics::commands::prepare_report,
+        diagnostics::commands::save_report,
+        settings_commands::clear_scan_cache,
         #[cfg(debug_assertions)]
         demo::demo_play,
         #[cfg(debug_assertions)]
@@ -142,8 +154,8 @@ fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send
     ]
 }
 
-/// Everything the app does at start; any error ends the app after the native message.
-fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+/// Everything the app does at start, with the session's `log`; any error ends the app after the native message.
+fn start(app: &mut tauri::App, log: &Arc<SessionLog>) -> Result<(), Box<dyn std::error::Error>> {
     identity::check(&app.config().identifier, cfg!(debug_assertions), identity::Page::of_this_build())?;
     let data = app.path().app_data_dir()?;
     // Before anything else is read or written: a second process stops here. The folder is the identifier's, also in
@@ -151,6 +163,8 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let first_start = former_data::is_first_start(&data);
     let identity_folder = fresher_store::DataFolder::open(&data)?;
     app.manage(instance::InstanceLock::take(identity_folder.path())?);
+    // Right after the lock, so a second process never touches the marker; ended on every way out (`shell::on_exit`).
+    app.manage(diagnostics::Session::begin(Arc::clone(log), &identity_folder));
     // Once, on the release id's first start: the former id's settings and journal, before anything reads them.
     if first_start {
         former_data::carry_over_at_start(&app.config().identifier, &identity_folder);
@@ -158,6 +172,8 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // The app's one home lookup: everything else gets the home injected.
     #[expect(clippy::disallowed_methods, reason = "the home folder is looked up once, in the app's setup")]
     let home = app.path().home_dir()?;
+    // The log writes the home, as the disk spells it, as `~` from here on.
+    log.set_home(&compose::disk_home(home.clone()));
     // In a development build, `FRESHER_SANDBOX` moves the whole app into a sandbox folder; a refusal stops
     // the start rather than run anywhere else.
     let start = compose::start(data, home, |name| std::env::var_os(name))?;

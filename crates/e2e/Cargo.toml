@@ -15,6 +15,7 @@ workspace = true
 [dev-dependencies]
 fresher-cleaner = { path = "../cleaner" }
 fresher-core = { path = "../core" }
+fresher-diagnostics = { path = "../diagnostics" }
 fresher-engine = { path = "../engine" }
 fresher-macos = { path = "../macos" }
 fresher-module-ai-assistants = { path = "../../modules/ai-assistants" }
@@ -41,3 +42,4 @@ fresher-testing = { path = "../testing" }
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+tracing.workspace = true

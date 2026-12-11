@@ -18,6 +18,7 @@ import type {
 
 import { iconOf } from './category-icons';
 import { leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the demo module as the core streams it, with the texts it needs: shared by the unit and the e2e tests.
 
@@ -200,6 +201,7 @@ export const DEMO_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],
@@ -291,6 +293,7 @@ export const DEMO_STOPPED: Overview = {
     outcome: { kind: 'stopped' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],
@@ -318,6 +321,7 @@ export const DEMO_PARTIAL: Overview = {
     outcome: { kind: 'partial' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],
@@ -357,6 +361,7 @@ export const DEMO_FAILED: Overview = {
     outcome: { kind: 'failed', reason: FAILURE },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

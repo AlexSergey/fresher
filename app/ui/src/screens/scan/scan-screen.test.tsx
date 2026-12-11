@@ -27,6 +27,7 @@ import {
 } from '../../test/demo-scan';
 import { createFakeClock } from '../../test/fake-clock';
 import { sandboxBuild } from '../../test/sandbox-build';
+import { noStats } from '../../test/scan-stats';
 import {
   DEMO_MAP_COMPLETE,
   DEMO_MAP_NO_SCAN,
@@ -54,6 +55,7 @@ const ended = (outcome: 'partial' | 'stopped', coverage: Coverage): Overview => 
     outcome: { kind: outcome },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
 });
 
@@ -66,6 +68,7 @@ const FAILED: Overview = {
     outcome: { kind: 'failed', reason: { args: {}, key: 'demo.error.failed' } },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
 };
 

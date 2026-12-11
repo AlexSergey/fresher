@@ -11,9 +11,9 @@ use fresher_core::{
     CancelToken, Capability, Cleaner, CleanupDetail, CleanupId, CleanupJournal, CleanupPlanView, CleanupSelection,
     CleanupsPage, Clock, CommandError, CommandRunner, Confirmation, Dictionary, DiskState, DiskWalk, EngineStatus,
     Event, FinderSettings, Finding, FindingId, FindingsPage, FindingsQuery, FullScanReason, HighLevel, KnownFolder,
-    ModuleInfo, OnboardingView, Operation, Overview, PlanId, PutBackReport, ScanId, SchemaError, SettingEffect,
-    SettingKey, SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError, TextKey, Timestamp, TrashView,
-    UninstallChoice, Volumes, WalkMode,
+    ModuleInfo, OnboardingView, Operation, Overview, PlanId, PutBackReport, RecentProblems, ScanId, SchemaError,
+    SettingEffect, SettingKey, SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError, TextKey, Timestamp,
+    TrashView, UninstallChoice, Volumes, WalkMode,
 };
 
 use crate::access::AccessView;
@@ -22,6 +22,7 @@ use crate::cleanup::{self, Pending};
 use crate::coverage;
 use crate::error::{EngineError, lock, lock_anyway};
 use crate::places::walked_places;
+use crate::problems::Problems;
 use crate::results::{Filter, Results};
 use crate::session::{self, Planned, ScanPlan};
 use crate::settings::{self as settings_rules, Settings};
@@ -100,6 +101,8 @@ pub(crate) struct Shared {
     pub(crate) high: HighLevel,
     pub(crate) ports: Ports,
     pub(crate) bus: EventBus,
+    /// The problems of this session, fed by the bus.
+    pub(crate) problems: Arc<Problems>,
     pub(crate) machine: Mutex<Machine>,
     pub(crate) results: Mutex<Results>,
     pub(crate) settings: Mutex<Settings>,
@@ -168,11 +171,13 @@ impl Engine {
         let access = AccessView::new(Arc::clone(&ports.access), Arc::clone(&ports.commands), registry.tool_checks());
         let mut results = Results::new(Withheld::new(high, registry.categories()));
         results.set_ignored(settings.ignored(&registry));
+        let problems = Arc::new(Problems::new(Arc::clone(&ports.clock)));
         let shared = Shared {
             registry,
             high,
             ports,
-            bus: EventBus::new(),
+            bus: EventBus::keeping(Arc::clone(&problems)),
+            problems,
             machine: Mutex::new(Machine::new()),
             results: Mutex::new(results),
             settings: Mutex::new(settings),
@@ -200,6 +205,11 @@ impl Engine {
     /// The home folder the engine was given, where `~` leads; `None` when its known folders do not locate one.
     pub fn home_folder(&self) -> Option<PathBuf> {
         self.shared.home()
+    }
+
+    /// The problems of this session: failed modules, stopped scans, failed cleanup items; no path in any text.
+    pub fn recent_problems(&self) -> RecentProblems {
+        self.shared.problems.snapshot()
     }
 
     /// The moment on the engine's clock: the time every one of its timestamps is read from (in sandbox mode the world's).
@@ -247,7 +257,12 @@ impl Engine {
 
     /// Asks the running scan to stop; it still ends with `ScanFinished`, marked partial.
     pub fn cancel_scan(&self) -> Result<(), CommandError> {
-        lock(&self.shared.machine)?.cancel(Operation::Scan)
+        // The guard is held to the end: `ScanFinished` is published under this lock, so the mark cannot land after
+        // the scan it belongs to has ended and wrongly hide the next one's stop.
+        let machine = lock(&self.shared.machine)?;
+        machine.cancel(Operation::Scan)?;
+        self.shared.problems.scan_cancelled();
+        Ok(())
     }
 
     /// Cancels the running operation (a scan, or a cleanup after the item in flight) and waits for its thread, at most

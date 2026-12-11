@@ -149,6 +149,11 @@ impl NaiveWalk {
 }
 
 impl DiskWalk for NaiveWalk {
+    /// The reference walk keeps no cache: there is nothing to empty.
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        Ok(())
+    }
+
     fn walk(
         &self,
         request: &WalkRequest<'_>,

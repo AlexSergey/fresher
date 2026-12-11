@@ -251,6 +251,24 @@ mod positive {
     }
 
     #[test]
+    fn after_the_cache_is_cleared_the_next_auto_walk_is_full_with_no_cache() {
+        use fresher_core::{DiskWalk, FullScanReason, ScanKind};
+        use fresher_testing::FakeChangeJournal;
+
+        use crate::rescan::testing::{AT, VOLUME};
+
+        let rig = rig();
+        let scanner = rig.scanner(Arc::new(StdReader::new()), Arc::new(FakeChangeJournal::default().at(VOLUME, AT)));
+
+        scanner.clear_cache().unwrap();
+        let walked = rig.walk(&scanner, WalkMode::Auto);
+
+        let summary = walked.summary.unwrap();
+        assert_eq!(summary.kind, ScanKind::Full);
+        assert_eq!(summary.fallback, Some(FullScanReason::NoCache));
+    }
+
+    #[test]
     fn a_new_folder_is_placed_on_its_nearest_ancestor() {
         let rig = rig();
         let cached = rig.cached();

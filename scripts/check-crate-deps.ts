@@ -58,6 +58,7 @@ const TABLE: ReadonlyMap<string, Allowed> = new Map<string, Allowed>([
   ['fresher-app', 'anything'],
   ['fresher-cleaner', ['fresher-core', 'fresher-macos']],
   ['fresher-core', []],
+  ['fresher-diagnostics', ['fresher-core']],
   ['fresher-e2e', 'anything'],
   ['fresher-engine', ['fresher-core']],
   ['fresher-macos', ['fresher-core']],

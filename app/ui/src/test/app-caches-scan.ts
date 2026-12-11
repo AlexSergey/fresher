@@ -15,6 +15,7 @@ import appCachesTexts from '../../../../modules/app-caches/locales/en.json' with
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the installed app caches module as the core streams it: the caches of two closed apps are offered (the
 // folder of Editor, one of its helper's, one of Player's updater, each titled by its app), and the cache of a third
@@ -165,6 +166,7 @@ export const APP_CACHES_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

@@ -10,7 +10,8 @@ use std::time::SystemTime;
 use fresher_core::{
     ByteSize, CancelToken, CategoryId, ChangeJournal, ClaimedPath, Clock, DiskState, DiskWalk, FolderReader,
     FullScanReason, JournalPosition, KnownFolder, KnownFolders, Match, NotScanned, Pattern, ScanCache, StateId,
-    Subtree, SubtreeQuery, Timestamp, VolumeId, Volumes, WalkError, WalkMode, WalkProgress, WalkRequest, WalkSummary,
+    StoreError, Subtree, SubtreeQuery, Timestamp, VolumeId, Volumes, WalkError, WalkMode, WalkProgress, WalkRequest,
+    WalkSummary,
 };
 
 use crate::codec::fit::{Limits, fit};
@@ -337,6 +338,17 @@ fn rising(on_progress: &mut dyn FnMut(WalkProgress)) -> impl FnMut(WalkProgress)
 }
 
 impl DiskWalk for Scanner {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        self.cache.clear().map_err(|error| {
+            tracing::warn!(%error, "the scan cache could not be cleared");
+            let kind = match error {
+                StoreError::Io { kind } => kind,
+                _ => std::io::ErrorKind::Other,
+            };
+            WalkError::ClearCache { kind }
+        })
+    }
+
     /// `Full` reads every folder; `Auto` patches the cached tree with the folders the journal says changed, and reads
     /// every folder on any doubt (`fallback` says why).
     fn walk(
@@ -379,7 +391,7 @@ impl DiskWalk for Scanner {
                 }
                 Err(Stop::Walk(error)) => return Err(error),
                 Err(Stop::Full(reason)) => {
-                    tracing::info!(?reason, "the rescan becomes a full scan");
+                    tracing::info!(reason = reason.code(), "the rescan becomes a full scan");
                     fallback = Some(reason);
                 }
             }

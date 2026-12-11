@@ -105,6 +105,10 @@ impl fmt::Debug for PacedWalk {
 }
 
 impl DiskWalk for PacedWalk {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        self.inner.clear_cache()
+    }
+
     fn walk(
         &self,
         request: &WalkRequest<'_>,

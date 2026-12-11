@@ -37,7 +37,7 @@ const State = ({ access }: { readonly access: Access }): JSX.Element => (
 );
 
 // The modules whose categories need the capability.
-const modulesNeeding = (modules: readonly ModuleInfo[], capability: Capability): readonly ModuleInfo[] =>
+export const modulesNeeding = (modules: readonly ModuleInfo[], capability: Capability): readonly ModuleInfo[] =>
   modules.filter((module) =>
     module.categories.some(({ descriptor }) =>
       descriptor.needs.some((need) => sameCapability(need.capability, capability)),

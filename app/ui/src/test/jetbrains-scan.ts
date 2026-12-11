@@ -16,6 +16,7 @@ import jetbrainsTexts from '../../../../modules/jetbrains/locales/en.json' with 
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { keptCount, leftOutEntry, needsStepCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the JetBrains module as the core streams it: WebStorm 2024.3 left its settings, caches and logs behind
 // (you use 2025.1 now), DataGrip is no longer installed, and the texts are the module's own, read from its locale
@@ -180,6 +181,7 @@ export const JETBRAINS_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

@@ -136,6 +136,12 @@ describe('settingsEntries', () => {
       expect(labels.slice(-3)).toEqual(['Demo module', 'Example findings', 'Look for Demo module']);
     });
 
+    it('finds the Advanced page by what it says about itself', () => {
+      const hits = searchSettings('leaves your Mac', settingsEntries(groups, {}));
+
+      expect(hits.map((hit) => hit.entry.page)).toEqual([{ kind: 'advanced' }]);
+    });
+
     it('puts a module setting in "Group › Module"', () => {
       const found = settingsEntries(groups, {}).find(({ key }) => key === 'demo.count');
 

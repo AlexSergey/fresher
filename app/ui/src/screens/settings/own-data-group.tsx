@@ -8,6 +8,7 @@ import { Button } from '../../design/primitives/button/button';
 import { t } from '../../i18n';
 import { failureOf, getOwnData, resetSettings } from '../../ipc';
 import { useCoreStore } from '../../state/store';
+import { ClearCacheRow } from './clear-cache-row';
 import styles from './settings-screen.module.css';
 
 type OwnDataGroupProps = {
@@ -15,10 +16,10 @@ type OwnDataGroupProps = {
   readonly readOnly: boolean;
 };
 
-// Fresher's own data: what its folder takes against its budget, and "Reset all settings…", confirmed in a dialog.
+// Fresher's own data: what its folder takes against its budget, "Clear the scan cache" and "Reset all settings…", confirmed in a dialog.
 export const OwnDataGroup = ({ headingId, readOnly }: OwnDataGroupProps): JSX.Element => {
   const store = useCoreStore();
-  const own = useOwnData();
+  const [own, setOwn] = useOwnData();
   const [asking, setAsking] = useState(false);
   const keepRef = useRef<HTMLButtonElement>(null);
 
@@ -44,6 +45,7 @@ export const OwnDataGroup = ({ headingId, readOnly }: OwnDataGroupProps): JSX.El
               })}
             </p>
           )}
+          <ClearCacheRow onCleared={setOwn} />
           <div className={styles.line}>
             <span className={styles.lineText}>{t('ui.screen.settings.own-data.reset.text')}</span>
             <Button
@@ -91,7 +93,7 @@ export const OwnDataGroup = ({ headingId, readOnly }: OwnDataGroupProps): JSX.El
 };
 
 // The size of the data folder, `null` until (or unless) the core tells it.
-const useOwnData = (): null | OwnData => {
+const useOwnData = (): readonly [null | OwnData, (own: OwnData) => void] => {
   const [own, setOwn] = useState<null | OwnData>(null);
 
   useEffect(() => {
@@ -111,5 +113,5 @@ const useOwnData = (): null | OwnData => {
     };
   }, []);
 
-  return own;
+  return [own, setOwn];
 };

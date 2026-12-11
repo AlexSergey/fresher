@@ -15,6 +15,7 @@ import logsTexts from '../../../../modules/logs/locales/en.json' with { type: 'j
 import { FULL_COVERAGE, readyCategory, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the logs module as the core streams it: old logs in the user's Logs folder, an old crash report, and one
 // recent log left out. The texts are the module's own and the core's, read from their locale files. Shared by the
@@ -145,6 +146,7 @@ export const LOGS_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

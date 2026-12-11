@@ -17,6 +17,7 @@ const CORE_PAGES = [
   { kind: 'ignored', label: 'ui.screen.settings.group.ignored' },
   { kind: 'permissions', label: 'ui.screen.settings.group.permissions' },
   { kind: 'updates', label: 'ui.screen.settings.group.updates' },
+  { kind: 'advanced', label: 'ui.screen.settings.group.advanced' },
   { kind: 'about', label: 'ui.screen.settings.group.about' },
 ] as const;
 

@@ -90,8 +90,8 @@ The app deletes files from a real person's disk. These rules hold in every versi
   files (never a link, looked at without following it) and are named exactly `.<target>.<random>.tmp`, `<target>` one
   of the store's own atomically written files and `<random>` one or more ASCII letters or digits. They are deleted for
   good (they are the app's scratch files), the folder is held open through no link, and each entry is checked again
-  right before it goes. A failure is logged and never stops the start. Nothing else in the folder is removed; clearing
-  the scan cache stays [deferred](../deferred/own-data-clearing.md).
+  right before it goes. A failure is logged and never stops the start. Nothing else in the folder is removed; "Clear the
+  scan cache" below deletes nothing.
 - **Why:** a crash between creating the temporary file and renaming it leaves a file nothing reads; it is the app's own
   and recognizable, so removing it needs no confirmation, and keeping the removal in the cleaner keeps one place that
   deletes.
@@ -100,6 +100,19 @@ The app deletes files from a real person's disk. These rules hold in every versi
   store only names its files (`atomically_written_files`, `crates/store/src/own_files.rs`) and deletes nothing. Tests
   in `own_data.rs` (a link, a folder, other names, a file in a subfolder are kept) and `app/tauri/src/own_data.rs`
   (the start goes on when the folder cannot be read).
+
+## Clear the scan cache deletes nothing
+
+- **Rule** (plan [062](../plans/062-diagnostics/readme.md)): "Clear the scan cache" in Settings → Fresher's own data
+  writes each existing cache file again as an empty file, through the store; it creates no file and removes none, and
+  it does not go through the cleaner. It is refused while a scan or a cleanup runs. It touches only the cache's own
+  slot files in the data folder, never a scanned root, and the results on screen stay.
+- **Why:** the cache is the app's own data and is rebuilt by the next scan; an empty file reads as no cache, so a full
+  scan follows. Keeping it a write keeps the cleaner the only code that removes.
+- **Enforced by:** `FileScanCache::clear` (`crates/store/src/scan_cache.rs`) and its tests (only slot files of its own
+  names, none created, none removed, an unwritable folder is an error and leaves the files); `Engine::clear_scan_cache`
+  (`crates/engine/src/clear_cache_tests.rs`: busy while a scan or a cleanup runs); the next scan is a full one with
+  the same findings (`crates/e2e/tests/diagnostics.rs`); `tests/deletion_point.rs` stays as it is.
 
 ## Trash first
 

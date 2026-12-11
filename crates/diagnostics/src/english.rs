@@ -1,19 +1,20 @@
-//! A `Text` in English, from the engine's dictionary.
+//! A `Text` in English, from the engine's dictionary: the release build's report and the development run record
+//! write the problems' texts with it.
 
 use fresher_core::{Dictionary, Text, TextArg};
 
-use super::clock;
+use crate::time::day;
 
 /// The template of the text's key with every `{name}` replaced by its argument; `None` for a key the dictionary
 /// lacks. A placeholder the text does not set stays as written.
-pub(crate) fn english(dictionary: &Dictionary, text: &Text) -> Option<String> {
+pub fn english(dictionary: &Dictionary, text: &Text) -> Option<String> {
     let mut written = dictionary.get(text.key().as_str())?.to_owned();
     for (name, arg) in text.args() {
         let value = match arg {
             TextArg::Text(value) => value.clone(),
             TextArg::Count(count) => count.to_string(),
             TextArg::Size(size) => format!("{} bytes", size.bytes()),
-            TextArg::Date(date) => clock::utc(clock::at_secs(date.secs())).date(),
+            TextArg::Date(date) => day(*date),
             TextArg::Path(path) => path.display().to_string(),
         };
         written = written.replace(&format!("{{{name}}}"), &value);
@@ -35,7 +36,7 @@ mod tests {
         use fresher_core::{Text, TextArg};
 
         use super::{dictionary, key};
-        use crate::dev_runs::english::english;
+        use crate::english;
 
         #[test]
         fn a_key_the_dictionary_lacks_has_no_english() {
@@ -59,7 +60,7 @@ mod tests {
         use fresher_core::{ByteSize, Text, TextArg, Timestamp};
 
         use super::{dictionary, key};
-        use crate::dev_runs::english::english;
+        use crate::english;
 
         #[test]
         fn every_kind_of_argument_is_written() {

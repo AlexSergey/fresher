@@ -1,0 +1,19 @@
+[package]
+name = "fresher-diagnostics"
+description = "The session log of Fresher, with its privacy rules, and the report a user saves."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fresher-core = { path = "../core" }
+tracing.workspace = true
+
+[dev-dependencies]
+fresher-testing = { path = "../testing" }
+proptest.workspace = true

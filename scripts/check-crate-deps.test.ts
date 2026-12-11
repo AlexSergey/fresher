@@ -136,6 +136,15 @@ describe('findViolations', () => {
     it('fails on fresher-sandbox depending on the engine', () => {
       assert.equal(check(crate('fresher-sandbox', [normal('fresher-engine')])).length, 1);
     });
+
+    it('fails on fresher-diagnostics depending on a crate other than the core', () => {
+      assert.deepEqual(check(crate('fresher-diagnostics', [normal('fresher-core'), normal('fresher-store')])), [
+        {
+          crate: 'fresher-diagnostics',
+          reason: 'the normal dependency on fresher-store is outside the dependency table',
+        },
+      ]);
+    });
   });
 
   describe('positive cases', () => {
@@ -164,6 +173,16 @@ describe('findViolations', () => {
           crate('fresher-scanner', [normal('fresher-core'), normal('fresher-macos')]),
           crate('fresher-macos', [normal('fresher-core')]),
           crate('fresher-module-demo', [normal('fresher-core'), normal('fresher-rules')]),
+        ),
+        [],
+      );
+    });
+
+    it('allows fresher-diagnostics the core, and fresher-testing in its tests', () => {
+      assert.deepEqual(
+        check(
+          crate('fresher-testing', [normal('fresher-core')]),
+          crate('fresher-diagnostics', [normal('fresher-core'), dev('fresher-testing')]),
         ),
         [],
       );

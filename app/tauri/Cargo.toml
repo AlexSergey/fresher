@@ -18,6 +18,7 @@ toml.workspace = true
 [dependencies]
 fresher-cleaner = { path = "../../crates/cleaner" }
 fresher-core = { path = "../../crates/core" }
+fresher-diagnostics = { path = "../../crates/diagnostics" }
 fresher-engine = { path = "../../crates/engine" }
 fresher-macos = { path = "../../crates/macos" }
 fresher-module-jetbrains = { path = "../../modules/jetbrains" }

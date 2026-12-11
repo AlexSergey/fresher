@@ -264,6 +264,25 @@ cleanups of a hundred items through the real journal.
   `crates/engine/src/ignore_module_tests.rs` — ignoring a module and a group, and restoring them without a rescan;
   `crates/core/src/settings/core_schema.rs` holds the guard that no core setting names the confirmation, a danger
   level or the removal.
+- **Diagnostics** (plan 062), negatives first in each:
+  - `crates/diagnostics/src/tests/redact.rs` and `property.rs` — what never reaches the log: a path outside the home,
+    a look-alike home (`/Users/anna` for `/Users/ann`), a `/` after a `,`, `&` or `%XX`, a `%2F` for a slash, a `..`,
+    a value over 300 characters, a name that is not a code identifier; then the home as `~` and a whole home path kept.
+    The property test splices home and outside paths into random values joined by punctuation and controls and checks
+    that no outside path, no other account's name and nothing over the cap is in a written line.
+  - `log.rs` (the ring, its bound and dropped count, a panicking sink dropped, a sink that logs while it writes),
+    `report.rs` (paths left out by default, the previous session's lines masked, a fallback's payload never shown, the
+    golden text `crates/diagnostics/tests/golden/report.md`, rewritten with `UPDATE_GOLDEN=1`), `time.rs`.
+  - `crates/engine/src/problems.rs` tests (a failure's detail and path never kept, the bound, a cancel and a failed
+    module give one problem or none), `clear_cache_tests.rs` (busy while a scan or a cleanup runs), the scan stats'
+    tests beside the session (`phases` on the fake clock), and `crates/store/src/session/` and `scan_cache.rs` (the
+    marker's states, a broken file counting as ended, the log's cap and rotation, `clear` creating and removing no
+    file).
+  - `app/tauri/src/diagnostics/` (the commands: a refused report id, a cancelled dialog, the latest report only, the
+    marker begun and ended) and the bindings' test. The UI's unit tests and stories sit beside the components in
+    `app/ui/src/screens/settings/advanced/` and `own-data-group`. The flows end to end are plan 062/05/01's
+    (`crates/e2e/tests/diagnostics.rs` and the UI's Playwright flows); what only a person can see is
+    [`test-cases/diagnostics.md`](./test-cases/diagnostics.md).
 - **The High switch** (plan 042): `crates/engine/src/high_tests.rs` — negatives first: under `Withheld` no High
   finding is in a page, a total, the found size, "Can be freed", a module's categories or choices or a published
   left-out; a finding raised to High is left out; an insight part at High is not published; an app page lists no

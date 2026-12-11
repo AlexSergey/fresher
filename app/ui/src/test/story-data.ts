@@ -5,6 +5,7 @@ import type { CategoryTotal, DangerLevel, Dictionary, Overview, Sizes, VolumeMap
 import { setCoreDictionary } from '../i18n';
 import { DEMO_OVERVIEW, FULL_COVERAGE } from './demo-scan';
 import { largeScan } from './large-scan';
+import { noStats } from './scan-stats';
 import { SAMPLE_STORAGE_MAP, STORAGE_DICTIONARY } from './storage-map';
 
 // The data of the product components' stories and tests: the demo scan's overview, a generated scan of twelve
@@ -79,6 +80,7 @@ export const DEMO_PARTIAL: Overview = {
     outcome: { kind: 'partial' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   suggestions: [],
   suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },

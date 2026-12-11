@@ -11,7 +11,7 @@ use std::time::SystemTime;
 use fresher_core::{ByteSize, ScanCache, ScopeKey, StoreError};
 
 use crate::DataFolder;
-use crate::atomic::{commit, file_path, io_error, read_file, stage};
+use crate::atomic::{commit, file_path, io_error, read_file, stage, write_atomic};
 use crate::envelope::{self, HEADER_LEN, Opened};
 
 /// How much the scan cache keeps. The format does not depend on it: plan 010 changes the policy, not the files.
@@ -60,7 +60,7 @@ impl FileScanCache {
 
     fn slots(&self) -> impl Iterator<Item = Slot> {
         (1..=self.policy.scopes.get())
-            .map(|number| Slot { current: current_file_name(number), previous: format!("scan-{number}.previous.bin") })
+            .map(|number| Slot { current: current_file_name(number), previous: previous_file_name(number) })
     }
 
     /// The slot whose current file is of `scope`.
@@ -77,8 +77,10 @@ impl FileScanCache {
     fn slot_to_take(&self) -> Result<Slot, StoreError> {
         let mut oldest: Option<(SystemTime, Slot)> = None;
         for slot in self.slots() {
-            let Some(modified) = self.modified(&slot.current)? else {
-                return Ok(slot);
+            // A missing or an emptied (cleared) current file is a free slot.
+            let modified = match self.modified(&slot.current)? {
+                Some(modified) if !self.is_empty(&slot.current)? => modified,
+                _ => return Ok(slot),
             };
             if oldest.as_ref().is_none_or(|(time, _)| modified < *time) {
                 oldest = Some((modified, slot));
@@ -109,12 +111,23 @@ impl FileScanCache {
         }
     }
 
+    fn is_empty(&self, name: &str) -> Result<bool, StoreError> {
+        match fs::metadata(file_path(&self.folder, name)?) {
+            Ok(metadata) => Ok(metadata.len() == 0),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(true),
+            Err(error) => Err(io_error(&error)),
+        }
+    }
+
     /// The body in the file `name` if it is a whole cache file of `scope`; a discarded file is logged and is `None`.
     fn read(&self, name: &str, scope: ScopeKey) -> Result<Option<Vec<u8>>, StoreError> {
         let Some(bytes) = read_file(&self.folder, name)? else {
             return Ok(None);
         };
         let limit = usize::try_from(self.policy.body_limit.bytes()).unwrap_or(usize::MAX);
+        if bytes.is_empty() {
+            return Ok(None);
+        }
         match envelope::open(&bytes, scope, limit) {
             Opened::Body(body) => Ok(Some(body)),
             Opened::Discarded(reason) => {
@@ -169,11 +182,33 @@ impl ScanCache for FileScanCache {
         }
         commit(&self.folder, staged)
     }
+
+    /// Writes every slot file that exists as an empty one; creates none and deletes none. A file that fails is
+    /// reported after the others were tried.
+    fn clear(&self) -> Result<(), StoreError> {
+        let mut failed = Ok(());
+        for slot in self.slots() {
+            for name in [&slot.current, &slot.previous] {
+                if !file_path(&self.folder, name)?.exists() {
+                    continue;
+                }
+                if let Err(error) = write_atomic(&self.folder, name, &[]) {
+                    failed = Err(error);
+                }
+            }
+        }
+        failed
+    }
 }
 
-/// The current file of slot `number`: the only cache file written atomically (the previous one is a rename).
+/// The current file of slot `number`: written atomically by a save.
 pub(crate) fn current_file_name(number: u8) -> String {
     format!("scan-{number}.bin")
+}
+
+/// The previous file of slot `number`: a save renames the current one to it; `clear` writes it atomically.
+pub(crate) fn previous_file_name(number: u8) -> String {
+    format!("scan-{number}.previous.bin")
 }
 
 fn size_of(bytes: &[u8]) -> ByteSize {
@@ -357,6 +392,44 @@ mod tests {
         }
 
         #[test]
+        fn clear_touches_no_file_of_another_name_and_creates_no_slot_file() {
+            let (root, cache) = cache(small());
+            cache.save(FIRST, b"first").unwrap();
+            for other in ["settings.json", "cleanups.jsonl", "notes.txt"] {
+                fs::write(root.path().join(other), other).unwrap();
+            }
+
+            cache.clear().unwrap();
+
+            for other in ["settings.json", "cleanups.jsonl", "notes.txt"] {
+                assert_eq!(fs::read(root.path().join(other)).unwrap(), other.as_bytes());
+            }
+            assert_eq!(names(root.path()), ["cleanups.jsonl", "notes.txt", "scan-1.bin", "settings.json"]);
+        }
+
+        #[test]
+        fn clear_of_an_empty_folder_creates_nothing() {
+            let (root, cache) = cache(small());
+
+            cache.clear().unwrap();
+
+            assert_eq!(names(root.path()), Vec::<String>::new());
+        }
+
+        #[test]
+        fn clear_that_cannot_write_is_an_error_and_leaves_the_files() {
+            let (root, cache) = cache(small());
+            cache.save(FIRST, b"first").unwrap();
+            fs::set_permissions(root.path(), fs::Permissions::from_mode(0o500)).unwrap();
+
+            let result = cache.clear();
+
+            fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+            assert!(matches!(result, Err(StoreError::Io { .. })), "{result:?}");
+            assert_eq!(cache.load(FIRST), Ok(Some(b"first".to_vec())));
+        }
+
+        #[test]
         fn nothing_saved_loads_as_nothing() {
             let (_root, cache) = cache(small());
 
@@ -383,7 +456,7 @@ mod tests {
 
         use fresher_core::{ByteSize, ScanCache, SettingsStore, StoredSettings};
 
-        use super::{FIRST, SECOND, THIRD, cache, incompressible, small};
+        use super::{FIRST, SECOND, THIRD, cache, incompressible, names, small};
         use crate::{CachePolicy, DataFolder, FOOTPRINT_BUDGET, FileScanCache, FileSettingsStore};
 
         fn set_modified(path: &std::path::Path, seconds: u64) {
@@ -448,6 +521,58 @@ mod tests {
             assert_eq!(cache.load(SECOND), Ok(None));
             assert_eq!(cache.load(THIRD), Ok(Some(b"third".to_vec())));
             assert_eq!(fs::read(root.path().join("scan-2.bin")).unwrap()[10..18], THIRD.get().to_le_bytes());
+        }
+
+        #[test]
+        fn clear_writes_every_existing_slot_file_empty_and_reads_as_no_cache() {
+            let (root, cache) = cache(small());
+            cache.save(FIRST, b"first").unwrap();
+            cache.save(FIRST, b"first again").unwrap();
+            cache.save(SECOND, b"second").unwrap();
+
+            cache.clear().unwrap();
+
+            for name in ["scan-1.bin", "scan-1.previous.bin", "scan-2.bin"] {
+                assert_eq!(fs::metadata(root.path().join(name)).unwrap().len(), 0, "{name}");
+            }
+            assert_eq!(names(root.path()), ["scan-1.bin", "scan-1.previous.bin", "scan-2.bin"]);
+            for scope in [FIRST, SECOND] {
+                assert_eq!(cache.load(scope), Ok(None));
+                assert_eq!(cache.load_previous(scope), Ok(None));
+            }
+        }
+
+        #[test]
+        fn after_clear_the_next_save_takes_the_first_slot() {
+            let (root, cache) = cache(small());
+            cache.save(SECOND, b"second").unwrap();
+            cache.save(FIRST, b"first").unwrap();
+            set_modified(&root.path().join("scan-1.bin"), 2_000);
+            set_modified(&root.path().join("scan-2.bin"), 1_000);
+            cache.clear().unwrap();
+
+            cache.save(THIRD, b"third").unwrap();
+
+            assert_eq!(fs::read(root.path().join("scan-1.bin")).unwrap()[10..18], THIRD.get().to_le_bytes());
+            assert_eq!(fs::metadata(root.path().join("scan-2.bin")).unwrap().len(), 0);
+            assert_eq!(cache.load(THIRD), Ok(Some(b"third".to_vec())));
+        }
+
+        #[test]
+        fn clear_drops_the_footprint() {
+            let root = tempfile::TempDir::new().unwrap();
+            let folder = DataFolder::open(root.path()).unwrap();
+            let cache = FileScanCache::with_policy(folder.clone(), small());
+            cache.save(FIRST, &incompressible(2048)).unwrap();
+            cache.save(FIRST, &incompressible(2048)).unwrap();
+            let before = folder.footprint().unwrap();
+
+            cache.clear().unwrap();
+
+            let after = folder.footprint().unwrap();
+            assert!(before.total.bytes() > 0);
+            assert_eq!(after.total, ByteSize::ZERO);
+            assert_eq!(after.files, before.files);
         }
 
         #[test]

@@ -16,6 +16,7 @@ import { iconOf } from './category-icons';
 import { FULL_COVERAGE, SCRIPTS_DICTIONARY } from './demo-scan';
 import { FINDING_DICTIONARY } from './finding-fixtures';
 import { leftOutEntry, recentCount } from './left-out';
+import { noStats } from './scan-stats';
 
 // A scan of the old projects module as the core streams it: the packages of two folders of one project, a build
 // folder, a Python environment and a Rust incremental cache and a Python tool cache are offered; two more `node_modules` and a `target` are
@@ -215,6 +216,7 @@ export const STALE_PROJECTS_OVERVIEW: Overview = {
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

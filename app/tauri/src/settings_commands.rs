@@ -1,10 +1,11 @@
-//! The settings screen's commands that the engine does not answer: the system's folder picker, and the size of the
-//! app's own data folder.
+//! The settings screen's commands that the engine does not answer: the system's folder picker, the size of the
+//! app's own data folder and the clearing of the scan cache.
 #![expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state and inputs by value")]
 
 use std::path::{Path, PathBuf};
 
 use fresher_core::{CommandError, OwnData, Refusal};
+use fresher_engine::Engine;
 use fresher_store::DataFolder;
 use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -24,9 +25,21 @@ pub(crate) fn pick_folder<R: Runtime>(app: AppHandle<R>, home: State<'_, HomeFol
 /// What the app's own data folder takes on disk, against its budget.
 #[tauri::command(async)]
 pub(crate) fn get_own_data(folder: State<'_, DataFolder>) -> Result<OwnData, Refusal> {
+    own_data(&folder).map_err(Refusal::from)
+}
+
+/// "Clear the scan cache": the engine empties it (refused `busy` while a scan or a cleanup runs), then the folder is
+/// measured again. The user's settings and history stay.
+#[tauri::command(async)]
+pub(crate) fn clear_scan_cache(engine: State<'_, Engine>, folder: State<'_, DataFolder>) -> Result<OwnData, Refusal> {
+    engine.clear_scan_cache()?;
+    own_data(&folder).map_err(Refusal::from)
+}
+
+fn own_data(folder: &DataFolder) -> Result<OwnData, CommandError> {
     let footprint = folder.footprint().map_err(|error| {
         tracing::warn!(%error, "the data folder could not be measured");
-        Refusal::from(CommandError::Internal)
+        CommandError::Internal
     })?;
     Ok(OwnData { total: footprint.total, budget: footprint.budget })
 }

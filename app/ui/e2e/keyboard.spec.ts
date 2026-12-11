@@ -1,9 +1,11 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { BEFORE_A_SCAN } from '../src/test/diagnostics';
 import { TEMP_DICTIONARY } from '../src/test/temp-scan';
 import { mockCore, SCRIPTS } from './core-mock';
 import { scanButton, scanFinished, tickAllInReview } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
+import { diagnosticsWith } from './support/diagnostics';
 import { ASKING, firstRunHeading, notYetNote, ON, openFirstRun, toWaiting, WAITING } from './support/first-run';
 import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
@@ -621,6 +623,54 @@ test.describe('positive cases', () => {
     await expect(heading(page, 'Demo module')).toBeVisible();
     await expect(tree.getByRole('button', { name: 'Demo module' })).toHaveAttribute('aria-current', 'page');
     await settingsPage(page, 'Demo module');
+  });
+
+  test('the Advanced page: Space turns the log switch, Enter opens the report, Esc closes it and gives the focus back', async ({
+    page,
+  }) => {
+    await mockCore(
+      page,
+      diagnosticsWith({ getDiagnostics: BEFORE_A_SCAN, getPreviousExit: { kind: 'clean' }, recordSessionLog: null }),
+    );
+    await page.goto('/');
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'General')).toBeFocused();
+    await settingsPage(page, 'Advanced', 'Advanced');
+    const record = page.getByRole('switch', { name: 'Record a log file for this session' });
+    await record.focus();
+
+    await page.keyboard.press('Space');
+    await expect(record).toBeChecked();
+    const open = page.getByRole('button', { name: 'Save a report…' });
+    await open.focus();
+    await page.keyboard.press('Enter');
+
+    const dialog = page.getByRole('dialog', { name: 'Your report' });
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('switch', { name: 'Include paths in your home folder' })).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(dialog.getByRole('switch', { name: 'Include paths in your home folder' })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+  });
+
+  test('the notice after an unexpected exit is reached by Tab and its buttons answer Enter', async ({ page }) => {
+    await mockCore(page, diagnosticsWith({}));
+    await page.goto('/');
+    const save = page.getByRole('button', { name: 'Save a report…' });
+    await expect(save).toBeVisible();
+
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Your report' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Dismiss' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('Fresher quit unexpectedly last time.')).toHaveCount(0);
   });
 
   test('the search of Settings: Enter opens the first hit with its setting focused, Esc clears', async ({ page }) => {

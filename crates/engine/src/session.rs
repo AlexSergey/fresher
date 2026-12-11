@@ -5,12 +5,14 @@ use std::collections::{BTreeSet, HashMap};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use fresher_core::{
     AccessStatus, Availability, ByteSize, CancelToken, Capability, CategoryId, ClaimedPath, Coverage, EntryFacts,
     Event, Finding, FindingId, FindingSink, Insight, InterestSet, LastScan, LeftOutItem, Match, Module, ModuleContext,
     ModuleError, ModuleId, ModuleOutcome, ModuleSettings, NewFinding, Place, PlaceSeen, ProjectFinder, Removability,
-    ScanId, ScanKind, ScanOutcome, SystemFacts, Timestamp, WalkError, WalkMode, WalkProgress, WalkRequest, WalkSummary,
+    ScanId, ScanKind, ScanOutcome, ScanPhases, ScanStats, SystemFacts, Timestamp, WalkError, WalkMode, WalkProgress,
+    WalkRequest, WalkSummary,
 };
 
 use crate::batch::Batcher;
@@ -74,9 +76,10 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     let interests = all_interests(shared);
     // The previous scan's findings are forgotten only now that this scan runs.
     let (first_id, expected) = begin(shared, scan, plan);
+    let (clock, commands) = (&*shared.ports.clock, &*shared.ports.commands);
+    let started = clock.now();
     shared.bus.publish(&Event::ScanStarted { scan, modules: ids.clone() });
 
-    let (clock, commands) = (&*shared.ports.clock, &*shared.ports.commands);
     // One scan's facts of the system, shared by every module and gathered only when one asks.
     let system = SystemFacts::new(&shared.ports.system);
     let contexts: Vec<ModuleContext<'_>> = plan
@@ -85,9 +88,11 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
         .map(|planned| ModuleContext::new(clock, commands, &system, &planned.settings, cancel))
         .collect();
     let mut outcomes: Vec<Option<ModuleOutcome>> = vec![None; plan.modules.len()];
-    let mut output = Output::new(shared, scan, first_id, plan);
+    let mut output = Output::new(shared, scan, first_id, plan, started);
 
     let (entry, unavailable) = decide_access(shared, plan, cancel);
+    let accessed = clock.now();
+    output.stats.phases.access = millis(started, accessed);
     for (index, missing) in unavailable.into_iter().enumerate() {
         if let Some(missing) = missing {
             outcomes[index] = Some(output.module_finished(index, ids[index], ModuleOutcome::Unavailable { missing }));
@@ -132,6 +137,7 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
         let request = WalkRequest { roots, interests: &interests, avoid, places, mode: plan.mode };
         shared.ports.walk.walk(&request, cancel, &mut on_match, &mut on_progress)
     };
+    output.stats.phases.walk = millis(accessed, clock.now());
     throttle.take().into_iter().for_each(&publish_progress);
     let ended = walked.is_ok().then_some(&*shared.ports.walk);
     system.set_projects(projects.finish(ended));
@@ -141,21 +147,21 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     let summary = summary_of(walked);
     output.coverage = coverage::after_walk(entry.not_entered, summary.as_ref());
     if let Some(summary) = &summary {
-        output.kind = summary.kind;
-        if let Some(reason) = &summary.fallback {
-            tracing::info!(?reason, "the rescan read every folder");
-        }
-        *lock_anyway(&shared.fallback) = Some((scan, summary.fallback.clone()));
+        note_walk(shared, scan, &mut output, summary);
     }
 
     let walk_complete = summary.as_ref().is_some_and(WalkSummary::is_complete);
     let places = places_of(plan, &interests, summary.as_ref());
+    let modules_from = clock.now();
     finish_modules(plan, &contexts, walk_complete, &places, &mut outcomes, &mut output, cancel);
+    let commit_from = clock.now();
+    output.stats.phases.modules = millis(modules_from, commit_from);
 
     let committed = !cancel.is_cancelled() && {
         let claims = resolve_claims(shared);
         summary.is_some() && commit(shared, &claims, &system)
     };
+    output.stats.phases.commit = millis(commit_from, clock.now());
     let through = committed && every_module_completed(&outcomes) && !output.exhausted && !cancel.is_cancelled();
     let outcome = if !through {
         ScanOutcome::Stopped
@@ -286,6 +292,24 @@ fn every_module_completed(outcomes: &[Option<ModuleOutcome>]) -> bool {
     outcomes.iter().all(|outcome| matches!(outcome, Some(ModuleOutcome::Completed | ModuleOutcome::Unavailable { .. })))
 }
 
+/// Keeps what the walk read: its numbers for the scan's stats, how it read the disk, why a rescan read every folder.
+fn note_walk(shared: &Shared, scan: ScanId, output: &mut Output<'_>, summary: &WalkSummary) {
+    output.stats.entries = summary.entries;
+    output.stats.unreadable = summary.unreadable.values().sum();
+    output.stats.not_scanned = summary.not_scanned.values().sum();
+    output.stats.fallback.clone_from(&summary.fallback);
+    output.kind = summary.kind;
+    if let Some(reason) = &summary.fallback {
+        tracing::info!(reason = reason.code(), "the rescan read every folder");
+    }
+    *lock_anyway(&shared.fallback) = Some((scan, summary.fallback.clone()));
+}
+
+/// Whole milliseconds from `from` to `to`; 0 when the clock went back.
+fn millis(from: SystemTime, to: SystemTime) -> u64 {
+    to.duration_since(from).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
+}
+
 /// The walk's summary; `None` when it was cancelled or stopped early (logged).
 fn summary_of(walked: Result<WalkSummary, WalkError>) -> Option<WalkSummary> {
     match walked {
@@ -405,11 +429,15 @@ struct Output<'a> {
     ignored: &'a Ignored,
     /// What the High switch leaves out: never published.
     withheld: Withheld,
+    /// The scan's numbers; `end` adds the total and the findings' count.
+    stats: ScanStats,
+    /// When the scan began, on the engine's clock.
+    started: SystemTime,
 }
 
 impl<'a> Output<'a> {
     /// The output of scan `scan` of `plan`, numbering its findings from `first_id`.
-    fn new(shared: &'a Shared, scan: ScanId, first_id: Option<u32>, plan: &'a ScanPlan) -> Self {
+    fn new(shared: &'a Shared, scan: ScanId, first_id: Option<u32>, plan: &'a ScanPlan, started: SystemTime) -> Self {
         Self {
             shared,
             scan,
@@ -424,6 +452,8 @@ impl<'a> Output<'a> {
             insights: plan.modules.iter().map(|planned| (planned.module.descriptor().id(), Vec::new())).collect(),
             ignored: &plan.ignored,
             withheld: lock_anyway(&shared.results).withheld().clone(),
+            stats: ScanStats::default(),
+            started,
         }
     }
 
@@ -431,7 +461,12 @@ impl<'a> Output<'a> {
     /// state's lock.
     fn end(&mut self, outcome: ScanOutcome) {
         self.ended = true;
-        let finished = Timestamp::from_system_time(self.shared.ports.clock.now());
+        let now = self.shared.ports.clock.now();
+        let finished = Timestamp::from_system_time(now);
+        let stats = ScanStats {
+            phases: ScanPhases { total: millis(self.started, now), ..self.stats.phases },
+            ..self.stats.clone()
+        };
         let mut machine = lock_anyway(&self.shared.machine);
         let coverage = self.coverage.clone();
         let last = LastScan {
@@ -442,6 +477,7 @@ impl<'a> Output<'a> {
             coverage,
             changed_since: None,
             settings_changed: false,
+            stats,
         };
         lock_anyway(&self.shared.results).finish(last, self.next_id);
         self.shared.bus.publish(&Event::ScanCoverage { scan: self.scan, coverage: self.coverage.clone() });
@@ -496,6 +532,7 @@ impl<'a> Output<'a> {
             return;
         };
         self.next_id = id.checked_add(1);
+        self.stats.findings += 1;
         let now = self.shared.ports.clock.now();
         let removability = Removability::of_removal(finding.removal(), |path| self.facts.get(path).copied());
         if let Some(batch) = self.batcher.push(Finding::new(FindingId::new(id), finding, removability), now) {
@@ -1090,7 +1127,7 @@ mod tests {
 
         use fresher_core::{
             ByteSize, Completeness, Coverage, DangerLevel, EngineStatus, Event, FindingOrder, FindingsQuery, LastScan,
-            ScanId, ScanKind, ScanOutcome, Sizes, Timestamp,
+            ScanId, ScanKind, ScanOutcome, ScanStats, Sizes, Timestamp,
         };
 
         use fresher_core::{EntryFacts, Removability, Removal, ToolCommand, ToolId};
@@ -1523,6 +1560,7 @@ mod tests {
                 coverage,
                 changed_since: None,
                 settings_changed: false,
+                stats: ScanStats { entries: 3, findings: 3, ..ScanStats::default() },
             };
             assert_eq!(overview.last_scan, Some(last));
             let totals: Vec<_> = overview

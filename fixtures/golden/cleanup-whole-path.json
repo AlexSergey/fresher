@@ -486,7 +486,21 @@
         "kind": "completed"
       },
       "scan": 1,
-      "settingsChanged": false
+      "settingsChanged": false,
+      "stats": {
+        "entries": 17,
+        "fallback": null,
+        "findings": 7,
+        "notScanned": 0,
+        "phases": {
+          "access": 0,
+          "commit": 0,
+          "modules": 0,
+          "total": 0,
+          "walk": 0
+        },
+        "unreadable": 0
+      }
     },
     "status": {
       "state": "idle"

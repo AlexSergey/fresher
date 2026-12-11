@@ -585,7 +585,7 @@ describe('the Updates page', () => {
       expect(writeText).toHaveBeenCalledWith('brew upgrade --cask fresher');
     });
 
-    it('the sidebar opens Updates between Permissions and About', async () => {
+    it('the sidebar opens Updates between Permissions and Advanced', async () => {
       core();
       await renderScreen();
       const tree = screen.getByRole('navigation', { name: 'Settings sections' });
@@ -596,6 +596,7 @@ describe('the Updates page', () => {
       expect(names.slice(names.indexOf('Permissions'), names.indexOf('About') + 1)).toStrictEqual([
         'Permissions',
         'Updates',
+        'Advanced',
         'About',
       ]);
       fireEvent.click(within(tree).getByRole('button', { name: 'Updates' }));

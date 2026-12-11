@@ -3,6 +3,7 @@ import type { Event, Finding, LeftOutCount, Overview, Sizes, TextArg } from '../
 import { FULL_COVERAGE } from './demo-scan';
 import { leftOutEntry, needsStepCount } from './left-out';
 import { OLLAMA } from './local-ai-models-scan';
+import { noStats } from './scan-stats';
 
 // Scans of the local AI models module with Ollama's models as the core streams them: three models are offered, each
 // one item whose parts go together (the manifests of its tags, then the layers no other model names). The first two
@@ -152,6 +153,7 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
     outcome: { kind: 'completed' },
     scan: 1,
     settingsChanged: false,
+    stats: noStats,
   },
   status: { state: 'idle' },
   suggestions: [],

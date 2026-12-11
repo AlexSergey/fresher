@@ -18,6 +18,7 @@ mod cleanup;
 mod command;
 mod coverage;
 mod danger;
+mod diagnostics;
 mod dictionary;
 mod disk_state;
 mod error;
@@ -73,8 +74,8 @@ pub use cleanup::{
     Act, Action, ActionKind, BeginRecord, BlockedReason, CategoryPick, Cleaner, CleanupContext, CleanupDetail,
     CleanupId, CleanupItemRef, CleanupItemView, CleanupJournal, CleanupPlan, CleanupPlanView, CleanupReport,
     CleanupSelection, CleanupSummary, CleanupsPage, CleanupsQuery, ConfirmError, Confirmation, ConfirmedMethod,
-    ConfirmedPlan, Depth, EchoField, EndRecord, Ended, Failure, ItemDone, ItemIdentity, ItemOutcome, ItemRecord,
-    ItemReport, JournalError, JournalItem, JournalPage, JournalPart, JournalProblem, JournalState, LeftOut,
+    ConfirmedPlan, Depth, EchoField, EndRecord, Ended, Failure, FailureKind, ItemDone, ItemIdentity, ItemOutcome,
+    ItemRecord, ItemReport, JournalError, JournalItem, JournalPage, JournalPart, JournalProblem, JournalState, LeftOut,
     MAX_PLAN_ITEMS, Method, OutcomeCounts, PLAN_LIFETIME, PartlyWay, PermanentConsent, PlanError, PlanGroup, PlanId,
     PlanItem, PlanItemView, PlanSummary, Protected, Protection, ProtectionError, PutBackItem, PutBackOutcome,
     PutBackRecord, PutBackReport, PutBackRequest, RecordedCleanup, RecordedOutcome, Rehearsal, SANDBOX_MARKER,
@@ -88,6 +89,10 @@ pub use command::{
 };
 pub use coverage::{Coverage, NotEntered, UnreadableCount};
 pub use danger::{DangerLevel, HighLevel};
+pub use diagnostics::{
+    Chip, Diagnostics, PreviousExit, ProblemKind, RecentProblem, RecentProblems, ReportId, ReportPaths, ReportPreview,
+    ReportSaved, ScanPhases, ScanStats, SessionLogState, scan_stopped_text,
+};
 pub use dictionary::{Dictionary, DictionaryError};
 pub use disk_state::{
     ChildOrder, DiskState, ItemRule, ItemVisit, LeftAlone, NodeId, NodeInfo, NodeKind, NodePage, NotScanned, StateId,

@@ -37,6 +37,11 @@ mod support {
         AppRef, CategoryShare, Descent, MapPart, MapPhase, MapPlace, MeaningGroup, MountKind, PartKind, PlaceName,
         PlaceRow, PlaceShare, PlaceView, RemainderReason, StorageMap, SummaryKind, SummaryPart, VolumeMap,
     };
+    use fresher_core::{CheckDifference, CheckFailure, FoldedPart, FullScanReason, JournalGap, ScanPhases, ScanStats};
+    use fresher_core::{
+        Chip, Diagnostics, FailureKind, PreviousExit, ProblemKind, RecentProblem, RecentProblems, ReportId,
+        ReportPaths, ReportPreview, ReportSaved, SessionLogState,
+    };
     use fresher_core::{
         FolderRow, FoldersPage, FoldersQuery, ItemKind, KindCount, LargestPage, LargestQuery, LargestRow,
         LargestScreen, LeftFor, Offer, OwnPlace, OwnRow, PlaceCount, Unchanged, Withheld,
@@ -158,12 +163,13 @@ mod support {
         declarations.extend(cleanup_declarations(&config));
         declarations.extend(apps_declarations(&config));
         declarations.extend(demo_declarations(&config));
-        declarations.extend(unremovable_declarations(&config));
+        declarations.extend(unremovable_declarations(&config).into_iter().chain(diagnostics_declarations(&config)));
         declarations
     }
 
     /// What the app cannot remove, summed per removability in the overview, and what it holds back: each a page of
-    /// its own; and what Suggestions shows, summed per section.
+    /// its own; what Suggestions shows, summed per section; and the last scan's numbers: what it read, its phase
+    /// timings and why a rescan read every folder.
     fn unremovable_declarations(config: &Config) -> Vec<Declaration> {
         vec![
             declaration::<Removability>(config),
@@ -173,6 +179,31 @@ mod support {
             declaration::<SuggestionSection>(config),
             declaration::<SuggestionTotal>(config),
             declaration::<SuggestionsTotal>(config),
+            declaration::<ScanStats>(config),
+            declaration::<ScanPhases>(config),
+            declaration::<FullScanReason>(config),
+            declaration::<CheckFailure>(config),
+            declaration::<CheckDifference>(config),
+            declaration::<FoldedPart>(config),
+            declaration::<JournalGap>(config),
+        ]
+    }
+
+    /// The Advanced page: the diagnostics, the recent problems and the report.
+    fn diagnostics_declarations(config: &Config) -> Vec<Declaration> {
+        vec![
+            declaration::<Diagnostics>(config),
+            declaration::<RecentProblems>(config),
+            declaration::<RecentProblem>(config),
+            declaration::<ProblemKind>(config),
+            declaration::<FailureKind>(config),
+            declaration::<Chip>(config),
+            declaration::<PreviousExit>(config),
+            declaration::<SessionLogState>(config),
+            declaration::<ReportPaths>(config),
+            declaration::<ReportId>(config),
+            declaration::<ReportPreview>(config),
+            declaration::<ReportSaved>(config),
         ]
     }
 

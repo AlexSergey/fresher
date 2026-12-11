@@ -13,6 +13,7 @@ module.exports = {
         'cleaner',
         'core',
         'deps',
+        'diagnostics',
         'docs',
         'e2e',
         'engine',

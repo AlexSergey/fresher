@@ -113,11 +113,14 @@ pub enum CommandError {
     /// Show in Finder of an item that is no longer where the scan found it.
     #[error("the item is no longer there")]
     NotThere,
+    /// Saving a diagnostics report that is unknown or was replaced by a later one.
+    #[error("the report is gone")]
+    ReportGone,
 }
 
 impl CommandError {
     /// Every code, in declaration order: each has a text `core.error.<code>` in the core's dictionary.
-    pub const CODES: [&str; 35] = [
+    pub const CODES: [&str; 36] = [
         "busy",
         "not-running",
         "unknown-finding",
@@ -153,6 +156,7 @@ impl CommandError {
         "high-risk-not-understood",
         "high-withheld",
         "not-there",
+        "report-gone",
     ];
 
     /// The `code` the error is serialized with.
@@ -193,6 +197,7 @@ impl CommandError {
             Self::HighRiskNotUnderstood => "high-risk-not-understood",
             Self::HighWithheld => "high-withheld",
             Self::NotThere => "not-there",
+            Self::ReportGone => "report-gone",
         }
     }
 
@@ -234,7 +239,8 @@ impl CommandError {
             | Self::AgreementChanged
             | Self::HighRiskNotUnderstood
             | Self::HighWithheld
-            | Self::NotThere => text,
+            | Self::NotThere
+            | Self::ReportGone => text,
         }
     }
 }
@@ -299,7 +305,8 @@ pub(crate) mod tests {
             | CommandError::AgreementChanged
             | CommandError::HighRiskNotUnderstood
             | CommandError::HighWithheld
-            | CommandError::NotThere => error,
+            | CommandError::NotThere
+            | CommandError::ReportGone => error,
         };
         vec![
             sample(CommandError::Busy { running: Operation::Scan }),
@@ -337,6 +344,7 @@ pub(crate) mod tests {
             sample(CommandError::HighRiskNotUnderstood),
             sample(CommandError::HighWithheld),
             sample(CommandError::NotThere),
+            sample(CommandError::ReportGone),
         ]
     }
 
@@ -464,6 +472,7 @@ pub(crate) mod tests {
                     vec![],
                     vec![],
                     vec!["id"],
+                    vec![],
                     vec![],
                     vec![],
                     vec![],

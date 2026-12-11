@@ -36,6 +36,10 @@ use crate::events::EventForwarder;
 pub(crate) struct NoWalk;
 
 impl DiskWalk for NoWalk {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        Ok(())
+    }
+
     fn walk(
         &self,
         _request: &WalkRequest<'_>,
@@ -60,6 +64,10 @@ impl DiskWalk for NoWalk {
 pub(crate) struct HeldWalk;
 
 impl DiskWalk for HeldWalk {
+    fn clear_cache(&self) -> Result<(), WalkError> {
+        Ok(())
+    }
+
     fn walk(
         &self,
         _request: &WalkRequest<'_>,
@@ -212,9 +220,19 @@ impl Shell {
         Self::scanning(home, false, Reach::Sandbox, ShellTrash::Refusing).accepted()
     }
 
+    /// As `cleaning`, with `commands` running the external commands.
+    pub(crate) fn cleaning_with_commands(home: &Path, commands: Arc<FakeCommandRunner>) -> Self {
+        let fakes = Fakes { commands, ..Fakes::with_access(Arc::new(UnknownAccess)) };
+        Self::scanning_with(home, false, Reach::Sandbox, ShellTrash::Fake, fakes).accepted()
+    }
+
     fn scanning(home: &Path, held: bool, reach: Reach, trash: ShellTrash) -> Self {
+        Self::scanning_with(home, held, reach, trash, Fakes::with_access(Arc::new(UnknownAccess)))
+    }
+
+    fn scanning_with(home: &Path, held: bool, reach: Reach, trash: ShellTrash, fakes: Fakes) -> Self {
         let walk = Arc::new(NaiveWalk::new(home));
-        let shell = Self::with_walk(walk, Some(home), held, Fakes::with_access(Arc::new(UnknownAccess)), reach, trash);
+        let shell = Self::with_walk(walk, Some(home), held, fakes, reach, trash);
         // The reference walk reads its roots as they are written: the default `~` is given as the home itself.
         let roots = SettingValue::Folders(vec![home.to_path_buf()]);
         shell.engine().update_setting(SettingUpdate { key: "core.scan.roots".into(), value: roots }).unwrap();
@@ -331,9 +349,9 @@ impl Shell {
     }
 }
 
-/// Every event until `ScanFinished`; fails the test after 10 s instead of hanging.
+/// Every event until `ScanFinished`; fails the test after 30 s instead of hanging.
 pub(crate) fn until_finished<T>(events: &Receiver<T>, is_finish: impl Fn(&T) -> bool) -> Vec<T> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     loop {
         let left = deadline.saturating_duration_since(Instant::now());

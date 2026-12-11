@@ -6,7 +6,7 @@ use tauri::{Manager, Runtime};
 use super::DevRuns;
 
 /// The commands that change something or reach outside the app: each call is recorded with its arguments.
-pub(crate) const ACTIONS: [&str; 29] = [
+pub(crate) const ACTIONS: [&str; 32] = [
     "start_scan",
     "cancel_scan",
     "check_insights",
@@ -36,11 +36,14 @@ pub(crate) const ACTIONS: [&str; 29] = [
     "prepare_uninstall",
     "accept_agreement",
     "answer_onboarding",
+    "record_session_log",
+    "save_report",
+    "clear_scan_cache",
 ];
 
 /// The commands that only read: never recorded. A test checks every command is in one of the two lists.
 #[cfg_attr(not(test), expect(dead_code, reason = "only the classification test reads it"))]
-pub(crate) const READS: [&str; 22] = [
+pub(crate) const READS: [&str; 25] = [
     "app_info",
     "subscribe",
     "get_overview",
@@ -63,6 +66,9 @@ pub(crate) const READS: [&str; 22] = [
     "demo_play",
     "get_agreement",
     "get_onboarding",
+    "get_previous_exit",
+    "get_diagnostics",
+    "prepare_report",
 ];
 
 pub(crate) fn is_action(command: &str) -> bool {

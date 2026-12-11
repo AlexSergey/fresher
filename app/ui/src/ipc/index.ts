@@ -19,6 +19,7 @@ import type {
   Confirmation,
   DemoOutcome,
   DemoPlay,
+  Diagnostics,
   Dictionary,
   Event,
   Finding,
@@ -39,10 +40,16 @@ import type {
   OwnData,
   OwnPlace,
   PlanId,
+  PreviousExit,
   PutBackReport,
   PutBackRequest,
   Refusal,
+  ReportId,
+  ReportPaths,
+  ReportPreview,
+  ReportSaved,
   ScanId,
+  SessionLogState,
   SettingsView,
   SettingUpdate,
   StorageMap,
@@ -62,6 +69,7 @@ export const COMMANDS = {
   cancelCleanup: 'cancel_cleanup',
   cancelScan: 'cancel_scan',
   checkInsights: 'check_insights',
+  clearScanCache: 'clear_scan_cache',
   confirmCleanup: 'confirm_cleanup',
   demoFinished: 'demo_finished',
   demoPlay: 'demo_play',
@@ -72,6 +80,7 @@ export const COMMANDS = {
   getApps: 'get_apps',
   getCleanup: 'get_cleanup',
   getCleanups: 'get_cleanups',
+  getDiagnostics: 'get_diagnostics',
   getDictionary: 'get_dictionary',
   getFindings: 'get_findings',
   getLargest: 'get_largest',
@@ -81,6 +90,7 @@ export const COMMANDS = {
   getOnboarding: 'get_onboarding',
   getOverview: 'get_overview',
   getOwnData: 'get_own_data',
+  getPreviousExit: 'get_previous_exit',
   getSettings: 'get_settings',
   getStorageMap: 'get_storage_map',
   getStorageMeaning: 'get_storage_meaning',
@@ -92,10 +102,12 @@ export const COMMANDS = {
   pickFolder: 'pick_folder',
   pickOwnItem: 'pick_own_item',
   prepareCleanup: 'prepare_cleanup',
+  prepareReport: 'prepare_report',
   prepareUninstall: 'prepare_uninstall',
   probeSystemAccess: 'probe_system_access',
   putBack: 'put_back',
   quitAfterCleanup: 'quit_after_cleanup',
+  recordSessionLog: 'record_session_log',
   refreshAccess: 'refresh_access',
   relaunch: 'relaunch',
   resetSettings: 'reset_settings',
@@ -104,6 +116,7 @@ export const COMMANDS = {
   revealFinding: 'reveal_finding',
   revealInTrash: 'reveal_in_trash',
   revealNode: 'reveal_node',
+  saveReport: 'save_report',
   startScan: 'start_scan',
   subscribe: 'subscribe',
   updateSetting: 'update_setting',
@@ -140,6 +153,9 @@ export const failureOf = (error: unknown): Failure =>
 
 // Whether the core refused an app's id as one it does not list (a new scan made it stale).
 export const isUnknownApp = (refusal: Refusal): boolean => refusal.error.code === 'unknown-app';
+
+// Whether the core refused a save of a report it no longer holds (the id on screen is out of date).
+export const isReportGone = (refusal: Refusal): boolean => refusal.error.code === 'report-gone';
 
 // A command of the core; a failure rejects with `CommandFailed`.
 const call = async <T>(key: CommandKey, args?: InvokeArgs): Promise<T> => {
@@ -301,3 +317,21 @@ export const demoPlay = (): Promise<DemoPlay | null> => call('demoPlay');
 
 // Debug builds only: the demo ended with `outcome`; the app writes the result and quits.
 export const demoFinished = (outcome: DemoOutcome): Promise<void> => call('demoFinished', { outcome });
+
+// Everything the Advanced page shows; the core answers from memory and reads no disk.
+export const getDiagnostics = (): Promise<Diagnostics> => call('getDiagnostics');
+
+// "Record a log file for this session": starts or stops writing the log to a file; answers the log's new state.
+export const recordSessionLog = (on: boolean): Promise<SessionLogState> => call('recordSessionLog', { on });
+
+// The report's whole text, kept under a new id; with `in-home` the paths inside the home folder are in it.
+export const prepareReport = (paths: ReportPaths): Promise<ReportPreview> => call('prepareReport', { paths });
+
+// Writes the report under `id` to the file the user picks in the system's save dialog.
+export const saveReport = (id: ReportId): Promise<ReportSaved> => call('saveReport', { id });
+
+// How the session before this one ended.
+export const getPreviousExit = (): Promise<PreviousExit> => call('getPreviousExit');
+
+// "Clear the scan cache": the core forgets the cache of the last scan; answers what its own data takes now.
+export const clearScanCache = (): Promise<OwnData> => call('clearScanCache');

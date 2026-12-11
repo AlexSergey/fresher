@@ -1227,7 +1227,7 @@ If it is not known, capture and send:
 3. The scan's counts and times, and macOS (`sw_vers`) and the Full Disk Access state of the terminal app.
 4. The terminal output of `npm run dev` (the log) and, for a sandbox, the `sandbox/<name>/world.toml` and `EXPECTED.md`
    as they were. For a failed autotest, the nextest output of the failing test. There is no bug-report file yet
-   ([deferred](./deferred/bug-report-file.md)).
+   ([deferred](https://github.com/AlexSergey/fresher/blob/48e06cc8/docs/deferred/bug-report-file.md)).
 5. Never include real paths or file names from your Mac: counts, sizes and invented examples.
 
 ## 7. Plan step, status, section

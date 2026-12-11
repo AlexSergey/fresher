@@ -226,23 +226,74 @@ pub enum PartlyWay {
     Deleted,
 }
 
+/// A failure's code, without its detail: the `<failure>` of `core.cleanup.failed.<failure>`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, TS)]
+#[serde(rename_all = "kebab-case")]
+pub enum FailureKind {
+    TrashRefused,
+    LandedElsewhere,
+    DeleteFailed,
+    ToolFailed,
+    ToolMissing,
+    Partly,
+    PartlyDeleted,
+}
+
+impl FailureKind {
+    /// The kind a `Failure`'s text names; `None` for any other text.
+    pub fn of_text(text: &Text) -> Option<Self> {
+        let kind = text.key().as_str().strip_prefix("core.cleanup.failed.")?;
+        [
+            Self::TrashRefused,
+            Self::LandedElsewhere,
+            Self::DeleteFailed,
+            Self::ToolFailed,
+            Self::ToolMissing,
+            Self::Partly,
+            Self::PartlyDeleted,
+        ]
+        .into_iter()
+        .find(|candidate| candidate.id() == kind)
+    }
+
+    const fn id(self) -> &'static str {
+        match self {
+            Self::TrashRefused => "trash-refused",
+            Self::LandedElsewhere => "landed-elsewhere",
+            Self::DeleteFailed => "delete-failed",
+            Self::ToolFailed => "tool-failed",
+            Self::ToolMissing => "tool-missing",
+            Self::Partly => "partly",
+            Self::PartlyDeleted => "partly-deleted",
+        }
+    }
+}
+
 impl Failure {
+    /// The failure's code, `trash-refused` and the like, without its detail.
+    pub const fn kind(&self) -> FailureKind {
+        match self {
+            Self::TrashRefused => FailureKind::TrashRefused,
+            Self::LandedElsewhere => FailureKind::LandedElsewhere,
+            Self::DeleteFailed => FailureKind::DeleteFailed,
+            Self::ToolFailed { .. } => FailureKind::ToolFailed,
+            Self::ToolMissing => FailureKind::ToolMissing,
+            Self::Partly { way: PartlyWay::Trash, .. } => FailureKind::Partly,
+            Self::Partly { way: PartlyWay::Deleted, .. } => FailureKind::PartlyDeleted,
+        }
+    }
+
     /// `core.cleanup.failed.<failure>`; the tool's line as the `DETAIL_ARG` arg, which the sentence never names.
     pub fn text(&self) -> Text {
         let key = |id: &str| Text::new(TextKey::from_valid(format!("core.cleanup.failed.{id}")));
         match self {
-            Self::TrashRefused => key("trash-refused"),
-            Self::LandedElsewhere => key("landed-elsewhere"),
-            Self::DeleteFailed => key("delete-failed"),
-            Self::ToolFailed { detail } => key("tool-failed").with(DETAIL_ARG, TextArg::Text(detail.clone())),
-            Self::ToolMissing => key("tool-missing"),
-            Self::Partly { done, of, way } => {
-                let id = match way {
-                    PartlyWay::Trash => "partly",
-                    PartlyWay::Deleted => "partly-deleted",
-                };
-                key(id).with("done", TextArg::Count((*done).into())).with("of", TextArg::Count((*of).into()))
+            Self::TrashRefused | Self::LandedElsewhere | Self::DeleteFailed | Self::ToolMissing => {
+                key(self.kind().id())
             }
+            Self::ToolFailed { detail } => key(self.kind().id()).with(DETAIL_ARG, TextArg::Text(detail.clone())),
+            Self::Partly { done, of, .. } => key(self.kind().id())
+                .with("done", TextArg::Count((*done).into()))
+                .with("of", TextArg::Count((*of).into())),
         }
     }
 }
@@ -720,6 +771,14 @@ pub(crate) mod sample {
 #[cfg(test)]
 mod tests {
     mod negative {
+        #[test]
+        fn a_text_of_another_kind_names_no_failure() {
+            let other = |key: &str| crate::Text::new(crate::TextKey::new(key).unwrap());
+
+            assert_eq!(crate::FailureKind::of_text(&other("core.cleanup.skip.in-use")), None);
+            assert_eq!(crate::FailureKind::of_text(&other("core.cleanup.failed.unheard-of")), None);
+        }
+
         use crate::cleanup::outcome::sample;
         use crate::cleanup::{CleanupReport, ItemOutcome, Method, SkipCode, SkipReason};
         use crate::{ByteSize, Completeness, Removability, Sizes, TextArg};
@@ -807,6 +866,17 @@ mod tests {
             assert_eq!(text.key().as_str(), "core.cleanup.failed.partly-deleted");
             assert_eq!(text.args().get("done"), Some(&TextArg::Count(2)));
             assert_eq!(text.args().get("of"), Some(&TextArg::Count(5)));
+        }
+
+        #[test]
+        fn a_failures_kind_is_its_code_and_names_its_text_without_the_detail() {
+            for failure in sample::failures() {
+                let kind = failure.kind();
+
+                assert_eq!(crate::FailureKind::of_text(&failure.text()), Some(kind), "{failure:?}");
+                assert!(failure.text().key().as_str().ends_with(kind.id()), "{failure:?}");
+            }
+            assert_eq!(serde_json::to_value(Failure::TrashRefused.kind()).unwrap(), serde_json::json!("trash-refused"));
         }
 
         #[test]

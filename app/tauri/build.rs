@@ -59,6 +59,12 @@ const COMMANDS: &[&str] = &[
     "get_trash",
     "open_trash",
     "quit_after_cleanup",
+    "record_session_log",
+    "get_previous_exit",
+    "get_diagnostics",
+    "prepare_report",
+    "save_report",
+    "clear_scan_cache",
     "demo_play",
     "demo_finished",
 ];

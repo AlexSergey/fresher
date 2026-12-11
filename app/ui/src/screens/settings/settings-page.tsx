@@ -9,6 +9,7 @@ import type { Settings } from './use-settings';
 import { t, tText } from '../../i18n';
 import { PermissionsGroup } from '../permission/permissions-group';
 import { AboutGroup } from './about-group';
+import { AdvancedGroup } from './advanced/advanced-group';
 import { FileNotice, isReadOnly } from './file-notice';
 import { IgnoredGroup } from './ignored-group';
 import { OwnDataGroup } from './own-data-group';
@@ -17,10 +18,11 @@ import styles from './settings-page.module.css';
 import { SettingsPanel } from './settings-panel';
 import { UpdatesGroup } from './updates-group';
 
-type CoreKind = 'about' | 'general' | 'ignored' | 'permissions' | 'scan' | 'updates';
+type CoreKind = 'about' | 'advanced' | 'general' | 'ignored' | 'permissions' | 'scan' | 'updates';
 
 const TITLES = {
   about: 'ui.screen.settings.group.about',
+  advanced: 'ui.screen.settings.group.advanced',
   general: 'ui.screen.settings.group.general',
   ignored: 'ui.screen.settings.group.ignored',
   permissions: 'ui.screen.settings.group.permissions',
@@ -32,6 +34,8 @@ type SettingsPageProps = {
   readonly general: readonly SettingDescriptor[];
   readonly groups: readonly InGroup<ModuleSettings>[];
   readonly modules: readonly ModuleInfo[];
+  // Goes to another page of Settings (Advanced's link to Permissions).
+  readonly onSelect: (page: Page) => void;
   // The Ignored tab to open on, when something names one.
   readonly opensOn?: IgnoredTab;
   readonly page: Page;
@@ -47,6 +51,7 @@ export const SettingsPage = ({
   general,
   groups,
   modules,
+  onSelect,
   opensOn,
   page,
   scan,
@@ -60,6 +65,14 @@ export const SettingsPage = ({
     switch (kind) {
       case 'about':
         return <AboutGroup headingId={headingId} />;
+      case 'advanced':
+        return (
+          <AdvancedGroup
+            onOpenPermissions={() => {
+              onSelect({ kind: 'permissions' });
+            }}
+          />
+        );
       case 'general':
         return (
           <>
