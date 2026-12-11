@@ -198,7 +198,7 @@ Kinds of tests, bars and where they live: [`docs/testing.md`](./docs/testing.md)
 
 - One branch per global plan (`feat/NNN-<name>`), one squash-merge into `main` when the global plan is done; small
   changes outside any plan go straight to `main`
-- Push only when the user asks
+- Push when a piece of work is done and committed (the pre-push hook is the gate); never force-push
 - Work in parallel with subagents whenever the work allows it
 - `cargo clean` only when a global plan is done
 

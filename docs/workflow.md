@@ -36,7 +36,9 @@ How work is done in this repository: branches, merges, agents, cleanup. The user
 
 ## Pushing
 
-- Push only when the user asks. Committing and merging locally is part of doing the work.
+- Committing, merging and pushing are part of doing the work (the user's decision of 2026-12-11): push when a piece of
+  work is done and committed; the pre-push hook runs the whole gate. Never force-push, rewrite pushed history or
+  delete a remote branch or tag without the user; a release's tag and publishing follow [`release.md`](./release.md).
 - Never bypass the hooks (`--no-verify`); fix what they report.
 
 ## Releases
