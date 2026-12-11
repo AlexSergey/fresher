@@ -45,7 +45,7 @@ saves what Fresher saw, for them to read and attach to an issue; today each prob
 | 02  | [The crate fresher-diagnostics: the session log and the report](./02-diagnostics-crate/readme.md) | ✔️ done     | diagnostics, app/tauri, scripts, docs     |
 | 03  | [The shell: the log installed, the marker kept, the commands](./03-app/readme.md)            | ✔️ done     | app/tauri, store, diagnostics                     |
 | 04  | [The Advanced page, the report dialog and Clear the scan cache](./04-ui/readme.md)           | ✔️ done     | app/ui                                            |
-| 05  | [The e2e, the docs, the user's walk and the home run](./05-finish/readme.md)                 | ✅ approved | e2e, app/ui, docs                                 |
+| 05  | [The e2e, the docs, the user's walk and the home run](./05-finish/readme.md)                 | 🔨 in progress | e2e, app/ui, docs                                 |
 
 Fourteen steps in four lanes, so subagents can work side by side (2026-12-11..12, beside plan 063). Each lane is
 one agent:
@@ -82,8 +82,9 @@ The detailed design's own calls, made on 2026-12-10 and waiting for a confirm: [
 ## Conclusions
 
 **Built on 2026-12-11** on `feat/062-diagnostics`, step by step, each reviewed (plans 01 to 04 are done; their
-conclusions list the commits). The plan stays 🔨 until the user's walk (05/02) and the merge; the home run (05/03) is
-the user's after the walk and does not hold the merge.
+conclusions list the commits). **Squash-merged into `main` before the user's walk** as `f032ff00` (the user,
+2026-12-11: "merge into main"); the plan stays 🔨 until the user's walk (05/02); the home run (05/03) is the user's
+after the walk.
 
 What was built: `ScanStats` with the phase timings on the last scan; the recent problems; `Engine::clear_scan_cache`
 over `ScanCache::clear` (empty files, nothing deleted); the store's `session.json` marker and `session.log`; the new
