@@ -7,6 +7,7 @@ node_modules
 app/tauri/gen
 *.generated.ts
 fixtures/golden
+crates/diagnostics/tests/golden
 playwright-report
 test-results
 .idea
