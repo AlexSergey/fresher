@@ -224,7 +224,7 @@ impl FakeVolumes {
         spaces.push((root, space));
     }
 
-    /// A plain internal volume: no neighbours, no purgeable space.
+    /// A plain internal volume: no neighbours, no purgeable space, no count of its entries.
     pub fn disk(name: &str, capacity: ByteSize, used: ByteSize, free: ByteSize) -> DiskSpace {
         DiskSpace {
             name: name.to_owned(),
@@ -232,6 +232,7 @@ impl FakeVolumes {
             kind: MountKind::Internal,
             capacity,
             used,
+            entries: None,
             free,
             purgeable: None,
             neighbours: Vec::new(),

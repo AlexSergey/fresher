@@ -52,6 +52,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Check again on a Docker card**: after you run a command yourself, press it to read the figures again. It asks the
   runtime only when pressed, and the card shows the old figures dimmed until the answer comes.
 
+### Fixed
+
+- **The scan's progress moves evenly**: it counts the files and folders read instead of their bytes, so one huge file
+  no longer takes the bar to 99 % long before the end, nor does a scan after you opened more folders to Fresher.
+
 ## [0.3.0] - 2026-12-05
 
 The third release for testers: more of what developers leave behind (old AI assistant sessions, more kinds of old

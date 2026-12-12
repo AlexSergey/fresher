@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use fresher_core::{
-    AccessStatus, Availability, ByteSize, CancelToken, Capability, CategoryId, ClaimedPath, Coverage, EntryFacts,
-    Event, Finding, FindingId, FindingSink, Insight, InterestSet, LastScan, LeftOutItem, Match, Module, ModuleContext,
+    Access, AccessStatus, Availability, CancelToken, Capability, CategoryId, ClaimedPath, Coverage, EntryFacts, Event,
+    Finding, FindingId, FindingSink, Insight, InterestSet, LastScan, LeftOutItem, Match, Module, ModuleContext,
     ModuleError, ModuleId, ModuleOutcome, ModuleSettings, NewFinding, Place, PlaceSeen, ProjectFinder, Removability,
     ScanId, ScanKind, ScanOutcome, ScanPhases, ScanStats, SystemFacts, Timestamp, WalkError, WalkMode, WalkProgress,
     WalkRequest, WalkSummary,
@@ -27,7 +27,7 @@ use crate::point;
 use crate::results::is_held;
 use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
-use crate::storage::roots::expand_home;
+use crate::storage::roots::{RootVolumes, expand_home};
 use crate::throttle::Throttle;
 use crate::withheld::Withheld;
 
@@ -75,7 +75,7 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     let ids: Vec<ModuleId> = plan.modules.iter().map(|planned| planned.module.descriptor().id()).collect();
     let interests = all_interests(shared);
     // The previous scan's findings are forgotten only now that this scan runs.
-    let (first_id, expected) = begin(shared, scan, plan);
+    let Begun { first_id, roots: scan_roots, volumes } = begin(shared, scan, plan);
     let (clock, commands) = (&*shared.ports.clock, &*shared.ports.commands);
     let started = clock.now();
     shared.bus.publish(&Event::ScanStarted { scan, modules: ids.clone() });
@@ -99,6 +99,7 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
         }
     }
 
+    let expected = expected_entries(shared, &scan_roots, &volumes, &entry.avoid);
     let mut throttle = Throttle::default();
     let publish_progress = |progress: WalkProgress| {
         shared.bus.publish(&Event::ScanProgress { scan, entries: progress.entries, bytes: progress.bytes, expected });
@@ -184,16 +185,32 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
 }
 
 /// Forgets the previous scan's findings for this scan's, with the volumes of its roots and places read first: a map
-/// query never sees this scan's findings with the last scan's volumes. Gives the scan's first id (`None` when the ids
-/// ran out) and its estimate, taken from the last committed state before it is replaced (`crate::estimate`).
-fn begin(shared: &Shared, scan: ScanId, plan: &ScanPlan) -> (Option<u32>, Option<ByteSize>) {
+/// query never sees this scan's findings with the last scan's volumes.
+fn begin(shared: &Shared, scan: ScanId, plan: &ScanPlan) -> Begun {
     let roots = expand_home(&plan.roots, shared.home().as_deref());
     let mut walked = roots.clone();
     walked.extend(plan.places.iter().map(|place| place.path.clone()));
     let volumes = shared.read_volumes(&walked);
     let mut results = lock_anyway(&shared.results);
-    let expected = estimate::expected(results.state().as_deref(), &roots, &volumes);
-    (results.begin(scan, &plan.roots, &plan.places, volumes, plan.settings_revision), expected)
+    let first_id = results.begin(scan, &plan.roots, &plan.places, volumes.clone(), plan.settings_revision);
+    Begun { first_id, roots, volumes }
+}
+
+/// What [`begin`] read for the scan.
+struct Begun {
+    /// The scan's first finding id; `None` when the ids ran out.
+    first_id: Option<u32>,
+    /// The scan's roots, `~` filled in.
+    roots: Vec<PathBuf>,
+    /// The volumes of the roots and the places.
+    volumes: RootVolumes,
+}
+
+/// The scan's estimate (`crate::estimate`), from the last committed state: this scan replaces it only at its commit.
+fn expected_entries(shared: &Shared, roots: &[PathBuf], volumes: &RootVolumes, avoid: &[PathBuf]) -> Option<u64> {
+    let all_files = shared.access.status().access(&Capability::AllFiles) == Access::Granted;
+    let last = lock_anyway(&shared.results).state();
+    estimate::expected(last.as_deref(), roots, volumes, &estimate::Now { avoid, all_files })
 }
 
 /// Every registered module's interests, enabled or not, so turning one off never changes what the walk reads (design

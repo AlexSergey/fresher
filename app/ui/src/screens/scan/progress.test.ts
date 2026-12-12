@@ -6,11 +6,11 @@ const NO_MODULES = { finished: 0, started: 0 };
 
 describe('scanPercent', () => {
   describe('negative cases', () => {
-    it('nothing walked is 0', () => {
+    it('nothing read is 0', () => {
       expect(scanPercent(0, 1000, NO_MODULES)).toBe(0);
     });
 
-    it('an estimate smaller than the bytes holds at 99', () => {
+    it('an estimate smaller than the entries holds at 99', () => {
       expect(scanPercent(5000, 1000, NO_MODULES)).toBe(99);
       expect(scanPercent(1000, 1000, NO_MODULES)).toBe(99);
     });
@@ -29,7 +29,7 @@ describe('scanPercent', () => {
   });
 
   describe('positive cases', () => {
-    it('bytes over the estimate', () => {
+    it('entries over the estimate', () => {
       expect(scanPercent(620, 1000, NO_MODULES)).toBe(62);
       expect(scanPercent(629, 1000, NO_MODULES)).toBe(62);
     });

@@ -54,9 +54,9 @@ export type Simulated = "running" | "spotlight" | "access" | "installs" | "tools
  */
 export type Event = { "type": "scan-started", scan: ScanId, modules: Array<ModuleId>, } | { "type": "scan-progress", scan: ScanId, entries: number, bytes: ByteSize, 
 /**
- * The size the scan will most likely walk, in the measure of `bytes`; `None` when nothing tells.
+ * The entries the scan will most likely read, in the measure of `entries`; `None` when nothing tells.
  */
-expected: ByteSize | null, } | { "type": "findings-added", scan: ScanId, findings: Array<Finding>, } | { "type": "module-finished", scan: ScanId, module: ModuleId, outcome: ModuleOutcome, 
+expected: number | null, } | { "type": "findings-added", scan: ScanId, findings: Array<Finding>, } | { "type": "module-finished", scan: ScanId, module: ModuleId, outcome: ModuleOutcome, 
 /**
  * What the module recognized and did not offer, counted per category and reason with the largest items of a
  * reason whose kind lists them, sorted by category, then by reason key. Not the `leftOut` of a cleanup plan's view: a different type with a different payload.

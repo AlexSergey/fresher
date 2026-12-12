@@ -84,11 +84,11 @@ export type CoreState = {
   readonly outcome: null | ScanOutcome;
   // The totals per category, everything found and the last scan, as `get_overview` answered them.
   readonly overview: null | Overview;
-  // The last progress of the scan: what it walked, and what it will most likely walk (`null` when the core cannot tell).
+  // The last progress of the scan: what it read, and the entries it will most likely read (`null` when the core cannot tell).
   readonly progress: null | {
     readonly bytes: ByteSize;
     readonly entries: number;
-    readonly expected: ByteSize | null;
+    readonly expected: null | number;
   };
   // The window was closed during a cleanup: the frame asks whether to stop after the item in hand and quit.
   readonly quitAsked: boolean;

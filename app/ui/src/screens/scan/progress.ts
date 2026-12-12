@@ -1,14 +1,14 @@
-import type { ByteSize, ModuleId } from '../../ipc/bindings.generated';
+import type { ModuleId } from '../../ipc/bindings.generated';
 
 type Modules = { readonly finished: number; readonly started: number };
 
 // How far the scan is, 0 to 99 (100 is the scan's end, which the screen shows by leaving the card). With the core's
-// estimate of what the scan will walk: the bytes walked so far against it; the walk can pass it, so it holds at 99.
+// estimate of what the scan will read: the entries read so far against it; the walk can pass it, so it holds at 99.
 // Without one: the modules finished of those started, held at 99 too. Display math over the core's numbers, nothing
 // it decides.
-export const scanPercent = (bytes: ByteSize, expected: ByteSize | null, modules: Modules): number => {
+export const scanPercent = (entries: number, expected: null | number, modules: Modules): number => {
   if (expected !== null && expected > 0) {
-    return Math.min(Math.floor((100 * bytes) / expected), 99);
+    return Math.min(Math.floor((100 * entries) / expected), 99);
   }
 
   return modules.started > 0 ? Math.min(Math.floor((99 * modules.finished) / modules.started), 99) : 0;

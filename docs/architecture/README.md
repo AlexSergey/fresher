@@ -904,7 +904,7 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   the core's description; hovering a legend row or its arc highlights the other; a part too small to see gets a minimum
   arc. Other volumes are compact disk cards under it. **While scanning** the disk card gives way to the scanning card
   (`product/scanning-card/`): the swoosh (`design/data/swoosh-progress/`) fills to `ScanProgress.expected`, the core's
-  estimate of what the scan walks (`screens/scan/progress.ts`: bytes against it, clamped and held at 99 % until the scan
+  estimate of the entries the scan reads (`screens/scan/progress.ts`: entries against it, clamped and held at 99 % until the scan
   ends, the share of modules finished without an estimate), with the percent, "Looking at <module>" (the modules still
   running take turns every 2.5 s on the injected clock, `screens/scan/use-looking-at.ts`, a new name fading in and its
   colour breathing between the tertiary and the primary text colour every 1.2 s, with full motion only) and the size

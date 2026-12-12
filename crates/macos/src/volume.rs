@@ -106,6 +106,7 @@ impl Volumes for MacVolumes {
             kind: kind_of(stats.f_flags, resources.internal),
             capacity: ByteSize::new(stats.f_blocks.saturating_mul(u64::from(stats.f_bsize))),
             used,
+            entries: entries(&stats),
             free: ByteSize::new(free),
             purgeable: purgeable_of(resources.important_available, free),
             neighbours: neighbours(&stats),
@@ -123,6 +124,12 @@ fn used(stats: &libc::statfs, attributes: &VolumeAttributes) -> ByteSize {
             .space_used
             .unwrap_or_else(|| stats.f_blocks.saturating_sub(stats.f_bfree).saturating_mul(u64::from(stats.f_bsize))),
     )
+}
+
+/// The files and folders the volume holds: the file numbers in use. On APFS they are the volume's own, not the
+/// container's. `None` for a file system that gives no total or none in use.
+fn entries(stats: &libc::statfs) -> Option<u64> {
+    stats.f_files.checked_sub(stats.f_ffree).filter(|&used| used > 0)
 }
 
 /// Whether a mount of `flags` is on this Mac rather than over the network.
@@ -469,6 +476,13 @@ mod tests {
             assert!((low..=high).contains(&space.free.bytes()), "{space:?} against {before} and {after}");
             assert_ne!(space.name, "");
             assert_ne!(space.kind, MountKind::Network);
+        }
+
+        #[test]
+        fn the_entries_are_the_file_numbers_in_use() {
+            let stats = libc::statfs { f_files: 100, f_ffree: 58, ..mount("/dev/disk3s5", "/", 10) };
+
+            assert_eq!(super::super::entries(&stats), Some(42));
         }
 
         #[test]

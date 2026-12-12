@@ -76,6 +76,8 @@ pub struct DiskSpace {
     pub capacity: ByteSize,
     /// What this volume itself holds.
     pub used: ByteSize,
+    /// The files and folders this volume holds, as its file system counts them; `None` when it does not.
+    pub entries: Option<u64>,
     /// What the user can still write.
     pub free: ByteSize,
     /// What the system can free on its own; `None` when it does not say.

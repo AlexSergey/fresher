@@ -34,7 +34,7 @@ export const ScanProgressCard = (): JSX.Element => {
     <ScanningCard
       found={found}
       module={module === null ? null : tText({ args: {}, key: `${module}.enabled.label` })}
-      percent={scanPercent(progress?.bytes ?? 0, progress?.expected ?? null, {
+      percent={scanPercent(progress?.entries ?? 0, progress?.expected ?? null, {
         finished: done.length,
         started: running.length,
       })}

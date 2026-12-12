@@ -744,8 +744,8 @@ describe('ScanScreen', () => {
       act(() => {
         pushEvents(SCAN_STARTED, {
           bytes: 1_500_000_000,
-          entries: 10,
-          expected: 3_000_000_000,
+          entries: 10_000,
+          expected: 20_000,
           scan: 1,
           type: 'scan-progress',
         });

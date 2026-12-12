@@ -21,8 +21,9 @@ pub enum Event {
         #[ts(type = "number")]
         entries: u64,
         bytes: ByteSize,
-        /// The size the scan will most likely walk, in the measure of `bytes`; `None` when nothing tells.
-        expected: Option<ByteSize>,
+        /// The entries the scan will most likely read, in the measure of `entries`; `None` when nothing tells.
+        #[ts(type = "number | null")]
+        expected: Option<u64>,
     },
     FindingsAdded {
         scan: ScanId,
@@ -168,7 +169,7 @@ mod tests {
                 scan: ScanId::new(1),
                 entries: 10,
                 bytes: ByteSize::new(2048),
-                expected: Some(ByteSize::new(4096)),
+                expected: Some(4096),
             };
             let unknown =
                 Event::ScanProgress { scan: ScanId::new(1), entries: 0, bytes: ByteSize::new(0), expected: None };

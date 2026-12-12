@@ -251,7 +251,7 @@ export const DENIED: AccessStatus = allFiles('denied');
 export const DEMO_LIVE_SCAN: readonly Event[] = [
   SCAN_STARTED,
   FIRST_BATCH,
-  { bytes: 2_250_000_000, entries: 18_432, expected: 3_000_000_000, scan: 1, type: 'scan-progress' },
+  { bytes: 2_250_000_000, entries: 18_432, expected: 24_576, scan: 1, type: 'scan-progress' },
   ...DEMO_SCAN.slice(2),
 ];
 
