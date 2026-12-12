@@ -6,6 +6,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+The fourth release for testers: one screen, Suggestions, for everything Fresher finds but does not tick, a page that
+shows how Fresher works with a report you can save and send, and iPhone and iPad backups.
+
 ### Suggestions
 
 - **A new screen, Suggestions, holds everything Fresher finds but does not tick**, in the sidebar under Clean up with
@@ -56,6 +61,7 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 - **The scan's progress moves evenly**: it counts the files and folders read instead of their bytes, so one huge file
   no longer takes the bar to 99 % long before the end, nor does a scan after you opened more folders to Fresher.
+- **The notices of a category that is not available** no longer touch each other.
 
 ## [0.3.0] - 2026-12-05
 
@@ -247,7 +253,8 @@ The first release, for testers: please try it on your Mac and tell us what it go
 - **Not signed with an Apple Developer ID yet**: macOS asks you to allow the first launch
   ([release notes](./releases/0.1.0.md)).
 
-[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.4.0
 [0.3.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.3.0
 [0.2.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.1.0
