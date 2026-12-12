@@ -1,0 +1,11 @@
+/* Why a category cannot be cleaned now: one notice or sentence per missing access, with room between them. */
+@layer components {
+  .reasons {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .reasons > p {
+    margin: 0;
+  }
+}

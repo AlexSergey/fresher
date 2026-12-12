@@ -7,6 +7,7 @@ import { idOf } from '../permission/capability-id';
 import { missingSentence, notApplicable } from '../permission/category-access';
 import { CoverageNotice } from '../permission/coverage-notice';
 import { useAccessStatus } from '../permission/use-access';
+import styles from './unavailable-reason.module.css';
 
 export type UnavailableReasonProps = {
   readonly id: string;
@@ -19,7 +20,7 @@ export const UnavailableReason = ({ id, missing }: UnavailableReasonProps): JSX.
   const status = useAccessStatus();
 
   return (
-    <div id={id}>
+    <div className={styles.reasons} id={id}>
       {missing.map((capability) => {
         const capabilityId = idOf(capability);
         const key = capabilityId ?? JSON.stringify(capability);
