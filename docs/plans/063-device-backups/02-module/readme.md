@@ -1,6 +1,6 @@
 # 063/02 — The module device-backups
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, testing, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, testing, docs
 
 ## Goal
 
@@ -12,9 +12,9 @@ cannot be read. Design: [`../00-design.md`](../00-design.md), "The module".
 
 | #   | Step                                                                           | Status      | Modules               |
 | --- | ------------------------------------------------------------------------------ | ----------- | --------------------- |
-| 01  | [The crate, its descriptor, texts and catalogue page](./01-crate-and-texts.md) | 🔨 in progress | modules, docs         |
-| 02  | [The decision table and the description](./02-decision-table.md)               | 🔨 in progress | modules               |
-| 03  | [Reading Info.plist, the report and the fixture homes](./03-reading-and-report.md) | 🔨 in progress | modules, testing, docs |
+| 01  | [The crate, its descriptor, texts and catalogue page](./01-crate-and-texts.md) | ✔️ done | modules, docs         |
+| 02  | [The decision table and the description](./02-decision-table.md)               | ✔️ done | modules               |
+| 03  | [Reading Info.plist, the report and the fixture homes](./03-reading-and-report.md) | ✔️ done | modules, testing, docs |
 
 01 runs in parallel with [01/01](../01-property-lists/01-reader-in-core.md); 02 after 01 (same crate), in parallel
 with [01/02](../01-property-lists/02-property-list-fact.md); 03 after 01/02 and 02.

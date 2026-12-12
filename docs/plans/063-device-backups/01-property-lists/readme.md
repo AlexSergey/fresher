@@ -1,6 +1,6 @@
 # 063/01 — Property lists in the core
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system, docs
 
 ## Goal
 
@@ -12,8 +12,8 @@ itself: the reader moves from `fresher-system` to `fresher-core`, learns dates, 
 
 | #   | Step                                                                         | Status      | Modules            |
 | --- | ---------------------------------------------------------------------------- | ----------- | ------------------ |
-| 01  | [The reader moves to the core and reads dates](./01-reader-in-core.md)       | 🔨 in progress | core, system       |
-| 02  | [`SystemFacts::property_list`](./02-property-list-fact.md)                   | 🔨 in progress | core, docs         |
+| 01  | [The reader moves to the core and reads dates](./01-reader-in-core.md)       | ✔️ done | core, system       |
+| 02  | [`SystemFacts::property_list`](./02-property-list-fact.md)                   | ✔️ done | core, docs         |
 
 01 then 02. 01 can run in parallel with [02/01](../02-module/01-crate-and-texts.md).
 

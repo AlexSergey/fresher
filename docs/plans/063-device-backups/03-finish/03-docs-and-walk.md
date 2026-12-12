@@ -1,6 +1,6 @@
 # 063/03/03 — The docs, the release note and the user's walk
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** docs
 
 ## What
 

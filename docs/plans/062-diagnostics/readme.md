@@ -1,6 +1,6 @@
 # 062 — Diagnostics, the bug report and the overdue deferred items
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, scanner, engine, store,
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, scanner, engine, store,
 testing, sandbox, diagnostics, app/tauri, app/ui, scripts, e2e, docs
 
 Drafted on 2026-12-09. The user (translated): "let's do all the deferred things as one plan". It takes the five items
@@ -45,7 +45,7 @@ saves what Fresher saw, for them to read and attach to an issue; today each prob
 | 02  | [The crate fresher-diagnostics: the session log and the report](./02-diagnostics-crate/readme.md) | ✔️ done     | diagnostics, app/tauri, scripts, docs     |
 | 03  | [The shell: the log installed, the marker kept, the commands](./03-app/readme.md)            | ✔️ done     | app/tauri, store, diagnostics                     |
 | 04  | [The Advanced page, the report dialog and Clear the scan cache](./04-ui/readme.md)           | ✔️ done     | app/ui                                            |
-| 05  | [The e2e, the docs, the user's walk and the home run](./05-finish/readme.md)                 | 🔨 in progress | e2e, app/ui, docs                                 |
+| 05  | [The e2e, the docs, the user's walk and the home run](./05-finish/readme.md)                 | ✔️ done | e2e, app/ui, docs                                 |
 
 Fourteen steps in four lanes, so subagents can work side by side (2026-12-11..12, beside plan 063). Each lane is
 one agent:
@@ -83,8 +83,8 @@ The detailed design's own calls, made on 2026-12-10 and waiting for a confirm: [
 
 **Built on 2026-12-11** on `feat/062-diagnostics`, step by step, each reviewed (plans 01 to 04 are done; their
 conclusions list the commits). **Squash-merged into `main` before the user's walk** as `f032ff00` (the user,
-2026-12-11: "merge into main"); the plan stays 🔨 until the user's walk (05/02); the home run (05/03) is the user's
-after the walk.
+2026-12-11: "merge into main"); **done on 2026-12-12, after the user's walk**
+(05/02; translated: "I checked all the cases, everything works, no remarks"). The home run (05/03) is still open: it is the user's, and blocks nothing.
 
 What was built: `ScanStats` with the phase timings on the last scan; the recent problems; `Engine::clear_scan_cache`
 over `ScanCache::clear` (empty files, nothing deleted); the store's `session.json` marker and `session.log`; the new
@@ -126,7 +126,7 @@ here and not asked):
   without one; the last session then counts as first or ended, never as a crash: a disk cleaner must launch on a full
   disk.
 
-**The user's walk** (pending, not done): DG-01..DG-06 of [`test-cases/diagnostics.md`](../../test-cases/diagnostics.md)
+**The user's walk** (done on 2026-12-12): DG-01..DG-06 of [`test-cases/diagnostics.md`](../../test-cases/diagnostics.md)
 on the development build with a real scan of the home, and DG-01, DG-03 and DG-06 once on a release build
 (`npm run build`). The list: (1) Advanced before and after a scan, its numbers against the scan; (2) the log switch,
 `session.log` in the data folder, no path outside `~`, off at the next launch; (3) Save a report… with paths left out,
@@ -134,6 +134,3 @@ read whole, the file the same text; (4) `kill -9` and the notice; (5) Clear the 
 every folder; (6) the menu's Quit, the Dock's Quit and Quit & Reopen after Full Disk Access are not crashes. Find
 anything: fix it or write it to `docs/known-issues/` before the merge; set the results in the table of
 [`test-cases/README.md`](../../test-cases/README.md). Then 05/03, the fast scan on the home, by hand.
-
-Not verified here: nothing of the above by a person; the autotests and the e2e hold the redaction, the commands and
-the flows on fixtures and mocks.

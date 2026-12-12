@@ -1,6 +1,6 @@
 # 062/05/02 — The docs and the user's walk
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** docs
 
 ## What
 
@@ -40,5 +40,5 @@ and the scan's numbers, the crate's row), the privacy and deletion-safety rules,
 (`tracing`'s users, written with the crate), `docs/test-cases/diagnostics.md` with DG-01..DG-06 and its rows, the
 changelog's Unreleased, the four deferred files and their rows removed (the links that pointed to them now point to
 their last version at `48e06cc8`), and the conclusions of every plan. `quality.md` needed no change: the crate guard's
-row is the table in `scripts/check-crate-deps.ts`, which has had `fresher-diagnostics` since 02/01. The step stays 🔨:
-the user's walk of DG-01..DG-06 is pending and nothing in these docs says it happened.
+row is the table in `scripts/check-crate-deps.ts`, which has had `fresher-diagnostics` since 02/01. The user walked
+DG-01..DG-06 on 2026-12-12, with no remarks.

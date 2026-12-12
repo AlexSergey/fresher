@@ -1,6 +1,6 @@
 # 063 — iPhone and iPad backups
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system, modules, testing,
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system, modules, testing,
 sandbox, e2e, app/tauri, docs
 
 Drafted on 2026-12-09 from the idea [iPhone and iPad backups](../../ideas/device-backups.md). The user (2026-12-09,
@@ -32,9 +32,9 @@ The design: [`00-design.md`](./00-design.md).
 
 | #   | Plan                                                                                          | Status      | Modules                            |
 | --- | --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------- |
-| 01  | [Property lists in the core](./01-property-lists/readme.md)                                   | 🔨 in progress | core, system, docs                 |
-| 02  | [The module device-backups](./02-module/readme.md)                                            | 🔨 in progress | modules, testing, docs             |
-| 03  | [Registration, the case file, the e2e, the docs and the walk](./03-finish/readme.md)          | 🔨 in progress | app/tauri, sandbox, e2e, docs      |
+| 01  | [Property lists in the core](./01-property-lists/readme.md)                                   | ✔️ done | core, system, docs                 |
+| 02  | [The module device-backups](./02-module/readme.md)                                            | ✔️ done | modules, testing, docs             |
+| 03  | [Registration, the case file, the e2e, the docs and the walk](./03-finish/readme.md)          | ✔️ done | app/tauri, sandbox, e2e, docs      |
 
 Eight steps, in waves that subagents can run in parallel:
 
@@ -71,8 +71,9 @@ change inside): [`00-design.md`](./00-design.md), "Agent's calls".
 
 ## Conclusions
 
-**Built on 2026-12-10** on `feat/063-device-backups`, step by step, each reviewed. The plan stays 🔨 until the
-user's walk and, for the real-backup check, until a tester has a real backup.
+**Built on 2026-12-10** on `feat/063-device-backups`, step by step, each reviewed. **Done on 2026-12-12, after
+the user's walk** (translated: "I checked all the cases, everything works, no remarks"). The check on a real backup
+(DB-04) stays open until a tester has one.
 
 What was built, per step:
 
@@ -94,7 +95,7 @@ What was built, per step:
   [`device-backups.md`](../../test-cases/device-backups.md), the changelog line, the idea's status, and the
   `thiserror` row of [`dependencies.md`](../../dependencies.md) now naming `module-device-backups`.
 
-**The user's walk** (pending): `npm run dev:sandbox -- device-backups` and every checkbox of
+**The user's walk** (done on 2026-12-12): `npm run dev:sandbox -- device-backups` and every checkbox of
 `sandbox/device-backups/EXPECTED.md`, negatives first (DB-01), then DB-02 (a Mac without a backup) and DB-03 (a Mac
 without Full Disk Access), in [`../../test-cases/device-backups.md`](../../test-cases/device-backups.md).
 **DB-04, the check on a real backup, stays open**: no real backup has been seen, the module is built from the

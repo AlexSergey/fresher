@@ -1,6 +1,6 @@
 # 061/05/01 — The case file suggestions.toml and the e2e
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** sandbox, e2e, fixtures
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** sandbox, e2e, fixtures
 
 ## What
 

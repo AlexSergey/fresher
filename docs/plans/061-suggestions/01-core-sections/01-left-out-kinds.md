@@ -1,6 +1,6 @@
 # 061/01/01 — Split ForNow into Recent and NeedsStep
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, modules, testing
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, modules, testing
 
 ## What
 

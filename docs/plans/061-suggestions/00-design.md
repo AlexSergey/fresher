@@ -1,6 +1,6 @@
 # 061 — Design: Suggestions
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, modules,
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, modules,
 app/tauri, app/ui, sandbox, e2e, docs
 
 ## Intent

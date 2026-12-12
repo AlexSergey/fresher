@@ -1,6 +1,6 @@
 # 063/03/01 — Registration and the case file device-backups.toml
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** app/tauri, sandbox, fixtures
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** app/tauri, sandbox, fixtures
 
 ## What
 

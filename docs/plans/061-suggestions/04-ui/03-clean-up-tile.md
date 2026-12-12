@@ -1,6 +1,6 @@
 # 061/04/03 — Clean up keeps only what can be cleaned
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui
 
 ## What
 

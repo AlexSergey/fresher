@@ -3,7 +3,7 @@
 **Since:** 2026-11-30 · **For:** 0.4.0, after plan [053](../plans/053-ai-assistants-data/readme.md) (the user,
 2026-11-30)
 
-**Plan:** taken by [061](../plans/061-suggestions/readme.md) (built on `feat/061-suggestions`): becomes sections of
+**Plan:** taken by [061](../plans/061-suggestions/readme.md) (done): becomes sections of
 Suggestions, one sidebar entry (the user, 2026-12-09).
 
 ## Problem

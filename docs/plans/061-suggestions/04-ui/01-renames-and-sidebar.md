@@ -1,6 +1,6 @@
 # 061/04/01 — Clean up, History and the sidebar's order
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui, e2e, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui, e2e, docs
 
 ## What
 

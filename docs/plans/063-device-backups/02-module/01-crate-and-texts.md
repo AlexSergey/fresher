@@ -1,6 +1,6 @@
 # 063/02/01 — The crate, its descriptor, texts and catalogue page
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, docs
 
 ## What
 

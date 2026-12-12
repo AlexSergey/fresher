@@ -73,3 +73,4 @@ One file per idea, `<topic>.md`:
 | [Why it is safe to remove](./why-it-is-safe.md) | 2026-12-10 | user | an evidence card on a finding from facts already read: lockfile, unchanged for N months, no app open, the command that makes it again, Trash |
 | [A read-only interface for AI coding agents](./ai-agent-interface.md) | 2026-12-10 | user | a local stdio server an agent asks "is there room for N GB, what could free it"; only reads, never deletes, "open Fresher to clean" |
 | [Keeping build folders out of Spotlight](./spotlight-exclusion.md) | 2026-12-10 | user | `.metadata_never_index` in build and dependency folders; advice first: writing into the user's folders needs its own rules |
+| [Simpler words and screens](./simpler-words-and-screens.md) | 2026-12-12 | user | Suggestions looks too complicated and the level names confuse ("usually safe" reads as "not always"): labels by what happens after the removal, fewer things at once, why the disk fills again |

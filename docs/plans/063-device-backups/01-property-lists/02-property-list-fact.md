@@ -1,6 +1,6 @@
 # 063/01/02 — `SystemFacts::property_list`
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, docs
 
 ## What
 

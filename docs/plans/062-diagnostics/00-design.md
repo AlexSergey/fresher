@@ -1,6 +1,6 @@
 # 062 — Design: diagnostics, the bug report and the overdue deferred items
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, scanner, engine, store,
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, scanner, engine, store,
 testing, sandbox, diagnostics, app/tauri, app/ui, e2e, docs
 
 ## Intent

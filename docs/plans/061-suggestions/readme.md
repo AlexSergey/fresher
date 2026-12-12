@@ -1,6 +1,6 @@
 # 061 — Suggestions: one screen for everything Fresher does not tick
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, modules,
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, modules,
 app/tauri, app/ui, sandbox, e2e, docs
 
 Drafted on 2026-12-09 from the 0.4.0 roadmap talk; the mockups were approved the same day with two changes (Suggestions
@@ -19,11 +19,11 @@ what the user can do, in the approved style, with a summary on top and the sideb
 | #   | Plan                                                               | Status   | Modules                                         |
 | --- | ------------------------------------------------------------------ | -------- | ----------------------------------------------- |
 | 00  | Mockups (the design canvas, approved 2026-12-09)                   | ✔️ done  | docs                                            |
-| 01  | [Every line knows its section](./01-core-sections/readme.md)       | 🔨 in progress | core, engine, modules, testing                  |
-| 02  | [The user's data and the system's holders](./02-holders/readme.md) | 🔨 in progress | core, system, engine, modules, testing, sandbox |
-| 03  | [Docker's Check again](./03-check-again/readme.md)                 | 🔨 in progress | core, engine, modules, app/tauri                |
-| 04  | [The screens](./04-ui/readme.md)                                   | 🔨 in progress | app/ui, app/tauri, e2e                          |
-| 05  | [Sandbox, docs and the walk](./05-finish/readme.md)                | 🔨 in progress | sandbox, e2e, docs                              |
+| 01  | [Every line knows its section](./01-core-sections/readme.md)       | ✔️ done | core, engine, modules, testing                  |
+| 02  | [The user's data and the system's holders](./02-holders/readme.md) | ✔️ done | core, system, engine, modules, testing, sandbox |
+| 03  | [Docker's Check again](./03-check-again/readme.md)                 | ✔️ done | core, engine, modules, app/tauri                |
+| 04  | [The screens](./04-ui/readme.md)                                   | ✔️ done | app/ui, app/tauri, e2e                          |
+| 05  | [Sandbox, docs and the walk](./05-finish/readme.md)                | ✔️ done | sandbox, e2e, docs                              |
 
 01 goes first (its types feed the rest); 02 and 03 can run in parallel after it; 04 after 01, taking the holders and
 Check again as they land; 05 last.
@@ -32,7 +32,8 @@ Check again as they land; 05 last.
 
 **Built on 2026-12-09** on `feat/061-suggestions` with subagents (25 tasks, each reviewed, one final whole-branch
 review and its fix wave), **squash-merged into `main` before the user's walk** at the user's request ("you can merge
-and push, I will look later"). The plan stays 🔨 until the walk.
+and push, I will look later"). **Done on 2026-12-12, after the
+user's walk** (translated: "I checked all the cases, everything works, no remarks").
 
 - Core: `LeftOutKind` is `Kept | Recent | NeedsStep | NeedsAdministrator | Locked`; a needs-step count carries the
   step the engine titles (`<reason>.step`, the open app as `subject`). Held-back findings (`Hold::Recent`) for temp,
@@ -50,8 +51,13 @@ and push, I will look later"). The plan stays 🔨 until the walk.
   inside it; the waiting-update row is built at 1 GiB of the `Update` volume, unconfirmed on a Mac with an update
   staged; the Suggestions total comes from the core.
 
-**To check in the walk** (`npm run dev:sandbox -- suggestions`, its `EXPECTED.md`, and a real scan; test cases
+**Checked in the walk** (`npm run dev:sandbox -- suggestions`, its `EXPECTED.md`, and a real scan; test cases
 SU-01..SU-06): the Photos and Mail sizes with Full Disk Access, the swap line, each place's wording on the current
 macOS, Check again with a runtime running and stopped, a held pick through Review to the Trash and back, the step
 titles' wording (Ollama's especially), and whether a fully left-out category's details are missed now that its lines
 live on Suggestions.
+
+**Found in the walk**, outside this plan's code and fixed on `main`: no room between the notices of a category that is
+not available (`ebfc3a56`), and the scan's progress waiting at 99 % (`6e90bd0a`,
+[known issue](../../known-issues/fixed/ui-scan-progress-waits-at-99.md)). The user also finds the Suggestions screen
+too complicated; that is the idea [Simpler words and screens](../../ideas/simpler-words-and-screens.md).

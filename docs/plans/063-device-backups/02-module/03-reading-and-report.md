@@ -1,6 +1,6 @@
 # 063/02/03 — Reading Info.plist, the report and the fixture homes
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, testing, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules, testing, docs
 
 ## What
 

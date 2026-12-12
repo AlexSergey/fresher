@@ -1,6 +1,6 @@
 # 061/04/04 — A held-back row ticked into Review
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui, e2e
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui, e2e
 
 ## What
 

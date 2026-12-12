@@ -1,6 +1,6 @@
 # 061/01/02 — Held-back items become findings with a hold
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, engine, cleaner, modules, testing
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, engine, cleaner, modules, testing
 
 ## What
 

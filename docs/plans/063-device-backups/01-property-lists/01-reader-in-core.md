@@ -1,6 +1,6 @@
 # 063/01/01 — The reader moves to the core and reads dates
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** core, system
 
 ## What
 

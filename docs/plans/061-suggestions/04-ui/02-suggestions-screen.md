@@ -1,6 +1,6 @@
 # 061/04/02 — The Suggestions screen
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** app/ui
 
 ## What
 

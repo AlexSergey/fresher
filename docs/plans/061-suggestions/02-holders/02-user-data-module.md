@@ -1,6 +1,6 @@
 # 061/02/02 — The module user-data: Photos, Mail, Messages
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** modules, core, testing, sandbox, docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** modules, core, testing, sandbox, docs
 
 ## What
 

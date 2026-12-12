@@ -1,6 +1,6 @@
 # 061/03/01 — The command check_insights and its event
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, engine, modules, app/tauri
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, engine, modules, app/tauri
 
 ## What
 

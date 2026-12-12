@@ -1,6 +1,6 @@
 # 063/02/02 — The decision table and the description
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-10 · **Modules:** modules
 
 ## What
 

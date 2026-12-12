@@ -1,6 +1,6 @@
 # 061/02/01 — Swap in use and a pending macOS update
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, testing
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** core, system, engine, testing
 
 ## What
 

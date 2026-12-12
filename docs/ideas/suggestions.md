@@ -2,7 +2,7 @@
 
 **Since:** 2026-12-03 · **For:** 0.4.0 (the user, 2026-12-04; was 0.5.0)
 
-**Plan:** taken by [061](../plans/061-suggestions/readme.md) (built on `feat/061-suggestions`), one sidebar entry with
+**Plan:** taken by [061](../plans/061-suggestions/readme.md) (done), one sidebar entry with
 Yours to decide as its sections (the user, 2026-12-09). Not yet taken: an unused app feature's machine image (deferred).
 
 ## Problem

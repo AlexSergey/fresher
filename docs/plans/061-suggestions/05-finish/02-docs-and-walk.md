@@ -1,6 +1,6 @@
 # 061/05/02 — The docs and the user's walk
 
-**Status:** 🔨 in progress · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** docs
+**Status:** ✔️ done · **Version:** 0.4.0 · **Date:** 2026-12-09 · **Modules:** docs
 
 ## What
 
