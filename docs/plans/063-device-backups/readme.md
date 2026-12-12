@@ -73,7 +73,7 @@ change inside): [`00-design.md`](./00-design.md), "Agent's calls".
 
 **Built on 2026-12-10** on `feat/063-device-backups`, step by step, each reviewed. **Done on 2026-12-12, after
 the user's walk** (translated: "I checked all the cases, everything works, no remarks"). The check on a real backup
-(DB-04) stays open until a tester has one.
+(DB-04) was closed the same day, not run: the user has no iPhone.
 
 What was built, per step:
 
@@ -98,7 +98,7 @@ What was built, per step:
 **The user's walk** (done on 2026-12-12): `npm run dev:sandbox -- device-backups` and every checkbox of
 `sandbox/device-backups/EXPECTED.md`, negatives first (DB-01), then DB-02 (a Mac without a backup) and DB-03 (a Mac
 without Full Disk Access), in [`../../test-cases/device-backups.md`](../../test-cases/device-backups.md).
-**DB-04, the check on a real backup, stays open**: no real backup has been seen, the module is built from the
+**DB-04, the check on a real backup, is closed without a run** (the user, 2026-12-12: no iPhone to check with): no real backup has been seen, the module is built from the
 published format, and the release note and the catalogue say so.
 
 The controller's rulings during the build:

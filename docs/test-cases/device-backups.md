@@ -16,8 +16,8 @@ rm -rf sandbox/device-backups && npm run dev:sandbox -- device-backups    # DB-0
 
 The sandbox's `EXPECTED.md` is its checklist, negatives first. DB-02 needs a Mac that has never backed up an iPhone or
 iPad (`npm run dev`, the real home). DB-03 needs a release build with Full Disk Access turned off in System Settings →
-Privacy & Security. DB-04 needs a real backup in `~/Library/Application Support/MobileSync/Backup` and stays open until a
-tester has one. Quit the window before starting the next one.
+Privacy & Security. DB-04 is closed and no release waits for it: it needs a real backup in
+`~/Library/Application Support/MobileSync/Backup`. Quit the window before starting the next one.
 
 ## Cases
 
@@ -43,9 +43,10 @@ A release build with Full Disk Access turned off for Fresher. Scan. The category
 shows the step "Turn on Full Disk Access". Nothing of `MobileSync` is read, and no backup is listed. After turning the
 access on and scanning again, a backup that exists is listed.
 
-### DB-04 A real backup (open)
+### DB-04 A real backup (closed, not run)
 
-Open until a tester has a real backup of an iPhone or iPad on the Mac. Scan, and compare with Finder (the device's
+Closed on 2026-12-12 without a run: the user has no iPhone. Should someone with a real backup of an iPhone or iPad on
+the Mac check it: scan, and compare with Finder (the device's
 General tab, Manage Backups…): the name, the model, the date and the size of each backup match. An encrypted backup
 is listed like the others. Move one to the Trash and put it back from History: it is whole, and Finder's Manage Backups
 lists it again. Record what Fresher showed that the published format did not predict, and fix the module and its
