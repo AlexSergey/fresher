@@ -9,6 +9,9 @@ The by-hand part of plan 004's [budget run][budget-run]: the release build scann
 read-only, recording counts, times and sizes, never a path. The automated part (generated trees, benches, the footprint
 test) is done and meets the targets.
 
+**2026-12-12:** a first number, the full scan's time, is in plan 004's conclusions ("By hand"): about 25 s on the
+development build, 20.7 s optimized. The release build's run below is still open.
+
 ## What doing it needs
 
 The checklist in plan 004's conclusions ([`../plans/004-fast-scan/readme.md`](../plans/004-fast-scan/readme.md)):

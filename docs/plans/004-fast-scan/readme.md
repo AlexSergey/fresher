@@ -217,6 +217,17 @@ there); items 8–9 are the plan's acceptance.
    second; a second "Scan" reads only the changed folders; after a restart the last result shows at once.
 9. The decisions above marked "to check": confirm or overrule.
 
+**Measured on 2026-12-12**, on the developer's home (about 4.8 million entries):
+
+| Run                                                                                   | Time    |
+| ------------------------------------------------------------------------------------- | ------- |
+| the user, the development build (`npm run dev`), timed by hand; full or rescan not noted | ~25 s   |
+| the agent, the real engine without the window, optimized, a full scan right after another | 20.7 s  |
+
+The second is about 231 000 entries a second, the pace of the 22 s measured on 2026-11-16 for 4.7 million: no slower
+since, but 3 million entries at that pace are about 13 s, over the 10 s the small tree's rate projected. Items 1 to 7
+on the release build are still open.
+
 ### Left to later plans
 
 - **006 (permissions)**: filling `Match::facts` (the facts 006 adds to a match: owner, a writable parent, the file
