@@ -90,7 +90,10 @@ jobs:
           node scripts/homebrew-cask.ts "$VERSION" "$RUNNER_TEMP/release/SHA256SUMS" > "$RUNNER_TEMP/cask/fresher.rb"
           cat "$RUNNER_TEMP/cask/fresher.rb"
       # Homebrew audits a cask only inside a tap: a throwaway local one, trusted by name, removed with the runner.
+      # The audit asks the GitHub API; without a token it shares the runner address's small limit and fails at random.
       - name: Check the cask with brew style and brew audit
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           brew tap-new --no-git fresher-check/check
           tap="$(brew --repository fresher-check/check)"
