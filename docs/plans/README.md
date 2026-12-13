@@ -58,6 +58,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 007 | [Safe development](./007-safe-development/readme.md)                 | ✔️ done       | 0.1.0   | testing, sandbox, cleaner, core, app, app/ui, repo |
 | 008 | [Safe removal and the cleanup journal](./008-safe-removal/readme.md) | ✔️ done        | 0.5.0   | core, cleaner, macos, store, engine               |
 | 009 | [System knowledge](./009-system-knowledge/readme.md)                 | ✔️ done        | 0.5.5   | core, macos, system, engine, cleaner, testing     |
+| 064 | [A lighter Suggestions: tabs, the largest first, the small folded](./064-lighter-suggestions/readme.md) | ✅ approved | 0.5.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
 | 010 | [History: growth, the timeline and the analyzers](./010-history/readme.md) | 📝 draft | 0.5.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |
 | 011 | [Problems and reasons](./011-diagnostics/readme.md)                 | ✔️ done       | 0.1.0   | core, engine, cleaner, testing, modules, app, app/ui |
 | 012 | [The storage map](./012-storage-map/readme.md)                       | ✔️ done       | 0.1.0   | core, macos, scanner, engine, testing, sandbox, app, app/ui |
@@ -110,4 +111,3 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 061 | [Suggestions: one screen for everything Fresher does not tick](./061-suggestions/readme.md) | ✔️ done | 0.4.0 | core, system, engine, modules, app/tauri, app/ui, sandbox, e2e, docs |
 | 062 | [Diagnostics, the bug report and the overdue deferred items](./062-diagnostics/readme.md) | ✔️ done | 0.4.0 | core, scanner, engine, store, testing, sandbox, diagnostics, app/tauri, app/ui, scripts, e2e, docs |
 | 063 | [iPhone and iPad backups](./063-device-backups/readme.md) | ✔️ done | 0.4.0 | core, system, modules, testing, sandbox, e2e, app/tauri, docs |
-| 064 | [A lighter Suggestions: tabs, the largest first, the small folded](./064-lighter-suggestions/readme.md) | 📝 draft | 0.5.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |

@@ -1,9 +1,9 @@
 # 064 — A lighter Suggestions: tabs, the largest first, the small folded
 
-**Status:** 📝 draft · **Version:** 0.5.0 · **Date:** 2026-12-13 · **Modules:** core, engine, app/tauri, app/ui,
+**Status:** ✅ approved · **Version:** 0.5.0 · **Date:** 2026-12-13 · **Modules:** core, engine, app/tauri, app/ui,
 sandbox, e2e, docs
 
-A one-file draft from a tester's feedback on 0.4.0. The recommended decisions are taken and listed under "Agent's
+A one-file draft from a tester's feedback on 0.4.0. Approved by the user on 2026-12-13. The recommended decisions are taken and listed under "Agent's
 calls"; `00-design.md` and the steps come once the mockups are approved.
 
 ## Intent
@@ -76,6 +76,11 @@ the same weight: a step that frees nothing takes as large a tile as one that fre
 
 None yet: the mockups decide between tabs and folded sections.
 
+## Decisions
+
+- 2026-12-13, the user: the plan is approved and starts with the mockups; it goes into 0.5.0 before
+  [010 History](../010-history/readme.md).
+
 ## Agent's calls (to check)
 
 1. **100 MB by default**, not 500 MB: several caches of 200 to 400 MB add up to gigabytes and would all be folded, and
@@ -85,4 +90,3 @@ None yet: the mockups decide between tabs and folded sections.
 3. One fold for both reasons (small, or beyond the fifth), so there is one thing to open, not two.
 4. Folded lines stay in the total, so the sizes still add up.
 5. Tabs rather than folded sections as the first choice; the mockups show both.
-6. Version 0.5.0, before [010 History](../010-history/readme.md): it is small, and new users meet this screen first.
