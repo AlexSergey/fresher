@@ -127,23 +127,34 @@ The repository's rulesets (Settings → Rules → Rulesets, made 2026-11-30) kee
 5. **Test cases by hand.** Every case of [`test-cases/`](./test-cases/README.md) is run on the release's commit and
    its result written in the column of the new version. A failed case is fixed (with an autotest where one can hold
    it) and run again before the tag; a case that fails because of a known issue is marked ⚠️ and the issue named.
-6. **Dry run (needed while a signing change is new, else optional).** Actions → Release → "Run workflow" on `main` builds the same files without a release and
+6. **The demo video.** The README and the website show `assets/demo/cleanup.gif`, so it is recorded again for every
+   release that changes a screen it shows, the sidebar included; when nothing in it changed, say so and go on:
+   - the user runs `npm run demo:record -- cleanup` in a terminal that has the Screen Recording permission, with no
+     other development window open and nothing over the app's window ([`testing.md`](./testing.md), "Demo recordings");
+   - every frame is looked at, the last ones above all: the bar fills, the texts are the new version's, and only the
+     app's window is seen;
+   - `site/cleanup-still.png`, shown where animations are off, is replaced by the GIF's last frame (800 × 524):
+     `magick assets/demo/cleanup.gif -coalesce -delete 0--2 site/cleanup-still.png`;
+   - other screenshots in use (`promotion/media/`, outside git) are made again from the same recording;
+   - the GIF and the still are committed with the release; their push to `main` deploys the website.
+7. **Dry run (needed while a signing change is new, else optional).** Actions → Release → "Run workflow" on `main` builds the same files without a release and
    keeps them as the `release` artifact for 14 days.
-7. **Push and wait.** `git push origin main`; CI passes on that commit (a tag is never the first build of its tree).
-8. **Tag.** `git tag -a vX.Y.Z -m "Fresher X.Y.Z"` on that commit, then `git push origin vX.Y.Z`. The workflow
+8. **Push and wait.** `git push origin main`; CI passes on that commit (a tag is never the first build of its tree).
+9. **Tag.** `git tag -a vX.Y.Z -m "Fresher X.Y.Z"` on that commit, then `git push origin vX.Y.Z`. The workflow
    (`.github/workflows/release.yml`) refuses a tag that is not on `main` or that differs from the version in any
    place, builds the image, writes `SHA256SUMS`, attests the provenance and makes the **draft** release.
-9. **Check the draft.** On the Releases page: the image, `SHA256SUMS` and the text are there; download the image, run
+10. **Check the draft.** On the Releases page: the image, `SHA256SUMS` and the text are there; download the image, run
    `shasum -a 256 -c SHA256SUMS` and `gh attestation verify <image> --repo AlexSergey/fresher`; install it as the
    notes say and open it on the oldest supported macOS (13) and the newest, on Apple silicon and on Intel where a Mac
    is at hand: the first launch (no warning), About's version, a scan. From the second release on, open the new version over the
    data folder of the previous one (its settings, ignore list and cleanups are kept).
-10. **Publish** the draft.
+11. **Publish** the draft.
 
 Publishing the release starts the website's deploy (`.github/workflows/site.yml`), which writes
 `https://getfresher.app/download` for the new disk image; check that a click on Download gets
 `Fresher_X.Y.Z_universal.dmg`. It also starts the tap's update (`.github/workflows/homebrew.yml`); check that
-`brew upgrade --cask fresher` (or `brew info --cask alexsergey/tap/fresher`) shows X.Y.Z.
+`brew upgrade --cask fresher` (or `brew info --cask alexsergey/tap/fresher`) shows X.Y.Z. Look at the README on GitHub
+and at the website: the demo is the new version's.
 
 A broken draft is deleted, fixed on `main` and released as the next patch version: a tag `v*` is never moved or
 deleted (the rulesets of "Signing"). Both the dry run and the tag wait for the maintainer's approval of the
