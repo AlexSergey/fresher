@@ -290,7 +290,8 @@ const redirectScript = (downloadUrl: string, code: string | undefined): string =
     "    script.src = 'https://gc.zgo.at/count.js';",
     '    script.onload = function () {',
     '      try {',
-    "        window.goatcounter.count({ path: '/download' });",
+    // A fixed title: the counter keeps one title per path, and the page's own names a version.
+    "        window.goatcounter.count({ path: '/download', title: 'Download' });",
     '      } catch (error) {',
     '        go();',
     '      }',

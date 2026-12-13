@@ -307,7 +307,7 @@ describe('renderDownload', () => {
       const page = renderDownload(RELEASE, 'getfresher');
 
       assert.ok(page.includes('window.goatcounter = { no_onload: true };'));
-      assert.ok(page.includes("window.goatcounter.count({ path: '/download' });"));
+      assert.ok(page.includes("window.goatcounter.count({ path: '/download', title: 'Download' });"));
       assert.ok(page.includes('https://getfresher.goatcounter.com/count?p=%2Fdownload'));
     });
   });
