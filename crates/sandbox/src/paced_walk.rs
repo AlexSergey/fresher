@@ -19,8 +19,8 @@ pub type Pause = Arc<dyn Fn(Duration) + Send + Sync>;
 
 /// The walk of a demo, in sandbox mode only. The inner walk runs as it is: its matches go on at once and its summary is
 /// its own. Its progress numbers are made up for the recording, as a function of the time since the scan began: the
-/// bytes go evenly toward `target` (the demo volume's used space, which the bar measures against; the walk's own bytes
-/// when they are more, or without one) and the entries toward the walk's, reaching both once `minimum` has passed. A
+/// entries go evenly toward `target` (those the demo volume states, which the bar measures against; the walk's own
+/// when they are more, or without one) and the bytes toward the walk's, reaching both once `minimum` has passed. A
 /// progress goes out every 50 ms, never lower than the one before; the end is held until the walk is done and `minimum`
 /// has passed. A small demo world is walked in about a second; paced, a recording shows the bar fill. A failed walk
 /// ends at once.
@@ -29,7 +29,7 @@ pub struct PacedWalk {
     clock: Arc<dyn Clock>,
     pause: Pause,
     minimum: Duration,
-    target: Option<ByteSize>,
+    target: Option<u64>,
 }
 
 impl PacedWalk {
@@ -38,7 +38,7 @@ impl PacedWalk {
         clock: Arc<dyn Clock>,
         pause: Pause,
         minimum: Duration,
-        target: Option<ByteSize>,
+        target: Option<u64>,
     ) -> Self {
         Self { inner, clock, pause, minimum, target }
     }
@@ -48,7 +48,7 @@ impl PacedWalk {
 struct Pacer {
     began: SystemTime,
     minimum: Duration,
-    target: Option<ByteSize>,
+    target: Option<u64>,
     /// The walk's own progress, the highest it reported.
     walked: WalkProgress,
     sent: WalkProgress,
@@ -56,16 +56,16 @@ struct Pacer {
 }
 
 impl Pacer {
-    /// How far the paced progress is at `now`: `minimum`'s share elapsed of the bytes' target and the walk's entries.
+    /// How far the paced progress is at `now`: `minimum`'s share elapsed of the entries' target and the walk's bytes.
     fn at(&self, now: SystemTime) -> WalkProgress {
         let whole = u64::try_from(self.minimum.as_nanos()).unwrap_or(u64::MAX).max(1);
         let elapsed =
             now.duration_since(self.began).map_or(0, |elapsed| u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX));
         let elapsed = elapsed.min(whole);
-        let bytes = self.target.map_or(self.walked.bytes, |target| target.max(self.walked.bytes));
+        let entries = self.target.map_or(self.walked.entries, |target| target.max(self.walked.entries));
         WalkProgress {
-            entries: share(self.walked.entries, elapsed, whole),
-            bytes: ByteSize::new(share(bytes.bytes(), elapsed, whole)),
+            entries: share(entries, elapsed, whole),
+            bytes: ByteSize::new(share(self.walked.bytes.bytes(), elapsed, whole)),
         }
     }
 

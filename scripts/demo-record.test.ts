@@ -14,6 +14,7 @@ import {
   parseArgs,
   parseGenerated,
   pollWindow,
+  readDuration,
   readResult,
   readWindow,
   scenarioNames,
@@ -27,8 +28,14 @@ const MIB = 1024 * 1024;
 describe('demo-record', () => {
   describe('negative cases', () => {
     it('the_tail_is_never_negative', () => {
-      assert.equal(keepSeconds(5000, 0, 3), 0);
-      assert.equal(keepSeconds(1000, 2000, 10), 0);
+      assert.equal(keepSeconds(1, 0, 5000, 3), 0);
+      assert.equal(keepSeconds(5, 2000, 2000, 10), 0);
+    });
+
+    it('a_capture_of_unknown_length_is_refused', () => {
+      for (const stdout of ['', 'N/A\n', '0\n']) {
+        assert.throws(() => readDuration(stdout), /how long/);
+      }
     });
 
     it('no_target_is_refused', () => {
@@ -281,9 +288,12 @@ describe('demo-record', () => {
       assert.equal(trimSeconds(5000, 0), 0);
     });
 
-    it('the_tail_keeps_the_scenario_and_a_short_margin_and_nothing_after_the_result', () => {
-      assert.equal(keepSeconds(1000, 11_000, 2), 8.2);
-      assert.equal(keepSeconds(1000, 1000, 0), 0.2);
+    it('the_tail_ends_before_the_result_so_the_closed_window_is_never_kept', () => {
+      assert.equal(keepSeconds(16, 10_000, 10_300, 2), 13);
+    });
+
+    it('the_length_of_a_capture_is_read_in_seconds', () => {
+      assert.equal(readDuration('16.600000\n'), 16.6);
     });
 
     it('a_run_of_twelve_seconds_passes_the_judge', () => {

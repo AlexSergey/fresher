@@ -41,9 +41,10 @@ export const CAPTURE_FPS = 30;
 export const WINDOW_WAIT_MS = 600_000;
 export const RUN_TIMEOUT_MS = 120_000;
 export const TRIM_LEAD_MS = 500;
-// The capture keeps this long after the result is seen: the app is stopped right after it, and what the screen shows
-// then is not the app.
-export const TAIL_MARGIN_MS = 200;
+// The capture is cut this long before the result is seen: the app closes its window right after it, and what the screen
+// shows then is not the app.
+// Every scenario ends with a longer pause on its last screen.
+export const TAIL_CUT_MS = 700;
 // The player's lead-in before the first step (LEAD_IN_MS in app/ui/src/demo/player.ts).
 const LEAD_IN = 1500;
 const MIB = 1024 * 1024;
@@ -258,10 +259,26 @@ export const encodeCommands = (
 export const trimSeconds = (captureStartedAt: number, windowSeenAt: number): number =>
   Math.max(0, windowSeenAt - captureStartedAt + LEAD_IN - TRIM_LEAD_MS) / 1000;
 
-// Seconds to keep after the head trim: the capture up to the moment the result was seen, plus the margin. The capture
-// runs on until the app is stopped, so without this the GIF ends on whatever is on the screen then.
-export const keepSeconds = (captureStartedAt: number, resultSeenAt: number, trim: number): number =>
-  Math.max(0, (resultSeenAt - captureStartedAt + TAIL_MARGIN_MS) / 1000 - trim);
+// Seconds to keep after the head trim: the capture up to TAIL_CUT_MS before the result was seen, counted back from its
+// end: its first frame comes most of a second after ffmpeg is started, so the start tells nothing. The capture runs
+// on until the app is stopped, so without this the GIF ends on whatever is on the screen then.
+export const keepSeconds = (rawSeconds: number, resultSeenAt: number, captureStoppedAt: number, trim: number): number =>
+  Math.max(0, rawSeconds - (captureStoppedAt - resultSeenAt + TAIL_CUT_MS) / 1000 - trim);
+
+export const durationCommand = (raw: string): Command => ({
+  args: ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', raw],
+  env: {},
+  program: 'ffprobe',
+});
+
+export const readDuration = (stdout: string): number => {
+  const seconds = Number.parseFloat(stdout);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error('ffprobe did not tell how long the capture is');
+  }
+
+  return seconds;
+};
 
 export const checkGif = (bytes: number): Verdict =>
   bytes > BUDGET.bytes
@@ -341,6 +358,7 @@ type PlayResult = { readonly message: string; readonly ok: false } | { readonly 
 
 type Recording = {
   readonly captureStartedAt: number;
+  readonly captureStoppedAt: number;
   readonly raw: string;
   readonly rect: WindowRect;
   readonly resultSeenAt: number;
@@ -358,7 +376,9 @@ const finish = (name: string, root: string, recording: Recording): PlayResult =>
     palette: join(tmp, `${name}-palette.png`),
   };
   const trim = trimSeconds(recording.captureStartedAt, recording.windowSeenAt);
-  const keep = keepSeconds(recording.captureStartedAt, recording.resultSeenAt, trim);
+  const duration = durationCommand(recording.raw);
+  const probed = spawnSync(duration.program, [...duration.args], { encoding: 'utf8', env: toSpawnEnv(duration) });
+  const keep = keepSeconds(readDuration(probed.stdout), recording.resultSeenAt, recording.captureStoppedAt, trim);
   const commands = encodeCommands(recording.raw, recording.rect, trim, keep, paths.mp4, paths.palette, paths.gif);
   for (const command of commands) {
     if (runSync(command, root) !== 0) {
@@ -423,6 +443,7 @@ const play = async (name: string, mode: Mode, root: string): Promise<PlayResult>
     const windowSeenAt = Date.now();
 
     let captureStartedAt = 0;
+    let captureStoppedAt = 0;
     const captureError = { message: null as null | string };
     if (mode === 'record') {
       const command = captureCommand(raw);
@@ -448,6 +469,7 @@ const play = async (name: string, mode: Mode, root: string): Promise<PlayResult>
     clearInterval(watching);
     clearTimeout(timer);
     if (capture !== null && captureError.message === null) {
+      captureStoppedAt = Date.now();
       capture.stdin?.write('q');
       capture.stdin?.end();
       await exited(capture);
@@ -461,7 +483,15 @@ const play = async (name: string, mode: Mode, root: string): Promise<PlayResult>
       return verdict;
     }
 
-    return finish(name, root, { captureStartedAt, raw, rect, resultSeenAt, seconds: verdict.seconds, windowSeenAt });
+    return finish(name, root, {
+      captureStartedAt,
+      captureStoppedAt,
+      raw,
+      rect,
+      resultSeenAt,
+      seconds: verdict.seconds,
+      windowSeenAt,
+    });
   } catch (error) {
     return { message: error instanceof Error ? error.message : String(error), ok: false };
   } finally {

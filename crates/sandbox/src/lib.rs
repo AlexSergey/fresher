@@ -44,7 +44,7 @@ pub use scenario::{
     is_plain_name,
 };
 pub use stated_access::StatedAccess;
-pub use stated_space::StatedSpace;
+pub use stated_space::{STATED_ENTRIES, StatedSpace};
 pub use stated_system::{StatedSystem, StatedUpdate};
 pub use stated_times::StatedTimes;
 pub use uninstall::{Uninstall, UninstallExpectation};

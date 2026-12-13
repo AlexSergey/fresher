@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
 use fresher_core::{
-    AccessProbe, Accounts, Build, BuildFlags, ByteSize, Clock, CommandRunner, HighLevel, InstallRecords, InstalledApps,
+    AccessProbe, Accounts, Build, BuildFlags, Clock, CommandRunner, HighLevel, InstallRecords, InstalledApps,
     KnownFolders, ModuleId, OpenFiles, Protection, ProtectionError, RunningApps, SandboxTrashAt, Simulated, Trash,
     Volumes,
 };
@@ -57,17 +57,17 @@ pub(crate) enum ScanPace {
     /// As the walk goes: the app's, and every autotest's.
     AsWalked,
     /// A demo's: held to a minimum time, its progress numbers made up for the recording and rising evenly over it, the
-    /// bytes toward `used`, the demo volume's used space, which the bar measures against (`fresher_sandbox::PacedWalk`).
-    /// `used` is the world's, filled in when the engine is made ([`ScanPace::of_world`]); the findings stay real.
-    Demo { used: Option<ByteSize> },
+    /// entries toward `entries`, those the demo volume states, which the bar measures against
+    /// (`fresher_sandbox::PacedWalk`). `entries` is the world's, filled in when the engine is made ([`ScanPace::of_world`]); the findings stay real.
+    Demo { entries: Option<u64> },
 }
 
 impl ScanPace {
-    /// The pace with a demo's `used` taken from `world`'s stated volume; `None` when it states none.
+    /// The pace with a demo's `entries` those of `world`'s stated volume; `None` when it states none.
     pub(crate) fn of_world(self, world: &World) -> Self {
         match self {
             Self::AsWalked => Self::AsWalked,
-            Self::Demo { .. } => Self::Demo { used: world.volume().map(|volume| ByteSize::new(volume.used())) },
+            Self::Demo { .. } => Self::Demo { entries: world.volume().map(|_| fresher_sandbox::STATED_ENTRIES) },
         }
     }
 }
@@ -151,7 +151,7 @@ impl SandboxMode {
     /// evenly. For demo mode only; the demo worlds' scan test and every autotest walk as the app does.
     #[must_use]
     pub fn paced_scan(self) -> Self {
-        Self { pace: ScanPace::Demo { used: None }, ..self }
+        Self { pace: ScanPace::Demo { entries: None }, ..self }
     }
 
     /// The same mode with High findings offered. For the sandbox autotest only, which runs a case file's High

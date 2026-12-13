@@ -10,6 +10,10 @@ use crate::DemoVolume;
 /// The name of macOS's own system volume, as the Finder's disk utility shows it.
 const MACOS_VOLUME: &str = "macOS";
 
+/// The files and folders a stated volume says it holds, far more than any demo world has: the engine estimates a first
+/// scan by them, so a demo's bar measures against them (`PacedWalk`).
+pub const STATED_ENTRIES: u64 = 1_000_000;
+
 /// The volumes of sandbox mode in a demo world that states its volume: the stated space answered for every path, so
 /// the app never shows the developer's disk; which volume a path is on and the bytes still available are the inner
 /// volumes'.
@@ -25,6 +29,7 @@ impl StatedSpace {
         let bytes = ByteSize::new;
         let mut space =
             FakeVolumes::disk(volume.name(), bytes(volume.capacity()), bytes(volume.used()), bytes(volume.free()));
+        space.entries = Some(STATED_ENTRIES);
         if volume.macos() > 0 {
             let used = bytes(volume.macos());
             space.neighbours.push(Neighbour { name: MACOS_VOLUME.to_owned(), role: NeighbourRole::System, used });
@@ -111,6 +116,7 @@ mod tests {
         use fresher_core::{ByteSize, MountKind, NeighbourRole, Volumes as _};
 
         use super::{StatedSpace, facts, inner, volume};
+        use crate::STATED_ENTRIES;
 
         #[test]
         fn the_stated_space_is_answered_for_any_path() {
@@ -126,6 +132,7 @@ mod tests {
                 );
                 assert_eq!((space.mount_point.as_path(), space.kind), (Path::new("/"), MountKind::Internal));
                 assert_eq!((space.purgeable, space.neighbours.len()), (None, 0));
+                assert_eq!(space.entries, Some(STATED_ENTRIES), "a scan with no entries to expect shows no progress");
             }
         }
 

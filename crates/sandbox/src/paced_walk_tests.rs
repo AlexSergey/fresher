@@ -11,8 +11,8 @@ use crate::{DEMO_SCAN_TIME, PacedWalk};
 
 /// The moment every walk starts, in seconds after the epoch.
 const START: u64 = 1_000;
-/// The demo volume's used space the paced bytes go toward: far more than the walk's 4 MB.
-const TARGET: u64 = 425_000_000_000;
+/// The entries the demo volume states, which the paced ones go toward: far more than the walk's 1000.
+const TARGET: u64 = 1_000_000;
 
 /// A walk on a fake clock: before each of `progress` it moves the clock by its share of `takes`; it ends with `ends`.
 struct FakeWalk {
@@ -64,14 +64,14 @@ fn rising_progress() -> Vec<WalkProgress> {
 struct Play {
     takes: Duration,
     ends: Result<(), WalkError>,
-    target: Option<ByteSize>,
+    target: Option<u64>,
     /// Cancels the scan once that many progresses went out.
     cancel_after: Option<usize>,
 }
 
 impl Play {
     fn taking(takes: Duration) -> Self {
-        Self { takes, ends: Ok(()), target: Some(ByteSize::new(TARGET)), cancel_after: None }
+        Self { takes, ends: Ok(()), target: Some(TARGET), cancel_after: None }
     }
 }
 
@@ -121,7 +121,7 @@ fn paced(play: Play) -> Paced {
 mod negative {
     use std::time::Duration;
 
-    use fresher_core::{ByteSize, WalkError};
+    use fresher_core::WalkError;
 
     use super::{Play, TARGET, paced, progress};
     use crate::DEMO_SCAN_TIME;
@@ -132,7 +132,7 @@ mod negative {
 
         assert_eq!(walk.waited, Duration::ZERO);
         assert_eq!(walk.elapsed, Duration::from_secs(5));
-        assert_eq!(walk.last(), Some(progress(1_000, TARGET)));
+        assert_eq!(walk.last(), Some(progress(TARGET, 4_000_000)));
         assert!(walk.ended.is_ok());
     }
 
@@ -157,8 +157,8 @@ mod negative {
     }
 
     #[test]
-    fn the_progress_never_ends_below_the_walks_bytes_when_they_pass_the_target() {
-        let walk = paced(Play { target: Some(ByteSize::new(1_000_000)), ..Play::taking(Duration::from_millis(800)) });
+    fn the_progress_never_ends_below_the_walks_entries_when_they_pass_the_target() {
+        let walk = paced(Play { target: Some(100), ..Play::taking(Duration::from_millis(800)) });
 
         for pair in walk.sent.windows(2) {
             let ((_, before), (_, after)) = (pair[0], pair[1]);
@@ -176,14 +176,12 @@ mod negative {
             assert!(after.entries >= before.entries && after.bytes >= before.bytes, "{before:?} then {after:?}");
             assert_ne!(after, before);
         }
-        assert_eq!(walk.last().map(|last| last.bytes.bytes()), Some(TARGET));
+        assert_eq!(walk.last().map(|last| last.entries), Some(TARGET));
     }
 }
 
 mod positive {
     use std::time::Duration;
-
-    use fresher_core::ByteSize;
 
     use super::{Play, TARGET, paced, progress};
     use crate::DEMO_SCAN_TIME;
@@ -203,11 +201,11 @@ mod positive {
 
         let (first_at, first) = walk.sent[0];
         assert!(first_at <= Duration::from_millis(100), "the first progress went out at {first_at:?}");
-        assert!(first.bytes.bytes() > 0 && first.bytes.bytes() < TARGET / 20, "the first progress is {first:?}");
+        assert!(first.entries > 0 && first.entries < TARGET / 20, "the first progress is {first:?}");
         assert!(walk.sent.len() >= 55, "only {} progresses went out", walk.sent.len());
         for pair in walk.sent.windows(2) {
             let ((before_at, before), (after_at, after)) = (pair[0], pair[1]);
-            assert!(after.bytes > before.bytes, "{before:?} then {after:?}");
+            assert!(after.entries > before.entries, "{before:?} then {after:?}");
             assert!(
                 after_at.checked_sub(before_at).is_some_and(|gap| !gap.is_zero() && gap <= Duration::from_millis(60))
             );
@@ -215,17 +213,17 @@ mod positive {
     }
 
     #[test]
-    fn the_progress_reaches_the_target_with_the_walks_entries() {
+    fn the_progress_reaches_the_target_with_the_walks_bytes() {
         let walk = paced(Play::taking(Duration::from_millis(800)));
 
-        assert_eq!(walk.last(), Some(progress(1_000, TARGET)));
+        assert_eq!(walk.last(), Some(progress(TARGET, 4_000_000)));
     }
 
     #[test]
-    fn without_a_target_the_bytes_go_toward_the_walks_own() {
+    fn without_a_target_the_entries_go_toward_the_walks_own() {
         let walk = paced(Play { target: None, ..Play::taking(Duration::from_millis(800)) });
 
         assert_eq!(walk.last(), Some(progress(1_000, 4_000_000)));
-        assert!(walk.sent.iter().all(|(_, sent)| sent.bytes <= ByteSize::new(4_000_000)));
+        assert!(walk.sent.iter().all(|(_, sent)| sent.entries <= 1_000));
     }
 }

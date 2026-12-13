@@ -1277,8 +1277,8 @@ commands (`demo_play`, `demo_finished`), writes two files at the sandbox's root 
 elapsed milliseconds, or `failed` with the step and the reason), then exits 0 or 1. Its scan is paced (`PacedWalk` of
 `fresher-sandbox`, wired by `SandboxMode::paced_scan`): a demo world is walked in about a second, so a demo's progress
 numbers are made up for the recording, as a function of the time since the scan began: every 50 ms they rise evenly, the
-bytes toward the demo volume's used space (the size the bar measures against; the walk's own bytes when they are more,
-or when the world states no volume), the entries toward the walk's, and they never go down. The scan ends once the walk
+entries toward those the demo volume states (`STATED_ENTRIES`, what the bar measures against; the walk's own when they
+are more, or when the world states no volume), the bytes toward the walk's, and they never go down. The scan ends once the walk
 is done and 3 s (`DEMO_SCAN_TIME`) have passed, so a recording shows the bar fill. The findings and the walk's summary
 stay real. Nothing else is paced: the app, the demo worlds' scan test and every autotest walk as they go.
 
@@ -1304,7 +1304,7 @@ the app is single-instance and a second launch does not start):
 - `npm run demo:check -- <scenario|all>` plays without capturing. It needs no permission. Run it before a release and
   whenever a scenario or a screen it touches changes. It prints `played in N s` and fails naming the step.
 - `npm run demo:record -- <scenario|all>` plays and captures the main screen with `ffmpeg` (`avfoundation`; the
-  terminal needs the Screen Recording permission), crops the window (from the lead-in to the moment the result is seen, so the GIF ends with the scenario, not with the capture's stop), and writes `NO_COMMIT/demo/<scenario>.mp4`
+  terminal needs the Screen Recording permission), crops the window (from the lead-in to 0.7 s before the result is seen, so the GIF ends on the app's window, never on what is behind it), and writes `NO_COMMIT/demo/<scenario>.mp4`
   (full resolution, out of git) and `assets/demo/<scenario>.gif` (800 px, 12 frames a second, at most 20 s and 5 MiB; a
   larger one is refused and not written). Temporary files are in `NO_COMMIT/demo/tmp/`. `ffmpeg` is a development tool
   ([`dependencies.md`](./dependencies.md)); the 5 MiB limit of the staged-files guard is in
