@@ -38,6 +38,8 @@ an app in `~/Applications`. Neither label says so.
 - Less at once: five sections, a ring, steps, tool cards and rows with checkboxes compete on one screen. Start from
   the one or two things worth doing, with the rest folded or a click away.
 - Keep apart what asks for an action and what only informs (swap, what is held back for now).
+- Both are taken by the draft plan [064](../plans/064-lighter-suggestions/readme.md): a tab per section, the five
+  largest lines, the small ones folded. The words and "Why it fills again" stay ideas.
 
 **Why it fills again**
 
