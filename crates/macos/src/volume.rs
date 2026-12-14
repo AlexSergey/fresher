@@ -1,5 +1,6 @@
 //! `MacVolumes`: which volume a path is on, and the space it shares.
 
+use std::collections::BTreeSet;
 use std::ffi::{CStr, CString, OsStr};
 use std::fs;
 use std::os::unix::ffi::OsStrExt as _;
@@ -197,15 +198,42 @@ fn shares_the_disk(this: &libc::statfs, other: &libc::statfs) -> bool {
         && mount_point(this) != mount_point(other)
 }
 
+/// APFS reports a slice's full usage for its snapshots too. Only group canonical
+/// diskNsM and diskNsMsK sources. Unknown formats retain their own accounting.
+fn apfs_slice(stats: &libc::statfs) -> Option<(u32, u32)> {
+    if c_string(&stats.f_fstypename)?.to_bytes() != b"apfs" {
+        return None;
+    }
+    let source = c_string(&stats.f_mntfromname)?;
+    let mut parts = source.to_bytes().strip_prefix(DISK_PREFIX)?.split(|&byte| byte == b's');
+    let number = |part: &[u8]| {
+        if !part.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        std::str::from_utf8(part).ok()?.parse::<u32>().ok()
+    };
+    let slice = (number(parts.next()?)?, number(parts.next()?)?);
+    if let Some(snapshot) = parts.next() {
+        number(snapshot)?;
+    }
+    parts.next().is_none().then_some(slice)
+}
+
+/// The queried volume is already counted in DiskSpace.used.
+fn neighbour_mounts<'a>(stats: &'a libc::statfs, mounts: &'a [libc::statfs]) -> impl Iterator<Item = &'a libc::statfs> {
+    let mut seen: BTreeSet<_> = apfs_slice(stats).into_iter().collect();
+    mounts
+        .iter()
+        .filter(move |other| shares_the_disk(stats, other) && apfs_slice(other).is_none_or(|slice| seen.insert(slice)))
+}
+
 /// The other volumes of the container of `stats`, from the system's cached list of mounts; none when it is unknown.
 fn neighbours(stats: &libc::statfs) -> Vec<Neighbour> {
     let mounts = volume::mounts().unwrap_or_else(|error| {
         tracing::debug!(%error, "the mounted volumes are unknown");
         Vec::new()
     });
-    mounts
-        .iter()
-        .filter(|other| shares_the_disk(stats, other))
+    neighbour_mounts(stats, &mounts)
         .filter_map(|other| {
             let chars = c_string(&other.f_mntonname)?;
             let mount_point = path_of(&chars);
@@ -311,6 +339,51 @@ mod tests {
             }
         }
         stats
+    }
+
+    fn apfs(from: &str, on: &str) -> libc::statfs {
+        let mut stats = mount(from, on, 1000);
+        for (slot, byte) in stats.f_fstypename.iter_mut().zip(b"apfs") {
+            *slot = byte.cast_signed();
+        }
+        stats
+    }
+
+    #[test]
+    fn a_snapshot_and_its_backing_volume_count_once_in_either_order() {
+        let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
+        let system = apfs("/dev/disk3s1", "/System/Volumes/Update/mnt1");
+        let snapshot = apfs("/dev/disk3s1s1", "/");
+        for mounts in [[system, snapshot], [snapshot, system]] {
+            assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 1);
+            assert_eq!(super::neighbour_mounts(&snapshot, &mounts).count(), 0);
+            assert_eq!(super::neighbour_mounts(&system, &mounts).count(), 0);
+        }
+    }
+
+    #[test]
+    fn a_lone_snapshot_and_distinct_slices_still_count() {
+        let data = apfs("/dev/disk12s5", "/System/Volumes/Data");
+        let mounts = [
+            apfs("/dev/disk12s1s10", "/"),
+            apfs("/dev/disk12s11", "/Volumes/Work"),
+            apfs("/dev/disk12s6", "/System/Volumes/VM"),
+        ];
+        assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 3);
+    }
+
+    #[test]
+    fn only_recognised_apfs_devices_are_grouped() {
+        let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
+        let mounts = [
+            apfs("/dev/disk3s1", "/"),
+            apfs("/dev/disk3s1s4", "/Volumes/Snapshot"),
+            apfs("/dev/disk3s1s9", "/Volumes/Another"),
+            apfs("/dev/disk3s1s", "/Volumes/Unknown"),
+            apfs("/dev/disk3s1s2s3", "/Volumes/Nested"),
+            mount("/dev/disk3s1s3", "/Volumes/Other", 1000),
+        ];
+        assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 4);
     }
 
     mod negative {
