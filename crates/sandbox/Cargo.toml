@@ -12,6 +12,8 @@ workspace = true
 
 [dependencies]
 fresher-core = { path = "../core" }
+# The calendar of the checklist's dates.
+fresher-diagnostics = { path = "../diagnostics" }
 # The real Mac's protection list and user for the binary only.
 fresher-macos = { path = "../macos" }
 fresher-store = { path = "../store" }

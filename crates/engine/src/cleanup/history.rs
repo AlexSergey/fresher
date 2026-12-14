@@ -1,18 +1,21 @@
 //! The history of cleanups, from the journal, with where each moved item is now; putting items back; showing one in
 //! the Trash.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
-    ActionKind, BlockedReason, ByteSize, CleanupDetail, CleanupId, CleanupItemView, CleanupJournal, CleanupSummary,
-    CleanupsPage, CleanupsQuery, CommandError, JournalItem, JournalState, PutBackItem, PutBackOutcome, PutBackRecord,
-    PutBackReport, RecordedCleanup, RecordedOutcome, Sizes, SkipCode, Timestamp, TrashState, TrashedItem,
+    ActionKind, BlockedReason, ByteSize, CategoryDescriptor, CategoryId, CleanupDetail, CleanupId, CleanupItemView,
+    CleanupJournal, CleanupSummary, CleanupsPage, CleanupsQuery, CommandError, JournalItem, JournalState, PutBackItem,
+    PutBackOutcome, PutBackRecord, PutBackReport, RecordedCleanup, RecordedOutcome, Sizes, SkipCode, Timestamp,
+    TrashState, TrashedItem,
 };
 
 use crate::cleanup::context::{Context, Scope};
 use crate::cleanup::trash_folders::TrashFolders;
 use crate::engine::{CleanupPorts, Shared};
-use crate::error::{EngineError, lock};
+use crate::error::{EngineError, lock, lock_anyway};
+use crate::growth;
 
 /// A page of the history, newest first, at most [`CleanupsQuery::MAX_LIMIT`] cleanups. Each cleanup's "in the Trash"
 /// counts the items the cleaner finds still there; `waiting` sums their allocated sizes over the page. A journal
@@ -79,8 +82,12 @@ pub(crate) fn detail(shared: &Shared, id: CleanupId) -> Result<CleanupDetail, Co
 
 /// Puts back `items` of cleanup `id` — every item still in the Trash when `None` — each through the cleaner with the
 /// context as it stands now, each attempt journalled. An item put back already answers `PutBack` again, with no
-/// attempt and no record: the journal's last answer for it stays the one that put it back. A short operation: refused while a scan or a cleanup runs, and
-/// none starts until it ends. An index the cleanup does not have refuses the whole request before any item.
+/// attempt and no record: the journal's last answer for it stays the one that put it back. A short operation: refused
+/// while a scan or a cleanup runs, and none starts until it ends. An index the cleanup does not have refuses the whole
+/// request before any item.
+///
+/// The growth of every place an item was tried to go back to is told no more: even a refused item may have come back
+/// in part. What the user cleaned is summed again when one came back.
 pub(crate) fn put_back(shared: &Shared, id: CleanupId, items: Option<&[u32]>) -> Result<PutBackReport, CommandError> {
     let machine = lock(&shared.machine)?;
     machine.idle()?;
@@ -105,20 +112,44 @@ pub(crate) fn put_back(shared: &Shared, id: CleanupId, items: Option<&[u32]>) ->
         None => located.still_in_trash().collect(),
     };
     let cx = Context::now(shared, Scope::PutBack)?;
+    let (mut tried, mut came_back) = (BTreeSet::new(), false);
     let mut report = PutBackReport { items: Vec::with_capacity(indexes.len()) };
     for index in indexes {
         if located.returned.contains(&index) {
             report.items.push(PutBackItem::new(index, PutBackOutcome::PutBack));
             continue;
         }
+        if located.state(index) == Some(TrashState::InTrash) {
+            tried.insert(index);
+        }
         let (outcome, back) = located.put_back(ports, &recorded, index, &cx);
+        came_back |= outcome == PutBackOutcome::PutBack;
         let at = Timestamp::from_system_time(shared.ports.clock.now());
         if let Err(error) = ports.journal.put_back(&PutBackRecord { cleanup: id, index, at, outcome, back }) {
             tracing::warn!(%error, cleanup = id.get(), index, "an attempt to put an item back was not recorded");
         }
         report.items.push(PutBackItem::new(index, outcome));
     }
+    let cleaned = if came_back { growth::cleaned_again(shared) } else { None };
+    let (paths, categories) = places_of(shared, &recorded, &tried);
+    let mut results = lock_anyway(&shared.results);
+    results.touch_growth(&paths, categories, &[]);
+    results.keep_cleaned_sums(cleaned);
+    drop(results);
     Ok(report)
+}
+
+/// The paths and the categories of the items `indexes` of `recorded`, a category this build does not know left out.
+fn places_of(
+    shared: &Shared,
+    recorded: &RecordedCleanup,
+    indexes: &BTreeSet<u32>,
+) -> (Vec<PathBuf>, BTreeSet<CategoryId>) {
+    let items: Vec<&JournalItem> = recorded.begin.items.iter().filter(|item| indexes.contains(&item.index)).collect();
+    let paths = items.iter().flat_map(|item| item.path.iter().chain(item.more.iter().map(|part| &part.path)));
+    let named: BTreeSet<&str> = items.iter().map(|item| item.category.as_str()).collect();
+    let known = shared.registry.categories().map(CategoryDescriptor::id);
+    (paths.cloned().collect(), known.filter(|id| named.contains(id.as_str())).collect())
 }
 
 /// Shows item `index` of cleanup `id` in the Trash, selected: the landed path stays in the core. Refused for an item

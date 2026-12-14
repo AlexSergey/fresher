@@ -136,6 +136,7 @@ import {
   DOWNLOADS_UNAVAILABLE_OVERVIEW,
   DOWNLOADS_UNAVAILABLE_SCAN,
 } from '../src/test/downloads-scan';
+import { GROWN_OVERVIEW, GROWTH } from '../src/test/growth';
 import {
   JETBRAINS_DICTIONARY,
   JETBRAINS_FINDINGS,
@@ -267,9 +268,11 @@ export type CoreScript = {
   readonly agreement?: AgreementScript;
   readonly answers?: Partial<Readonly<Record<CommandKey, unknown>>>;
   // The Apps screen's commands: the list, an app's page and Show in Finder (support/apps-mock.ts); `denied` is the world
-  // after macOS refused to let Fresher move an app; `twins` lists an app installed twice.
+  // after macOS refused to let Fresher move an app; in `grown` an app's data grew since an earlier scan; `twins` lists
+  // an app installed twice.
   readonly apps?: {
     readonly denied?: boolean;
+    readonly grown?: boolean;
     readonly measuring?: boolean;
     readonly twins?: boolean;
     readonly withheld?: boolean;
@@ -1040,6 +1043,16 @@ const CLEANUP = {
   history: HISTORY,
 } as const;
 
+// The growth once the caches of the newest cleanup are back where they were: nothing of them counts as cleaned.
+const GROWN_AFTER_PUT_BACK: Overview = {
+  ...GROWN_OVERVIEW,
+  growth: {
+    ...GROWTH,
+    categories: GROWTH.categories.map((grown) => (grown.category === 'demo.caches' ? { ...grown, cleaned: 0 } : grown)),
+    cleaned: 800_000_000,
+  },
+};
+
 // The demo module with the generated categories of a large scan.
 const modulesOf = (scan: LargeScan): readonly ModuleInfo[] => [
   {
@@ -1772,6 +1785,19 @@ export const SCRIPTS = {
     probe: 'granted',
     scan: DEMO_SCAN,
     scanned: DEMO_OVERVIEW,
+  },
+  // The demo scan compared with an earlier one: apps, folders and a category grew, and the user cleaned something since
+  // then. Putting the newest cleanup of the history back leaves less of it cleaned. The Apps screen says how much Video
+  // Studio's data grew.
+  grown: {
+    answers: {
+      ...CLEANING_ANSWERS,
+      getDictionary: { ...APPS_ANSWERS.getDictionary, ...CLEANING_ANSWERS.getDictionary },
+    },
+    apps: { grown: true },
+    cleanup: { afterPutBack: GROWN_AFTER_PUT_BACK, details: CLEANUP.details, history: CLEANUP.history },
+    scan: DEMO_SCAN,
+    scanned: GROWN_OVERVIEW,
   },
   // The demo scan, streamed at once, with modules and groups that can be ignored and restored.
   ignoring: {

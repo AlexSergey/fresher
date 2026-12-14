@@ -74,9 +74,11 @@ impl LocalAiModelsModule {
         let categories = CATEGORIES
             .into_iter()
             .map(|(category, danger)| {
-                Ok::<_, IdError>(
-                    CategoryDescriptor::new(CategoryId::new(id, category)?, danger).with_icon(CategoryIcon::Model),
-                )
+                let descriptor =
+                    CategoryDescriptor::new(CategoryId::new(id, category)?, danger).with_icon(CategoryIcon::Model);
+                // A model of Ollama frees more once the last other model that shared its files is removed.
+                let by_status = matches!(category, "local-ai-models.ollama");
+                Ok::<_, IdError>(if by_status { descriptor.counted_by_status() } else { descriptor })
             })
             .collect::<Result<Vec<_>, _>>()?;
         let report = Report::new(categories.clone())?;

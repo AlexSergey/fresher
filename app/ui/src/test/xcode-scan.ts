@@ -178,6 +178,7 @@ export const XCODE_TOTALS: Overview['totals'] = [
 
 export const XCODE_OVERVIEW: Overview = {
   found: sized(10_000 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

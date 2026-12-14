@@ -71,6 +71,8 @@ impl Shares {
             .collect();
         let by_path: HashMap<&Path, usize> =
             owners.iter().enumerate().map(|(position, owner)| (owner.path.as_path(), position)).collect();
+        // Owners share most of their ancestors: each is looked up in the state once.
+        let mut nodes: HashMap<&Path, Option<NodeId>> = HashMap::new();
         let mut sum = Sum::default();
         let mut keeps: Vec<Sizes> = owners.iter().map(|owner| owner.sizes).collect();
         let mut owned: HashMap<NodeId, Sizes> = HashMap::new();
@@ -81,7 +83,7 @@ impl Shares {
                     keeps[outer] = minus(keeps[outer], owner.sizes);
                     break;
                 }
-                let Some(id) = state.find(ancestor) else { break };
+                let Some(id) = *nodes.entry(ancestor).or_insert_with(|| state.find(ancestor)) else { break };
                 sum.add_to(&mut owned, id, owner.sizes);
             }
         }
@@ -94,7 +96,7 @@ impl Shares {
             own.insert(owner.id, (owner.category, keeps));
             sum.add_to(&mut kept, owner.id, keeps);
             for ancestor in owner.path.ancestors().skip(1) {
-                let Some(id) = state.find(ancestor) else { break };
+                let Some(id) = *nodes.entry(ancestor).or_insert_with(|| state.find(ancestor)) else { break };
                 sum.add_to(&mut kept, id, keeps);
             }
         }
@@ -139,10 +141,17 @@ impl Shares {
     /// inside a counted owner is wholly explained but for the owners inside it that are not counted; nothing for an
     /// unknown node.
     pub(crate) fn explained(&self, state: &dyn DiskState, id: NodeId) -> Sizes {
+        match state.path(id) {
+            Some(path) => self.explained_at(state, id, &path),
+            None => self.kept.get(&id).copied().unwrap_or(Sizes::ZERO),
+        }
+    }
+
+    /// [`Shares::explained`] for a caller that knows the node's `path`.
+    pub(crate) fn explained_at(&self, state: &dyn DiskState, id: NodeId, path: &Path) -> Sizes {
         let get = |map: &HashMap<NodeId, Sizes>| map.get(&id).copied().unwrap_or(Sizes::ZERO);
         let kept = get(&self.kept);
-        let Some(path) = state.path(id) else { return kept };
-        if self.owners.contains_key(&path) {
+        if self.owners.contains_key(path) {
             return kept;
         }
         let outer = path.ancestors().skip(1).find_map(|ancestor| self.owners.get(ancestor));

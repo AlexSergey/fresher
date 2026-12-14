@@ -57,6 +57,7 @@ export {
   SquareCode,
   SquareTerminal,
   Trash2,
+  TrendingUp,
   TriangleAlert,
   X,
 } from 'lucide-react';

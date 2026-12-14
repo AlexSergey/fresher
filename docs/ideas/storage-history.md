@@ -3,7 +3,14 @@
 **Since:** 2026-11-15 · The user's title: "Storage History & Time Machine" — renamed, since Time Machine is the name of
 Apple's backup.
 
-**Plan:** draft [056](../plans/056-growth-since-last-scan/readme.md) writes the points from 0.3.0; growth, charts and the analyzers are draft [010](../plans/010-history/readme.md), for 0.5.0.
+**Plan:** [056](../plans/056-growth-since-last-scan/readme.md) writes the points from 0.3.0;
+[010](../plans/010-history/readme.md), for 0.5.0, reads them.
+
+**Built** (plan 010, growth): after a scan, Clean up and Apps say which apps, folders and categories grew since an earlier
+scan, by how much and since when; a macOS update in between is named; each point keeps the macOS version. **Next in plan
+010, not designed yet**: the charts and the comparison of two dates. **Still the idea**: everything below that needs whole
+states kept, the comparison down to folders first, which is not in 0.5.0, and what grew across a macOS update, part by
+part.
 
 ## Problem
 

@@ -120,6 +120,7 @@ export const TEMP_SCAN: readonly Event[] = [
 
 export const TEMP_OVERVIEW: Overview = {
   found: sized(837 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

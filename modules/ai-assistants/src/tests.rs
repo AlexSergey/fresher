@@ -6,6 +6,21 @@ mod positive {
     use super::{AiAssistantsModule, DangerLevel, Module, SettingKind, SettingValue};
 
     #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        let module = AiAssistantsModule::new().unwrap();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["ai-assistants.sessions"]);
+    }
+
+    #[test]
     fn the_descriptor_holds_the_category_at_high_and_the_setting() {
         let module = AiAssistantsModule::new().unwrap();
         let descriptor = module.descriptor();

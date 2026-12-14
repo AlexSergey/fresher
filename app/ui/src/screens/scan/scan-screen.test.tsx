@@ -26,6 +26,7 @@ import {
   UNEXPLAINED_COVERAGE,
 } from '../../test/demo-scan';
 import { createFakeClock } from '../../test/fake-clock';
+import { GROWN_OVERVIEW, GROWTH } from '../../test/growth';
 import { sandboxBuild } from '../../test/sandbox-build';
 import { noStats } from '../../test/scan-stats';
 import {
@@ -75,6 +76,7 @@ const FAILED: Overview = {
 // The overview during scan 1, with only the downloads counted so far.
 const SCANNING: Overview = {
   found: { allocated: 750_000_000, completeness: 'complete', logical: 750_000_000, reclaimable: 750_000_000 },
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
@@ -221,6 +223,15 @@ afterEach(async () => {
 
 describe('ScanScreen', () => {
   describe('negative cases', () => {
+    it('shows no growth while a scan runs', async () => {
+      core({ getOverview: () => ({ ...SCANNING, growth: GROWTH }) });
+
+      await renderOverview();
+
+      expect(await screen.findByRole('button', { name: 'Stop' })).toBeInTheDocument();
+      expect(screen.queryByText(/grew/iu)).toBeNull();
+    });
+
     it('shows no tile when nothing is suggested', async () => {
       core({ getOverview: () => DEMO_OVERVIEW });
 
@@ -609,6 +620,34 @@ describe('ScanScreen', () => {
       expect(second).toHaveAttribute('data-compact');
       expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(within(second).queryByRole('button', { name: 'Scan' })).toBeNull();
+    });
+
+    it('shows the card between the disk card and what can be removed', async () => {
+      core({ getOverview: () => GROWN_OVERVIEW, getStorageMap: () => DEMO_MAP_COMPLETE });
+
+      await renderOverview();
+
+      const card = await screen.findByRole('region', { name: 'What grew since Dec 24, 2024' });
+      const disk = screen.getByRole('region', { name: 'Your disk' });
+      const separator = screen.getByText('What you can remove');
+      expect(disk.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(card.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("each category's growth is on its own tile", async () => {
+      core({ getOverview: () => GROWN_OVERVIEW });
+
+      await renderOverview();
+
+      await screen.findByRole('heading', { level: 3, name: 'Example caches' });
+      expect(
+        within(cardOf('Example caches', 'Safe to remove')).getByText(
+          'Grew by 1.2 GB since Dec 24, 2024, even after you cleaned 3.2 GB',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(cardOf('Example downloads', 'Usually safe')).getByText('You cleaned 800 MB since Dec 24, 2024'),
+      ).toBeInTheDocument();
     });
 
     it('the disk card, then the separator, then the groups', async () => {

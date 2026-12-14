@@ -25,6 +25,7 @@ struct Node {
     not_scanned: Option<NotScanned>,
     modified: Option<Timestamp>,
     newest: Option<Timestamp>,
+    entry_unread: bool,
     parent: Option<usize>,
     children: Vec<usize>,
 }
@@ -42,6 +43,7 @@ impl FixedDiskState {
                 not_scanned: None,
                 modified: None,
                 newest: None,
+                entry_unread: false,
                 parent: None,
                 children: Vec::new(),
             })
@@ -72,6 +74,15 @@ impl FixedDiskState {
     pub fn with_not_scanned(mut self, path: &Path, reason: NotScanned) -> Self {
         if let Some(node) = self.nodes.iter_mut().find(|node| node.path == path) {
             node.not_scanned = Some(reason);
+        }
+        self
+    }
+
+    /// Records that an entry of `path` could not be read; a path not in the state is ignored.
+    #[must_use]
+    pub fn with_entry_unread(mut self, path: &Path) -> Self {
+        if let Some(node) = self.nodes.iter_mut().find(|node| node.path == path) {
+            node.entry_unread = true;
         }
         self
     }
@@ -288,6 +299,12 @@ impl DiskState for FixedDiskState {
 
     fn find(&self, path: &Path) -> Option<NodeId> {
         self.nodes.iter().position(|node| node.path == path).map(|position| self.id_of(position))
+    }
+
+    fn listed_in_full(&self, id: NodeId) -> bool {
+        self.position(id)
+            .map(|position| &self.nodes[position])
+            .is_some_and(|node| node.kind == NodeKind::Folder && node.not_scanned.is_none() && !node.entry_unread)
     }
 
     /// A recursive walk from `root`; a link is never offered; there are no special entries or hard links here.

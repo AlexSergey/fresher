@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::growth::GrownSince;
 use crate::{
     Access, ByteSize, Capability, CapabilityText, CategoryId, DangerLevel, FootprintKind, KeptReason, Manager,
     NotOffered, Sizes, StateId, Text, TextArg, TextKey, Timestamp, UninstallChoice,
@@ -147,6 +148,9 @@ pub struct AppSummary {
     /// The mark beside the name of an app listed more than once: on another copy, whether it may be an old version
     /// (`OtherCopy::badge`); on the copy macOS opens, how many copies are listed (`OtherCopy::copies_badge`).
     pub badge: Option<Text>,
+    /// How much its data grew, and since when; `None` when that is not known or too little to tell. Another copy of an
+    /// app has none: the row of the copy macOS opens tells it.
+    pub grew: Option<GrownSince>,
 }
 
 /// Why a part stays, with its sentence.
@@ -382,6 +386,7 @@ mod tests {
                 offer: AppOffer::not_offered(NotOffered::Open),
                 copy_of: None,
                 badge: None,
+                grew: None,
             }
         }
 

@@ -1,18 +1,22 @@
 //! The parts of a scan point read from the home in the committed state: the storage map's app groups and the home's
 //! top-level folders, each less what the ignore lists hide inside it, and the home's volume.
 
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
-    ChildOrder, DiskSpace, DiskState, Finding, MeaningGroup, NodeId, NodeKind, PointApp, PointFolder, Sizes,
+    BundleId, ChildOrder, DiskSpace, DiskState, Finding, MeaningGroup, NodeId, NodeKind, PointApp, PointFolder, Sizes,
+    data_names,
 };
 
 use crate::claims::minus;
+use crate::fingerprint::fingerprint;
 use crate::point::{plain, point_size};
+use crate::point_hidden::Hidden;
 use crate::results::{Committed, add};
 use crate::settings::Ignored;
+use crate::storage::attribution::AppPlaces;
 use crate::storage::meaning::meaning;
-use crate::storage::shares::Shares;
 
 /// The apps and top-level folders of the home, in no particular order, and the home's volume.
 pub(crate) struct HomeParts {
@@ -20,105 +24,132 @@ pub(crate) struct HomeParts {
     pub(crate) folders: Vec<PointFolder>,
     /// `None` when the volume's space could not be read.
     pub(crate) volume: Option<DiskSpace>,
+    /// Where each installed app's data folders are in the home, the ignored ones too. Never written.
+    pub(crate) places: HashMap<BundleId, Vec<PathBuf>>,
 }
 
 /// The parts of `home` in `committed`. The apps are the storage map's app groups over the home built from `findings`
 /// (the shown ones that name their app), each data folder less what is hidden inside it; an app left with nothing has
-/// no entry. Each top-level folder is its whole size less what is hidden inside it; an ignored one has no entry, and
-/// so has a top-level file, whose name is an item's.
+/// no entry. Its data are its data folders whole, whatever is claimed in them. Each top-level folder is its whole size
+/// less what is hidden inside it; an ignored one has no entry, and so has a top-level file, whose name is an item's.
 pub(crate) fn home_parts(committed: &Committed, findings: &[Finding], ignored: &Ignored, home: &Path) -> HomeParts {
     let state = &*committed.state;
     let volume = committed.volumes.group(&[home.to_path_buf()]).into_iter().find_map(|group| group.space.cloned());
-    let Some(root) = state.find(home) else { return HomeParts { apps: Vec::new(), folders: Vec::new(), volume } };
+    let Some(root) = state.find(home) else {
+        return HomeParts { apps: Vec::new(), folders: Vec::new(), volume, places: HashMap::new() };
+    };
     let shares = committed.shares();
     let hidden = Hidden::of(state, shares, ignored, home);
+    let folders_of = data_folders(state, &committed.places, home);
     let apps = meaning(state, shares, &committed.places, findings, &[root])
         .into_iter()
-        .filter_map(|group| app(group, state, ignored, &hidden))
+        .filter_map(|group| app(group, &committed.places, &folders_of, state, &hidden))
         .collect();
-    HomeParts { apps, folders: folders(state, root, ignored, &hidden), volume }
+    let places = folders_of
+        .into_iter()
+        .map(|(app, folders)| (app, folders.into_iter().map(|(path, _)| path).collect()))
+        .collect();
+    HomeParts { apps, folders: folders(state, root, &hidden), volume, places }
 }
 
 /// An app group of the map as a point's app, its data folders less what is hidden inside them (a data folder at or
-/// below a hidden place or an ignored path adds nothing); `None` for any other group or an app with no byte left. A
+/// below a hidden place adds nothing); `None` for any other group or an app with no byte left. A
 /// data folder's bytes are those no counted owner keeps, as a hidden place's are: nothing is taken out twice.
-fn app(group: MeaningGroup, state: &dyn DiskState, ignored: &Ignored, hidden: &Hidden) -> Option<PointApp> {
+fn app(
+    group: MeaningGroup,
+    attributed: &AppPlaces,
+    folders_of: &HashMap<BundleId, Vec<(PathBuf, NodeId)>>,
+    state: &dyn DiskState,
+    hidden: &Hidden,
+) -> Option<PointApp> {
     let MeaningGroup::App { app, categories, data, .. } = group else { return None };
     let kept = categories.iter().map(|share| share.sizes);
     let left = data.iter().map(|place| match state.path(place.node) {
-        Some(path) if hidden.covers(&path) || ignored.paths.iter().any(|ignored| path.starts_with(ignored)) => {
-            Sizes::ZERO
-        }
-        Some(path) => minus(place.sizes, hidden.inside(&path)),
+        Some(path) if hidden.covers(&path) => Sizes::ZERO,
+        Some(path) => minus(place.sizes, hidden.unclaimed_inside(&path)),
         None => place.sizes,
     });
     let sizes = kept.chain(left).fold(Sizes::ZERO, add);
-    (sizes.allocated.bytes() > 0).then(|| PointApp {
+    if sizes.allocated.bytes() == 0 {
+        return None;
+    }
+    let folders = folders_of.get(&app.id).map_or(&[][..], Vec::as_slice);
+    let data = Data::of(folders, state, hidden);
+    let mut whole = point_size(data.sizes);
+    whole.partial |= attributed.unlisted();
+    Some(PointApp {
         id: app.id,
         name: plain(&app.name),
         installed: app.installed,
         size: point_size(sizes),
+        data: whole,
+        without: data.without,
+        names: data.names,
     })
 }
 
 /// The top-level folders of the home node `root`, each less what is hidden inside it; an ignored folder, a folder
 /// with no byte left and a top-level file have no entry.
-fn folders(state: &dyn DiskState, root: NodeId, ignored: &Ignored, hidden: &Hidden) -> Vec<PointFolder> {
+fn folders(state: &dyn DiskState, root: NodeId, hidden: &Hidden) -> Vec<PointFolder> {
     let Some(page) = state.children(root, ChildOrder::ByName, 0, u32::MAX) else { return Vec::new() };
     page.nodes
         .into_iter()
         .filter(|child| child.kind == NodeKind::Folder)
         .filter_map(|child| {
             let path = state.path(child.id)?;
-            if ignored.paths.iter().any(|ignored| path.starts_with(ignored)) {
+            if hidden.covers(&path) {
                 return None;
             }
             let sizes = minus(child.sizes, hidden.inside(&path));
-            (sizes.allocated.bytes() > 0).then(|| PointFolder { name: plain(&child.name), size: point_size(sizes) })
+            (sizes.allocated.bytes() > 0).then(|| PointFolder {
+                name: plain(&child.name),
+                size: point_size(sizes),
+                without: fingerprint(&hidden.reasons(&path)),
+            })
         })
         .collect()
 }
 
-/// The topmost places below the home the ignore lists hide (an ignored path, or a claim of an ignored category,
-/// module or group), each with its bytes no counted owner keeps: the bytes a total of the home leaves out.
-struct Hidden(Vec<(PathBuf, Sizes)>);
-
-impl Hidden {
-    fn of(state: &dyn DiskState, shares: &Shares, ignored: &Ignored, home: &Path) -> Self {
-        if ignored.paths.is_empty() && ignored.categories.is_empty() && ignored.hidden_modules.is_empty() {
-            return Self(Vec::new());
+/// Where each app's data folders are in the home: the folders found for its id, each once; one inside another is left
+/// out, its bytes are the outer one's. An app's bundle is none of them.
+fn data_folders(state: &dyn DiskState, places: &AppPlaces, home: &Path) -> HashMap<BundleId, Vec<(PathBuf, NodeId)>> {
+    let mut found: HashMap<BundleId, Vec<(PathBuf, NodeId)>> = HashMap::new();
+    for (node, app) in places.folders() {
+        if let Some(path) = state.path(node).filter(|path| path.starts_with(home)) {
+            found.entry(app.id.clone()).or_default().push((path, node));
         }
-        let mut paths: Vec<PathBuf> = ignored.paths.iter().filter(|path| path.starts_with(home)).cloned().collect();
-        paths.extend(state.owned().into_iter().filter_map(|(node, category)| {
-            let path = state.path(node)?;
-            (path.starts_with(home) && ignored.hides_place(category, &path)).then_some(path)
-        }));
-        // Sorted by components, a place's descendants follow it: only the first of each run is topmost.
-        paths.sort();
-        let mut topmost: Vec<PathBuf> = Vec::new();
-        for path in paths {
-            if !topmost.last().is_some_and(|above| path.starts_with(above)) {
-                topmost.push(path);
+    }
+    for folders in found.values_mut() {
+        // Sorted by components, a folder's descendants follow it: only the first of each run is kept.
+        folders.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
+        folders.dedup_by(|(path, _), (above, _)| path.starts_with(above));
+    }
+    found
+}
+
+/// An app's data folders, as a point keeps them.
+struct Data {
+    sizes: Sizes,
+    without: Option<u32>,
+    names: Option<u32>,
+}
+
+impl Data {
+    /// The whole sizes of the data `folders`, less what is hidden inside them, the claims playing no part,
+    /// with the numbers of what is ignored there and of the folders' names. A folder the ignore lists cover adds no
+    /// byte.
+    fn of(folders: &[(PathBuf, NodeId)], state: &dyn DiskState, hidden: &Hidden) -> Self {
+        let (mut sizes, mut reasons, mut names) = (Sizes::ZERO, BTreeSet::new(), Vec::new());
+        for (path, node) in folders {
+            reasons.extend(hidden.reasons(path));
+            let Some(node) = state.node(*node) else { continue };
+            if matches!(node.kind, NodeKind::Folder | NodeKind::Collapsed) {
+                names.push(node.name);
+            }
+            if !hidden.covers(path) {
+                sizes = add(sizes, minus(node.sizes, hidden.inside(path)));
             }
         }
-        let places = topmost
-            .into_iter()
-            .filter_map(|path| {
-                let node = state.find(&path)?;
-                let sizes = state.node(node)?.sizes;
-                Some((path, minus(sizes, shares.explained(state, node))))
-            })
-            .collect();
-        Self(places)
-    }
-
-    /// Whether `path` is at or below a hidden place.
-    fn covers(&self, path: &Path) -> bool {
-        self.0.iter().any(|(place, _)| path.starts_with(place))
-    }
-
-    /// The hidden bytes at or below `path`.
-    fn inside(&self, path: &Path) -> Sizes {
-        self.0.iter().filter(|(place, _)| place.starts_with(path)).map(|&(_, sizes)| sizes).fold(Sizes::ZERO, add)
+        Self { sizes, without: fingerprint(&reasons), names: data_names(names) }
     }
 }

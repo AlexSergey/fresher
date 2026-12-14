@@ -9,6 +9,9 @@
 
 // Helpers of an integration test are test code too; `cfg(test)` lets Clippy's in-test allowances apply to them.
 #[cfg(test)]
+#[path = "sandboxes/growth.rs"]
+mod growth;
+#[cfg(test)]
 #[path = "sandboxes/harness.rs"]
 mod harness;
 #[cfg(test)]
@@ -194,6 +197,28 @@ mod negative {
 
         assert!(hidden.problem.contains("expected InView, got [Hidden]"), "{hidden}");
         assert!(folded.problem.contains("expected InView, got [Folded]"), "{folded}");
+    }
+
+    #[test]
+    fn a_growth_expectation_that_does_not_hold_fails_with_its_case_name() {
+        let path = crate::harness::fixtures().join("sandboxes/growth.toml");
+        let text = std::fs::read_to_string(path).unwrap();
+        let expected = |name: &str, shown: bool| format!("name = \"{name}\"\nshown = {shown}\n");
+
+        let untold = run("untold", &text.replace(&expected("Archive", false), &expected("Archive", true))).unwrap_err();
+        let told =
+            run("told", &text.replace(&expected("Recordings", true), &expected("Recordings", false))).unwrap_err();
+        let grew = format!("[[case.grew]]\nkind = \"folder\"\n{}", expected("Recordings", true));
+        let unexpected = run("unexpected", &text.replace(&grew, "")).unwrap_err();
+
+        assert_eq!(untold.case, "a folder that shrank is not told", "{untold}");
+        assert!(untold.problem.contains("the folder Archive is not told to have grown"), "{untold}");
+        assert_eq!(told.case, "a folder of yours that grew is named", "{told}");
+        assert!(told.problem.contains("the folder Recordings is told to have grown"), "{told}");
+        assert!(
+            unexpected.problem.contains("a growth no case expects: {(\"folder\", \"Recordings\")}"),
+            "{unexpected}"
+        );
     }
 
     #[test]
@@ -528,6 +553,7 @@ mod positive {
         downloads => "downloads",
         downloads_browser_open => "downloads-browser-open",
         downloads_denied => "downloads-denied",
+        growth => "growth",
         high_withheld => "high-withheld",
         jetbrains => "jetbrains",
         jetbrains_unknown_app_installed => "jetbrains-unknown-app-installed",
@@ -561,6 +587,19 @@ mod positive {
 
     /// A module whose findings are made up rather than read from the disk: no sandbox can show them.
     const NOT_ON_DISK: &[&str] = &["demo"];
+
+    /// A file whose every `[[case.grew]]` says `shown = false` passes when the overview tells no growth at all.
+    #[test]
+    fn a_file_that_expects_nothing_grown_passes_when_nothing_is_told() {
+        let text = "feature = \"shrank\"\nmodule = \"trial\"\n[earlier]\nage = \"8d\"\n[[earlier.folder]]\n\
+                    name = \"Archive\"\nbytes = 5000000000\n[[case]]\nname = \"a folder that shrank\"\n\
+                    kind = \"negative\"\n[[case.file]]\npath = \"home/Archive/old.bin\"\nsize = 4096\nfill = \"data\"\n\
+                    [[case.grew]]\nkind = \"folder\"\nname = \"Archive\"\nshown = false\n";
+
+        let report = run("shrank", text).map_err(|failure| failure.to_string()).unwrap();
+
+        assert_eq!(report["growth"], serde_json::Value::Null);
+    }
 
     #[test]
     fn every_case_file_has_a_test() {

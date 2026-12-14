@@ -101,6 +101,11 @@ impl Report {
     pub(crate) fn tell(&self, row: &Store, candidate: &Candidate, verdict: Verdict, out: &mut dyn FindingSink) {
         match verdict {
             Verdict::NotClaimed => {}
+            Verdict::NotJudged { category } => {
+                if let Some(category) = self.category(category) {
+                    out.not_judged(category.id(), &candidate.path);
+                }
+            }
             Verdict::LeftOut(reason, subject) => {
                 let Some((category, name)) = decide::model(row, &candidate.path) else { return };
                 let Some(category) = self.category(category) else { return };

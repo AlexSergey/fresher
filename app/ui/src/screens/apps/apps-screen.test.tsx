@@ -15,7 +15,8 @@ import type {
 import type { CoreAnswers } from '../../ipc/mock';
 
 import { mockCore, pushEvents, refuse, sampleAgreementAnswers } from '../../ipc/mock';
-import { createCoreStore } from '../../state/store';
+import { createNavigation } from '../../state/navigation';
+import { type CoreStore, createCoreStore } from '../../state/store';
 import { setMotion } from '../../test/animation';
 import { TWIN_CARRIER_DETAIL, TWIN_OLDER_DETAIL, uninstallPlanOf, VIDEO_STUDIO_DETAIL } from '../../test/app-detail';
 import {
@@ -27,7 +28,7 @@ import {
   TWIN_OLDER,
   VIDEO_STUDIO,
 } from '../../test/apps-list';
-import { CLEANUP_DICTIONARY } from '../../test/cleanup-plan';
+import { CLEANUP_DICTIONARY, cleanupEventsOf, DEMO_PLAN, MOVED_DETAIL, MOVED_REPORT } from '../../test/cleanup-plan';
 import {
   ACCESS_DICTIONARY,
   accessStatus,
@@ -38,7 +39,9 @@ import {
   LIMITED_COVERAGE,
 } from '../../test/demo-scan';
 import { FINDING_DICTIONARY } from '../../test/finding-fixtures';
+import { GROWN_APP } from '../../test/growth';
 import { AppProviders } from '../app-providers';
+import { CleanupScreen } from '../cleanups/cleanup-screen';
 import { AppsScreen } from './apps-screen';
 
 const DICTIONARY = {
@@ -87,7 +90,7 @@ const preparedOf =
   (args: unknown): CleanupPlanView =>
     uninstallPlanOf(detailOf(args), (args as { readonly choice: UninstallChoice }).choice);
 
-const show = async (answers: Partial<CoreAnswers> = {}, overview = DEMO_OVERVIEW): Promise<void> => {
+const show = async (answers: Partial<CoreAnswers> = {}, overview = DEMO_OVERVIEW): Promise<CoreStore> => {
   mockCore({
     ...sampleAgreementAnswers,
     getAccessStatus: () => accessStatus([[{ kind: 'all-files' }, 'granted']]),
@@ -108,7 +111,11 @@ const show = async (answers: Partial<CoreAnswers> = {}, overview = DEMO_OVERVIEW
     expect(store.getState().overview).not.toBeNull();
     expect(store.getState().dictionary).not.toBeNull();
   });
+
+  return store;
 };
+
+const GREW = 'Its data grew by 940 MB since Dec 24, 2024';
 
 beforeEach(async () => {
   await setMotion('off');
@@ -314,6 +321,68 @@ describe('AppsScreen', () => {
       await waitFor(() => {
         expect(getApps).toHaveBeenCalledTimes(2);
       });
+    });
+
+    it('asks again when a cleanup ended that removed no finding: what its apps grew by is told no more', async () => {
+      let apps = [GROWN_APP];
+      const store = await show({ getApps: () => ({ apps, notice: null }) });
+      const events = cleanupEventsOf(DEMO_PLAN, MOVED_REPORT);
+      expect(await screen.findByText(GREW)).toBeVisible();
+
+      act(() => {
+        store.dispatch({ origin: 'selection', type: 'cleanup-preparing' });
+        store.dispatch({ plan: DEMO_PLAN, type: 'cleanup-prepared' });
+        store.dispatch({ method: 'trash', type: 'cleanup-confirming' });
+        store.dispatch({ cleanup: 1, type: 'cleanup-confirmed' });
+        pushEvents(events.started, ...events.items);
+      });
+      apps = [VIDEO_STUDIO];
+      act(() => {
+        pushEvents(events.finished);
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByText(GREW)).not.toBeInTheDocument();
+      });
+      expect(screen.getByText('Video Studio')).toBeVisible();
+    });
+
+    it('opened after a put back, asks the core again', async () => {
+      let apps = [GROWN_APP];
+      const store = createCoreStore();
+      const navigation = createNavigation();
+      const screenOf = (content: React.JSX.Element): React.JSX.Element => (
+        <AppProviders navigation={navigation} store={store}>
+          {content}
+        </AppProviders>
+      );
+      mockCore({
+        ...sampleAgreementAnswers,
+        getAccessStatus: () => accessStatus([[{ kind: 'all-files' }, 'granted']]),
+        getApps: () => ({ apps, notice: null }),
+        getCleanup: () => MOVED_DETAIL,
+        getDictionary: () => DICTIONARY,
+        getModules: () => DEMO_MODULES,
+        getOverview: () => DEMO_OVERVIEW,
+        getSettings: () => DEMO_SETTINGS,
+        putBack: () => {
+          apps = [VIDEO_STUDIO];
+
+          return { items: [] };
+        },
+      });
+      const { rerender } = render(screenOf(<AppsScreen />));
+      expect(await screen.findByText(GREW)).toBeVisible();
+
+      rerender(screenOf(<CleanupScreen cleanup={3} />));
+      fireEvent.click(await screen.findByRole('button', { name: 'Put back all still in the Trash' }));
+      await waitFor(() => {
+        expect(apps).toStrictEqual([VIDEO_STUDIO]);
+      });
+      rerender(screenOf(<AppsScreen />));
+
+      expect(await screen.findByText('Video Studio')).toBeVisible();
+      expect(screen.queryByText(GREW)).not.toBeInTheDocument();
     });
 
     it('shows how many apps of how many are measured, with its bar', async () => {

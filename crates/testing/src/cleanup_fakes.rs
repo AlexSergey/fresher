@@ -8,7 +8,7 @@ use fresher_core::{
     Action, BeginRecord, CancelToken, Cleaner, CleanupContext, CleanupId, CleanupJournal, ConfirmedPlan, Depth,
     EndRecord, Ended, EntryKind, Failure, FindingId, ItemDone, ItemIdentity, ItemOutcome, ItemRecord, JournalError,
     JournalPage, JournalProblem, JournalState, Method, OpenFiles, OpenFilesError, OpenSet, PartlyWay, PlanItem,
-    PutBackOutcome, PutBackRecord, RecordedCleanup, Rehearsal, SkipReason, TrashState, TrashedItem,
+    PutBackOutcome, PutBackRecord, RecordedCleanup, Rehearsal, SkipReason, Timestamp, TrashState, TrashedItem,
 };
 
 use crate::fakes::lock;
@@ -64,6 +64,7 @@ pub struct MemoryCleanupJournal {
     unreadable: bool,
     writes_left: Option<Mutex<u32>>,
     syncs: Mutex<u32>,
+    reads: Mutex<u32>,
 }
 
 impl MemoryCleanupJournal {
@@ -92,7 +93,13 @@ impl MemoryCleanupJournal {
         *lock(&self.syncs)
     }
 
+    /// How many times the records were read through the port.
+    pub fn reads(&self) -> u32 {
+        *lock(&self.reads)
+    }
+
     fn read(&self) -> Result<(), JournalError> {
+        *lock(&self.reads) += 1;
         if self.unreadable {
             return Err(JournalError::Failed { reason: "unreadable by the test".into() });
         }
@@ -175,6 +182,11 @@ impl CleanupJournal for MemoryCleanupJournal {
     fn cleanup(&self, id: CleanupId) -> Result<Option<RecordedCleanup>, JournalError> {
         self.read()?;
         Ok(lock(&self.cleanups).iter().find(|cleanup| cleanup.cleanup == id).cloned())
+    }
+
+    fn since(&self, at: Timestamp) -> Result<Vec<RecordedCleanup>, JournalError> {
+        self.read()?;
+        Ok(lock(&self.cleanups).iter().filter(|cleanup| cleanup.begin.at >= at).cloned().collect())
     }
 }
 

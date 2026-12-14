@@ -23,6 +23,8 @@ mod error;
 mod estimate;
 #[cfg(test)]
 mod facts_tests;
+mod fingerprint;
+mod growth;
 #[cfg(test)]
 mod held_tests;
 mod holders;
@@ -40,6 +42,7 @@ mod left_outs;
 mod own;
 mod places;
 mod point;
+mod point_hidden;
 mod point_home;
 #[cfg(test)]
 mod point_tests;
@@ -52,6 +55,7 @@ mod results;
 mod reveal;
 #[cfg(test)]
 mod scan_settings_tests;
+mod seen;
 mod session;
 mod settings;
 mod state;

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::panic::{self, AssertUnwindSafe};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -11,8 +11,8 @@ use fresher_core::{
     Access, AccessStatus, Availability, CancelToken, Capability, CategoryId, ClaimedPath, Coverage, EntryFacts, Event,
     Finding, FindingId, FindingSink, Insight, InterestSet, LastScan, LeftOutItem, Match, Module, ModuleContext,
     ModuleError, ModuleId, ModuleOutcome, ModuleSettings, NewFinding, Place, PlaceSeen, ProjectFinder, Removability,
-    ScanId, ScanKind, ScanOutcome, ScanPhases, ScanStats, SystemFacts, Timestamp, WalkError, WalkMode, WalkProgress,
-    WalkRequest, WalkSummary,
+    ScanId, ScanKind, ScanOutcome, ScanPhases, ScanPoint, ScanStats, SystemFacts, Timestamp, WalkError, WalkMode,
+    WalkProgress, WalkRequest, WalkSummary,
 };
 
 use crate::batch::Batcher;
@@ -21,10 +21,12 @@ use crate::coverage;
 use crate::engine::Shared;
 use crate::error::lock_anyway;
 use crate::estimate;
+use crate::growth;
 use crate::holders;
 use crate::left_outs::LeftOuts;
-use crate::point;
+use crate::point::{self, BuiltPoint};
 use crate::results::is_held;
+use crate::seen::{Seen, SeenLeftOut};
 use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
 use crate::storage::roots::{RootVolumes, expand_home};
@@ -153,6 +155,7 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
 
     let walk_complete = summary.as_ref().is_some_and(WalkSummary::is_complete);
     let places = places_of(plan, &interests, summary.as_ref());
+    output.seen.not_entered(plan, &places, &entry.avoid, &system);
     let modules_from = clock.now();
     finish_modules(plan, &contexts, walk_complete, &places, &mut outcomes, &mut output, cancel);
     let commit_from = clock.now();
@@ -174,12 +177,25 @@ pub(crate) fn run(shared: &Shared, scan: ScanId, cancel: &CancelToken, plan: &Sc
     if through {
         output.system_holders();
     }
-    // Built before `ScanFinished` from what the scan left, written after it: the result never waits for the file.
-    let point = point::of_scan(shared, plan, &outcome);
+    // Built before `ScanFinished` from what the scan left, written after it: the result never waits for the write, and
+    // the point is never compared with itself.
+    let built = point::of_scan(shared, plan, &system, &output.seen, &outcome);
+    keep_growth(shared, built.as_ref(), &output.seen);
     output.end(outcome);
-    if let Some(point) = point
-        && let Err(error) = shared.ports.points.append(&point)
-    {
+    if let Some(built) = built {
+        keep_point(shared, &built.point);
+    }
+}
+
+/// Compares the scan's point, when it left one, with the history, and keeps what grew with the results.
+fn keep_growth(shared: &Shared, built: Option<&BuiltPoint>, seen: &Seen) {
+    let growth = built.and_then(|built| growth::at_end(shared, built, seen));
+    lock_anyway(&shared.results).keep_growth(growth);
+}
+
+/// Adds the scan's `point` to the history; a failure is only logged.
+fn keep_point(shared: &Shared, point: &ScanPoint) {
+    if let Err(error) = shared.ports.points.append(point) {
         tracing::warn!(%error, "the scan's totals were not kept");
     }
 }
@@ -297,10 +313,13 @@ fn check_tools(shared: &Shared, plan: &ScanPlan, cancel: &CancelToken) {
 }
 
 /// Decides with the access as last learnt, as the switches allow it, what each module lacks to run at all (`None`
-/// when it can run) and which categories are limited.
+/// when it can run) and which categories are limited or unavailable.
 fn decide_modules(shared: &Shared, plan: &ScanPlan) -> Vec<Option<Vec<Capability>>> {
     let access = coverage::as_opted(&shared.access.status(), &plan.opt_ins);
-    lock_anyway(&shared.results).limit(limited(plan, &access));
+    lock_anyway(&shared.results).limit(
+        categories_that(plan, &access, |availability| matches!(availability, Availability::Limited { .. })),
+        categories_that(plan, &access, |availability| matches!(availability, Availability::Unavailable { .. })),
+    );
     plan.modules.iter().map(|planned| unavailable(&*planned.module, &access)).collect()
 }
 
@@ -357,12 +376,15 @@ fn unavailable(module: &dyn Module, access: &AccessStatus) -> Option<Vec<Capabil
     (!categories.is_empty()).then_some(missing)
 }
 
-/// The categories of the scan's modules that are limited by what the access lacks.
-fn limited(plan: &ScanPlan, access: &AccessStatus) -> BTreeSet<CategoryId> {
+/// The categories of the scan's modules whose availability under `access` is as `wanted`.
+fn categories_that(
+    plan: &ScanPlan,
+    access: &AccessStatus,
+    wanted: impl Fn(&Availability) -> bool,
+) -> BTreeSet<CategoryId> {
     let categories = plan.modules.iter().flat_map(|planned| planned.module.descriptor().categories());
-    let limited = categories
-        .filter(|category| matches!(Availability::of(category.needs(), access), Availability::Limited { .. }));
-    limited.map(fresher_core::CategoryDescriptor::id).collect()
+    let wanted = categories.filter(|category| wanted(&Availability::of(category.needs(), access)));
+    wanted.map(fresher_core::CategoryDescriptor::id).collect()
 }
 
 /// Resolves the claims of the scan's findings and keeps them for the category totals; gives the claimed paths. A held
@@ -440,6 +462,8 @@ struct Output<'a> {
     facts: HashMap<PathBuf, EntryFacts>,
     /// What each planned module left out so far, by its index in the plan.
     left_outs: Vec<LeftOuts<'a>>,
+    /// What the scan's point needs beside the findings.
+    seen: Seen,
     /// What each planned module described so far, by its index in the plan, in the order it gave it.
     insights: Vec<(ModuleId, Vec<Insight>)>,
     /// The scan's ignore lists.
@@ -466,6 +490,7 @@ impl<'a> Output<'a> {
             coverage: Coverage::default(),
             facts: HashMap::new(),
             left_outs: plan.modules.iter().map(|planned| LeftOuts::new(planned.module.descriptor())).collect(),
+            seen: Seen::default(),
             insights: plan.modules.iter().map(|planned| (planned.module.descriptor().id(), Vec::new())).collect(),
             ignored: &plan.ignored,
             withheld: lock_anyway(&shared.results).withheld().clone(),
@@ -583,6 +608,17 @@ struct ModuleSink<'o, 'a> {
     index: usize,
 }
 
+impl ModuleSink<'_, '_> {
+    /// Whether `category`, which the module could not judge in full, is its own; one that is not is logged and dropped.
+    fn owns(&self, category: CategoryId) -> bool {
+        let own = self.output.left_outs.get(self.index).is_some_and(|left_outs| left_outs.owns(category));
+        if !own {
+            tracing::warn!(category = category.as_str(), "a module could not judge an item of a category not its own");
+        }
+        own
+    }
+}
+
 impl FindingSink for ModuleSink<'_, '_> {
     fn push(&mut self, finding: NewFinding) {
         self.output.push(finding);
@@ -593,7 +629,22 @@ impl FindingSink for ModuleSink<'_, '_> {
             return;
         }
         if let Some(left_outs) = self.output.left_outs.get_mut(self.index) {
+            if left_outs.owns(left_out.category) {
+                self.output.seen.left_out.push(SeenLeftOut::new(&left_out));
+            }
             left_outs.add(left_out);
+        }
+    }
+
+    fn not_judged(&mut self, category: CategoryId, path: &Path) {
+        if self.owns(category) {
+            self.output.seen.not_judged.entry(category).or_default().insert(path.to_path_buf());
+        }
+    }
+
+    fn known_in_part(&mut self, category: CategoryId) {
+        if self.owns(category) {
+            self.output.seen.in_part.insert(category);
         }
     }
 

@@ -32,6 +32,13 @@ impl SystemVersion {
     }
 }
 
+impl std::fmt::Display for SystemVersion {
+    /// Written `<major>.<minor>`: `15` parsed is written `15.0`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}.{}", self.major, self.minor)
+    }
+}
+
 /// The installer receipts and the version of the running macOS.
 pub trait InstallRecords: Send + Sync {
     /// The receipts of the packages the system installed. An error when they cannot be read: then nothing is known.
@@ -56,6 +63,15 @@ mod tests {
 
     mod positive {
         use crate::SystemVersion;
+
+        #[test]
+        fn a_version_is_written_as_major_and_minor() {
+            let text = |version| SystemVersion::parse(version).unwrap().to_string();
+
+            assert_eq!(text("27.2"), "27.2");
+            assert_eq!(text("15"), "15.0");
+            assert_eq!(text("10.15.7"), "10.15");
+        }
 
         #[test]
         fn versions_parse_and_compare_as_major_then_minor() {

@@ -25,8 +25,8 @@ use fresher_core::{
     DangerLevel, Depth, EndRecord, Ended, Event, FindingOrder, FindingSink, FindingsQuery, Interest, ItemDone,
     ItemRecord, JournalError, JournalPage, JournalState, Locales, Match, Module, ModuleContext, ModuleDescriptor,
     ModuleError, ModuleId, NewFinding, Pattern, PlanItem, Protection, PutBackOutcome, PutBackRecord, RecordedCleanup,
-    Rehearsal, Removal, SANDBOX_MARKER, SettingUpdate, SettingValue, Subject, Text, TextKey, TrashState, TrashedItem,
-    VolumeFacts, VolumeId,
+    Rehearsal, Removal, SANDBOX_MARKER, SettingUpdate, SettingValue, Subject, Text, TextKey, Timestamp, TrashState,
+    TrashedItem, VolumeFacts, VolumeId,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry, ScanMode};
 use fresher_module_trial::TrialModule;
@@ -407,5 +407,9 @@ impl CleanupJournal for FullDisk {
 
     fn cleanup(&self, id: CleanupId) -> Result<Option<RecordedCleanup>, JournalError> {
         self.0.cleanup(id)
+    }
+
+    fn since(&self, at: Timestamp) -> Result<Vec<RecordedCleanup>, JournalError> {
+        self.0.since(at)
     }
 }

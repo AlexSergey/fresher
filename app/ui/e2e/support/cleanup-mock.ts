@@ -42,6 +42,8 @@ import {
 export type CleanupScript = {
   // What `get_overview` answers once a cleanup finished.
   readonly after?: Overview;
+  // What `get_overview` answers once something was put back.
+  readonly afterPutBack?: Overview;
   // The id the core gives the cleanup.
   readonly cleanup?: number;
   // One cleanup of the history each, by its id.
@@ -86,6 +88,7 @@ type Cleanup = {
 
 type Setup = {
   readonly after: null | Overview;
+  readonly afterPutBack: null | Overview;
   readonly cleanup: number;
   readonly commands: typeof COMMANDS;
   readonly details: readonly CleanupDetail[];
@@ -298,6 +301,13 @@ export const mockCleanup = async (
           });
         }
 
+        if (setup.afterPutBack !== null) {
+          (scope[setup.hooks.answer] as (command: string, value: unknown) => void)(
+            setup.commands.getOverview,
+            setup.afterPutBack,
+          );
+        }
+
         return {
           items: wanted.map((item) => ({
             index: item.index,
@@ -388,6 +398,7 @@ export const mockCleanup = async (
     },
     {
       after: script.after ?? null,
+      afterPutBack: script.afterPutBack ?? null,
       cleanup: script.cleanup ?? 3,
       commands: COMMANDS,
       details: script.details ?? [],

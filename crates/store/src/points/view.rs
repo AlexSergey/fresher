@@ -1,11 +1,13 @@
 //! The read-only view of the points read back: plain getters, no core ids, nothing to change.
 
-use fresher_core::{ByteSize, CategoryIcon, ModuleGroup, PointOutcome, PointRest, PointSize, PointVolume, Timestamp};
+use fresher_core::{
+    ByteSize, CategoryIcon, ModuleGroup, PointOutcome, PointRest, PointSize, PointVolume, SystemVersion, Timestamp,
+};
 
-use super::lines::{SizeForm, StoredApp, StoredCategory, StoredFolder, StoredModule, StoredPoint};
+use super::lines::{SizeForm, StoredApp, StoredCategory, StoredEmpty, StoredFolder, StoredModule, StoredPoint};
 
 impl SizeForm {
-    const fn size(self) -> PointSize {
+    pub(super) const fn size(self) -> PointSize {
         PointSize { bytes: ByteSize::new(self.bytes), partial: self.partial }
     }
 }
@@ -19,6 +21,11 @@ impl StoredPoint {
     /// The app's version, such as `0.3.0`.
     pub fn app_version(&self) -> &str {
         &self.app
+    }
+
+    /// The version of macOS at the scan; `None` when the line holds none or a text that is no version.
+    pub fn macos(&self) -> Option<SystemVersion> {
+        self.macos.as_deref().and_then(SystemVersion::parse)
     }
 
     pub fn outcome(&self) -> PointOutcome {
@@ -39,6 +46,11 @@ impl StoredPoint {
 
     pub fn categories(&self) -> &[StoredCategory] {
         &self.categories
+    }
+
+    /// The categories that were looked for in full and held nothing; none in a line of an older version.
+    pub fn empty(&self) -> &[StoredEmpty] {
+        &self.empty
     }
 
     pub fn modules(&self) -> &[StoredModule] {
@@ -82,8 +94,30 @@ impl StoredCategory {
         &self.module
     }
 
+    /// What Clean up offered.
     pub const fn size(&self) -> PointSize {
         self.size.size()
+    }
+
+    /// Everything the scan saw of the category; `None` in a line of an older version.
+    pub fn whole(&self) -> Option<PointSize> {
+        self.whole.map(SizeForm::size)
+    }
+
+    /// The number of what was ignored in the category or passed over for lack of access; `None` when nothing was.
+    pub const fn without(&self) -> Option<u32> {
+        self.without
+    }
+}
+
+impl StoredEmpty {
+    /// The category's id, such as `demo.caches`.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub const fn revision(&self) -> u32 {
+        self.revision
     }
 }
 
@@ -122,6 +156,21 @@ impl StoredApp {
     pub const fn size(&self) -> PointSize {
         self.size.size()
     }
+
+    /// The app's data folders, whole; `None` in a line of an older version.
+    pub fn data(&self) -> Option<PointSize> {
+        self.data.map(SizeForm::size)
+    }
+
+    /// The number of what was ignored inside its data folders; `None` when nothing was.
+    pub const fn without(&self) -> Option<u32> {
+        self.without
+    }
+
+    /// The number of the names of its data folders; `None` when it had none, or in a line of an older version.
+    pub const fn names(&self) -> Option<u32> {
+        self.names
+    }
 }
 
 impl StoredFolder {
@@ -132,5 +181,10 @@ impl StoredFolder {
 
     pub const fn size(&self) -> PointSize {
         self.size.size()
+    }
+
+    /// The number of what was ignored inside it; `None` when nothing was.
+    pub const fn without(&self) -> Option<u32> {
+        self.without
     }
 }

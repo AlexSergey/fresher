@@ -1,7 +1,7 @@
 //! The module through `on_match` and `finish`, on a recording sink: the projects set by hand on the system's facts,
 //! the matches built by hand, in a home at `/home`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
@@ -28,9 +28,21 @@ fn ago(days: u64) -> Timestamp {
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
+    /// The categories told as known in part.
+    in_part: Vec<fresher_core::CategoryId>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
+    fn in_part(&self) -> Vec<&str> {
+        self.in_part.iter().map(|category| category.as_str()).collect()
+    }
+
     /// Each finding offered plainly, by identity.
     fn identities(&self) -> Vec<&str> {
         self.findings
@@ -71,6 +83,14 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
+    }
+
+    fn known_in_part(&mut self, category: fresher_core::CategoryId) {
+        self.in_part.push(category);
     }
 }
 
@@ -275,6 +295,38 @@ mod negative {
     };
 
     #[test]
+    fn an_environment_without_its_file_is_told_as_not_judged_only_when_not_read_in_full() {
+        let read = folder("Code/tool/.venv", 700, 400);
+        let unread = Artifact { last_change: LastChange::AtLeast(ago(400)), ..read.clone() };
+        let run = |found: Artifact| {
+            let tool = project("Code/tool", &[ProjectKind::Python], vec![found.clone()], Vec::new(), 400);
+            Scan::of(vec![tool]).run(&[super::matched(&found)])
+        };
+
+        assert_eq!(run(read), Recorded::default());
+        let recorded = run(unread);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!(recorded.not_judged(), ["stale-projects.python-environments"]);
+        assert!(recorded.not_judged[0].1.ends_with("Code/tool/.venv"));
+    }
+
+    #[test]
+    fn a_target_less_its_offered_caches_is_told_as_known_in_part() {
+        let target = folder("Code/fresher/target", 1000, 400);
+        let cache = folder("Code/fresher/target/debug/incremental", 300, 400);
+        let mut unread = project("Code/fresher", &[ProjectKind::Rust], vec![target], vec![cache], 400);
+        unread.last_activity = LastChange::Unknown;
+        let projects = vec![unread];
+
+        let recorded = Scan::of(projects.clone()).run(&every_folder(&projects));
+
+        assert_eq!(recorded.identities(), ["rust-build-cache/Code/fresher/target/debug/incremental"]);
+        assert_eq!(recorded.left_out(), [("stale-projects.build-output", "stale-projects.left-out.unread", 700)]);
+        assert_eq!((recorded.in_part(), recorded.not_judged()), (vec!["stale-projects.build-output"], vec![]));
+    }
+
+    #[test]
     fn a_venv_without_pyvenv_cfg_is_not_claimed() {
         let py = project("Code/py", &[ProjectKind::Python], vec![folder("Code/py/.venv", 800, 900)], Vec::new(), 900);
         let matches = every_folder(std::slice::from_ref(&py));
@@ -467,7 +519,8 @@ mod negative {
     fn nothing_is_claimed_before_the_projects_are_known() {
         let recorded = Scan::default().run(&every_folder(&home()));
 
-        assert_eq!(recorded, Recorded::default());
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!((recorded.in_part().len(), recorded.not_judged().len()), (5, 0), "no category is known");
     }
 
     #[test]
@@ -689,6 +742,22 @@ mod positive {
     use super::{
         Scan, ago, every_folder, folder, home, matched, matched_git, matched_inside, matched_tag, project, with_tagged,
     };
+
+    #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        use fresher_core::Module as _;
+        let module = crate::StaleProjectsModule::new().unwrap();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["stale-projects.rust-build-cache"]);
+    }
 
     #[test]
     fn a_recent_item_is_held_at_high() {

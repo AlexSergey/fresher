@@ -159,6 +159,12 @@ impl Report {
         Reason::ALL.into_iter().map(|reason| (self.left_out.get(reason).clone(), reason.kind())).collect()
     }
 
+    /// Tells that what is said of `category` is not everything: a part is told under another category, or nothing was
+    /// looked at.
+    pub(crate) fn known_in_part(&self, category: Category, out: &mut dyn FindingSink) {
+        out.known_in_part(self.categories.get(category).id());
+    }
+
     /// Reports `item` as `verdict` says: nothing when it is not claimed, nor when an artifact is offered for a group
     /// that is not stale (which the decision never gives); a held item as the finding it would be offered as, its
     /// reason the left-out text it was held for, held by the newest change.
@@ -166,6 +172,7 @@ impl Report {
         let descriptor = self.categories.get(item.category);
         match verdict {
             Verdict::NotClaimed => {}
+            Verdict::NotJudged => out.not_judged(descriptor.id(), item.path),
             Verdict::LeftOut(reason) => out.left_out(LeftOutItem {
                 category: descriptor.id(),
                 reason: self.left_out.get(reason).clone(),

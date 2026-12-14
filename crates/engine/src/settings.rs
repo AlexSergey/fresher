@@ -365,13 +365,25 @@ impl Ignored {
     /// Whether a claim of `path` by `category` is left out: the category or its module is ignored, or `path` is at
     /// or below an ignored path (compared by components).
     pub(crate) fn hides_place(&self, category: CategoryId, path: &Path) -> bool {
-        self.hides_category(category) || self.paths.iter().any(|ignored| path.starts_with(ignored))
+        self.hides_category(category) || self.hides_path(path)
     }
 
     /// Whether `category` is ignored, on its own or with its module (or its module's group).
     pub(crate) fn hides_category(&self, category: CategoryId) -> bool {
-        self.hidden_modules.contains(&category.module())
-            || self.categories.iter().any(|ignored| ignored == category.as_str())
+        self.hides_category_id(category.as_str())
+    }
+
+    /// [`Self::hides_category`] of a category by its text, one this build may not know: the module is what stands
+    /// before its first dot.
+    pub(crate) fn hides_category_id(&self, id: &str) -> bool {
+        let module = id.split_once('.').map_or(id, |(module, _)| module);
+        self.hidden_modules.iter().any(|hidden| hidden.as_str() == module)
+            || self.categories.iter().any(|ignored| ignored == id)
+    }
+
+    /// Whether `path` is at or below an ignored path (compared by components).
+    pub(crate) fn hides_path(&self, path: &Path) -> bool {
+        self.paths.iter().any(|ignored| path.starts_with(ignored))
     }
 }
 

@@ -726,6 +726,8 @@ mod positive {
 
         assert_eq!(notes(&recorded.insights[0]), ["docker.note.disk-unseen", "docker.runtime.orbstack.gives-back"]);
         assert_eq!(notes(&not_scanned.run(&[]).insights[0])[0], "docker.note.disk-unseen");
+        let folded = Scan::new(vec![orbstack()], Vec::new()).place(ORBSTACK_DISK, PlaceSeen::Folded);
+        assert_eq!(notes(&folded.run(&[]).insights[0])[0], "docker.note.disk-unseen");
     }
 
     #[test]

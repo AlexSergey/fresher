@@ -123,7 +123,13 @@ suggestionsTotal: SuggestionsTotal,
  * The smallest size of a notable step or held back line: the setting `core.suggestions.min-size` the `notable`
  * counts above were made with.
  */
-suggestionsMinSize: ByteSize, };
+suggestionsMinSize: ByteSize, 
+/**
+ * What grew since an earlier scan and what the user cleaned since then, worked out once at the last scan's end. A
+ * cleanup, a put back and the ignore lists drop what they make untrue. `None` before a scan, while one runs,
+ * without an earlier scan to compare with, and when there is nothing to tell.
+ */
+growth: Growth | null, };
 
 /**
  * What the engine is doing.
@@ -1301,7 +1307,12 @@ copyOf: AppId | null,
  * The mark beside the name of an app listed more than once: on another copy, whether it may be an old version
  * (`OtherCopy::badge`); on the copy macOS opens, how many copies are listed (`OtherCopy::copies_badge`).
  */
-badge: Text | null, };
+badge: Text | null, 
+/**
+ * How much its data grew, and since when; `None` when that is not known or too little to tell. Another copy of an
+ * app has none: the row of the copy macOS opens tells it.
+ */
+grew: GrownSince | null, };
 
 /**
  * An app of one state's list; another state refuses it, like a `NodeId`.
@@ -1397,6 +1408,59 @@ parts: Array<PartSizes>, };
  * How much of an app an uninstall takes.
  */
 export type UninstallChoice = "keep-data" | "everything";
+
+/**
+ * What grew since an earlier scan and what the user cleaned since then, as the interface shows it.
+ */
+export type Growth = { 
+/**
+ * When the earlier scan ended.
+ */
+since: Timestamp, 
+/**
+ * macOS's version now, `27.2`, when the earlier scan ran on another one.
+ */
+macos: string | null, 
+/**
+ * The apps and folders that grew the most, at most five.
+ */
+largest: Array<GrownItem>, 
+/**
+ * How many more grew.
+ */
+more: number, 
+/**
+ * The categories that grew, or of which the user cleaned something, in the registry's order.
+ */
+categories: Array<CategoryGrowth>, 
+/**
+ * What the user cleaned with Fresher since then, put back items left out.
+ */
+cleaned: ByteSize, };
+
+/**
+ * An app whose data grew, or a top-level folder of the home that grew.
+ */
+export type GrownItem = { kind: GrownKind, name: string, by: ByteSize, 
+/**
+ * Whether Apps has a row of it; false for a folder.
+ */
+listed: boolean, };
+
+/**
+ * What a grown item is.
+ */
+export type GrownKind = "app" | "folder";
+
+/**
+ * How much a category grew and how much of it the user cleaned; either may be zero, never both.
+ */
+export type CategoryGrowth = { category: CategoryId, by: ByteSize, cleaned: ByteSize, };
+
+/**
+ * How much something grew, and since when.
+ */
+export type GrownSince = { by: ByteSize, since: Timestamp, };
 
 /**
  * What the shell answers the UI in demo mode: the scenario, and the texts the picture must never show (the real

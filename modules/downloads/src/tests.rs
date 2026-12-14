@@ -1,7 +1,7 @@
 //! The module as built, and the module through `on_match` and `finish`, on a recording sink, with every system fact
 //! faked and plain `Match` values in a home at `/home`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
@@ -25,9 +25,15 @@ const GIGABYTE: u64 = 1_000_000_000;
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each finding's identity.
     fn identities(&self) -> Vec<&str> {
         self.findings.iter().map(|finding| finding.key().identity()).collect()
@@ -46,6 +52,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -189,6 +199,21 @@ mod negative {
             inside: Some(Inside { newest_change: three_days, ..inside }),
             ..bundle("trip.zip.download", "Info.plist", 3)
         }
+    }
+
+    #[test]
+    fn a_bundle_without_its_sign_is_told_as_not_judged_only_when_not_read_in_full() {
+        let bundles =
+            [bundle("trip.zip.download", "Contents", 40), bundle("Install macOS Sonoma.app", "Info.plist", 400)];
+        let unread = bundles
+            .clone()
+            .map(|found| Match { inside: found.inside.map(|inside| Inside { complete: false, ..inside }), ..found });
+
+        assert_eq!(System::new().run(&bundles), Recorded::default());
+        let recorded = System::new().run(&unread);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!(recorded.not_judged(), ["downloads.macos-installers", "downloads.safari-resumable"]);
     }
 
     #[test]
@@ -378,6 +403,21 @@ mod positive {
 
         assert_eq!(recorded.left_out.len(), 1);
         assert_eq!(recorded.left_out[0].subject.as_deref(), Some("Google Chrome"));
+    }
+
+    #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        let module = DownloadsModule::new().unwrap();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["downloads.installers"]);
     }
 
     #[test]

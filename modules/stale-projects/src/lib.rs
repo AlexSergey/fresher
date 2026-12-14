@@ -94,8 +94,9 @@ impl StaleProjectsModule {
     pub fn new() -> Result<Self, StaleProjectsError> {
         let id = ModuleId::new(STALE_PROJECTS_MODULE)?;
         let categories = Categories::new(|category| {
-            Ok(CategoryDescriptor::new(CategoryId::new(id, category.id())?, category.danger())
-                .with_icon(CategoryIcon::Project))
+            let descriptor = CategoryDescriptor::new(CategoryId::new(id, category.id())?, category.danger())
+                .with_icon(CategoryIcon::Project);
+            Ok(if category.by_status() { descriptor.counted_by_status() } else { descriptor })
         })?;
         let report = Report::new(categories)?;
         let (categories, problems, kinds) = (report.categories(), report.problems(), report.kinds());
@@ -191,6 +192,11 @@ impl StaleProjectsModule {
                 self.report.tell(&item, place, verdict, out);
             }
             if let Some((verdict @ Verdict::LeftOut(_), item)) = held {
+                if !offered.is_empty() {
+                    // A part of this `target` is told as caches, and which part changes with their age, at the same
+                    // path: its category is known in part, not by an item that was not judged.
+                    self.report.known_in_part(item.category, out);
+                }
                 let item = Item { sizes: decide::less(item.sizes, &offered), ..item };
                 self.report.tell(&item, place, verdict, out);
             }
@@ -313,11 +319,15 @@ impl Module for StaleProjectsModule {
     }
 
     /// Decides the projects of the scan, group by group in their roots' order: every artifact and cache offered,
-    /// left out with its reason, or not claimed. Nothing is claimed when the home or the projects are not known.
+    /// left out with its reason, or not claimed. Nothing is judged when the home or the projects are not known.
     fn finish(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         let matched = self.gathered.take(cx.cancel());
-        let Some(places) = Places::of(cx.system()) else { return Ok(()) };
-        let Some(projects) = cx.system().projects() else { return Ok(()) };
+        let (Some(places), Some(projects)) = (Places::of(cx.system()), cx.system().projects()) else {
+            for category in Category::ALL {
+                self.report.known_in_part(category, out);
+            }
+            return Ok(());
+        };
         let roots: BTreeSet<&Path> = projects.iter().map(|project| project.root.as_path()).collect();
         let scan = Scan { now: Timestamp::from_system_time(cx.clock().now()), days: UNUSED_FOR.days(cx.settings()) };
         for group in place::groups(projects, &places) {

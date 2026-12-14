@@ -3,8 +3,10 @@
  * and the options menu at the bottom. The tile's border takes the category's level; it does not move on hover.
  */
 @layer components {
+  /* Never wider than its column: a line too long for it wraps, the column is not stretched. */
   .tile {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .top {
@@ -29,17 +31,31 @@
     line-height: var(--type-callout-line);
   }
 
+  /* What would be removed: read whole on one line, or on two in a narrow tile. */
   .line {
+    display: -webkit-box;
     overflow: hidden;
+    -webkit-box-orient: vertical;
     color: var(--text-tertiary);
     font-size: var(--type-footnote-size);
+    -webkit-line-clamp: 2;
     line-height: var(--type-footnote-line);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .tile[data-level='medium'] .line {
     color: var(--tile-line-medium);
+  }
+
+  /* What grew since an earlier scan: whole, on a second line when it needs one. */
+  .growth {
+    color: var(--accent-text);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  /* The checkbox stands beside the name: the growth, lower, may use the width under it. */
+  .top:has(> .check) .growth {
+    margin-right: calc(-1 * (16px + var(--space-3)));
   }
 
   /* What the access says (limited or unavailable): readable, not dimmed (WCAG contrast). */
@@ -59,8 +75,10 @@
     flex: none;
   }
 
+  /* At the tile's foot, so two tiles side by side keep their sizes in line when one has a line more. */
   .bottom {
     display: flex;
+    margin-top: auto;
     align-items: baseline;
     gap: var(--space-2);
   }
@@ -72,15 +90,20 @@
     line-height: 1.2;
   }
 
+  /* The one part of the row that gives way: in a narrow tile its word goes under its number, neither is cut. */
   .count {
     color: var(--text-tertiary);
     font-size: var(--type-footnote-size);
     line-height: var(--type-footnote-line);
-    white-space: nowrap;
   }
 
   .spacer {
     flex: 1;
+  }
+
+  .size,
+  .details {
+    flex: none;
   }
 
   .details button[data-variant] {

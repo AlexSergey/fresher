@@ -82,7 +82,7 @@ fn table_verdict<'a>(
 fn left_out((verdict, asked): (Verdict<'_>, usize)) -> (Option<Reason>, usize) {
     match verdict {
         Verdict::LeftOut(reason, ..) => (Some(reason), asked),
-        Verdict::NotClaimed | Verdict::Offered(_) => (None, asked),
+        Verdict::NotClaimed | Verdict::NotJudged | Verdict::Offered(_) => (None, asked),
     }
 }
 
@@ -93,7 +93,7 @@ fn decided<'a>(
     open: Result<&RunningSet, NoSystem>,
 ) -> (Verdict<'a>, usize) {
     let (exclude, asked) = (Exclude::shipped().unwrap(), Cell::new(0));
-    let found = decide(candidate, naming, &exclude, apps, || {
+    let found = decide(candidate, naming, &exclude, apps, true, || {
         asked.set(asked.get() + 1);
         open
     });
@@ -136,10 +136,10 @@ mod negative {
     }
 
     #[test]
-    fn nothing_is_claimed_when_the_installed_apps_cannot_be_listed() {
+    fn nothing_is_judged_when_the_installed_apps_cannot_be_listed() {
         let none = running(&[]);
         for name in [EDITOR, HELPER, "com.example.Gone"] {
-            assert_eq!(verdict(&folder(name), Err(NoSystem), Ok(&none)), (Verdict::NotClaimed, 0), "{name}");
+            assert_eq!(verdict(&folder(name), Err(NoSystem), Ok(&none)), (Verdict::NotJudged, 0), "{name}");
         }
     }
 
@@ -152,12 +152,12 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_read_in_part_is_not_claimed() {
+    fn a_folder_read_in_part_is_not_judged() {
         let (apps, none) = (installed(), running(&[]));
         for inside in [None, Some(Inside { complete: false, ..Inside::EMPTY })] {
             let found = Candidate { inside, ..folder(EDITOR) };
 
-            assert_eq!(verdict(&found, Ok(&apps), Ok(&none)), (Verdict::NotClaimed, 0), "{inside:?}");
+            assert_eq!(verdict(&found, Ok(&apps), Ok(&none)), (Verdict::NotJudged, 0), "{inside:?}");
         }
     }
 
@@ -247,10 +247,10 @@ mod negative {
     }
 
     #[test]
-    fn a_table_row_is_not_claimed_when_the_installed_apps_cannot_be_listed() {
+    fn a_table_row_is_not_judged_when_the_installed_apps_cannot_be_listed() {
         let none = running(&[]);
 
-        assert_eq!(table_verdict(&table("Cache"), CHROME, Err(NoSystem), Ok(&none)), (Verdict::NotClaimed, 0));
+        assert_eq!(table_verdict(&table("Cache"), CHROME, Err(NoSystem), Ok(&none)), (Verdict::NotJudged, 0));
     }
 
     #[test]
@@ -267,13 +267,14 @@ mod negative {
     }
 
     #[test]
-    fn a_table_cache_read_in_part_or_empty_is_not_claimed() {
+    fn a_table_cache_read_in_part_is_not_judged_and_an_empty_one_not_claimed() {
         let (apps, none) = (installed(), running(&[]));
         let empty = Candidate { sizes: Sizes::ZERO, ..table("Cache") };
         let unread = Candidate { inside: None, ..table("Cache") };
         let part = Candidate { inside: Some(Inside { complete: false, ..Inside::EMPTY }), ..table("Cache") };
-        for found in [empty, unread, part] {
-            assert_eq!(table_verdict(&found, CHROME, Ok(&apps), Ok(&none)), (Verdict::NotClaimed, 0), "{found:?}");
+        assert_eq!(table_verdict(&empty, CHROME, Ok(&apps), Ok(&none)), (Verdict::NotClaimed, 0));
+        for found in [unread, part] {
+            assert_eq!(table_verdict(&found, CHROME, Ok(&apps), Ok(&none)), (Verdict::NotJudged, 0), "{found:?}");
         }
     }
 
@@ -471,7 +472,7 @@ mod property {
 
             let (decided, asked) = verdict(&found, apps, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::NotJudged | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
 
@@ -486,7 +487,7 @@ mod property {
 
             let (decided, asked) = table_verdict(&found, id, apps, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::NotJudged | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
     }

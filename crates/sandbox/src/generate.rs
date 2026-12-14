@@ -106,6 +106,10 @@ pub fn generate_leaving_out(
     write_plain(&sandbox.checklist(), &checklist(files, left_out, sandbox.path(), now))?;
     write_plain(&sandbox.world(), &World::of(files, now)?.text()?)?;
     write_settings(&sandbox, settings)?;
+    // One history per sandbox: the first file's that states one.
+    if let Some(earlier) = files.iter().find_map(CaseFile::earlier) {
+        earlier.write(&sandbox, now)?;
+    }
     let strangers = strangers(sandbox.path(), &own)?;
     Ok(Generated { sandbox, strangers })
 }

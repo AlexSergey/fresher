@@ -18,13 +18,15 @@ import {
   TWIN_OLDER_DETAIL,
   VIDEO_STUDIO_DENIED_DETAIL,
 } from '../../src/test/app-detail';
+import { GROWN_APP } from '../../src/test/growth';
 import { CLEANUP_HOOKS } from './cleanup-mock';
 
 // The Apps screen's commands of the mocked core: the list under its filter, an app's page and Show in Finder. It states
 // only what the core can produce together: the list comes largest first, the filter keeps the apps whose last use is
 // known and old enough (counted from the scan's time, never from the clock), and an id of another state is refused.
 // `denied` is the world after macOS refused to let Fresher move an app: the page says so. `twins` adds an app installed
-// twice: the copy macOS opens and the older copy.
+// twice: the copy macOS opens and the older copy. `grown` is the world where Video Studio's data grew since an earlier
+// scan.
 
 // The scan's time (1 January 2025).
 const TAKEN = 1_735_689_600;
@@ -141,11 +143,13 @@ export const mockApps = async (
   page: Page,
   {
     denied = false,
+    grown = false,
     measuring = false,
     twins = false,
     withheld = false,
   }: {
     readonly denied?: boolean;
+    readonly grown?: boolean;
     readonly measuring?: boolean;
     readonly twins?: boolean;
     readonly withheld?: boolean;
@@ -153,6 +157,9 @@ export const mockApps = async (
 ): Promise<void> => {
   const details = [...APP_DETAILS, ...(twins ? TWIN_DETAILS : [])]
     .map((detail) => (denied && detail.summary.app.index === 0 ? VIDEO_STUDIO_DENIED_DETAIL : detail))
+    .map((detail) =>
+      grown && detail.summary.app.index === GROWN_APP.app.index ? { ...detail, summary: GROWN_APP } : detail,
+    )
     .map((detail) =>
       withheld
         ? {

@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { mockCore, SCRIPTS } from './core-mock';
+import { GROWTH_OF_A_FOLDER } from '../src/test/growth';
+import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
+import { scanButton, scanFinished } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { motionOff } from './support/motion';
 
@@ -21,6 +23,68 @@ test.afterEach(async ({ page }) => {
   await expectNoCspViolation(page);
 });
 
+// What a category's tile measures in its column: the text under its name, and where its size row is.
+type TileBox = {
+  readonly column: { readonly left: number; readonly top: number; readonly width: number };
+  // How many pixels of the text are hidden, below or beside it.
+  readonly hidden: number;
+  readonly line: string;
+  readonly sizeBottom: number;
+  // How far the last button of the tile's foot passes its edge.
+  readonly spill: number;
+  readonly width: number;
+};
+
+// Old projects of which one category grew: its tile has a line more than the one beside it.
+const { scanned: PROJECTS } = SCRIPTS.staleProjects;
+const GROWN_PROJECTS: CoreScript = {
+  ...SCRIPTS.staleProjects,
+  scanned: {
+    ...PROJECTS,
+    growth: {
+      ...GROWTH_OF_A_FOLDER,
+      categories: [{ by: 1_200_000_000, category: 'stale-projects.build-output', cleaned: 0 }],
+    },
+  },
+};
+
+// The tiles of old projects, which have the longest text of any module's category, in a window 900 px wide.
+const tilesOfProjects = async (page: Page): Promise<readonly TileBox[]> => {
+  await mockCore(page, GROWN_PROJECTS);
+  await page.setViewportSize({ height: 600, width: 900 });
+  await page.goto('/');
+  await scanButton(page).click();
+  await scanFinished(page);
+  const cards = page.locator('li[data-category] [data-card]');
+
+  await expect(cards).toHaveCount(PROJECTS.totals.length);
+
+  return cards.evaluateAll((tiles) =>
+    tiles.map((tile) => {
+      const own = tile.getBoundingClientRect();
+      const line = tile.querySelector<HTMLElement>('h3 + [title]');
+      const size = tile.querySelector('[data-numeric][data-size]');
+
+      const column = tile.closest('li')?.getBoundingClientRect();
+
+      if (column === undefined || line === null || size === null) {
+        throw new Error('a tile has no column, no text or no size');
+      }
+
+      return {
+        column: { left: column.left, top: column.top, width: column.width },
+        hidden: Math.max(line.scrollHeight - line.clientHeight, line.scrollWidth - line.clientWidth),
+        line: line.title,
+        sizeBottom: size.getBoundingClientRect().bottom,
+        spill:
+          Math.max(...[...tile.querySelectorAll('button')].map((node) => node.getBoundingClientRect().right)) -
+          own.right,
+        width: own.width,
+      };
+    }),
+  );
+};
+
 const NAV_ITEMS = ['Clean up', 'Suggestions', 'Largest', 'Apps', 'Review', 'History', 'Settings'] as const;
 
 test.describe('negative cases', () => {
@@ -32,6 +96,17 @@ test.describe('negative cases', () => {
 
     for (const name of NAV_ITEMS) {
       await expect(sidebar.getByRole('button', { name: new RegExp(`^${name}`, 'u') })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test("at 900 px no category's tile is wider than its column and no text of it is cut", async ({ page }) => {
+    const tiles = await tilesOfProjects(page);
+
+    expect(tiles.map(({ line }) => line)).toContain('Build files of Rust projects you have not touched');
+    for (const { column, hidden, line, spill, width } of tiles) {
+      expect(Math.abs(width - column.width), line).toBeLessThan(0.5);
+      expect(spill, line).toBeLessThan(0.5);
+      expect(hidden, line).toBe(0);
     }
   });
 
@@ -49,6 +124,20 @@ test.describe('negative cases', () => {
 });
 
 test.describe('positive cases', () => {
+  test('at 900 px two tiles side by side keep their sizes in line, whatever lines they have', async ({ page }) => {
+    const tiles = await tilesOfProjects(page);
+    const pairs = tiles.flatMap((tile) =>
+      tiles
+        .filter(({ column }) => column.top === tile.column.top && column.left > tile.column.left)
+        .map((beside) => [tile, beside] as const),
+    );
+
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const [left, right] of pairs) {
+      expect(Math.abs(left.sizeBottom - right.sizeBottom), `${left.line} / ${right.line}`).toBeLessThan(0.5);
+    }
+  });
+
   // A long plan (a virtual list), a mid-size one (30 items listed as they are) and one of several categories (with
   // the High tick): whatever the plan, the method and the buttons stay in view and one region scrolls.
   for (const [story, ticks] of [

@@ -82,6 +82,9 @@ impl Report {
     /// nothing.
     pub(crate) fn tell_place(&self, row: &Row, candidate: &Candidate, verdict: Verdict<'_>, out: &mut dyn FindingSink) {
         let Some(category) = self.category(row.category) else { return };
+        if verdict == Verdict::NotJudged {
+            return out.not_judged(category.id(), &candidate.path);
+        }
         let Some((owner, left_out)) = owner_of(verdict) else { return };
         let Some(folder) = candidate.path.file_name().and_then(|name| name.to_str()) else { return };
         let app = TextArg::Text(owner.app.name.clone());
@@ -108,6 +111,9 @@ impl Report {
         out: &mut dyn FindingSink,
     ) {
         let Some(category) = self.category(row.category) else { return };
+        if verdict == Verdict::NotJudged {
+            return out.not_judged(category.id(), &candidate.path);
+        }
         let Some((owner, left_out)) = owner_of(verdict) else { return };
         let utf8 = |path: &Path| path.file_name().and_then(|name| name.to_str()).map(str::to_owned);
         let Some(cache) = utf8(&candidate.path) else { return };
@@ -186,7 +192,7 @@ type KeptFor = (Reason, Option<String>);
 /// The owner of a claimed candidate and, when it is kept, the reason; `None` when the candidate is not claimed.
 fn owner_of(verdict: Verdict<'_>) -> Option<(Owner<'_>, Option<KeptFor>)> {
     match verdict {
-        Verdict::NotClaimed => None,
+        Verdict::NotClaimed | Verdict::NotJudged => None,
         Verdict::LeftOut(reason, owner, subject) => Some((owner, Some((reason, subject)))),
         Verdict::Offered(owner) => Some((owner, None)),
     }

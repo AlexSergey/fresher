@@ -22,9 +22,15 @@ const XCODE: &str = "com.apple.dt.Xcode";
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each left-out as its category, reason and allocated bytes.
     fn left_out(&self) -> Vec<(&str, &str, u64)> {
         self.left_out
@@ -46,6 +52,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -180,6 +190,23 @@ mod negative {
 
     use super::{Recorded, Scan, XCODE, cache, holder, place, running};
     use crate::DevCachesModule;
+
+    #[test]
+    fn a_cache_without_its_sign_is_judged() {
+        assert_eq!(Scan::new().run(&[cache("npm", &[])]), Recorded::default());
+    }
+
+    #[test]
+    fn a_cache_not_read_in_full_is_told_as_not_judged() {
+        let inside = Some(Inside { complete: false, ..Inside::EMPTY });
+
+        for holds in [&["index-v5", "content-v2"][..], &[]] {
+            let recorded = Scan::new().run(&[Match { inside, ..cache("npm", holds) }]);
+
+            assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+            assert_eq!(recorded.not_judged(), ["dev-caches.npm"], "{holds:?}");
+        }
+    }
 
     #[test]
     fn a_left_out_not_about_an_open_app_has_no_subject() {

@@ -940,7 +940,7 @@ mod tests {
         use std::path::{Path, PathBuf};
 
         use super::NO_POLICY;
-        use crate::compose::{ModuleSet, bundle_of, checked_user_temp, engine_with, modules, user_temp};
+        use crate::compose::{ModuleSet, bundle_of, checked_user_temp, engine_with, modules, registry_of, user_temp};
 
         #[test]
         fn a_home_reached_through_a_link_is_spelled_as_the_disk_spells_it() {
@@ -1139,6 +1139,34 @@ mod tests {
                     "docker",
                     "user-data",
                     "ai-assistants",
+                ]
+            );
+        }
+
+        #[test]
+        fn the_categories_counted_by_status_are_the_ten_of_the_catalogue() {
+            let registry = registry_of(ModuleSet::Shipped).unwrap();
+
+            let mut marked: Vec<&str> = registry
+                .categories()
+                .filter(|category| category.by_status())
+                .map(|category| category.id().as_str())
+                .collect();
+
+            marked.sort_unstable();
+            assert_eq!(
+                marked,
+                [
+                    "ai-assistants.sessions",
+                    "app-leftovers.caches",
+                    "app-leftovers.data",
+                    "app-leftovers.settings",
+                    "downloads.installers",
+                    "jetbrains.uninstalled",
+                    "local-ai-models.ollama",
+                    "stale-projects.rust-build-cache",
+                    "unused-toolchains.node",
+                    "unused-toolchains.rust",
                 ]
             );
         }

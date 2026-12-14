@@ -7,6 +7,7 @@ import type { MenuItem } from '../../design/primitives/menu/menu';
 import type { CategoryTotal } from '../../ipc/bindings.generated';
 
 import { setCoreDictionary } from '../../i18n';
+import { SINCE } from '../../test/growth';
 import { DEMO_TOTALS, STORY_DICTIONARY } from '../../test/story-data';
 import { CategoryTile, type CategoryTileProps } from './category-tile';
 
@@ -44,6 +45,8 @@ const UNAVAILABLE = {
   kind: 'unavailable',
   text: 'Docker is installed but not running. Start it, then scan again.',
 } as const;
+
+const GREW = { by: 1_200_000_000, cleaned: 0, since: SINCE } as const;
 
 const detailsButton = (): HTMLElement => screen.getByRole('button', { name: 'Details' });
 
@@ -108,6 +111,24 @@ describe('CategoryTile', () => {
       expect(props.onDetails).not.toHaveBeenCalled();
     });
 
+    it('has no growth line when the core gives none', () => {
+      render(<CategoryTile {...tile()} />);
+
+      expect(screen.queryByText(/since/u)).toBeNull();
+    });
+
+    it('has none while scanning', () => {
+      render(<CategoryTile {...tile({ growth: GREW, scanning: true })} />);
+
+      expect(screen.queryByText(/since/u)).toBeNull();
+    });
+
+    it('has none when it is unavailable', () => {
+      render(<CategoryTile {...tile({ access: UNAVAILABLE, growth: GREW })} />);
+
+      expect(screen.queryByText(/since/u)).toBeNull();
+    });
+
     it('an unknown size shows — and never 0', () => {
       render(
         <CategoryTile
@@ -123,6 +144,49 @@ describe('CategoryTile', () => {
   });
 
   describe('positive cases', () => {
+    it('says by how much it grew and since when', () => {
+      render(<CategoryTile {...tile({ growth: GREW })} />);
+
+      expect(screen.getByText('Grew by 1.2 GB since Dec 24, 2024')).toBeInTheDocument();
+    });
+
+    it('a size in the growth line never breaks between its number and its unit', () => {
+      render(<CategoryTile {...tile({ growth: { ...GREW, cleaned: 4_000_000_000 } })} />);
+
+      const line = screen.getByText(/^Grew by/u).textContent;
+
+      expect(line).toContain('1.2\u00A0GB');
+      expect(line).toContain('4\u00A0GB');
+    });
+
+    it('a size under a kilobyte never breaks between its number and its unit', () => {
+      render(<CategoryTile {...tile({ growth: { ...GREW, by: 0, cleaned: 512 } })} />);
+
+      expect(screen.getByText(/^You cleaned/u).textContent).toContain('512\u00A0bytes');
+    });
+
+    it('a line that may be cut has its full text as its title', () => {
+      render(<CategoryTile {...tile()} />);
+
+      expect(screen.getByText('Made-up caches to try Fresher')).toHaveAttribute(
+        'title',
+        'Made-up caches to try Fresher',
+      );
+    });
+
+    it('says both when some of it was cleaned', () => {
+      render(<CategoryTile {...tile({ growth: { ...GREW, cleaned: 4_000_000_000 } })} />);
+
+      expect(screen.getByText('Grew by 1.2 GB since Dec 24, 2024, even after you cleaned 4 GB')).toBeInTheDocument();
+    });
+
+    it('says only what was cleaned', () => {
+      render(<CategoryTile {...tile({ growth: { ...GREW, by: 0, cleaned: 4_000_000_000 } })} />);
+
+      expect(screen.getByText('You cleaned 4 GB since Dec 24, 2024')).toBeInTheDocument();
+      expect(screen.queryByText(/Grew by/u)).toBeNull();
+    });
+
     it('shows the icon, name, line, size, count, Details and the menu', () => {
       render(<CategoryTile {...tile()} />);
 

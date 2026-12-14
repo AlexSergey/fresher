@@ -210,12 +210,17 @@ describe('CleanupScreen', () => {
     });
 
     it('a refused put back shows the core’s text', async () => {
-      open(3, { getCleanup: detailOf(MOVED_DETAIL), putBack: refuse(NOT_IN_TRASH) });
+      const { seen } = open(3, {
+        getCleanup: detailOf(MOVED_DETAIL),
+        getOverview: () => IDLE,
+        putBack: refuse(NOT_IN_TRASH),
+      });
       await screen.findByText('editor-cache');
 
       fireEvent.click(within(itemRow('editor-cache')).getByRole('button', { name: 'Put back' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('This item is no longer in the Trash.');
+      expect(seen.filter(([key]) => key === 'getOverview')).toHaveLength(1);
     });
 
     it('a cleanup Fresher quit during explains its unknown items', async () => {
@@ -251,6 +256,22 @@ describe('CleanupScreen', () => {
       });
 
       expect(seen).toContainEqual(['putBack', { request: { cleanup: 3, items: null } }]);
+    });
+
+    it('a put back asks for the overview again, where what was cleaned is counted', async () => {
+      const { seen } = open(3, {
+        getCleanup: detailOf(MOVED_DETAIL),
+        getOverview: () => IDLE,
+        putBack: () => ({ items: [] }),
+      });
+      await screen.findByText('editor-cache');
+      expect(seen.filter(([key]) => key === 'getOverview')).toHaveLength(1);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Put back all still in the Trash' }));
+
+      await vi.waitFor(() => {
+        expect(seen.filter(([key]) => key === 'getOverview')).toHaveLength(2);
+      });
     });
 
     it('a put back lands on the list, where its cleanup says it, and is announced', async () => {

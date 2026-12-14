@@ -62,7 +62,7 @@ app/ui (React)  ──typed IPC (generated types)──▶  app/tauri: commands,
 | `fresher-diagnostics` | `crates/diagnostics` | the session log (plan 062): its own `tracing` subscriber keeping the session's lines in a bounded ring, each value redacted (the home written `~`, a value with any other path left out whole, 300 characters at most), a sink for the log file and the bug report's text; no IO | core |
 | `fresher-module-<id>` | `modules/<id>`   | one feature: descriptor, rules or code, texts; `jetbrains` (older IDE versions' folders); `temp` (old items of the temporary folders); `logs` (the old log files and crash reports of the user's `~/Library/Logs`, one finding per file, group System); `dev-caches` (the package managers', Go's and Xcode's caches); `app-leftovers` (the data of apps no longer installed, group Apps); `app-caches` (the `Caches/<bundle id>` folders of installed apps, emptied while the app is closed, and the cache folders a table ties to an installed browser or web-engine app, group System); `downloads` (unfinished downloads, installers of installed apps, old macOS installers and big files not opened in `~/Downloads`, group Your files, only once the folder is allowed); `stale-projects` (the artifact folders and tool caches of projects nothing changed in for a year, among them the folders a tool tagged as its cache, and the Rust build caches unused for a week, group Development; decided from the projects in `finish`); `local-ai-models` (the models of Hugging Face, LM Studio and Ollama, group Development; one finding per model, decided in `finish`; an Ollama model is one finding of several paths, its manifests and the layers no other model names); `user-data` (the Photos library, Mail and Messages' attachments, described as holders with the place where the user frees each and never offered, group Your files; sized in `finish` from the walk's tree); `unused-toolchains` (the rustup toolchains and, behind a switch off by default, the nvm Node versions nothing points at, group Development; decided in `finish` from the pointer and pin files it reads); `xcode` (Xcode's device support, previews, simulator caches and archives, group Development; four categories, decided in `finish` while Xcode and the Simulator are closed); `ai-assistants` (the old sessions of terminal coding assistants such as Claude Code, one finding per session titled by its project, group Development; decided in `finish` from the processes and the running sessions' files, and never one an assistant works on now); `device-backups` (the iPhone and iPad backups Finder keeps in `MobileSync/Backup`, one finding per backup titled by its device, group Your files; decided in `finish`, reading only the description keys of a backup's `Info.plist`); `demo` and `trial` are dev-only (debug builds) | core, rules                 |
 | `fresher-testing`     | `crates/testing` | fixture trees, fakes of the ports, the module harness and the category contract (dev only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | core                        |
-| `fresher-sandbox`     | `crates/sandbox` | the case files of a feature, their checks, the sandbox layout and its generator (a binary); also the demo worlds and the scenarios of the recordings (plan 038, exported to the UI with `ts-rs`); dev only, a dependency of the app and the tests alone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | core, testing, macos, store |
+| `fresher-sandbox`     | `crates/sandbox` | the case files of a feature, their checks, the sandbox layout and its generator (a binary); also the demo worlds and the scenarios of the recordings (plan 038, exported to the UI with `ts-rs`); dev only, a dependency of the app and the tests alone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | core, testing, macos, store, diagnostics |
 | `fresher-e2e`         | `crates/e2e`     | end-to-end and golden tests of the core (tests only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | anything                    |
 | `fresher-app`         | `app/tauri`      | the composition root: real adapters, module registration, commands, the event channel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | anything                    |
 
@@ -362,20 +362,29 @@ Everything)`. `AppInfo.flags.high` reports it to the UI. The rule:
   at the next write. **Rotation**: when a `begin` finds `cleanups.jsonl` at 4 MiB or more, the file is renamed over
   `cleanups.previous.jsonl` and a new one starts, so a cleanup never spans two files and the journal keeps about
   8 MiB of the 50 MB budget (a hundred cleanups of a hundred items take 6.9 MB); the oldest generation drops off by
-  that rename. History reads the previous generation, then the current one, line by line.
+  that rename. History reads the previous generation, then the current one, line by line. `since(moment)` gives every
+  cleanup begun at or after a moment, of both generations, with its outcomes and put backs: what "you cleaned" is summed
+  from ([Growth](#growth)).
 - **Scan points** (`FileScanPoints`, behind the core's `ScanPoints`; plan
   [056](../plans/056-growth-since-last-scan/readme.md)): `points.jsonl`, private (`0600`), a header line
   `{"format":"scan-points","version":1}`, then one line per point, in forms of the file's own. A point is the totals of
   one full-scope scan (the roots include the home) that ended `Completed` or `Partial`: categories and modules with
   their ids and plain names, the largest 30 apps (`TOP_APPS`) and 20 top-level folders of the home (`TOP_FOLDERS`),
   the rest summed, the home volume's used, free and capacity, the time, the app's version and each category's
-  revision. Nothing ignored is in it, and no path, finding or item name. A point line over 64 KiB is refused. The file
-  never passes 1 MiB: an append that would pass it drops only the oldest points it needs room for and rewrites the
-  file atomically. A newer version or an unreadable file is never written; a broken file is renamed aside, never
-  deleted. **At a scan's end** the engine builds the point from the report it holds before `ScanFinished`, then
-  appends it after, on the scan's thread; a failed append is logged and never changes the scan. Nothing is read or
-  written at the app's start. `FileScanPoints::read` gives a read-only view (`PointsRead`, `StoredPoint`) for the
-  history of plan [010](../plans/010-history/readme.md).
+  revision. Nothing ignored is in it, and no path, finding or item name. A point line over 64 KiB is refused. Plan
+  [010](../plans/010-history/readme.md) added what a comparison needs: the macOS version (`macos`); for a category
+  everything the scan saw of it beside what is offered (`whole`); the categories looked for in full that hold nothing
+  (`empty`, only from a completed scan); for an app its data folders whole (`data`) and a number of their names
+  (`names`); and for a category, an app and a folder a number of what was ignored or, for a category, could not be
+  judged or was passed over for lack of access (`without`). The version stays 1, since every new field is optional on
+  read and left out when there is none: 0.4.0 appends to a file of 0.5.0 and keeps its lines, and 0.5.0 reads the older
+  lines. The file never passes 1 MiB: an append that would pass it drops only the oldest points it needs room for and
+  rewrites the file atomically. A newer version or an unreadable file is never written; a broken file is renamed aside,
+  never deleted. **At a scan's end**, on the scan's thread, in this order: the engine builds the point from the report
+  it holds, reads the history (`ScanPoints::past`, the points as `PastPoint`, oldest first), compares, reads the cleanup
+  journal when there is a point to compare with, publishes `ScanFinished`, then appends the point, so it is never
+  compared with itself. A history that is missing, newer, broken or unreadable means no growth, and a failed append is
+  logged; neither changes the scan. `past` is called nowhere else, and nothing is read or written at the app's start.
 - **The Trash view** (plan [037](../plans/037-trash/readme.md); `TrashView`, one `TrashLine` per Trash folder that
   holds something, built by `Engine::trash`, read by the `get_trash` command). A line is `index`, `volume` (a name,
   none for the home's own), `waiting` (what is there, in bytes on disk, or none when it is not known),
@@ -392,7 +401,8 @@ Everything)`. `AppInfo.flags.high` reports it to the UI. The rule:
   the UI names a Trash by its `index`, and `open_trash(index)` refuses an index that is not in the last answer
   (`unknown-trash`). The app never empties a Trash, and nothing in the core can: `open_trash` only asks the system to
   open the folder in Finder.
-- History points (plan 010) choose their files in their own plan, under the same policy.
+- Whole states kept for a comparison down to folders (plan 010, not in 0.5.0) will choose their files in their own
+  plan, under the same policy.
 
 ## The storage map
 
@@ -802,6 +812,42 @@ Plan 064 makes the figure lighter:
   `Overview.suggestionsMinSize` is the figure it used, so the interface splits its lines at the same number and never
   reads the setting itself.
 
+### Growth
+
+What grew since an earlier scan, and what the user cleaned since then (plan
+[010](../plans/010-history/00-design.md), which argues every rule). **Whatever cannot be compared is silent**: a growth
+missed once is better than a wrong one. The comparison is pure logic in the core (`crates/core/src/growth.rs`), the
+engine joins it with the journal (`crates/engine/src/growth.rs`), the UI draws it. The numbers are one value,
+`GrowthRules::DEFAULT`.
+
+- **The reference** is the newest point made at least 20 hours and at most 730 days before this scan. One for the whole
+  result, so every number on screen has the same "since", and a second scan at once says the same as the first.
+- **What is compared**: an app by its data folders, a top-level folder of the home by its size (never `Library`,
+  `Applications` or a hidden one), a category by the smaller of the growths of `whole` and `size`, so an app that was
+  closed or an item that turned old is not growth. Each must be in both points and known in full in both, with the same
+  `without` there and in every point between; an app also with the same `names`, and installed in both; a category with
+  the same revision. Growth under 100 MB is not told, nor what shrank. A point of 0.3 or 0.4 serves only folders with
+  nothing ignored inside them now.
+- **`by_status`**: a category that fills up when an item's status changes, with no byte added, is never compared
+  ([`../categories/README.md`](../categories/README.md), "By status").
+- **An item a module could not judge** (`out.not_judged(category, path)`, [`modules.md`](./modules.md)) goes into the
+  category's `without`: the same items in both scans compare, another one is silent once.
+- **What was not seen in full** makes a category's `whole` partial, so silent: a module says so with
+  `out.known_in_part(category)`, and the engine says it of every category of a module with a place the walk did not read
+  (`crates/engine/src/seen.rs`).
+- **The cleaned sums** (`crates/engine/src/cleanup/since.rs`): the sizes of the items cleaned since the reference, in
+  all and by category. An item put back, skipped, failed, partly done or ignored counts nothing. Growth is net of what
+  was cleaned; the two numbers are never added or subtracted.
+- **In memory with the result** (`KeptGrowth`), gone when a scan begins; a scan that was stopped or does not include the
+  home has none. **A cleanup** drops the growth of each category, app and folder it touched, and of an uninstalled app,
+  and the sums are read again. **A put back** does the same for the places it tried. **An ignore** drops the growth of
+  what held the item, and the sums are read again under the new lists, as after a restore; a restore does not bring the
+  growth back, its history starts again at the next scan.
+- **What crosses the IPC**: `Overview.growth` (`since`, `macos` when it was updated in between, the five largest apps
+  and folders, each with whether Apps has a row of it, how many more, the categories with their growth and cleaned size,
+  the cleaned total; null when there is nothing to tell) and `AppSummary.grew` (`by`, `since`), on the copy of an app
+  macOS opens. No path, no new command; `get_overview` reads no file for it.
+
 ### A failed start
 
 `app/tauri/src/start_failure.rs`: when setup fails, the app logs the error, destroys the half-started main window (a
@@ -938,6 +984,14 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   (`product/selection-bar/`) floats at the bottom on Clean up and on a category's details; it counts what is brought to
   Review (`summarizeBrought`: a Safe or Low category whole, a pick as one item) and the "Look before removing"
   categories to check there.
+- **What grew** (plan 010), drawn from `Overview.growth` and `AppSummary.grew`, nothing worked out but a bar's width:
+  **the card** (`screens/scan/growth-card.tsx`), under the disk cards and the Trash line and above "What you can
+  remove", once the scan has ended: "What grew since <date>", a row per app or folder with its bar and growth, how many
+  more grew, a macOS update in between, what was cleaned, and **Open Apps** when Apps has a row of one of them. With
+  something cleaned and nothing grown it is one line; with nothing to tell there is nothing. **A category's tile** has a
+  line under its description, and **an Apps row** one under its summary. A put back that was answered dispatches
+  `cleanups-changed`, and a finished cleanup does the same by itself: both mark the overview stale, so it is asked
+  again. Apps asks for its list again when a cleanup ends.
 - **Lists are paged**: `state/findings.ts` keeps at most 10 pages of 100 findings per app, least recently used
   dropped, but never a page with rows on screen of a mounted list: with more lists on screen than that (Review with
   every category selected) it keeps their pages and no more. `useFindings(view)` gives a virtualised list its total

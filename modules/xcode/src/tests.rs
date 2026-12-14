@@ -1,7 +1,7 @@
 //! The module as built, and the module through `on_match` and `finish`, on a recording sink, with every system fact
 //! faked and plain `Match` values in a home at `/home`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
@@ -27,9 +27,15 @@ const ARCHIVES: usize = 6;
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each left-out as its category, reason and logical bytes.
     fn left_out(&self) -> Vec<(&str, &str, u64)> {
         self.left_out
@@ -51,6 +57,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -174,6 +184,23 @@ mod negative {
 
     use super::{Recorded, Scan, ios, mixed, previews, running};
     use crate::XcodeModule;
+
+    #[test]
+    fn a_folder_without_its_sign_or_with_nothing_in_it_is_judged() {
+        let unsigned = Match { holds: Vec::new(), ..previews(1000) };
+
+        assert_eq!(Scan::new().run(&[unsigned, ios("11.0 (15A372)", 0)]), Recorded::default());
+    }
+
+    #[test]
+    fn a_folder_not_read_in_full_is_told_as_not_judged() {
+        let inside = Some(fresher_core::Inside { complete: false, ..fresher_core::Inside::EMPTY });
+
+        let recorded = Scan::new().run(&[Match { inside, holds: Vec::new(), ..previews(1000) }]);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!(recorded.not_judged(), ["xcode.previews"]);
+    }
 
     #[test]
     fn the_module_has_no_setting_beyond_its_switch() {

@@ -71,6 +71,9 @@ impl Reason {
 pub(crate) enum Verdict {
     /// Not recognized as one model of the store: nothing is said.
     NotClaimed,
+    /// It may be a model of `category`, and could not be judged in full (the folder not read in full, or nothing dates
+    /// it): nothing is shown, and the category is told as not judged.
+    NotJudged { category: &'static str },
     /// Recognized, kept, and reported as left out with the reason.
     /// The second part is the name of the running app that keeps it, for `AppOpen`.
     LeftOut(Reason, Option<String>),
@@ -82,8 +85,9 @@ pub(crate) enum Verdict {
 ///
 /// 1. not a folder, or an entry of an Ollama store (decided by `ollama::decide`): not claimed;
 /// 2. the name does not fit the row's shape, or its kind has no category: not claimed;
-/// 3. a name of the row's sign not held: not claimed;
-/// 4. the folder not read in full, or no time at all: not claimed;
+/// 3. the folder not read in full: not judged;
+/// 4. a name of the row's sign not held, or nothing in the folder at all (no time, logical size 0): not claimed; no
+///    time of a folder with something in it: not judged;
 /// 5. a socket, a pipe or a device inside: `Special`;
 /// 6. not the user's, a system flag, restricted, the user's lock, or such an entry inside: `NotYours`;
 /// 7. the row names an app and the running apps cannot be listed: `NoSystem`;
@@ -97,11 +101,16 @@ pub(crate) fn decide(candidate: &Candidate, row: &Store, running: Result<&Runnin
         return Verdict::NotClaimed;
     }
     let Some((category, name)) = model(row, &candidate.path) else { return Verdict::NotClaimed };
+    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else {
+        return Verdict::NotJudged { category };
+    };
     if !row.sign.iter().all(|name| candidate.holds.contains(name)) {
         return Verdict::NotClaimed;
     }
-    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
-    let Some(seen) = last_seen(&inside) else { return Verdict::NotClaimed };
+    let Some(seen) = last_seen(&inside) else {
+        let empty = candidate.sizes.logical.bytes() == 0;
+        return if empty { Verdict::NotClaimed } else { Verdict::NotJudged { category } };
+    };
     if inside.special {
         return Verdict::LeftOut(Reason::Special, None);
     }

@@ -90,6 +90,7 @@ export const APP_CACHES_BROWSERS_TOTALS: Overview['totals'] = [
 
 export const APP_CACHES_BROWSERS_OVERVIEW: Overview = {
   found: sized(665 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

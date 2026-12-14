@@ -650,6 +650,21 @@ mod positive {
         }
 
         #[test]
+        fn only_the_categories_filled_by_status_say_so() {
+            let module = module();
+
+            let marked: Vec<&str> = module
+                .descriptor()
+                .categories()
+                .iter()
+                .filter(|category| category.by_status())
+                .map(|category| category.id().as_str())
+                .collect();
+
+            assert_eq!(marked, ["unused-toolchains.rust", "unused-toolchains.node"]);
+        }
+
+        #[test]
         fn both_categories_require_the_three_guarded_folders() {
             let needs: Vec<Need> = [GuardedFolder::Desktop, GuardedFolder::Documents, GuardedFolder::Downloads]
                 .into_iter()

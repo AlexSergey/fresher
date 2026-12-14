@@ -338,11 +338,13 @@ mod negative {
 
     #[test]
     fn a_place_not_read_in_full_keeps_every_id() {
-        let recorded = Scan::new().place(CACHES, PlaceSeen::Unread).run(&every_form(GONE));
+        for seen in [PlaceSeen::Unread, PlaceSeen::Folded] {
+            let recorded = Scan::new().place(CACHES, seen).run(&every_form(GONE));
 
-        assert_eq!(recorded.findings, []);
-        assert_eq!(recorded.left_out.len(), 9);
-        assert!(recorded.left_out().iter().all(|(_, reason, _)| *reason == "app-leftovers.left-out.scan-again"));
+            assert_eq!(recorded.findings, [], "{seen:?}");
+            assert_eq!(recorded.left_out.len(), 9, "{seen:?}");
+            assert!(recorded.left_out().iter().all(|(_, reason, _)| *reason == "app-leftovers.left-out.scan-again"));
+        }
     }
 
     #[test]
@@ -439,6 +441,21 @@ mod positive {
             .collect();
         assert_eq!(choices, [("everything", categories), ("keep-settings", vec!["app-leftovers.caches"])]);
         assert_eq!(module.interests().len(), 8);
+    }
+
+    #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        let module = AppLeftoversModule::new().unwrap();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["app-leftovers.caches", "app-leftovers.settings", "app-leftovers.data"]);
     }
 
     #[test]

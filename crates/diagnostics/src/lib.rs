@@ -22,3 +22,4 @@ pub use line::{LogField, LogLine};
 pub use log::{LogSink, SESSION_LOG_CAPACITY, SessionLog, is_writing};
 pub use redact::{LogValue, MAX_VALUE_CHARS, Redactor};
 pub use report::{Report, ReportInput, file_name};
+pub use time::utc_date;

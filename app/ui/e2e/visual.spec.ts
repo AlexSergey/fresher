@@ -1002,6 +1002,30 @@ test.describe('positive cases', () => {
     });
   });
 
+  test.describe('what grew since an earlier scan', () => {
+    // Each part alone, so a change elsewhere on the screen moves none of them.
+    test('the card and the tile of a category, on Clean up', async ({ page }) => {
+      await open(page, SCRIPTS.grown);
+      await scan(page);
+      await page.mouse.move(0, 0);
+
+      await expectNoCspViolation(page);
+      await expect(page.getByRole('region', { name: /^What grew since/u })).toHaveScreenshot('growth-card.png');
+      await expect(page.locator('li[data-category="demo.caches"]')).toHaveScreenshot('growth-tile.png');
+    });
+
+    test('the row of an app, on Apps', async ({ page }) => {
+      await open(page, SCRIPTS.grown);
+      await scan(page);
+      await go(page, 'Open Apps', 'Apps');
+      await page.mouse.move(0, 0);
+      const row = page.getByRole('listitem').filter({ hasText: 'Its data grew' });
+
+      await expectNoCspViolation(page);
+      await expect(row).toHaveScreenshot('growth-app-row.png');
+    });
+  });
+
   test.describe('settings', () => {
     test('the General page', async ({ page }) => {
       await open(page, SCRIPTS.settings);

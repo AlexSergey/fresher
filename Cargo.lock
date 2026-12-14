@@ -1387,6 +1387,7 @@ name = "fresher-sandbox"
 version = "0.4.0"
 dependencies = [
  "fresher-core",
+ "fresher-diagnostics",
  "fresher-macos",
  "fresher-store",
  "fresher-testing",

@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use fresher_core::{
-    BundleId, ByteSize, CategoryIcon, CategoryId, ModuleGroup, ModuleId, PointApp, PointCategory, PointFolder,
-    PointModule, PointOutcome, PointRest, PointSize, PointVolume, ScanPoint, Timestamp,
+    BundleId, ByteSize, CategoryIcon, CategoryId, ModuleGroup, ModuleId, PointApp, PointCategory, PointEmpty,
+    PointFolder, PointModule, PointOutcome, PointRest, PointSize, PointVolume, ScanPoint, Timestamp,
 };
 use tempfile::TempDir;
 
@@ -79,12 +79,14 @@ fn point(at: u64, padding: usize) -> ScanPoint {
     ScanPoint {
         at: Timestamp::from_secs(at),
         app_version: "0.3.0".into(),
+        macos: None,
         outcome: PointOutcome::Completed,
         volume: None,
         categories: Vec::new(),
+        empty: Vec::new(),
         modules: Vec::new(),
         apps: Vec::new(),
-        folders: vec![PointFolder { name: "f".repeat(padding.max(1)), size: size(at) }],
+        folders: vec![PointFolder { name: "f".repeat(padding.max(1)), size: size(at), without: None }],
         rest: PointRest::default(),
     }
 }
@@ -95,6 +97,7 @@ fn full_point() -> ScanPoint {
     ScanPoint {
         at: Timestamp::from_secs(1_700_000_000),
         app_version: "0.3.0".into(),
+        macos: None,
         outcome: PointOutcome::Partial,
         volume: Some(PointVolume {
             used: ByteSize::new(300),
@@ -108,7 +111,10 @@ fn full_point() -> ScanPoint {
             kind: CategoryIcon::Cache,
             module,
             size: PointSize { bytes: ByteSize::new(40), partial: true },
+            whole: PointSize { bytes: ByteSize::new(70), partial: true },
+            without: Some(u32::MAX),
         }],
+        empty: vec![PointEmpty { id: CategoryId::new(module, "demo.logs").unwrap(), revision: 3 }],
         modules: vec![PointModule {
             id: module,
             name: "Demo".into(),
@@ -120,8 +126,11 @@ fn full_point() -> ScanPoint {
             name: "Editor \"Pro\"\nTwo".into(),
             installed: false,
             size: size(25),
+            data: PointSize { bytes: ByteSize::new(20), partial: true },
+            without: Some(7),
+            names: Some(9),
         }],
-        folders: vec![PointFolder { name: "Library".into(), size: size(90) }],
+        folders: vec![PointFolder { name: "Library".into(), size: size(90), without: Some(8) }],
         rest: PointRest { apps: ByteSize::new(5), folders: ByteSize::new(6) },
     }
 }
@@ -145,7 +154,8 @@ mod negative {
     use fresher_core::{PointsError, ScanPoints};
     use proptest::prelude::*;
 
-    use super::{Folder, HEADER, line, point, times};
+    use super::{Folder, HEADER, full_point, line, point, size, times};
+    use crate::points::lines::{StoredPoint, to_line};
     use crate::points::{LIMIT, POINT_LIMIT};
 
     #[test]
@@ -157,6 +167,35 @@ mod negative {
         assert_eq!(folder.points().append(&point(2, 10)), Err(PointsError::NewerVersion));
         assert_eq!(folder.file(), newer);
         assert_eq!(folder.names(), ["points.jsonl"]);
+    }
+
+    #[test]
+    fn the_past_of_a_newer_file_is_an_error_and_the_file_is_untouched() {
+        let folder = Folder::new();
+        let newer = b"{\"format\":\"scan-points\",\"version\":2}\n{\"at\":1,\"more\":true}\n";
+        folder.write(newer);
+
+        assert_eq!(folder.points().past(), Err(PointsError::NewerVersion));
+        assert_eq!(folder.file(), newer);
+        assert_eq!(folder.names(), ["points.jsonl"]);
+    }
+
+    #[test]
+    fn no_file_has_no_past() {
+        let folder = Folder::new();
+
+        assert_eq!(folder.points().past(), Ok(Vec::new()));
+        assert_eq!(folder.names(), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn a_broken_line_is_in_no_past() {
+        let folder = Folder::new();
+        folder.write(&[HEADER, &line(&point(1, 5)), b"{\"at\":2,\n", &line(&point(3, 5))].concat());
+
+        let past = folder.points().past().unwrap();
+
+        assert_eq!(past.iter().map(|point| point.at.secs()).collect::<Vec<_>>(), [1, 3]);
     }
 
     #[test]
@@ -241,6 +280,85 @@ mod negative {
         let error = result.unwrap_err();
         assert!(!error.to_string().contains('/'), "{error}");
         assert_eq!(folder.names(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_line_without_macos_reads_as_none() {
+        let folder = Folder::new();
+        let old = b"{\"at\":7,\"app\":\"0.4.0\",\"outcome\":\"completed\",\"volume\":null,\"categories\":[],\"modules\":[],\"apps\":[],\"folders\":[],\"rest\":{\"apps\":0,\"folders\":0}}\n";
+        folder.write(&[HEADER, old.as_slice()].concat());
+
+        let read = folder.points().read().unwrap();
+
+        assert_eq!((read.points().len(), read.skipped()), (1, 0));
+        assert_eq!(read.points()[0].macos(), None);
+    }
+
+    #[test]
+    fn an_old_category_line_reads_without_a_whole() {
+        let folder = Folder::new();
+        let old = b"{\"at\":7,\"app\":\"0.4.0\",\"outcome\":\"completed\",\"volume\":null,\"categories\":[{\"id\":\"demo.caches\",\"revision\":1,\"name\":\"Demo caches\",\"kind\":\"cache\",\"module\":\"demo\",\"size\":{\"bytes\":40,\"partial\":false}}],\"modules\":[],\"apps\":[],\"folders\":[],\"rest\":{\"apps\":0,\"folders\":0}}\n";
+        folder.write(&[HEADER, old.as_slice()].concat());
+
+        let read = folder.points().read().unwrap();
+
+        assert_eq!((read.points().len(), read.skipped()), (1, 0));
+        let category = &read.points()[0].categories()[0];
+        assert_eq!(category.size(), size(40));
+        assert_eq!((category.whole(), category.without()), (None, None));
+        assert_eq!(read.points()[0].empty(), []);
+    }
+
+    #[test]
+    fn an_old_app_line_reads_without_data() {
+        let folder = Folder::new();
+        let old = b"{\"at\":7,\"app\":\"0.4.0\",\"outcome\":\"completed\",\"volume\":null,\"categories\":[],\"modules\":[],\"apps\":[{\"id\":\"com.example.Editor\",\"name\":\"Editor\",\"installed\":true,\"size\":{\"bytes\":25,\"partial\":false}}],\"folders\":[{\"name\":\"Library\",\"size\":{\"bytes\":90,\"partial\":false}}],\"rest\":{\"apps\":0,\"folders\":0}}\n";
+        folder.write(&[HEADER, old.as_slice()].concat());
+
+        let read = folder.points().read().unwrap();
+
+        assert_eq!((read.points().len(), read.skipped()), (1, 0));
+        let (app, top) = (&read.points()[0].apps()[0], &read.points()[0].folders()[0]);
+        assert_eq!((app.size(), app.data(), app.without(), app.names()), (size(25), None, None, None));
+        assert_eq!((top.size(), top.without()), (size(90), None));
+    }
+
+    #[test]
+    fn a_point_with_nothing_ignored_and_no_empty_category_writes_no_such_field() {
+        let folder = Folder::new();
+        let mut plain = full_point();
+        plain.categories[0].without = None;
+        plain.apps[0].without = None;
+        plain.folders[0].without = None;
+        plain.empty.clear();
+
+        folder.points().append(&plain).unwrap();
+
+        let text = String::from_utf8(folder.file()).unwrap();
+        assert!(!text.contains("\"without\"") && !text.contains("\"empty\""), "{text}");
+    }
+
+    #[test]
+    fn a_macos_text_that_is_no_version_reads_as_none_and_keeps_the_point() {
+        let folder = Folder::new();
+        let mut stored = StoredPoint::new(&point(7, 10));
+        stored.macos = Some("sonoma".into());
+        folder.write(&[HEADER, &to_line(&stored).unwrap()].concat());
+
+        let read = folder.points().read().unwrap();
+
+        assert_eq!((read.points().len(), read.skipped()), (1, 0));
+        assert_eq!(read.points()[0].macos(), None);
+        assert_eq!(read.points()[0].at().secs(), 7);
+    }
+
+    #[test]
+    fn a_point_without_macos_writes_no_such_field() {
+        let folder = Folder::new();
+
+        folder.points().append(&point(1, 10)).unwrap();
+
+        assert!(!String::from_utf8(folder.file()).unwrap().contains("macos"));
     }
 
     #[test]
@@ -359,10 +477,14 @@ mod negative {
 }
 
 mod positive {
-    use fresher_core::ScanPoints;
+    use fresher_core::{
+        BundleId, ByteSize, CategoryId, ModuleId, PastApp, PastCategory, PastEmpty, PastFolder, PastPoint, PointFolder,
+        PointSize, ScanPoint, ScanPoints, SystemVersion, TOP_APPS, TOP_FOLDERS, Timestamp,
+    };
 
-    use super::{Folder, HEADER, full_point, line, point, times};
+    use super::{Folder, HEADER, full_point, line, point, size, times};
     use crate::StoredPoint;
+    use crate::points::POINT_LIMIT;
     use crate::{CachePolicy, atomically_written_files};
 
     #[test]
@@ -430,6 +552,165 @@ mod positive {
         assert!(text.contains("\"kind\":\"cache\""), "{text}");
         assert!(text.contains("\"group\":\"debug\""), "{text}");
         assert_eq!(text.lines().count(), 2);
+    }
+
+    #[test]
+    fn the_whole_the_number_and_the_empty_categories_round_trip() {
+        let folder = Folder::new();
+        let points = folder.points();
+        let written = full_point();
+
+        points.append(&written).unwrap();
+
+        let read = points.read().unwrap();
+        let stored = &read.points()[0];
+        let (stored_category, category) = (&stored.categories()[0], &written.categories[0]);
+        assert_eq!(stored_category.whole(), Some(category.whole));
+        assert_eq!(stored_category.without(), category.without);
+        assert_eq!(stored.empty().len(), 1);
+        assert_eq!(stored.empty()[0].id(), written.empty[0].id.as_str());
+        assert_eq!(stored.empty()[0].revision(), written.empty[0].revision);
+    }
+
+    #[test]
+    fn the_data_and_the_numbers_round_trip() {
+        let folder = Folder::new();
+        let points = folder.points();
+        let written = full_point();
+
+        points.append(&written).unwrap();
+
+        let read = points.read().unwrap();
+        let stored = &read.points()[0];
+        assert_eq!(stored.apps()[0].data(), Some(written.apps[0].data));
+        assert_eq!(stored.apps()[0].without(), Some(7));
+        assert_eq!(stored.apps()[0].names(), Some(9));
+        assert_eq!(stored.folders()[0].without(), Some(8));
+    }
+
+    #[test]
+    fn past_gives_every_field_of_a_point_oldest_first() {
+        let folder = Folder::new();
+        let points = folder.points();
+        let version = SystemVersion { major: 27, minor: 2 };
+        points.append(&point(1, 1)).unwrap();
+        points.append(&ScanPoint { macos: Some(version), ..full_point() }).unwrap();
+
+        let past = points.past().unwrap();
+
+        let size = |bytes, partial| PointSize { bytes: ByteSize::new(bytes), partial };
+        let (caches, logs) = ("demo.caches".to_owned(), "demo.logs".to_owned());
+        assert_eq!(past.len(), 2);
+        assert_eq!(past[0].at, Timestamp::from_secs(1));
+        assert_eq!(
+            past[1],
+            PastPoint {
+                at: Timestamp::from_secs(1_700_000_000),
+                macos: Some(version),
+                categories: vec![PastCategory {
+                    id: caches,
+                    revision: 2,
+                    size: size(40, true),
+                    whole: Some(size(70, true)),
+                    without: Some(u32::MAX),
+                }],
+                empty: vec![PastEmpty { id: logs, revision: 3 }],
+                apps: vec![PastApp {
+                    id: "com.example.Editor".into(),
+                    installed: false,
+                    size: size(25, false),
+                    data: Some(size(20, true)),
+                    without: Some(7),
+                    names: Some(9),
+                }],
+                folders: vec![PastFolder { name: "Library".into(), size: size(90, false), without: Some(8) }],
+            }
+        );
+    }
+
+    #[test]
+    fn a_line_of_the_older_form_is_a_past_point_without_the_new_fields() {
+        let folder = Folder::new();
+        let old = b"{\"at\":7,\"app\":\"0.4.0\",\"outcome\":\"completed\",\"volume\":null,\"categories\":[{\"id\":\"demo.caches\",\"revision\":1,\"name\":\"Caches\",\"kind\":\"cache\",\"module\":\"demo\",\"size\":{\"bytes\":40,\"partial\":false}}],\"modules\":[],\"apps\":[{\"id\":\"com.example.Editor\",\"name\":\"Editor\",\"installed\":true,\"size\":{\"bytes\":25,\"partial\":false}}],\"folders\":[{\"name\":\"Movies\",\"size\":{\"bytes\":90,\"partial\":false}}],\"rest\":{\"apps\":0,\"folders\":0}}\n";
+        folder.write(&[HEADER, old.as_slice()].concat());
+
+        let past = folder.points().past().unwrap();
+
+        assert_eq!(past.len(), 1);
+        let point = &past[0];
+        assert_eq!((point.macos, point.empty.len()), (None, 0));
+        let (category, app, top) = (&point.categories[0], &point.apps[0], &point.folders[0]);
+        assert_eq!((category.size, category.whole, category.without), (size(40), None, None));
+        assert_eq!((app.installed, app.size, app.data, app.without, app.names), (true, size(25), None, None, None));
+        assert_eq!((top.name.as_str(), top.size, top.without), ("Movies", size(90), None));
+    }
+
+    #[test]
+    fn points_of_the_top_counts_stay_under_the_line_limit() {
+        let mut large = full_point();
+        let most = PointSize { bytes: ByteSize::new(u64::MAX), partial: false };
+        let module = ModuleId::new("local-ai-models").unwrap();
+        // The longest id of the catalogue.
+        let id = CategoryId::new(module, "local-ai-models.hugging-face-datasets").unwrap();
+        let name = "n".repeat(60);
+        let category = &mut large.categories[0];
+        (category.id, category.module, category.name) = (id, module, name.clone());
+        (category.size, category.whole) = (most, most);
+        large.empty[0].id = id;
+        let app = &mut large.apps[0];
+        (app.id, app.name) = (BundleId::new("a".repeat(80)).unwrap(), name.clone());
+        (app.size, app.data) = (most, most);
+        (app.without, app.names) = (Some(u32::MAX), Some(u32::MAX));
+        large.folders[0] = PointFolder { name, size: most, without: Some(u32::MAX) };
+        large.categories = vec![large.categories[0].clone(); 60];
+        large.empty = vec![large.empty[0]; 60];
+        large.apps = vec![large.apps[0].clone(); TOP_APPS];
+        large.folders = vec![large.folders[0].clone(); TOP_FOLDERS];
+
+        let length = line(&large).len();
+
+        assert!(length < POINT_LIMIT, "{length} bytes");
+        Folder::new().points().append(&large).unwrap();
+    }
+
+    #[test]
+    fn the_macos_version_round_trips() {
+        let folder = Folder::new();
+        let points = folder.points();
+        let mut written = point(1, 10);
+        written.macos = Some(SystemVersion { major: 27, minor: 2 });
+
+        points.append(&written).unwrap();
+
+        assert!(String::from_utf8(folder.file()).unwrap().contains("\"macos\":\"27.2\""));
+        assert_eq!(points.read().unwrap().points()[0].macos(), written.macos);
+    }
+
+    #[test]
+    fn a_trim_keeps_the_macos_version_of_the_points_it_keeps() {
+        let folder = Folder::new();
+        let limit = 2_000;
+        let mut bytes = HEADER.to_vec();
+        for minor in 1..=3_u16 {
+            let mut old = point(u64::from(minor), 100);
+            old.macos = Some(SystemVersion { major: 26, minor });
+            bytes.extend_from_slice(&line(&old));
+        }
+        folder.write(&bytes);
+        let points = folder.points_with_limit(limit);
+
+        points.append(&point(4, 1_000)).unwrap();
+
+        let read = points.read().unwrap();
+        let kept = read.points();
+        assert!(kept.len() >= 2 && kept.len() < 4, "{}", kept.len());
+        for stored in &kept[..kept.len() - 1] {
+            assert_eq!(
+                stored.macos(),
+                Some(SystemVersion { major: 26, minor: u16::try_from(stored.at().secs()).unwrap() })
+            );
+        }
+        assert_eq!(kept.last().unwrap().macos(), None);
     }
 
     #[test]

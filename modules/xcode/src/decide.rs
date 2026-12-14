@@ -64,6 +64,9 @@ pub(crate) enum Named {
 pub(crate) enum Verdict {
     /// Not recognized: nothing is said.
     NotClaimed,
+    /// It may be one, and could not be judged in full (the folder not read in full): nothing is shown, and the category
+    /// is told as not judged.
+    NotJudged,
     /// Recognized, kept, and reported as left out with the reason; its name still counts among the newest versions.
     /// The third part is the open app's name (the apps' names, joined, when both of Xcode's run) for `AppOpen`.
     LeftOut(Reason, Named, Option<String>),
@@ -75,8 +78,8 @@ pub(crate) enum Verdict {
 ///
 /// 1. not a folder (a file, a link, a socket): not claimed;
 /// 2. the name does not read as the row's shape: not claimed;
-/// 3. a name of the row's sign is not inside: not claimed;
-/// 4. not read in full: not claimed;
+/// 3. not read in full: not judged;
+/// 4. a name of the row's sign is not inside: not claimed;
 /// 5. nothing in it (logical size 0): not claimed;
 /// 6. a socket, a pipe or a device inside: `Special`;
 /// 7. not the user's, a system flag, restricted, the user's lock, or such an entry inside: `NotYours`;
@@ -100,10 +103,10 @@ pub(crate) fn decide<'r>(
         Shape::Archive => archive(&candidate.path).map(Named::Archive),
     };
     let Some(named) = named else { return Verdict::NotClaimed };
+    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotJudged };
     if !row.sign.iter().all(|name| candidate.holds.contains(name)) {
         return Verdict::NotClaimed;
     }
-    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
     if candidate.sizes.logical.bytes() == 0 {
         return Verdict::NotClaimed;
     }

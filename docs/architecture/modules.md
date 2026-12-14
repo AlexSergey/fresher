@@ -40,6 +40,8 @@ small `thiserror` error of its own: no panicking path.
 | `on_match(…)`     | one match of one of its interests (`matched.interest` is the index in its own list) → findings     |
 | `finish(…)`       | the end of the walk: work that needs every match (the newest version), or that reads no disk (a tool) |
 | `out.describe(…)` | (on the sink, any method) an `Insight`: text and numbers about space the module does not offer |
+| `out.not_judged(…)` | (on the sink, any method) a category and the path of an item that may belong to it and could not be judged (a folder not read in full, a cache no app of an incomplete list owns), with nothing of it in a finding or a left-out of that category: nothing is shown, and the scan point keeps a number of which items these were |
+| `out.known_in_part(…)` | (on the sink, any method) a category of which the module did not tell everything, when no item says what is missing (a part of one is told under another category): nothing is shown, and the scan point marks the category partial |
 
 - A module names its group: `ModuleDescriptor::new(id, group, categories, settings, locales)`, a `ModuleGroup` of the
   core (`System` for what macOS and the user's apps keep for themselves, such as `temp`; `Apps` for what apps leave behind;

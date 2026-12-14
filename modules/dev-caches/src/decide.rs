@@ -45,6 +45,9 @@ impl Reason {
 pub(crate) enum Verdict {
     /// Not recognized as the tool's whole cache: nothing is said.
     NotClaimed,
+    /// It may be one, and could not be judged in full (the folder not read in full): nothing is shown, and the category
+    /// is told as not judged.
+    NotJudged,
     /// Recognized, kept, and reported as left out with the reason.
     /// The second part is the name of the running app that keeps it, for `AppOpen`.
     LeftOut(Reason, Option<String>),
@@ -57,8 +60,8 @@ pub(crate) enum Verdict {
 ///
 /// 1. not a folder: not claimed;
 /// 2. the row has a name shape and the folder's name does not fit it: not claimed;
-/// 3. no sign, a name of the row's sign missing, or a `CACHEDIR.TAG` in it not checked valid: not claimed;
-/// 4. the folder not read in full: not claimed;
+/// 3. the folder not read in full: not judged;
+/// 4. no sign, a name of the row's sign missing, or a `CACHEDIR.TAG` in it not checked valid: not claimed;
 /// 5. a socket, a pipe or a device inside: `Special`;
 /// 6. not the user's, a system flag, restricted, the user's lock, or such an entry inside: `NotYours`;
 /// 7. the row names an app and the running apps cannot be listed: `NoSystem`;
@@ -78,10 +81,10 @@ pub(crate) fn decide(
     if row.name.is_some_and(|shape| !fits(shape, candidate.path.file_name())) {
         return Verdict::NotClaimed;
     }
+    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotJudged };
     if !sign.is_some_and(|sign| is_signed(row, sign)) {
         return Verdict::NotClaimed;
     }
-    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
     if inside.special {
         return Verdict::LeftOut(Reason::Special, None);
     }

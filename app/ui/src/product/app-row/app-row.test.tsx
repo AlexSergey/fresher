@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setCoreDictionary } from '../../i18n';
 import { APPS_DICTIONARY, MANAGED, TWIN_CARRIER, TWIN_OLDER, VIDEO_STUDIO } from '../../test/apps-list';
+import { GROWN_APP } from '../../test/growth';
 import { AppRow } from './app-row';
 
 beforeEach(() => {
@@ -22,6 +23,12 @@ describe('AppRow', () => {
       render(<AppRow onOpen={vi.fn()} summary={MANAGED} />);
 
       expect(screen.getByText(/Homebrew installed this app/u)).toBeVisible();
+    });
+
+    it('has no growth line without one', () => {
+      render(<AppRow onOpen={vi.fn()} summary={VIDEO_STUDIO} />);
+
+      expect(screen.queryByText(/grew/u)).not.toBeInTheDocument();
     });
 
     it('an app listed once has no mark', () => {
@@ -65,6 +72,13 @@ describe('AppRow', () => {
   });
 
   describe('positive cases', () => {
+    it('says by how much its data grew', () => {
+      render(<AppRow onOpen={vi.fn()} summary={GROWN_APP} />);
+
+      const line = screen.getByText('Its data grew by 940 MB since Dec 24, 2024');
+      expect(screen.getByRole('button', { name: /^Video Studio/u })).toContainElement(line);
+    });
+
     it('an older copy is marked as maybe an old version, in the warning tone, set in', () => {
       render(<AppRow onOpen={vi.fn()} summary={TWIN_OLDER} />);
 

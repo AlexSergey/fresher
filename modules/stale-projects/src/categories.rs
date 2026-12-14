@@ -48,6 +48,12 @@ impl Category {
         }
     }
 
+    /// Whether an item enters the category with no byte added: the old caches of a `target` do when its project turns
+    /// active, since an offered `target` holds them.
+    pub(crate) const fn by_status(self) -> bool {
+        matches!(self, Self::RustBuildCache)
+    }
+
     /// The category a table row names; `rust-build-cache` is no row's, since a cache is the code's.
     pub(crate) fn of_table(name: &str) -> Option<Self> {
         [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::ToolCaches]

@@ -16,6 +16,7 @@ import {
   UNDATED,
   VIDEO_STUDIO,
 } from '../../test/apps-list';
+import { GROWN_APP } from '../../test/growth';
 import { AppRow } from './app-row';
 
 const nothing = (): void => undefined;
@@ -44,9 +45,10 @@ const row = (
 });
 
 // An app offered, one not used for long and with no version, one the core cannot date, one for every reason it is not
-// offered, the breakdown open, and with Uninstall…: an offered app, and the two copies of one app.
+// offered, one whose data grew, the breakdown open, and with Uninstall…: an offered app, and the two copies of one app.
 export const stories = storiesOf('AppRow', {
   carrierCopy: row(TWIN_CARRIER, false, true),
+  grew: row(GROWN_APP, false, true),
   installedBy: row(MANAGED),
   locked: row(notOfferedApp('locked', 6, 'Notes Plus')),
   needsAdministrator: row(NEEDS_ADMIN),

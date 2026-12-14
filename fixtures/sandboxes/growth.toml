@@ -1,0 +1,106 @@
+# What grew since the last scan (plan 010), with every module: the sandbox already has a scan in its history, made eight
+# days before (`[earlier]`), so the first scan has something to compare with. A folder and an app that grew are listed on
+# Clean up, with the update of macOS in between; a folder the earlier scan could not read in full and one that shrank
+# are not. The app's cache is also a category of Clean up, whose tile says it grew; once it is cleaned, it says nothing
+# more until the next scan.
+#
+# Growth under 100 MB is not told, so the files that grew are real and large: about 315 MB on the disk in all. Sandbox mode
+# keeps out of `Movies`, `Music` and `Pictures`, so the folders have names of their own. No case states an access: the
+# scan then passes nothing over, and an app's data is known in full. The Debug group (the demo module's made-up items)
+# is hidden, so only the sandbox's files show. The macOS version is the one `downloads.toml` states: the files of
+# `npm run sandbox -- all` share one.
+feature = "growth"
+
+[settings]
+"core.ignore.groups" = ["debug"]
+
+[earlier]
+age = "8d"
+macos = "15.3"
+
+[[earlier.app]]
+id = "com.example.Recorder"
+name = "Recorder"
+folders = ["com.example.Recorder"]
+bytes = 1000000
+
+[[earlier.folder]]
+name = "Interviews"
+bytes = 1000000
+partial = true
+
+[[earlier.folder]]
+name = "Archive"
+bytes = 5000000000
+
+[[earlier.folder]]
+name = "Recordings"
+bytes = 1000000
+
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "a folder the earlier scan could not read in full is not said to grow"
+kind = "negative"
+[[case.file]]
+path = "home/Interviews/take.bin"
+size = 104857600
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Interviews"
+shown = false
+
+[[case]]
+name = "a folder that shrank is not told"
+kind = "negative"
+[[case.file]]
+path = "home/Archive/old.bin"
+size = 4194304
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Archive"
+shown = false
+
+[[case]]
+name = "a folder of yours that grew is named"
+kind = "negative"
+macos = "15.4"
+[[case.file]]
+path = "home/Recordings/session.bin"
+size = 104857600
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Recordings"
+shown = true
+
+[[case]]
+name = "an installed app whose cache grew is named, and its category's tile says so"
+kind = "positive"
+[[case.app]]
+path = "Applications/Recorder.app"
+bundle-id = "com.example.Recorder"
+name = "Recorder"
+[[case.file]]
+path = "home/Library/Caches/com.example.Recorder/Cache.db"
+size = 104857600
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/com.example.Recorder"
+category = "app-caches.library-caches"
+danger = "low"
+after-cleanup = "emptied"
+[[case.grew]]
+kind = "app"
+name = "Recorder"
+shown = true
+[[case.grew]]
+kind = "category"
+name = "app-caches.library-caches"
+shown = true

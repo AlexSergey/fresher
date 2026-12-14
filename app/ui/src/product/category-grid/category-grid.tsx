@@ -5,7 +5,7 @@ import type { CategoryIcon, CategoryId, CategoryTotal, IgnoreTarget } from '../.
 import { useFlipList } from '../../design/motion';
 import { type MenuItem } from '../../design/primitives/menu/menu';
 import { t, tText } from '../../i18n';
-import { type CardAccess, CategoryTile } from '../category-tile/category-tile';
+import { type CardAccess, type CardGrowth, CategoryTile } from '../category-tile/category-tile';
 import styles from './category-grid.module.css';
 import { PlaceholderTile } from './placeholder-tile';
 import { useCoalescedOrder } from './use-coalesced-order';
@@ -13,6 +13,8 @@ import { useCoalescedOrder } from './use-coalesced-order';
 export type CategoryGridProps = {
   // The categories that are limited or unavailable and what that says; a category not in it is ready.
   readonly access?: ReadonlyMap<CategoryId, CardAccess> | undefined;
+  // What grew in a category, or was cleaned of it, since an earlier scan; a category not in it says nothing.
+  readonly growth?: ReadonlyMap<CategoryId, CardGrowth> | undefined;
   // The icon the core names for a category.
   readonly icon: (category: CategoryId) => CategoryIcon;
   // The list's accessible name: the danger zone's, on the scan screen.
@@ -49,6 +51,7 @@ const menuOf = (category: CategoryId, onIgnore: (target: IgnoreTarget) => void):
 // enter staggered; a tile that changes place glides there.
 export const CategoryGrid = ({
   access,
+  growth,
   icon,
   label,
   onDetails,
@@ -85,6 +88,7 @@ export const CategoryGrid = ({
             >
               <CategoryTile
                 access={access?.get(category)}
+                growth={growth?.get(category)}
                 icon={icon(category)}
                 menu={menus.get(category) ?? []}
                 onDetails={() => {

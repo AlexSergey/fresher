@@ -535,6 +535,25 @@ test.describe('positive cases', () => {
     await expect(remove).toBeFocused();
   });
 
+  test('Tab reaches Open Apps on the card of what grew, its only stop, and Enter opens Apps', async ({ page }) => {
+    await mockCore(page, SCRIPTS.grown);
+    await page.goto('/');
+    await scanButton(page).click();
+    await scanFinished(page);
+    const card = page.getByRole('region', { name: /^What grew since/u });
+    const toApps = card.getByRole('button', { name: 'Open Apps' });
+    await expect(card.getByRole('button')).toHaveCount(1);
+    await expect(card.locator('[tabindex]')).toHaveCount(0);
+
+    for (let stop = 0; stop < 40 && !(await toApps.evaluate((element) => element === document.activeElement)); stop++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(toApps).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(heading(page, 'Apps')).toBeFocused();
+  });
+
   test("Tab reaches a row's Uninstall… after its open action, and Cancel gives the focus back to it", async ({
     page,
   }) => {

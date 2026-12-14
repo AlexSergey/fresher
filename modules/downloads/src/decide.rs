@@ -116,6 +116,9 @@ pub(crate) enum OfferReason {
 pub(crate) enum Verdict {
     /// Not recognized: the user's, and nothing is said.
     NotClaimed,
+    /// It may be one, and could not be judged in full (a bundle not read in full, without its sign): nothing is shown,
+    /// and the category is told as not judged.
+    NotJudged,
     /// Recognized and kept, reported as left out with the reason.
     /// The second part is the name of the running app that keeps it, for `BrowserOpen`.
     LeftOut(Reason, Option<String>),
@@ -174,12 +177,16 @@ pub(crate) fn placeholder(part_offered: bool, sibling: Option<&Entry>, scan: &Sc
         && sibling.is_some_and(|sibling| sibling.kind == Form::File && sibling.sizes.logical == ByteSize::ZERO)
 }
 
-/// The resumable-download table, for a bundle ending with the bundle row's suffix: not claimed without `Info.plist`;
+/// The resumable-download table, for a bundle ending with the bundle row's suffix: not claimed without `Info.plist`
+/// (not judged when it was not read in full);
 /// rows 1 and 2 of the unfinished table; then not read in full: `ScanAgain`; a special entry inside: `Special`; an
 /// entry not the user's: `NotYours`; then the time row on the newest change inside it, last; otherwise offered.
 pub(crate) fn resumable(bundle: &Entry, row: &Row, running: Result<&[RunningApp], ()>, scan: &Scan) -> Verdict {
-    if bundle.kind != Form::Bundle || !bundle.holds(INFO_PLIST) {
+    if bundle.kind != Form::Bundle {
         return Verdict::NotClaimed;
+    }
+    if !bundle.holds(INFO_PLIST) {
+        return without_sign(bundle);
     }
     let Ok(running) = running else { return Verdict::LeftOut(Reason::NoSystem, None) };
     if let Some(app) = open_app(row, running) {
@@ -195,15 +202,18 @@ pub(crate) fn resumable(bundle: &Entry, row: &Row, running: Result<&[RunningApp]
 }
 
 /// The macOS-installer table, for a bundle named in `macos.toml` that installs `version`: not claimed without
-/// `Contents`; 1. not read in full: `ScanAgain`; 2. the running macOS unknown: `NoSystem`; 3. it
-/// is older than `version`: `NewerMacos`; 4. `Special` / `NotYours`; 5. offered.
+/// `Contents` (not judged when it was not read in full); 1. not read in full: `ScanAgain`; 2. the running macOS
+/// unknown: `NoSystem`; 3. it is older than `version`: `NewerMacos`; 4. `Special` / `NotYours`; 5. offered.
 pub(crate) fn macos_installer(
     bundle: &Entry,
     version: SystemVersion,
     running_os: Result<SystemVersion, ()>,
 ) -> Verdict {
-    if bundle.kind != Form::Bundle || !bundle.holds(CONTENTS) {
+    if bundle.kind != Form::Bundle {
         return Verdict::NotClaimed;
+    }
+    if !bundle.holds(CONTENTS) {
+        return without_sign(bundle);
     }
     if !bundle.inside.is_some_and(|inside| inside.complete) {
         return Verdict::LeftOut(Reason::ScanAgain, None);
@@ -320,6 +330,11 @@ fn time_row(time: Option<Timestamp>, scan: &Scan) -> Result<Timestamp, Verdict> 
         return Err(Verdict::Held { newest: time });
     }
     Ok(time)
+}
+
+/// The verdict on a bundle without its sign: the sign may be in what was not read.
+fn without_sign(bundle: &Entry) -> Verdict {
+    if bundle.inside.is_some_and(|inside| inside.complete) { Verdict::NotClaimed } else { Verdict::NotJudged }
 }
 
 /// Why a bundle read in full is kept for what it holds: a special entry inside, or one not the user's.

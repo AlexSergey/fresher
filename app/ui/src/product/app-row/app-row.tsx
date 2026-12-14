@@ -22,13 +22,13 @@ export type AppRowProps = {
 };
 
 // One app of the Apps list: its name and version, the core's mark of an app listed more than once (amber on another
-// copy, which sits indented under the copy macOS opens), the core's sentence, why it is not offered when it is not, and on
-// demand what it takes by kind. The name, the lines and the size are the button that opens the app's page; after it,
-// an offered row's Uninstall…, outside it.
+// copy, which sits indented under the copy macOS opens), the core's sentence, by how much its data grew, why it is not
+// offered when it is not, and on demand what it takes by kind. The name, the lines and the size are the button that
+// opens the app's page; after it, an offered row's Uninstall…, outside it.
 export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppRowProps): JSX.Element => {
   const [open, setOpen] = useState(partsOpen);
   const partsId = useId();
-  const { badge, copyOf, name, offer, parts, sizes, version } = summary;
+  const { badge, copyOf, grew, name, offer, parts, sizes, version } = summary;
 
   return (
     <div className={styles.row} data-copy={copyOf === null ? undefined : true} role="listitem">
@@ -49,6 +49,14 @@ export const AppRow = ({ onOpen, onUninstall, partsOpen = false, summary }: AppR
               )}
             </span>
             <span className={styles.line}>{tText(summary.summary)}</span>
+            {grew === null ? null : (
+              <span className={`${styles.line} ${styles.grew}`}>
+                {t('ui.product.app-row.grew', {
+                  date: { kind: 'date', value: grew.since },
+                  size: { kind: 'size', value: grew.by },
+                })}
+              </span>
+            )}
             {offer.kind === 'not-offered' ? (
               <span className={`${styles.line} ${styles.muted}`}>
                 <Icon icon={Info} />

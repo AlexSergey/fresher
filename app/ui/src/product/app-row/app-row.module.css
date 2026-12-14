@@ -93,6 +93,10 @@
     line-height: var(--type-footnote-line);
   }
 
+  .grew {
+    color: var(--accent-text);
+  }
+
   .muted {
     color: var(--text-tertiary);
   }

@@ -221,6 +221,7 @@ export const DEV_CACHES_XCODE_OPEN_SCAN: readonly Event[] = scanOf(
 
 const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   found: sized(found),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

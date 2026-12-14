@@ -205,6 +205,14 @@ impl DiskState for TreeState {
         self.id_of(self.tree.lookup(path)?)
     }
 
+    fn listed_in_full(&self, id: NodeId) -> bool {
+        self.index(id).and_then(|index| self.tree.node(index)).is_some_and(|node| {
+            let flags = node.flags;
+            let shut = [Flag::OtherVolume, Flag::Opaque, Flag::Collapsed];
+            flags.has(Flag::Folder) && !flags.is_incomplete() && !shut.into_iter().any(|flag| flags.has(flag))
+        })
+    }
+
     /// One depth-first pass from `root`; at most 10 000.
     fn items(&self, root: NodeId, rule: &dyn ItemRule, min: ByteSize, limit: u32) -> Option<Vec<NodeId>> {
         let root = self.index(root)?;

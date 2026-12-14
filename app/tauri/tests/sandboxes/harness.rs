@@ -148,8 +148,10 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     let around = world.around(name)?;
     let before = report_of(name, &sandbox)?;
 
+    // A file with `[earlier]` starts with a point of its own.
+    let kept = points_in(name, &sandbox)?;
     let Scanned { left_out, described: insights, holders } = scan(name, &engine)?;
-    wait_for_point(name, &sandbox)?;
+    wait_for_point(name, &sandbox, kept)?;
     let left_out = sorted(&left_out);
     check_no_unstated_calls(name, &commands)?;
     check_left_outs(name, &file, &left_out)?;
@@ -171,6 +173,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
         }
     }
     let map = check_map(name, &file, &engine, &sandbox, &findings)?;
+    let growth = crate::growth::check_growth(name, &file, &engine)?;
     crate::withheld::check_withheld(name, &file, &engine, &findings)?;
     let trash_before = engine.trash();
     crate::trash::check_before(name, &trash_before)?;
@@ -182,6 +185,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     let (view, detail) = (view.as_ref(), detail.as_ref());
     let trash_after = engine.trash();
     crate::trash::check_after(name, &trash_after, detail)?;
+    crate::growth::check_after(name, &file, &engine, detail)?;
     let uninstalls = crate::uninstall::check_uninstalls(name, &file, &engine, &sandbox)?;
     check_no_unstated_calls(name, &commands)?;
 
@@ -217,6 +221,9 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     }
     if let Some(largest) = largest {
         report["largest"] = largest;
+    }
+    if let Some(growth) = growth {
+        report["growth"] = growth;
     }
     if let Some((apps, uninstalls)) = uninstalls {
         report["apps"] = apps;
@@ -431,16 +438,20 @@ pub(crate) fn scan(name: &str, engine: &Engine) -> Result<Scanned, Failure> {
     Ok(scanned)
 }
 
-/// Waits until the full scan's point is in the sandbox's data folder. The scan's thread writes it just after
+/// How many points the history in the sandbox's data folder holds.
+fn points_in(name: &str, sandbox: &Path) -> Result<usize, Failure> {
+    let data = DataFolder::open(sandbox.join(".fresher-data")).map_err(|error| failure(name, error))?;
+    let read = FileScanPoints::new(&data).read();
+    Ok(read.map_err(|error| failure(name, format!("the points cannot be read: {error}")))?.count())
+}
+
+/// Waits until the full scan's point is in the sandbox's data folder, beside the `kept` it had before. The scan's thread writes it just after
 /// `ScanFinished`, the first one through a temporary file renamed into place: a walk of the sandbox during that write
 /// could list the temporary file and find it gone.
-fn wait_for_point(name: &str, sandbox: &Path) -> Result<(), Failure> {
-    let data = DataFolder::open(sandbox.join(".fresher-data")).map_err(|error| failure(name, error))?;
-    let points = FileScanPoints::new(&data);
+fn wait_for_point(name: &str, sandbox: &Path, kept: usize) -> Result<(), Failure> {
     let deadline = Instant::now() + POINT_WAIT;
     loop {
-        let read = points.read().map_err(|error| failure(name, format!("the points cannot be read: {error}")))?;
-        if !read.points().is_empty() {
+        if points_in(name, sandbox)? > kept {
             return Ok(());
         }
         if Instant::now() >= deadline {

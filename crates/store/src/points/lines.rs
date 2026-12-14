@@ -59,9 +59,13 @@ pub(super) fn to_line(value: &impl Serialize) -> Result<Vec<u8>, PointsError> {
 pub struct StoredPoint {
     pub(super) at: u64,
     pub(super) app: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) macos: Option<String>,
     pub(super) outcome: OutcomeForm,
     pub(super) volume: Option<VolumeForm>,
     pub(super) categories: Vec<StoredCategory>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) empty: Vec<StoredEmpty>,
     pub(super) modules: Vec<StoredModule>,
     pub(super) apps: Vec<StoredApp>,
     pub(super) folders: Vec<StoredFolder>,
@@ -84,6 +88,17 @@ pub struct StoredCategory {
     pub(super) kind: IconForm,
     pub(super) module: String,
     pub(super) size: SizeForm,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) whole: Option<SizeForm>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) without: Option<u32>,
+}
+
+/// A category that was looked for in full and held nothing, as the file holds it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredEmpty {
+    pub(super) id: String,
+    pub(super) revision: u32,
 }
 
 /// A module's total as the file holds it.
@@ -102,6 +117,12 @@ pub struct StoredApp {
     pub(super) name: String,
     pub(super) installed: bool,
     pub(super) size: SizeForm,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) data: Option<SizeForm>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) without: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) names: Option<u32>,
 }
 
 /// A top-level folder of the home as the file holds it.
@@ -109,6 +130,8 @@ pub struct StoredApp {
 pub struct StoredFolder {
     pub(super) name: String,
     pub(super) size: SizeForm,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) without: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +207,7 @@ impl StoredPoint {
         Self {
             at: point.at.secs(),
             app: point.app_version.clone(),
+            macos: point.macos.map(|version| version.to_string()),
             outcome: point.outcome.into(),
             volume: point.volume.map(|volume| VolumeForm {
                 used: volume.used.bytes(),
@@ -200,7 +224,14 @@ impl StoredPoint {
                     kind: category.kind.into(),
                     module: category.module.as_str().to_owned(),
                     size: SizeForm::new(category.size),
+                    whole: Some(SizeForm::new(category.whole)),
+                    without: category.without,
                 })
+                .collect(),
+            empty: point
+                .empty
+                .iter()
+                .map(|empty| StoredEmpty { id: empty.id.as_str().to_owned(), revision: empty.revision })
                 .collect(),
             modules: point
                 .modules
@@ -220,12 +251,19 @@ impl StoredPoint {
                     name: app.name.clone(),
                     installed: app.installed,
                     size: SizeForm::new(app.size),
+                    data: Some(SizeForm::new(app.data)),
+                    without: app.without,
+                    names: app.names,
                 })
                 .collect(),
             folders: point
                 .folders
                 .iter()
-                .map(|folder| StoredFolder { name: folder.name.clone(), size: SizeForm::new(folder.size) })
+                .map(|folder| StoredFolder {
+                    name: folder.name.clone(),
+                    size: SizeForm::new(folder.size),
+                    without: folder.without,
+                })
                 .collect(),
             rest: RestForm { apps: point.rest.apps.bytes(), folders: point.rest.folders.bytes() },
         }

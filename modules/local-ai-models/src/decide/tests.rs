@@ -85,6 +85,15 @@ mod negative {
     }
 
     #[test]
+    fn an_empty_folder_is_not_claimed() {
+        for (row, found) in every_model() {
+            let empty = Candidate { inside: Some(Inside::EMPTY), sizes: fresher_core::Sizes::ZERO, ..found };
+
+            assert_eq!(decide(&empty, &row, Ok(&running(&[]))), Verdict::NotClaimed, "{}", row.id);
+        }
+    }
+
+    #[test]
     fn a_repo_without_blobs_or_snapshots_is_not_claimed() {
         let (hub, found) = repo("models--gpt2");
         for holds in [vec![], vec!["blobs".to_owned()], vec!["snapshots".to_owned()], vec!["refs".to_owned()]] {
@@ -95,15 +104,19 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_read_in_part_is_not_claimed() {
+    fn a_folder_read_in_part_or_undated_is_not_judged() {
         let none = running(&[]);
         let timeless = Inside { complete: true, ..Inside::EMPTY };
         for (row, found) in every_model() {
             let partial = found.inside.map(|inside| Inside { complete: false, ..inside });
             for inside in [None, partial, Some(timeless)] {
-                let found = Candidate { inside, ..found.clone() };
+                let size = fresher_core::ByteSize::new(1000);
+                let sizes = fresher_core::Sizes::complete(size, size);
+                let found = Candidate { sizes, inside, ..found.clone() };
 
-                assert_eq!(decide(&found, &row, Ok(&none)), Verdict::NotClaimed, "{} with {inside:?}", row.id);
+                let verdict = decide(&found, &row, Ok(&none));
+
+                assert!(matches!(verdict, Verdict::NotJudged { .. }), "{} with {inside:?}", row.id);
             }
         }
     }

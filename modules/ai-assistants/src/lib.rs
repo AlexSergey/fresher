@@ -76,7 +76,9 @@ impl AiAssistantsModule {
     pub fn new() -> Result<Self, AiAssistantsError> {
         let id = ModuleId::new("ai-assistants")?;
         let [(category, danger)] = CATEGORIES;
-        let category = CategoryDescriptor::new(CategoryId::new(id, category)?, danger).with_icon(CategoryIcon::Log);
+        let category = CategoryDescriptor::new(CategoryId::new(id, category)?, danger)
+            .with_icon(CategoryIcon::Log)
+            .counted_by_status();
         let report = Report::new(category.clone())?;
         let locales = Locales { en: include_str!("../locales/en.json") };
         let settings = vec![OLDER_THAN.descriptor(id)?];

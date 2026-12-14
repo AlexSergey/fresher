@@ -718,6 +718,20 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
+    test('Clean up with what grew since an earlier scan, and the apps with their growth', async ({ page }) => {
+      await open(page, SCRIPTS.grown);
+      await scan(page, '2.6 GB');
+      await expect(page.getByRole('region', { name: /^What grew since/u })).toBeVisible();
+      await expect(page.getByText(/^Grew by 1.2\sGB since/u)).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+
+      await go(page, 'Open Apps', 'Apps');
+      await expect(page.getByRole('list', { name: 'Apps, largest first' })).toContainText('Its data grew by 940 MB');
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
     test('the apps and an app’s page', async ({ page }) => {
       await open(page, SCRIPTS.apps);
       await scan(page, '1.1 GB');

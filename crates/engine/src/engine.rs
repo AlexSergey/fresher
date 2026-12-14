@@ -8,12 +8,12 @@ use std::time::Duration;
 
 use fresher_core::{
     AGREEMENT_VERSION, Access, AccessProbe, AccessStatus, AgreementView, AppDetail, AppId, AppsQuery, AppsView,
-    CancelToken, Capability, Cleaner, CleanupDetail, CleanupId, CleanupJournal, CleanupPlanView, CleanupSelection,
-    CleanupsPage, Clock, CommandError, CommandRunner, Confirmation, Dictionary, DiskState, DiskWalk, EngineStatus,
-    Event, FinderSettings, Finding, FindingId, FindingsPage, FindingsQuery, FullScanReason, HighLevel, KnownFolder,
-    ModuleInfo, OnboardingView, Operation, Overview, PlanId, PutBackReport, RecentProblems, ScanId, SchemaError,
-    SettingEffect, SettingKey, SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError, TextKey, Timestamp,
-    TrashView, UninstallChoice, Volumes, WalkMode,
+    CancelToken, Capability, CategoryDescriptor, Cleaner, CleanupDetail, CleanupId, CleanupJournal, CleanupPlanView,
+    CleanupSelection, CleanupsPage, Clock, CommandError, CommandRunner, Confirmation, Dictionary, DiskState, DiskWalk,
+    EngineStatus, Event, FinderSettings, Finding, FindingId, FindingsPage, FindingsQuery, FullScanReason, HighLevel,
+    KnownFolder, ModuleInfo, OnboardingView, Operation, Overview, PlanId, PutBackReport, RecentProblems, ScanId,
+    SchemaError, SettingEffect, SettingKey, SettingUpdate, SettingsStore, SettingsView, SystemUi, SystemUiError,
+    TextKey, Timestamp, TrashView, UninstallChoice, Volumes, WalkMode,
 };
 
 use crate::access::AccessView;
@@ -21,6 +21,7 @@ use crate::apps::{self, AppsCache};
 use crate::cleanup::{self, Pending};
 use crate::coverage;
 use crate::error::{EngineError, lock, lock_anyway};
+use crate::growth;
 use crate::places::walked_places;
 use crate::problems::Problems;
 use crate::results::{Filter, Results};
@@ -286,7 +287,8 @@ impl Engine {
         }
     }
 
-    /// The state, the last scan, one total per category of the current findings and all of them summed.
+    /// The state, the last scan, one total per category of the current findings, all of them summed, and what grew
+    /// since an earlier scan. Reads no file.
     pub fn overview(&self) -> Result<Overview, CommandError> {
         let status = lock(&self.shared.machine)?.status();
         // Read before the results are locked: the settings' lock is never taken under theirs.
@@ -301,6 +303,9 @@ impl Engine {
         let coverage = last_scan.as_ref().filter(|_| !results.is_scanning()).map(|last| &last.coverage);
         let suggestions = results.suggestions(coverage, suggestions_min_size);
         let suggestions_total = crate::suggestions::together(&suggestions);
+        let told = self.shared.registry.categories().map(CategoryDescriptor::id);
+        let told = told.filter(|&category| !results.hides_category(category));
+        let growth = results.growth().and_then(|growth| growth.view(told));
         Ok(Overview {
             status,
             last_scan,
@@ -312,6 +317,7 @@ impl Engine {
             suggestions,
             suggestions_total,
             suggestions_min_size,
+            growth,
         })
     }
 
@@ -394,8 +400,9 @@ impl Engine {
     }
 
     /// Takes in saved changes of `settings` (held locked, so the events go out in the order of the saves), then
-    /// publishes them: the ignore lists hide what they name at once; a change that applies at the next scan marks the
-    /// last scan ("Rescan to apply"); a change of what is scanned or ignored kills the pending cleanup plan.
+    /// publishes them: the ignore lists hide what they name at once, and what was cleaned is summed under them again; a
+    /// change that applies at the next scan marks the last scan ("Rescan to apply"); a change of what is scanned or
+    /// ignored kills the pending cleanup plan.
     pub(crate) fn take_changes(&self, settings: &Settings, changes: &[Event]) -> Result<(), CommandError> {
         let keys: Vec<&SettingKey> = changes
             .iter()
@@ -410,6 +417,12 @@ impl Engine {
             if keys.iter().any(|key| settings.effect(key.as_str()) == Some(SettingEffect::NextScan)) {
                 results.mark_settings_changed();
             }
+        }
+        if keys.iter().any(|key| settings_rules::is_ignore_list(key)) {
+            // What was cleaned at a path ignored now leaves the sums, and what is restored is back in them. The journal
+            // is read without the results' lock, and not at all without a growth.
+            let cleaned = growth::cleaned_again(&self.shared);
+            lock(&self.shared.results)?.keep_cleaned_sums(cleaned);
         }
         if keys.iter().any(|key| settings_rules::changes_what_is_scanned(key) || settings_rules::is_ignore_list(key)) {
             lock(&self.shared.pending)?.kill();

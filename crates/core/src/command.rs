@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::growth::Growth;
 use crate::settings::schema::ENABLED;
 use crate::{
     AccessStatus, Availability, ByteSize, CategoryDescriptor, CategoryId, CleanupId, CommandError, Coverage,
@@ -75,6 +76,10 @@ pub struct Overview {
     /// The smallest size of a notable step or held back line: the setting `core.suggestions.min-size` the `notable`
     /// counts above were made with.
     pub suggestions_min_size: ByteSize,
+    /// What grew since an earlier scan and what the user cleaned since then, worked out once at the last scan's end. A
+    /// cleanup, a put back and the ignore lists drop what they make untrue. `None` before a scan, while one runs,
+    /// without an earlier scan to compare with, and when there is nothing to tell.
+    pub growth: Option<Growth>,
 }
 
 /// A section of Suggestions, in the order the screen shows them.
@@ -510,6 +515,7 @@ mod tests {
     mod positive {
         use serde_json::json;
 
+        use crate::growth::{GrownItem, GrownKind, Growth};
         use crate::{
             Access, AccessStatus, Availability, ByteSize, Capability, CapabilityState, CategoryDescriptor, CategoryId,
             CategoryInfo, CategoryTotal, Coverage, DangerLevel, EngineStatus, FindingOrder, FindingsQuery, LastScan,
@@ -598,6 +604,19 @@ mod tests {
                 }],
                 suggestions_total: crate::SuggestionsTotal { lines: 1, notable: 1, sizes: Sizes::ZERO },
                 suggestions_min_size: ByteSize::new(100_000_000),
+                growth: Some(Growth {
+                    since: Timestamp::from_secs(7),
+                    macos: None,
+                    largest: vec![GrownItem {
+                        kind: GrownKind::App,
+                        name: "Demo".into(),
+                        by: ByteSize::new(3),
+                        listed: true,
+                    }],
+                    more: 0,
+                    categories: Vec::new(),
+                    cleaned: ByteSize::ZERO,
+                }),
             };
             let demo = ModuleId::new("demo").unwrap();
             let total = CategoryTotal {
@@ -614,6 +633,17 @@ mod tests {
             assert_eq!(overview["suggestions"][0]["section"], "held-back");
             assert_eq!(overview["suggestionsTotal"]["lines"], 1);
             assert_eq!(overview["suggestionsMinSize"], 100_000_000);
+            assert_eq!(
+                overview["growth"],
+                json!({
+                    "since": 7,
+                    "macos": null,
+                    "largest": [{ "kind": "app", "name": "Demo", "by": 3, "listed": true }],
+                    "more": 0,
+                    "categories": [],
+                    "cleaned": 0
+                })
+            );
             assert_eq!(
                 serde_json::from_value::<crate::IgnoreTarget>(json!({ "kind": "finding", "finding": 3 })).unwrap(),
                 crate::IgnoreTarget::Finding { finding: crate::FindingId::new(3) }

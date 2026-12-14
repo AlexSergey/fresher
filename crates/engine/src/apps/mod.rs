@@ -15,7 +15,7 @@ pub(crate) mod uninstall;
 use std::collections::HashSet;
 
 use fresher_core::{
-    AppDetail, AppId, AppsQuery, AppsView, Capability, CategoryId, CommandError, EngineStatus, InstalledApp,
+    AppDetail, AppId, AppsQuery, AppsView, BundleId, Capability, CategoryId, CommandError, EngineStatus, InstalledApp,
     KnownFolder, Protection, RunningApp, SystemError, Timestamp,
 };
 
@@ -97,6 +97,18 @@ fn find<'a>(shared: &Shared, committed: &'a Committed, id: AppId) -> Result<(&'a
     }
 }
 
+/// Those of `ids` the list of `committed` has a row of.
+pub(crate) fn with_a_row<'a>(
+    shared: &Shared,
+    committed: &Committed,
+    ids: impl Iterator<Item = &'a BundleId>,
+) -> HashSet<BundleId> {
+    let Some(installed) = committed.places.installed() else { return HashSet::new() };
+    let rows = listed(shared, committed, installed, &protection(shared));
+    let rows: HashSet<&BundleId> = rows.iter().filter_map(|&at| Some(&installed.get(at)?.bundle_id)).collect();
+    ids.filter(|id| rows.contains(id)).cloned().collect()
+}
+
 /// The positions of the apps the list of `committed` holds.
 fn listed(shared: &Shared, committed: &Committed, installed: &[InstalledApp], protection: &Protection) -> Vec<usize> {
     let folders = &*shared.ports.system.known_folders;
@@ -145,6 +157,7 @@ fn listing<'a>(
             twins,
             launch_agents: committed.places.launch_agents(),
         },
+        growth: committed.growth.as_deref(),
     }
 }
 

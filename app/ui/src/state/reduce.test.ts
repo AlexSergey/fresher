@@ -11,6 +11,7 @@ import type {
   Sizes,
 } from '../ipc/bindings.generated';
 
+import { cleanupEventsOf, DEMO_PLAN, MOVED_REPORT } from '../test/cleanup-plan';
 import {
   allFiles,
   DEMO_DICTIONARY,
@@ -217,10 +218,11 @@ describe('reduce', () => {
       expect(state.status).toEqual({ state: 'idle' });
     });
 
-    it('a new scan forgets the suggestions and what the last scan could not remove', () => {
+    it('a new scan forgets the growth, the suggestions and what the last scan could not remove', () => {
       const sizes: Sizes = { allocated: 4096, completeness: 'partial', logical: 4096, reclaimable: 4096 };
       const last: Overview = {
         ...DEMO_OVERVIEW,
+        growth: { categories: [], cleaned: 4096, largest: [], macos: null, more: 0, since: 1 },
         suggestions: [{ lines: 3, notable: 2, section: 'step', sizes }],
         suggestionsMinSize: 10_000_000,
         suggestionsTotal: { lines: 3, notable: 2, sizes },
@@ -229,6 +231,7 @@ describe('reduce', () => {
 
       const { overview } = run([...DEMO_SCAN, loaded(last), { modules: ['demo'], scan: 2, type: 'scan-started' }]);
 
+      expect(overview?.growth).toBeNull();
       expect(overview?.suggestions).toStrictEqual([]);
       expect(overview?.suggestionsTotal).toStrictEqual({ lines: 0, notable: 0, sizes: NOTHING });
       expect(overview?.unremovable).toStrictEqual([]);
@@ -606,6 +609,30 @@ describe('reduce', () => {
       expect(state.stale).toBe(true);
       expect(state.status).toEqual({ state: 'idle' });
       expect(state.outcome).toEqual({ kind: 'completed' });
+    });
+
+    it('a finished cleanup marks the overview stale', () => {
+      const events = cleanupEventsOf(DEMO_PLAN, MOVED_REPORT);
+      // No `findings-removed`: every item may have failed half way, or an uninstall removed no finding.
+      const running = run([
+        loaded(DEMO_OVERVIEW),
+        { origin: 'selection', type: 'cleanup-preparing' },
+        { plan: DEMO_PLAN, type: 'cleanup-prepared' },
+        { method: 'trash', type: 'cleanup-confirming' },
+        { cleanup: 1, type: 'cleanup-confirmed' },
+        events.started,
+        ...events.items,
+      ]);
+
+      expect(running.stale).toBe(false);
+      expect(reduce(running, events.finished).stale).toBe(true);
+    });
+
+    it('a put back marks the overview stale', () => {
+      const state = run([...DEMO_SCAN, loaded(DEMO_OVERVIEW), { type: 'overview-requested' }]);
+
+      expect(state.stale).toBe(false);
+      expect(reduce(state, { type: 'cleanups-changed' }).stale).toBe(true);
     });
 
     it('a loaded map is kept', () => {

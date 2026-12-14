@@ -21,6 +21,7 @@ import { countsOf, firstWithEntry } from '../settings/ignored-tab';
 import { RescanNotice } from '../settings/rescan-notice';
 import { useModules } from '../use-modules';
 import { useScanActions } from '../use-scan-actions';
+import { GrowthCard } from './growth-card';
 import { NotLookedAt } from './not-looked-at';
 import { PartialLine } from './partial-line';
 import { phaseOf, scanFailure, type ScanPhase } from './phase';
@@ -79,12 +80,12 @@ const OTHER_VOLUME: Readonly<Record<ScanPhase, Exclude<ScanPhase, 'failed' | 'sc
 // "Where did my space go?": the toolbar with when the last scan finished and Scan again, the disk card of the first
 // volume (the scan's progress while it runs), a notice when the scan was stopped, one line when the scan missed some
 // folders (when a permission opens them, Open Suggestions, where the steps are), what waits in the Trash, a compact card
-// for each other volume, then, once the scan has ended, "What you can remove": the category tiles in their groups, what
-// could not be looked at (one line each, never a tile), then "Not for Fresher to tick" with one tile that opens
-// Suggestions; and the floating selection bar. While a scan runs nothing below its card looks finished.
-// One control per action: the toolbar's Scan again only after a scan that finished, ended partial or was stopped;
-// before the first scan the disk card holds Scan, during a scan the progress holds Stop, and after a failed scan the
-// card's error holds Try again.
+// for each other volume, then, once the scan has ended, what grew since an earlier one and "What you can
+// remove": the category tiles in their groups, what could not be looked at (one line each, never a tile), then "Not
+// for Fresher to tick" with one tile that opens Suggestions; and the floating selection bar. While a scan runs nothing
+// below its card looks finished. One control per action: the toolbar's Scan again only after a scan that finished,
+// ended partial or was stopped; before the first scan the disk card holds Scan, during a scan the progress holds Stop,
+// and after a failed scan the card's error holds Try again.
 export const ScanScreen = (): JSX.Element => {
   const store = useCoreStore();
   const navigation = useNavigation();
@@ -103,8 +104,9 @@ export const ScanScreen = (): JSX.Element => {
   const phase = phaseOf(status, lastScan, outcome);
   const scanning = phase === 'scanning';
   const scanned = phase === 'finished' || phase === 'partial' || phase === 'stopped';
+  const result = scanned ? overview : null;
   // The tile below the groups has its own Open Suggestions: the partial line then keeps only its sentence.
-  const suggestionsShown = scanned && overview !== null && overview.suggestionsTotal.lines > 0;
+  const suggestionsShown = result !== null && result.suggestionsTotal.lines > 0;
   const ago = useScannedAgo(scanned ? (lastScan?.finished ?? null) : null);
   const totals = overview?.totals ?? [];
   const unseen = notLookedAt(modules, totals, categoryAccess);
@@ -161,12 +163,11 @@ export const ScanScreen = (): JSX.Element => {
             volume={volume}
           />
         ))}
+        {result === null ? null : <GrowthCard growth={result.growth} />}
         {scanned ? <SectionSeparator label={t('ui.screen.scan.separator')} /> : null}
-        {scanned && overview !== null ? <ScanGroups access={categoryAccess} totals={totals} /> : null}
+        {result === null ? null : <ScanGroups access={categoryAccess} growth={result.growth} totals={totals} />}
         {scanned ? <NotLookedAt lines={unseen} /> : null}
-        {scanned && overview !== null ? (
-          <SuggestionsTile suggestions={overview.suggestions} total={overview.suggestionsTotal} />
-        ) : null}
+        {result === null ? null : <SuggestionsTile suggestions={result.suggestions} total={result.suggestionsTotal} />}
         {ignoredCount > 0 ? (
           <p className={styles.ignored}>
             <span>{t('ui.screen.scan.ignored', { count: { kind: 'count', value: ignoredCount } })}</span>

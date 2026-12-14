@@ -165,6 +165,7 @@ export const DEMO_SETTINGS: SettingsView = {
 
 export const IDLE: Overview = {
   found: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
@@ -197,6 +198,7 @@ const partial = (bytes: number): Overview['found'] => ({
 // What `get_overview` answers once the demo scan finished: its totals, as the engine sums them.
 export const DEMO_OVERVIEW: Overview = {
   found: complete(2_570_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {
@@ -276,6 +278,7 @@ const FIRST_TOTALS: Overview['totals'] = [
 // What `get_overview` answers while the live scan is held after its first batch.
 export const DEMO_SCANNING: Overview = {
   found: complete(2_250_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
@@ -299,6 +302,7 @@ export const DEMO_STOP: readonly Event[] = [
 
 export const DEMO_STOPPED: Overview = {
   found: complete(2_250_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {
@@ -332,6 +336,7 @@ export const DEMO_PARTIAL_SCAN: readonly Event[] = [
 
 export const DEMO_PARTIAL: Overview = {
   found: partial(2_570_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {
@@ -377,6 +382,7 @@ export const DEMO_FAILED_SCAN: readonly Event[] = [
 
 export const DEMO_FAILED: Overview = {
   found: complete(2_250_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

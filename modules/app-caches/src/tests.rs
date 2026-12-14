@@ -1,7 +1,7 @@
 //! The module as built, and the module through `on_match` and `finish`, on a recording sink, with every system fact
 //! faked and plain `Match` values in a home at `/home`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
@@ -49,9 +49,15 @@ fn redis_insight_gpu_cache() -> usize {
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each left-out as its category, reason and logical bytes.
     fn left_out(&self) -> Vec<(&str, &str, u64)> {
         self.left_out
@@ -73,6 +79,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -217,6 +227,41 @@ mod negative {
     use crate::AppCachesModule;
 
     #[test]
+    fn a_cache_whose_app_is_not_installed_is_judged() {
+        let chromium = table_cache(super::chromium_cache(), "Caches/Chromium/Default/Cache", 6000);
+
+        let recorded = Scan::new().run(&[cache("com.example.Gone", 30), cache("Notes", 60), chromium]);
+
+        assert_eq!(recorded, Recorded::default());
+    }
+
+    #[test]
+    fn a_folder_is_not_judged_when_the_installed_apps_are_not_all_listed() {
+        let partial = FakeInstalledApps::partial(super::installed(), &["/Applications/Broken.app"]);
+        let found = [cache(EDITOR, 1000), cache("com.example.Gone", 30), cache("Notes", 60)];
+
+        let unread = Scan::with(partial, FakeRunningApps::default()).run(&found);
+        let unlisted = Scan::with(FakeInstalledApps::failing("no list"), FakeRunningApps::default()).run(&found);
+
+        assert_eq!((unread.findings.len(), unread.left_out.len()), (1, 0));
+        assert_eq!(unread.not_judged(), ["app-caches.library-caches"], "only the one no listed app owns");
+        assert_eq!(unread.not_judged[0].1, Path::new("/home/Library/Caches/com.example.Gone"));
+        assert_eq!((unlisted.findings.len(), unlisted.left_out.len()), (0, 0));
+        assert_eq!(unlisted.not_judged(), ["app-caches.library-caches"; 2]);
+    }
+
+    #[test]
+    fn a_cache_not_read_in_full_is_told_as_not_judged() {
+        let inside = Some(fresher_core::Inside { complete: false, ..fresher_core::Inside::EMPTY });
+        let chrome = table_cache(chrome_cache(), "Caches/Google/Chrome/Default/Cache", 4000);
+
+        let recorded = Scan::new().run(&[Match { inside, ..cache(EDITOR, 1000) }, Match { inside, ..chrome }]);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!(recorded.not_judged(), ["app-caches.browsers", "app-caches.library-caches"]);
+    }
+
+    #[test]
     fn a_left_out_not_about_an_open_app_has_no_subject() {
         let recorded = Scan::new().run(&browsers());
 
@@ -310,10 +355,12 @@ mod negative {
     }
 
     #[test]
-    fn nothing_is_said_when_the_installed_apps_cannot_be_listed() {
+    fn nothing_is_shown_when_the_installed_apps_cannot_be_listed() {
         let scan = Scan::with(FakeInstalledApps::failing("no apps folder"), FakeRunningApps::default());
 
-        assert_eq!(scan.run(&mixed()), Recorded::default());
+        let recorded = scan.run(&mixed());
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
         assert_eq!((scan.apps.calls(), scan.running.calls()), (1, 0));
     }
 

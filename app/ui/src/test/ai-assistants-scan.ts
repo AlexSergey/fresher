@@ -121,6 +121,7 @@ export const AI_ASSISTANTS_SCAN: readonly Event[] = [
 
 export const AI_ASSISTANTS_OVERVIEW: Overview = {
   found: sized(223 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

@@ -11,6 +11,7 @@ use fresher_testing::{AppBundle, TreeDescription, time_at_age};
 use serde::{Deserialize, Serialize};
 
 use crate::demo::RawDemo;
+use crate::earlier::{Earlier, GrewExpectation, GrewKind, RawEarlier, take_grew};
 use crate::largest::{LargestExpectation, RawLargest};
 use crate::stated_process::StatedProcess;
 use crate::stated_system::StatedSystem;
@@ -33,6 +34,8 @@ pub struct CaseFile {
     /// The file's `[system]`: the swap in use and the waiting macOS update its sandbox's Mac holds; `None` when it
     /// states neither.
     system: Option<StatedSystem>,
+    /// The file's `[earlier]`: the scan its sandbox already has in its history; `None` when it states none.
+    earlier: Option<Earlier>,
     cases: Vec<Case>,
 }
 
@@ -76,6 +79,7 @@ pub struct Case {
     left_out: Vec<LeftOutExpectation>,
     held: Vec<HeldExpectation>,
     insights: Vec<InsightExpectation>,
+    grew: Vec<GrewExpectation>,
 }
 
 /// A negative case is never offered and stays untouched; a positive case is offered and cleaned as it expects.
@@ -179,13 +183,14 @@ struct RawCaseFile {
     #[serde(default)]
     settings: BTreeMap<String, toml::Value>,
     system: Option<StatedSystem>,
+    earlier: Option<RawEarlier>,
     #[serde(default, rename = "case")]
     cases: Vec<RawCase>,
 }
 
 // Its files are every key but `name`, `kind`, `spotlight`, `access`, `macos`, `expect`, `map`, `largest`, `uninstall`,
-// `left-out`, `held`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool` and `insight`
-// (`[[case.running]]`, `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
+// `left-out`, `held`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool`, `insight` and `grew`
+// (`[[case.grew]]`, `[[case.running]]`, `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
 // `[[case.insight]]`, taken out first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
 #[derive(Deserialize)]
 struct RawCase {
@@ -459,6 +464,7 @@ impl CaseFile {
             return Err(CaseError::DemoWithModule { feature: raw.feature });
         }
         check_settings(&raw.settings)?;
+        let earlier = raw.earlier.map(Earlier::from_raw).transpose()?;
         let mut names = HashSet::new();
         let mut written: HashMap<PathBuf, String> = HashMap::new();
         let mut seen_positive = false;
@@ -483,6 +489,9 @@ impl CaseFile {
                 }
                 // A demo file has scenery only: there is no order to keep.
                 CaseKind::Negative | CaseKind::Scenery => {}
+            }
+            if earlier.is_none() && !case.grew.is_empty() {
+                return Err(CaseError::GrewWithoutEarlier { case: case.name });
             }
             for insight in &case.insights {
                 if let Some(other) = insights.insert(insight.identity.clone(), case.name.clone()) {
@@ -528,14 +537,24 @@ impl CaseFile {
             None => HighLevel::Offered,
         };
         let system = raw.system.filter(|system| !system.is_empty());
-        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, system, cases })
+        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, system, earlier, cases })
     }
 
     /// Checks every expectation against the categories and the declared problems of the modules: the category
     /// exists and the danger is not below its level; a left-out's category exists and its reason is a problem of
-    /// that category's module; a held expectation's category exists.
+    /// that category's module; a held or a grown expectation's category exists, and so does each of `[earlier]`, with
+    /// its revision.
     pub fn check(&self, categories: &[CategoryDescriptor], problems: &[TextKey]) -> Result<(), CaseError> {
+        if let Some(earlier) = &self.earlier {
+            earlier.check(categories)?;
+        }
         for case in &self.cases {
+            for grew in case.grew.iter().filter(|grew| grew.kind() == GrewKind::Category) {
+                if !categories.iter().any(|descriptor| descriptor.id().as_str() == grew.name()) {
+                    let (case, category) = (case.name.clone(), grew.name().to_owned());
+                    return Err(CaseError::UnknownCategory { case, category });
+                }
+            }
             for held in &case.held {
                 if !categories.iter().any(|descriptor| descriptor.id() == held.category) {
                     return Err(CaseError::UnknownCategory {
@@ -634,6 +653,11 @@ impl CaseFile {
         self.system.as_ref()
     }
 
+    /// The `[earlier]` header: the scan its sandbox already has in its history; `None` when it states none.
+    pub const fn earlier(&self) -> Option<&Earlier> {
+        self.earlier.as_ref()
+    }
+
     /// The cases, negatives first.
     pub fn cases(&self) -> &[Case] {
         &self.cases
@@ -710,6 +734,7 @@ impl Case {
         let accounts = take_accounts(&name, &mut raw.files)?;
         let tools = take_tools(&name, &mut raw.files)?;
         let insights = take_insights(&name, &mut raw.files)?;
+        let grew = take_grew(&name, &mut raw.files)?;
         check_changed(&name, &raw.files)?;
         let tree: TreeDescription = toml::Value::Table(raw.files)
             .try_into()
@@ -730,7 +755,8 @@ impl Case {
                 || raw.uninstall.is_some()
                 || !raw.left_out.is_empty()
                 || !raw.held.is_empty()
-                || !insights.is_empty())
+                || !insights.is_empty()
+                || !grew.is_empty())
         {
             return Err(CaseError::SceneryWithExpectation { case: name });
         }
@@ -790,6 +816,7 @@ impl Case {
             left_out: vec![],
             held: vec![],
             insights,
+            grew,
         };
         Ok((case, Pending { expect, left_out, held }))
     }
@@ -888,6 +915,11 @@ impl Case {
     /// What the Apps screen must show of one of the case's apps, and what its uninstall does, when the case says.
     pub const fn uninstall(&self) -> Option<&UninstallExpectation> {
         self.uninstall.as_ref()
+    }
+
+    /// What the case expects the first overview after the scan to say of something's growth since `[earlier]`.
+    pub fn grew(&self) -> &[GrewExpectation] {
+        &self.grew
     }
 
     /// The insights the case expects its file's module to describe.

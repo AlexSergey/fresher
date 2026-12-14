@@ -27,6 +27,8 @@ pub trait CleanupJournal: Send + Sync {
     fn cleanups(&self, offset: u32, limit: u32) -> Result<JournalPage, JournalError>;
     /// One cleanup with all its records; `None` when the journal has no such cleanup.
     fn cleanup(&self, id: CleanupId) -> Result<Option<RecordedCleanup>, JournalError>;
+    /// Every cleanup begun at or after `at`, with all its records, oldest first.
+    fn since(&self, at: Timestamp) -> Result<Vec<RecordedCleanup>, JournalError>;
 }
 
 /// Whether the journal can be written.
@@ -193,6 +195,20 @@ impl RecordedCleanup {
             .map_or(RecordedOutcome::Unknown, |record| record.outcome)
     }
 
+    /// Whether item `index` left its place for good as far as the journal knows: it was moved, deleted, removed by
+    /// its tool, or emptied with nothing kept, and was not put back.
+    pub fn cleaned(&self, index: u32) -> bool {
+        let went = match self.outcome(index) {
+            RecordedOutcome::Moved | RecordedOutcome::Deleted | RecordedOutcome::ToolDone => true,
+            RecordedOutcome::Emptied { skipped, .. } => skipped == 0,
+            RecordedOutcome::Skipped { .. }
+            | RecordedOutcome::Failed { .. }
+            | RecordedOutcome::NotReached
+            | RecordedOutcome::Unknown => false,
+        };
+        went && !self.put_backs.iter().any(|record| record.index == index && record.outcome == PutBackOutcome::PutBack)
+    }
+
     /// The summary the history shows. `in_trash` counts the items moved to the Trash and not put back, as recorded;
     /// the engine checks where they are now.
     pub fn summary(&self) -> CleanupSummary {
@@ -292,16 +308,61 @@ mod tests {
         }
     }
 
+    fn with_outcome(index: u32, outcome: RecordedOutcome) -> ItemRecord {
+        ItemRecord { cleanup: CleanupId::new(2), index, outcome, trashed: vec![], went: None }
+    }
+
     mod negative {
         use std::path::PathBuf;
 
-        use super::{cleanup, confirmed_one, moved};
+        use super::{cleanup, confirmed_one, moved, with_outcome};
         use crate::cleanup::plan::sample;
         use crate::cleanup::{
             BeginRecord, CleanupId, Ended, ItemIdentity, JournalPart, PlanItem, PutBackOutcome, PutBackRecord,
-            RecordedOutcome,
+            RecordedOutcome, SkipCode,
         };
         use crate::{DangerLevel, EntryKind, Timestamp};
+
+        fn put_back(index: u32, outcome: PutBackOutcome) -> PutBackRecord {
+            PutBackRecord { cleanup: CleanupId::new(2), index, at: Timestamp::from_secs(9), outcome, back: vec![] }
+        }
+
+        #[test]
+        fn a_folder_emptied_in_part_did_not_go() {
+            let recorded =
+                cleanup(vec![with_outcome(0, RecordedOutcome::Emptied { moved: 4, skipped: 1 })], None, vec![]);
+
+            assert!(!recorded.cleaned(0));
+        }
+
+        #[test]
+        fn an_unknown_or_failed_item_did_not_go() {
+            let recorded = cleanup(
+                vec![
+                    with_outcome(0, RecordedOutcome::Failed { status: Some(1) }),
+                    with_outcome(1, RecordedOutcome::Skipped { reason: SkipCode::InUse }),
+                    with_outcome(2, RecordedOutcome::NotReached),
+                ],
+                None,
+                vec![],
+            );
+
+            assert_eq!([0, 1, 2, 3].map(|index| recorded.cleaned(index)), [false; 4]);
+        }
+
+        #[test]
+        fn an_item_put_back_did_not_go() {
+            let recorded = cleanup(vec![moved(0), moved(1)], None, vec![put_back(0, PutBackOutcome::PutBack)]);
+
+            assert_eq!((recorded.cleaned(0), recorded.cleaned(1)), (false, true));
+        }
+
+        #[test]
+        fn a_put_back_that_was_refused_changes_nothing() {
+            let recorded = cleanup(vec![moved(0)], None, vec![put_back(0, PutBackOutcome::Occupied)]);
+
+            assert!(recorded.cleaned(0));
+        }
 
         #[test]
         fn an_item_without_an_identity_for_every_part_still_keeps_every_part() {
@@ -347,10 +408,28 @@ mod tests {
     mod positive {
         use std::path::{Path, PathBuf};
 
-        use super::{cleanup, confirmed_one, moved};
+        use super::{cleanup, confirmed_one, moved, with_outcome};
         use crate::cleanup::plan::sample;
-        use crate::cleanup::{ActionKind, BeginRecord, CleanupId, Ended, ItemIdentity, JournalPart, Method, PlanItem};
+        use crate::cleanup::{
+            ActionKind, BeginRecord, CleanupId, Ended, ItemIdentity, JournalPart, Method, PlanItem, RecordedOutcome,
+        };
         use crate::{ByteSize, DangerLevel, EntryKind, Timestamp};
+
+        #[test]
+        fn a_moved_a_deleted_a_tools_and_an_emptied_item_went() {
+            let recorded = cleanup(
+                vec![
+                    moved(0),
+                    with_outcome(1, RecordedOutcome::Deleted),
+                    with_outcome(2, RecordedOutcome::ToolDone),
+                    with_outcome(3, RecordedOutcome::Emptied { moved: 4, skipped: 0 }),
+                ],
+                None,
+                vec![],
+            );
+
+            assert_eq!([0, 1, 2, 3].map(|index| recorded.cleaned(index)), [true; 4]);
+        }
 
         #[test]
         fn the_begin_record_holds_every_item_of_the_plan() {

@@ -1,6 +1,7 @@
 //! The contract every feature module implements and the engine drives.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use crate::ids::is_kebab_case;
 use crate::settings::schema::ENABLED;
@@ -343,6 +344,15 @@ pub trait FindingSink {
 
     /// Space the module describes and never offers; a sink that keeps findings only drops it.
     fn describe(&mut self, _insight: Insight) {}
+
+    /// The item at `path` may belong to `category` and could not be judged: nothing of it is in a finding or a left-out
+    /// of that category. Nothing is shown; the scan's point keeps a trace of which items these were, never the path.
+    fn not_judged(&mut self, _category: CategoryId, _path: &Path) {}
+
+    /// What the module told of `category` is not everything, and [`Self::not_judged`] cannot say what is missing: a
+    /// part of an item is told elsewhere, or nothing could be looked at. Nothing is shown; the scan's point marks the
+    /// category partial.
+    fn known_in_part(&mut self, _category: CategoryId) {}
 }
 
 /// For tests that look at findings only: it keeps the findings and drops every left-out.

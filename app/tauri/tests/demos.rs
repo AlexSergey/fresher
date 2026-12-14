@@ -10,6 +10,10 @@
 // The sandbox autotest's helpers are reused; `cfg(test)` lets Clippy's in-test allowances apply to them.
 #[cfg(test)]
 #[expect(dead_code, reason = "the world scan uses a part of the autotest's helpers")]
+#[path = "sandboxes/growth.rs"]
+mod growth;
+#[cfg(test)]
+#[expect(dead_code, reason = "the world scan uses a part of the autotest's helpers")]
 #[path = "sandboxes/harness.rs"]
 mod harness;
 #[cfg(test)]

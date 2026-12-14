@@ -117,6 +117,28 @@ category claims (a place added or removed, a different rule) raises it, so the s
 the category are not comparable. A fix that changes no claim leaves it. It is not shown and not in the generated
 bindings.
 
+## By status
+
+Some categories fill up because an item's status changes, with no byte added to the disk. Such a category says so with
+`CategoryDescriptor::counted_by_status`: the scan points keep it, and Fresher never says that it grew. Like the
+revision, the mark is not shown and not in the generated bindings. Ten categories carry it:
+
+| Category                                                               | What moves items in                                   |
+| ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| `app-leftovers.caches`, `app-leftovers.settings`, `app-leftovers.data` | an app is removed                                     |
+| `jetbrains.uninstalled`                                                | an IDE is removed                                     |
+| `unused-toolchains.node`, `unused-toolchains.rust`                     | a version falls out of use, or a setting is turned on |
+| `ai-assistants.sessions`                                               | an assistant stops working in a project               |
+| `downloads.installers`                                                 | the app of an installer gets installed                |
+| `local-ai-models.ollama`                                               | another model that shared its files is removed        |
+| `stale-projects.rust-build-cache`                                      | a Rust project turns active: its `target`, no longer offered, held its old caches |
+
+A new category must carry the mark when both are true: an item can enter it with no byte added to the disk, and the
+module does not report that item as left out before. An item that was left out or held back before needs no mark: a
+scan point counts it in the category's whole from the start, so nothing seems to grow when it is offered. An item the
+module could not judge (a folder not read in full, a cache no app of an incomplete list owns) is told with
+`out.not_judged(category, path)`.
+
 ## Catalogue
 
 | Category                        | Danger level | Rule                                           | File                                                                     |

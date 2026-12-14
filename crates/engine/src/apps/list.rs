@@ -4,6 +4,7 @@ use std::cmp::{Ordering, Reverse};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use fresher_core::growth::GrownSince;
 use fresher_core::{
     AppId, AppOffer, AppSummary, AppsQuery, BundleFacts, Completeness, DiskState, FootprintKind, HighLevel,
     InstalledApp, InstalledBy, KeptReason, KnownFolder, KnownFolders, LastUse, NotOffered, OtherCopy, PartSizes,
@@ -11,6 +12,7 @@ use fresher_core::{
 };
 
 use super::footprint::{FootprintCx, Part, footprint, twin_of};
+use crate::growth::KeptGrowth;
 use crate::results::add;
 use crate::storage::attribution::is_bundle_in;
 
@@ -45,6 +47,8 @@ pub(crate) struct Listing<'a> {
     /// The apps running now; `None` when they could not be listed: then every app counts as open.
     pub(crate) running: Option<&'a [RunningApp]>,
     pub(crate) cx: FootprintCx<'a>,
+    /// What grew since an earlier scan, when that could be told.
+    pub(crate) growth: Option<&'a KeptGrowth>,
 }
 
 /// One app of the list, before it is told.
@@ -67,6 +71,8 @@ pub(crate) struct Listed {
     /// The other copies' bundles, in the installed list's order, when this is the copy macOS opens and every other
     /// copy is offered now: they go with its `Everything`, and its row never counts them.
     pub(crate) copies: Vec<CopyBundle>,
+    /// How much its data grew; `None` for another copy: the row of the copy macOS opens tells it.
+    pub(crate) grew: Option<GrownSince>,
 }
 
 /// Another copy's bundle, as the copy macOS opens takes it.
@@ -154,6 +160,7 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
         carrier,
         copy_count: twin.map_or(1, |twin| twin.copies.len()),
         copies,
+        grew: listing.growth.filter(|_| carrier.is_none()).and_then(|growth| growth.of_app(&app.bundle_id)),
     }
 }
 
@@ -230,6 +237,7 @@ pub(crate) fn summary(
         offer: listed.offer.clone(),
         copy_of: listed.carrier.map(|carrier| AppId::new(state, u32::try_from(carrier).unwrap_or(u32::MAX))),
         badge: badge(listed),
+        grew: listed.grew,
     }
 }
 

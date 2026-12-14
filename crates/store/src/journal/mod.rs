@@ -17,7 +17,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use fresher_core::{
     BeginRecord, CleanupId, CleanupJournal, EndRecord, ItemRecord, JournalError, JournalPage, JournalProblem,
-    JournalState, PutBackRecord, RecordedCleanup, StoreError,
+    JournalState, PutBackRecord, RecordedCleanup, StoreError, Timestamp,
 };
 use serde_json::Value;
 
@@ -264,6 +264,13 @@ impl CleanupJournal for FileCleanupJournal {
         let mut history = Collected::only(id);
         self.read_while_locked(&mut history)?;
         Ok(history.cleanups.into_iter().next())
+    }
+
+    fn since(&self, at: Timestamp) -> Result<Vec<RecordedCleanup>, JournalError> {
+        let mut history = Collected::default();
+        self.read_while_locked(&mut history)?;
+        history.cleanups.retain(|cleanup| cleanup.begin.at >= at);
+        Ok(history.cleanups)
     }
 }
 

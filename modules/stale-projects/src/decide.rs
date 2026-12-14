@@ -60,6 +60,9 @@ impl Reason {
 pub(crate) enum Verdict {
     /// Not the module's: nothing is said.
     NotClaimed,
+    /// It may be one, and could not be judged in full (the folder not read in full, so its sign may be
+    /// in what was not read): nothing is shown, and the category is told as not judged.
+    NotJudged,
     /// Recognized and kept, reported as left out with the reason.
     LeftOut(Reason),
     /// Held back for now: every row but the time row would offer it, and the newest change of it, of every file in it
@@ -111,7 +114,7 @@ pub(crate) fn staleness(activity: LastChange, scan: &Scan) -> Staleness {
 /// The artifact table, for an artifact of a group, the time row last, so an artifact is held back only when every
 /// other row would offer it:
 ///
-/// 1. not matched by the module: not claimed;
+/// 1. not matched by the module: not claimed, or not judged when it was not read in full;
 /// 2. the group unread: `Unread`;
 /// 3. the artifact's own last change not `Known`, or its sizes not complete: `Unread`;
 /// 4. the group active, or the artifact's own last change within the days or in the future (a package installed
@@ -120,7 +123,7 @@ pub(crate) fn staleness(activity: LastChange, scan: &Scan) -> Staleness {
 /// 5. offered.
 pub(crate) fn artifact(artifact: &Artifact, matched: bool, staleness: Staleness, scan: &Scan) -> Verdict {
     if !matched {
-        return Verdict::NotClaimed;
+        return unmatched(artifact);
     }
     let own = match artifact.last_change {
         LastChange::Known(own) if is_complete(artifact.sizes) => own,
@@ -138,14 +141,14 @@ pub(crate) fn artifact(artifact: &Artifact, matched: bool, staleness: Staleness,
 /// The cache table, for a cache of a Rust project whose `target` is not offered, whatever the group's age, the time
 /// row last:
 ///
-/// 1. not matched by the module: not claimed;
+/// 1. not matched by the module: not claimed, or not judged when it was not read in full;
 /// 2. its last change not `Known`, or its sizes not complete: `Unread`;
 /// 3. its last change within `CACHE_UNUSED_DAYS` or in the future: held by it or its files' newer one (`bound`), or
 ///    `CacheRecent` when that time is in the future;
 /// 4. offered.
 pub(crate) fn cache(cache: &Artifact, matched: bool, scan: &Scan) -> Verdict {
     if !matched {
-        return Verdict::NotClaimed;
+        return unmatched(cache);
     }
     match cache.last_change {
         LastChange::Known(time) if is_complete(cache.sizes) => {
@@ -157,6 +160,12 @@ pub(crate) fn cache(cache: &Artifact, matched: bool, scan: &Scan) -> Verdict {
         }
         LastChange::Known(_) | LastChange::AtLeast(_) | LastChange::Unknown => Verdict::LeftOut(Reason::Unread),
     }
+}
+
+/// The verdict on a folder the module did not match: what it looks for may be in what was not read.
+fn unmatched(folder: &Artifact) -> Verdict {
+    let read = matches!(folder.last_change, LastChange::Known(_)) && is_complete(folder.sizes);
+    if read { Verdict::NotClaimed } else { Verdict::NotJudged }
 }
 
 /// The time a held `folder` is bound by: `newest`, or the newest change of a file in it when that is later. Folders'

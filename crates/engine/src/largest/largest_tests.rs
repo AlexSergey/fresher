@@ -236,6 +236,10 @@ impl DiskState for Counting {
         self.inner.find(path)
     }
 
+    fn listed_in_full(&self, id: NodeId) -> bool {
+        self.inner.listed_in_full(id)
+    }
+
     fn items(&self, root: NodeId, rule: &dyn ItemRule, min: ByteSize, limit: u32) -> Option<Vec<NodeId>> {
         self.items.fetch_add(1, Ordering::SeqCst);
         self.inner.items(root, rule, min, limit)

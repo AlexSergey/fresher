@@ -7,6 +7,7 @@
 
 mod file;
 mod lines;
+mod past;
 mod trim;
 mod view;
 
@@ -14,11 +15,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use fresher_core::{PointsError, ScanPoint, ScanPoints};
+use fresher_core::{PastPoint, PointsError, ScanPoint, ScanPoints};
 
 use self::file::{Appender, inspect, points_error, read_file};
 use self::lines::{Found, header_line, to_line};
-pub use self::lines::{StoredApp, StoredCategory, StoredFolder, StoredModule, StoredPoint};
+pub use self::lines::{StoredApp, StoredCategory, StoredEmpty, StoredFolder, StoredModule, StoredPoint};
 use self::trim::{trim, write_whole};
 use crate::DataFolder;
 
@@ -127,6 +128,11 @@ impl ScanPoints for FileScanPoints {
                 }
             }
         }
+    }
+
+    /// A line that does not parse is left out.
+    fn past(&self) -> Result<Vec<PastPoint>, PointsError> {
+        Ok(self.read()?.points.into_iter().map(PastPoint::from).collect())
     }
 }
 

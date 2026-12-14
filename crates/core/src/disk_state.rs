@@ -31,6 +31,9 @@ pub trait DiskState: Send + Sync {
     fn owned(&self) -> Vec<(NodeId, CategoryId)>;
     /// The node at `path`, compared by components; `None` outside every root or for no node.
     fn find(&self, path: &Path) -> Option<NodeId>;
+    /// Whether the folder `id` was listed in full: every entry of it was read, and each folder in it is a node. False
+    /// for one not scanned, with an entry that could not be read, collapsed or claimed whole, and for no folder.
+    fn listed_in_full(&self, id: NodeId) -> bool;
     /// The items below `root` (never `root` itself), the largest allocated size first, ties in path order, at most
     /// `limit`: each node `rule` calls an item, of at least `min` allocated bytes. Never asks `rule` about, enters or
     /// answers a node a category claimed, a link, a special entry or a hard link counted at another path; never enters

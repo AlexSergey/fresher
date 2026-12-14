@@ -465,6 +465,7 @@
       "logical": 12288,
       "reclaimable": 4096
     },
+    "growth": null,
     "hiddenModules": [],
     "ignored": {
       "categories": 0,

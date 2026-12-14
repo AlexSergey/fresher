@@ -137,6 +137,7 @@ const CRASH_BYTES = 640 * KB;
 
 export const LOGS_OVERVIEW: Overview = {
   found: sized(APP_LOGS_BYTES + CRASH_BYTES),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

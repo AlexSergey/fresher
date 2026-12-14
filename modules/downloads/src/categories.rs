@@ -40,6 +40,11 @@ impl Category {
         }
     }
 
+    /// Whether an item enters the category with no byte added: an installer does when its app gets installed.
+    pub(crate) const fn by_status(self) -> bool {
+        matches!(self, Self::Installers)
+    }
+
     pub(crate) const fn danger(self) -> DangerLevel {
         match self {
             Self::SafariResumable => DangerLevel::Medium,

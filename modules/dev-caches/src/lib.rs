@@ -229,6 +229,7 @@ impl Module for DevCachesModule {
             };
             match decide(candidate, row, sign, running) {
                 Verdict::NotClaimed => {}
+                Verdict::NotJudged => out.not_judged(texts.category.id(), &candidate.path),
                 Verdict::LeftOut(reason, subject) => out.left_out(LeftOutItem {
                     category: texts.category.id(),
                     reason: self.left_out.of(reason).clone(),

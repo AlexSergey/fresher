@@ -49,6 +49,9 @@ impl Reason {
 pub(crate) enum Verdict<'a> {
     /// Not recognized as an installed app's cache: nothing is said.
     NotClaimed,
+    /// It may be one, and could not be judged in full (the installed apps not all listed, the
+    /// folder not read in full): nothing is shown, and the category is told as not judged.
+    NotJudged,
     /// Recognized as a cache of the owner's app, kept, and reported as left out with the reason.
     /// The third part is the name of the running app that keeps it, for `AppOpen`.
     LeftOut(Reason, Owner<'a>, Option<String>),
@@ -69,11 +72,11 @@ pub(crate) enum Naming<'t> {
 ///
 /// 1. not a folder (a file, a link, a socket): not claimed;
 /// 2. `FolderName`: the name gives no id, or `exclude` keeps the id; `Table(id)`: `exclude` keeps `id`: not claimed;
-/// 3. the installed apps cannot be listed: not claimed, and nothing said;
-/// 4. `FolderName`: no installed app names the folder (`owner`); `Table(id)`: no installed app has `id`
-///    (`installed`): not claimed;
-/// 5. not read in full: not claimed;
-/// 6. nothing in it (logical size 0): not claimed;
+/// 3. read in full and nothing in it (logical size 0): not claimed;
+/// 4. the installed apps cannot be listed: not judged;
+/// 5. `FolderName`: no installed app names the folder (`owner`); `Table(id)`: no installed app has `id`
+///    (`installed`): not claimed, or not judged unless `all_listed`, since an app that could not be read may own it;
+/// 6. not read in full: not judged;
 /// 7. a socket, a pipe or a device inside: `Special`;
 /// 8. not the user's, a system flag, restricted, the user's lock, or such an entry inside: `NotYours`;
 /// 9. the running apps cannot be listed: `NoSystem`;
@@ -87,6 +90,7 @@ pub(crate) fn decide<'a, 'r>(
     naming: Naming<'_>,
     exclude: &Exclude,
     apps: Result<&'a [InstalledApp], NoSystem>,
+    all_listed: bool,
     running: impl FnOnce() -> Result<&'r RunningSet, NoSystem>,
 ) -> Verdict<'a> {
     if candidate.kind != EntryKind::Folder {
@@ -100,16 +104,19 @@ pub(crate) fn decide<'a, 'r>(
     if exclude.keeps(&id) {
         return Verdict::NotClaimed;
     }
-    let Ok(apps) = apps else { return Verdict::NotClaimed };
+    let inside = candidate.inside.filter(|inside| inside.complete);
+    if inside.is_some() && candidate.sizes.logical.bytes() == 0 {
+        return Verdict::NotClaimed;
+    }
+    let Ok(apps) = apps else { return Verdict::NotJudged };
     let found = match naming {
         Naming::FolderName => owner(id.as_str(), apps),
         Naming::Table(_) => installed(&id, apps),
     };
-    let Some(owner) = found else { return Verdict::NotClaimed };
-    let Some(inside) = candidate.inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
-    if candidate.sizes.logical.bytes() == 0 {
-        return Verdict::NotClaimed;
-    }
+    let Some(owner) = found else {
+        return if all_listed { Verdict::NotClaimed } else { Verdict::NotJudged };
+    };
+    let Some(inside) = inside else { return Verdict::NotJudged };
     if inside.special {
         return Verdict::LeftOut(Reason::Special, owner, None);
     }

@@ -145,11 +145,20 @@
   other value of the file, the phone number, IMEI and serial number first, never leaves the core.
 - **Enforced by:** the contract of `SystemFacts::property_list` (one bounded no-follow read, only the asked keys
   returned) and its tests; that a module reads only files its matches showed is a rule of review.
-- **Rule:** a scan point (`points.jsonl`, plan [056](../plans/056-growth-since-last-scan/readme.md)) holds the names
-  of categories, modules, apps and top-level folders of the home with their ids, sizes, a time and versions; never a
-  deeper path, a file's content, an item's name or another account's name. No string in a point contains `/`, and
-  what the user ignored is in no entry and no total.
-- **Enforced by:** the point builder's tests (`fresher-engine`) and the store's tests (`fresher-store`, `points/`).
+- **Rule:** the history of scans (`points.jsonl`, plans [056](../plans/056-growth-since-last-scan/readme.md) and
+  [010](../plans/010-history/readme.md)) keeps one point per scan, and a point holds only:
+  - the names and ids of categories, modules, apps and the home's top-level folders, with their sizes;
+  - the time, whether the scan saw everything, the disk's size, used and free space, and the versions of the app, of
+    macOS and of each category's rule;
+  - short hashes, as numbers: of the places left out of an entry (ignored by the user, not judged, or not entered for
+    lack of access), and of the names of an app's data folders. They only tell whether the same was left out as before;
+    the paths and the names themselves are not in the file.
+
+  Never a deeper path, a file's content, an item's name or another account's name: no string in a point contains `/`.
+  What the user ignored is in no entry and no total; only the disk's used space still counts it. The history is read
+  only at the end of a scan the user pressed, to say what grew, never at the app's start.
+- **Enforced by:** the point builder's and the growth's tests (`fresher-engine`: no slash in a point or in what the
+  interface gets, when the history is read) and the store's tests (`fresher-store`, `points/`).
 - **Rule, as used:** the `local-ai-models` module reads the manifests of Ollama's models this way (small JSON lists of
   layer names, at most 4 KiB each, never through a link, only files its own matches showed), once per scan in `finish`,
   to tell which layers models share; it never logs, keeps or sends their bytes: only the digests and sizes it parses

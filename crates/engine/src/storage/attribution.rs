@@ -35,8 +35,13 @@ pub(crate) struct AppPlaces {
     launch_agents: Vec<LaunchAgent>,
     /// Each installed app's id and its helpers', in lower case: the app's position in `apps`.
     ids: HashMap<String, usize>,
-    /// The data folders and bundles found, each with its app's position in `apps`.
-    places: Vec<(NodeId, usize)>,
+    /// The data folders found, each with its app's position in `apps`.
+    folders: Vec<(NodeId, usize)>,
+    /// The bundles found, the same way.
+    bundles: Vec<(NodeId, usize)>,
+    /// Whether a known folder of app data is there, or may be, and was not listed in full: a data folder of any app
+    /// may be missing from `folders`.
+    unlisted: bool,
     trash: Option<NodeId>,
 }
 
@@ -56,26 +61,39 @@ impl AppPlaces {
         let launch_agents = system.launch_agents().to_vec();
         let mut ids = ids(installed);
         to_carriers(&mut ids, installed, system);
-        let mut places = Vec::new();
+        let mut folders = Vec::new();
+        let mut unlisted = false;
         for folder in APP_DATA {
-            let Some(node) = system.locate(folder).and_then(|path| state.find(&path)) else { continue };
+            let Some(path) = system.locate(folder) else { continue };
+            unlisted |= !is_listed(state, &path);
+            let Some(node) = state.find(&path) else { continue };
             let Some(page) = state.children(node, ChildOrder::ByName, 0, u32::MAX) else { continue };
             for child in page.nodes {
                 if let Some(app) = named_after(installed, &ids, &child.name) {
-                    places.push((child.id, app));
+                    folders.push((child.id, app));
                 }
             }
         }
-        for (position, app) in installed.iter().enumerate() {
-            if let Some(bundle) = state.find(&app.path) {
-                places.push((bundle, position));
-            }
-        }
+        let bundles = installed
+            .iter()
+            .enumerate()
+            .filter_map(|(position, app)| Some((state.find(&app.path)?, position)))
+            .collect();
         let apps = installed
             .iter()
             .map(|app| AppRef { id: app.bundle_id.clone(), name: app.name.clone(), installed: true })
             .collect();
-        Self { apps: Some(apps), installed: Some(installed.to_vec()), complete, launch_agents, ids, places, trash }
+        Self {
+            apps: Some(apps),
+            installed: Some(installed.to_vec()),
+            complete,
+            launch_agents,
+            ids,
+            folders,
+            bundles,
+            unlisted,
+            trash,
+        }
     }
 }
 
@@ -94,8 +112,25 @@ impl AppPlaces {
 
     /// The data folders and bundles found, each with the installed app it belongs to.
     pub(crate) fn data(&self) -> impl Iterator<Item = (NodeId, &AppRef)> + '_ {
+        self.named(self.folders.iter().chain(&self.bundles))
+    }
+
+    /// The data folders found, each with the installed app it belongs to; no bundle.
+    pub(crate) fn folders(&self) -> impl Iterator<Item = (NodeId, &AppRef)> + '_ {
+        self.named(self.folders.iter())
+    }
+
+    /// Whether a data folder of any app may be missing: a known folder of app data was not listed in full.
+    pub(crate) const fn unlisted(&self) -> bool {
+        self.unlisted
+    }
+
+    fn named<'a>(
+        &'a self,
+        places: impl Iterator<Item = &'a (NodeId, usize)> + 'a,
+    ) -> impl Iterator<Item = (NodeId, &'a AppRef)> + 'a {
         let apps = self.apps.as_deref().unwrap_or_default();
-        self.places.iter().filter_map(|&(node, position)| Some((node, apps.get(position)?)))
+        places.filter_map(|&(node, position)| Some((node, apps.get(position)?)))
     }
 
     /// The node of the user's Trash; `None` when no root holds it.
@@ -118,6 +153,12 @@ impl AppPlaces {
     pub(crate) fn launch_agents(&self) -> &[LaunchAgent] {
         &self.launch_agents
     }
+}
+
+/// Whether `state` tells all that is in the folder `path`: it was listed in full, or the nearest folder above it was
+/// and does not hold it.
+fn is_listed(state: &dyn DiskState, path: &Path) -> bool {
+    path.ancestors().find_map(|at| state.find(at)).is_none_or(|node| state.listed_in_full(node))
 }
 
 /// Points each id of an app installed twice or more, in or one folder below an apps folder, to the copy macOS opens

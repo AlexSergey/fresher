@@ -181,8 +181,8 @@ impl Module for TempModule {
         &self.interests
     }
 
-    /// Offers the item, keeps it as left out with the reason, or leaves it unclaimed when the walk could not read it
-    /// all; a match of no place, or with no name, is not claimed.
+    /// Offers the item, keeps it as left out with the reason, or tells it was not judged when the walk could not read
+    /// it all; a match of no place, or with no name, is not claimed.
     fn on_match(&self, matched: &Match, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         let (Some(place), Some(reason)) = (PLACES.get(matched.interest), self.reasons.get(matched.interest)) else {
             return Ok(());
@@ -205,7 +205,7 @@ impl Module for TempModule {
         };
         let title = || Text::new(self.title.clone()).with("name", TextArg::Text(name.to_string_lossy().into_owned()));
         match decide(&item, &scan) {
-            Verdict::NotClaimed => {}
+            Verdict::NotJudged => out.not_judged(self.category.id(), &matched.path),
             Verdict::LeftOut(kept, subject) => {
                 out.left_out(LeftOutItem {
                     category: self.category.id(),

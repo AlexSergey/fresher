@@ -173,7 +173,8 @@ impl JetBrainsModule {
         };
         let categories = PLACES.into_iter().map(category).collect::<Result<Vec<_>, _>>()?;
         let uninstalled = CategoryDescriptor::new(CategoryId::new(id, UNINSTALLED)?, DangerLevel::Medium)
-            .with_icon(CategoryIcon::Editor);
+            .with_icon(CategoryIcon::Editor)
+            .counted_by_status();
         let mut listed = categories.clone();
         listed.push(uninstalled.clone());
         listed.sort_by_key(|category| category.id().as_str());

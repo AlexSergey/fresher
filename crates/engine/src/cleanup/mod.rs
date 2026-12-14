@@ -6,6 +6,7 @@ mod history;
 mod operation;
 mod pending;
 mod plan;
+mod since;
 mod trash;
 mod trash_folders;
 #[cfg(test)]
@@ -18,6 +19,8 @@ pub(crate) use context::{apps_folders, holds};
 pub(crate) use history::{detail, page, put_back, reveal};
 pub(crate) use operation::confirm;
 pub(crate) use pending::{Pending, Planned, Purpose, prepare, rehearse_and_keep};
+pub(crate) use plan::removal_parts;
+pub(crate) use since::{CleanedSums, cleaned_since};
 pub(crate) use trash::{open as open_trash, view as trash_view};
 #[cfg(test)]
 pub(crate) mod testing;

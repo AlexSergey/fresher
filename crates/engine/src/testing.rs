@@ -13,8 +13,8 @@ use fresher_core::{
     CategoryDescriptor, CategoryId, Claim, ClaimedPath, Cleaner, CleanupContext, ConfirmedPlan, DangerLevel, Depth,
     DiskSpace, DiskState, DiskWalk, Ended, EntryFacts, EntryKind, Event, Finding, FindingSink, FullScanReason,
     Interest, ItemDone, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
-    ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, Pattern, PlaceSeen, PlanItem,
-    PointsError, Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, ScanPoint, ScanPoints,
+    ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, PastPoint, Pattern, PlaceSeen,
+    PlanItem, PointsError, Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, ScanPoint, ScanPoints,
     SettingDescriptor, SettingsStore, Sizes, StateId, StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text,
     TextKey, Timestamp, ToolCommand, ToolId, TrashState, TrashedItem, Unreadable, VolumeFacts, Volumes, WalkError,
     WalkMode, WalkProgress, WalkRequest, WalkSummary,
@@ -1014,7 +1014,7 @@ impl Fixture {
 }
 
 /// Keeps every point the engine tries to append, and whether `ScanFinished` was published before each; told to, it
-/// fails every append.
+/// fails every append. It answers the past it was given, or fails to, and counts the reads.
 #[derive(Debug, Default)]
 pub(crate) struct RecordingPoints {
     tried: Mutex<Vec<ScanPoint>>,
@@ -1022,12 +1022,37 @@ pub(crate) struct RecordingPoints {
     /// The engine's events, read at each append.
     events: Mutex<Option<Receiver<Event>>>,
     finished_first: Mutex<Vec<bool>>,
+    past: Vec<PastPoint>,
+    past_failure: Option<PointsError>,
+    reads: Mutex<usize>,
+    /// How many times the past was read before each append.
+    reads_before: Mutex<Vec<usize>>,
 }
 
 impl RecordingPoints {
     /// A port whose every append fails with `error`.
     pub(crate) fn failing(error: PointsError) -> Self {
         Self { failure: Some(error), ..Self::default() }
+    }
+
+    /// The history holds `past`, oldest first: what is appended is not added to it.
+    pub(crate) fn with_past(past: Vec<PastPoint>) -> Self {
+        Self { past, ..Self::default() }
+    }
+
+    /// A port whose every read of the past fails with `error`; it still appends.
+    pub(crate) fn failing_past(error: PointsError) -> Self {
+        Self { past_failure: Some(error), ..Self::default() }
+    }
+
+    /// How many times the past was read.
+    pub(crate) fn reads(&self) -> usize {
+        *self.reads.lock().unwrap()
+    }
+
+    /// How many times the past was read before each append, in order.
+    pub(crate) fn reads_before_appends(&self) -> Vec<usize> {
+        self.reads_before.lock().unwrap().clone()
     }
 
     /// From now on each append looks at `events` for a `ScanFinished` published before it.
@@ -1047,8 +1072,14 @@ impl ScanPoints for RecordingPoints {
             let finished = events.try_iter().any(|event| matches!(event, Event::ScanFinished { .. }));
             self.finished_first.lock().unwrap().push(finished);
         }
+        self.reads_before.lock().unwrap().push(self.reads());
         self.tried.lock().unwrap().push(point.clone());
         self.failure.clone().map_or(Ok(()), Err)
+    }
+
+    fn past(&self) -> Result<Vec<PastPoint>, PointsError> {
+        *self.reads.lock().unwrap() += 1;
+        self.past_failure.clone().map_or_else(|| Ok(self.past.clone()), Err)
     }
 }
 
@@ -1154,9 +1185,10 @@ mod tests {
     }
 
     mod negative {
-        use fresher_core::Pattern;
+        use fresher_core::{Pattern, PointsError, ScanPoints};
 
         use super::{ScriptedWalk, delivered};
+        use crate::testing::RecordingPoints;
 
         #[test]
         fn a_scripted_marker_does_not_match_a_folder_of_its_name() {
@@ -1166,15 +1198,23 @@ mod tests {
 
             assert!(found.is_empty(), "{found:?}");
         }
+
+        #[test]
+        fn a_past_that_fails_is_counted_as_a_read() {
+            let points = RecordingPoints::failing_past(PointsError::NewerVersion);
+
+            assert_eq!(points.past(), Err(PointsError::NewerVersion));
+            assert_eq!(points.reads(), 1);
+        }
     }
 
     mod positive {
         use std::path::PathBuf;
 
-        use fresher_core::Pattern;
+        use fresher_core::{PastPoint, Pattern, ScanPoints, Timestamp};
 
         use super::{ScriptedWalk, delivered};
-        use crate::testing::bytes;
+        use crate::testing::{RecordingPoints, bytes};
 
         #[test]
         fn a_scripted_marker_matches_the_interests_in_it_beside_a_folder() {
@@ -1190,6 +1230,22 @@ mod tests {
             );
 
             assert_eq!(found, [(1, PathBuf::from("/home/app")), (0, PathBuf::from("/home/app/node_modules"))]);
+        }
+
+        #[test]
+        fn the_past_given_is_answered_at_every_read() {
+            let past = vec![PastPoint {
+                at: Timestamp::from_secs(7),
+                macos: None,
+                categories: Vec::new(),
+                empty: Vec::new(),
+                apps: Vec::new(),
+                folders: Vec::new(),
+            }];
+            let points = RecordingPoints::with_past(past.clone());
+
+            assert_eq!((points.past(), points.past()), (Ok(past.clone()), Ok(past)));
+            assert_eq!(points.reads(), 2);
         }
     }
 }

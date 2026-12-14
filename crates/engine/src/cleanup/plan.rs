@@ -204,7 +204,7 @@ fn refused(finding: &Finding) -> Option<SkipReason> {
 }
 
 /// Every path `removal` acts on: its one path, every part of an item of several paths, none for a tool's.
-fn removal_parts(removal: &Removal) -> &[PathBuf] {
+pub(crate) fn removal_parts(removal: &Removal) -> &[PathBuf] {
     match removal {
         Removal::MoveToTrash(path) | Removal::EmptyFolder(path) => std::slice::from_ref(path),
         Removal::MoveTogether(parts) => parts.all(),

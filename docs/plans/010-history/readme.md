@@ -1,10 +1,11 @@
 # 010 — History: growth, the timeline and the analyzers
 
-**Status:** 📝 draft · **Version:** 0.5.0 · **Date:** 2026-12-04 · **Modules:** core, store, engine, app/tauri, app/ui, sandbox,
-e2e, docs
+**Status:** 🔨 in progress · **Version:** 0.5.0 · **Date:** 2026-12-14 · **Modules:** core, store, engine, modules,
+app/tauri, app/ui, testing, sandbox, e2e, docs
 
-A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
-`00-design.md` are written when the draft is approved.
+Approved by the user on 2026-12-14. Below is the draft of the whole plan as approved. The parts are designed one at a
+time, in the order of the 0.5.0 roadmap ([`../README.md`](../README.md)): [`00-design.md`](./00-design.md) holds part 01,
+growth, in full, and where the two differ the design wins.
 
 ## Intent
 
@@ -69,15 +70,14 @@ states, so it works for the dates where a state is still kept; elsewhere the com
 Growth next to each category and app on the overview; a history screen with the timeline and its gaps; a comparison of
 two dates.
 
-## Plans (after approval)
+## Plans
 
-| #   | Plan              | What                                                            |
-| --- | ----------------- | --------------------------------------------------------------- |
-| 01  | Growth            | growth since the last point and "cleaned by you", on the badges (the points: plan 056) |
-| 02  | States and thinning | not in 0.5.0: the retention policy inside the budget          |
-| 03  | Comparing         | the merge pass, roll-up, attribution, "what came back"          |
-| 04  | History screen    | the timeline charts, the comparison                             |
-| 05  | Analyzers         | steady growth and "came back after a cleanup", with their rates |
+| #   | Plan                            | Status         | What                                                                                        |
+| --- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------- |
+| 01  | [Growth](./01-growth/readme.md) | 🔨 in progress | what grew since an earlier scan, and what the user cleaned, on Clean up and Apps; not walked |
+| 02  | Charts and two dates            | 📝 draft       | the History charts and the comparison of two dates, from the points; mockups first          |
+| 03  | Analyzers                       | 📝 draft       | "keeps growing" and "came back after a cleanup", with their rates; three points at least    |
+| 04  | States and folder comparison    | ⏸ hold         | not in 0.5.0: folder trees, their retention, the merge pass, the comparison down to folders |
 
 Depends on plans 002, 003, 004 and, for "what came back", 008.
 
@@ -99,8 +99,11 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
   folders are out of 0.5.0**: a state of the user's home takes 6 MB, so the about 18 states of "Two kinds of memory" would take
   about 108 MB against the 50 MB budget of the app's data. The sections above that need states wait for a later plan.
 - 2026-12-14, the user: each point also keeps the **macOS version**, so growth across a system update can be named.
+- 2026-12-14, the user (translated): "start the implementation, work autonomously, take the recommended decisions".
 
 ## Agent's calls (to check)
+
+Those of part 01 are in [`00-design.md`](./00-design.md). Of the draft:
 
 1. **Points for ever, states thinned**: the full detail of old scans is given up to keep the disk clean.
 2. **Files, not SQLite** (see plan 002, call 1); revisited only if the queries outgrow a merge pass.
@@ -111,4 +114,14 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
 
 ## Conclusions
 
-Not written yet.
+Part 01, growth, is built (2026-12-14, on `feat/010-history`); its conclusions are in
+[`01-growth/readme.md`](./01-growth/readme.md#conclusions). It was merged into `main` before the user's walk, at the
+user's word (2026-12-14); the walk is below. The charts and the analyzers (parts 02 and 03) are not designed yet, so the
+plan stays in progress and goes on in a new branch.
+
+### The walk of growth
+
+1. `rm -rf sandbox/growth && npm run dev:sandbox -- growth`, with `EXPECTED.md`:
+   [GR-01 to GR-04](../../test-cases/growth.md).
+2. A real scan, and another a day later: GR-05. Is each line true? Is 100 MB the right threshold?
+3. The agent's calls of [`00-design.md`](./00-design.md#agents-calls-to-check), to confirm or overrule.

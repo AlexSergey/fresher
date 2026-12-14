@@ -105,7 +105,9 @@ mod negative {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
 
-    use fresher_core::{CleanupId, CleanupJournal, Ended, JournalError, JournalProblem, JournalState, RecordedOutcome};
+    use fresher_core::{
+        CleanupId, CleanupJournal, Ended, JournalError, JournalProblem, JournalState, RecordedOutcome, Timestamp,
+    };
 
     use super::{Folder, HEADER, append, fixture, syncs};
     use crate::journal::MIGRATIONS;
@@ -303,6 +305,22 @@ mod negative {
     }
 
     #[test]
+    fn a_cleanup_begun_before_the_moment_is_not_given() {
+        let folder = Folder::new();
+        let journal = folder.journal();
+        let mut early = sample::begin(1);
+        early.at = Timestamp::from_secs(99);
+        journal.begin(&early).unwrap();
+
+        assert_eq!(journal.since(Timestamp::from_secs(100)), Ok(vec![]));
+    }
+
+    #[test]
+    fn a_journal_without_a_file_gives_none() {
+        assert_eq!(Folder::new().journal().since(Timestamp::from_secs(0)), Ok(vec![]));
+    }
+
+    #[test]
     fn an_unknown_cleanup_reads_as_none() {
         let folder = Folder::new();
         fs::write(folder.current(), fixture()).unwrap();
@@ -319,11 +337,71 @@ mod positive {
     use std::path::PathBuf;
 
     use fresher_core::{
-        CleanupId, CleanupJournal, Ended, JournalState, Method, PutBackOutcome, RecordedOutcome, SkipCode,
+        CleanupId, CleanupJournal, Ended, JournalState, Method, PutBackOutcome, RecordedOutcome, SkipCode, Timestamp,
     };
 
     use super::{Folder, HEADER, fixture};
     use crate::journal::records::sample;
+
+    #[test]
+    fn the_moment_itself_is_given() {
+        let folder = Folder::new();
+        let journal = folder.journal();
+        journal.begin(&sample::begin(1)).unwrap();
+        let at = sample::begin(1).at;
+
+        let given = journal.since(at).unwrap();
+
+        assert_eq!(given.iter().map(|cleanup| cleanup.cleanup.get()).collect::<Vec<_>>(), [1]);
+        assert_eq!(journal.since(Timestamp::from_secs(at.secs() + 1)), Ok(vec![]));
+    }
+
+    #[test]
+    fn the_previous_generation_is_read_too() {
+        let folder = Folder::new();
+        let journal = folder.journal_with_generation(100);
+        for _ in 0..2 {
+            let id = journal.begin(&sample::begin(1)).unwrap();
+            journal.end(&sample::end(id)).unwrap();
+        }
+
+        let given = journal.since(Timestamp::from_secs(0)).unwrap();
+
+        assert!(folder.previous().exists());
+        assert_eq!(given.iter().map(|cleanup| cleanup.cleanup.get()).collect::<Vec<_>>(), [1, 2]);
+    }
+
+    #[test]
+    fn a_put_back_after_the_rotation_is_given_with_its_cleanup_of_the_previous_generation() {
+        let folder = Folder::new();
+        let journal = folder.journal_with_generation(100);
+        let id = journal.begin(&sample::begin(1)).unwrap();
+        journal.item(&sample::moved(id, 0)).unwrap();
+        journal.end(&sample::end(id)).unwrap();
+        let next = journal.begin(&sample::begin(1)).unwrap();
+        assert!(folder.previous().exists());
+        assert!(journal.since(Timestamp::from_secs(0)).unwrap()[0].cleaned(0));
+
+        journal.put_back(&sample::put_back(id, 0, PutBackOutcome::PutBack)).unwrap();
+
+        let given = journal.since(Timestamp::from_secs(0)).unwrap();
+        assert_eq!(given.iter().map(|cleanup| cleanup.cleanup).collect::<Vec<_>>(), [id, next]);
+        assert!(!given[0].cleaned(0));
+    }
+
+    #[test]
+    fn an_interrupted_cleanup_is_given_with_the_items_it_recorded() {
+        let folder = Folder::new();
+        let journal = folder.journal();
+        let id = journal.begin(&sample::begin(2)).unwrap();
+        journal.item(&sample::moved(id, 0)).unwrap();
+
+        let given = journal.since(Timestamp::from_secs(0)).unwrap();
+
+        assert_eq!(given.len(), 1);
+        assert_eq!(given[0].end, None);
+        assert_eq!((given[0].outcome(0), given[0].outcome(1)), (RecordedOutcome::Moved, RecordedOutcome::Unknown));
+    }
 
     #[test]
     fn ids_continue_from_the_highest_in_the_file() {

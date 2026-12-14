@@ -14,7 +14,10 @@ use fresher_core::{
 };
 
 use crate::claims::Claims;
+use crate::cleanup::CleanedSums;
+use crate::growth::KeptGrowth;
 use crate::largest::ItemsSlot;
+use crate::seen::Seen;
 use crate::settings::Ignored;
 use crate::storage::attribution::AppPlaces;
 use crate::storage::roots::RootVolumes;
@@ -45,6 +48,8 @@ pub(crate) struct Results {
     /// The places the current scan walks outside its roots.
     walked: Vec<Place>,
     limited: BTreeSet<CategoryId>,
+    /// The categories the scan's access makes unavailable: nothing is known of what they hold.
+    unavailable: BTreeSet<CategoryId>,
     next_id: Option<u32>,
     last: Option<LastScan>,
     state: Option<Arc<dyn DiskState>>,
@@ -78,6 +83,8 @@ pub(crate) struct Results {
     described: Vec<Described>,
     /// The scan `described` is of: the last one begun.
     described_scan: Option<ScanId>,
+    /// What grew since an earlier scan, of the last scan begun: kept at its end, `None` until then.
+    growth: Option<Arc<KeptGrowth>>,
 }
 
 impl fmt::Debug for Results {
@@ -94,6 +101,7 @@ impl fmt::Debug for Results {
             .field("roots", &self.roots)
             .field("walked", &self.walked)
             .field("limited", &self.limited)
+            .field("unavailable", &self.unavailable)
             .field("next_id", &self.next_id)
             .field("last", &self.last)
             .field("state", &self.state.as_ref().map(|state| state.id()))
@@ -111,6 +119,7 @@ impl fmt::Debug for Results {
             .field("claims", &self.claims.is_some())
             .field("described", &self.described.len())
             .field("described_scan", &self.described_scan)
+            .field("growth", &self.growth.is_some())
             .finish()
     }
 }
@@ -140,6 +149,7 @@ impl Results {
             roots: Vec::new(),
             walked: Vec::new(),
             limited: BTreeSet::new(),
+            unavailable: BTreeSet::new(),
             next_id: Some(1),
             last: None,
             state: None,
@@ -157,6 +167,7 @@ impl Results {
             claims: None,
             described: Vec::new(),
             described_scan: None,
+            growth: None,
         }
     }
 
@@ -178,17 +189,36 @@ impl Results {
         places.clone_into(&mut self.walked);
         self.volumes = volumes;
         self.limited.clear();
+        self.unavailable.clear();
         self.claims = None;
         self.described.clear();
         self.described_scan = Some(scan);
+        self.growth = None;
         self.scanning = true;
         self.scan_settings = settings;
         self.next_id
     }
 
-    /// The scan's access hides part of `categories`: their totals are partial.
-    pub(crate) fn limit(&mut self, categories: BTreeSet<CategoryId>) {
-        self.limited = categories;
+    /// The scan's access hides part of the `limited` categories, whose totals are partial, and all of the
+    /// `unavailable` ones.
+    pub(crate) fn limit(&mut self, limited: BTreeSet<CategoryId>, unavailable: BTreeSet<CategoryId>) {
+        self.limited = limited;
+        self.unavailable = unavailable;
+    }
+
+    /// Whether the scan's access hides part of `category`.
+    pub(crate) fn is_limited(&self, category: CategoryId) -> bool {
+        self.limited.contains(&category)
+    }
+
+    /// Whether the scan's access hides all of `category`.
+    pub(crate) fn is_unavailable(&self, category: CategoryId) -> bool {
+        self.unavailable.contains(&category)
+    }
+
+    /// Whether the ignore lists or the High switch leave `category` out whole.
+    pub(crate) fn hides_category(&self, category: CategoryId) -> bool {
+        self.ignored.hides_category(category) || self.withheld.hides_category(category)
     }
 
     pub(crate) fn append(&mut self, batch: &[Finding]) {
@@ -291,7 +321,53 @@ impl Results {
         if self.ignored != ignored {
             self.shares = Arc::new(OnceLock::new());
         }
+        if let Some(growth) = &mut self.growth {
+            Arc::make_mut(growth).follow(&ignored, &self.findings);
+        }
         self.ignored = ignored;
+    }
+
+    /// Keeps the growth of the scan that ends, less what the ignore lists hide since its point was made.
+    pub(crate) fn keep_growth(&mut self, growth: Option<KeptGrowth>) {
+        self.growth = growth.map(|mut growth| {
+            growth.follow(&self.ignored, &self.findings);
+            Arc::new(growth)
+        });
+    }
+
+    /// What grew since an earlier scan; `None` when nothing could be compared.
+    pub(crate) fn growth(&self) -> Option<&KeptGrowth> {
+        self.growth.as_deref()
+    }
+
+    /// The disk changed at `paths`: the growth of whatever is there is told no more, nor is that of `categories`, of
+    /// the categories of `acted` (findings or picks still here) and of those found at, above or below a path.
+    pub(crate) fn touch_growth(
+        &mut self,
+        paths: &[PathBuf],
+        mut categories: BTreeSet<CategoryId>,
+        acted: &[FindingId],
+    ) {
+        let Some(growth) = &mut self.growth else { return };
+        let acted = acted.iter().filter_map(|&id| by_id(&self.findings, id).or_else(|| by_id(&self.own, id)));
+        categories.extend(acted.map(|finding| finding.finding().category()));
+        Arc::make_mut(growth).touch(paths, categories, &self.findings);
+    }
+
+    /// The `apps` were uninstalled: their growth is told no more, whatever stays of their data.
+    pub(crate) fn forget_growth_of(&mut self, apps: &[BundleId]) {
+        if let Some(growth) = &mut self.growth
+            && !apps.is_empty()
+        {
+            Arc::make_mut(growth).forget_apps(apps);
+        }
+    }
+
+    /// Keeps what the user cleaned, read from the journal again; `None` when there was no growth to read it for.
+    pub(crate) fn keep_cleaned_sums(&mut self, cleaned: Option<CleanedSums>) {
+        if let (Some(growth), Some(cleaned)) = (&mut self.growth, cleaned) {
+            Arc::make_mut(growth).set_cleaned(cleaned);
+        }
     }
 
     /// How many entries the ignore lists hold.
@@ -492,6 +568,7 @@ impl Results {
             volumes: self.state_volumes.clone(),
             walked: Arc::clone(&self.state_walked),
             findings: Arc::clone(&self.state_findings),
+            growth: self.growth.clone(),
             accounts: Arc::clone(&self.state_accounts),
         })
     }
@@ -611,6 +688,49 @@ impl Results {
         (categories.filter_map(|category| totals.remove(&category.id())).collect(), found)
     }
 
+    /// Everything the scan saw of each category, whatever is offered of it: its shown findings `counts` keeps, each
+    /// with its own sizes (one at or below another of the same category left out), and the left-outs of `seen` the
+    /// ignore lists do not hide. A left-out is counted as reported, so a module must not report one inside its own
+    /// finding. A category the scan's access limited, or not seen in full, is partial, with nothing seen too, and so is
+    /// what was seen of an unavailable one. A category hidden whole has no entry.
+    pub(crate) fn wholes(&self, seen: &Seen, counts: impl Fn(&Finding) -> bool) -> BTreeMap<CategoryId, Sizes> {
+        let mut wholes: BTreeMap<CategoryId, Sizes> = BTreeMap::new();
+        let mut see = |category: CategoryId, sizes: Sizes| {
+            let whole = wholes.entry(category).or_insert(Sizes::ZERO);
+            *whole = add(*whole, sizes);
+        };
+        let mut at_paths: Vec<(CategoryId, &Path, Sizes)> = Vec::new();
+        for finding in self.shown().filter(|finding| counts(finding)) {
+            let new = finding.finding();
+            match path(finding) {
+                Some(path) => at_paths.push((new.category(), path, new.sizes())),
+                None => see(new.category(), new.sizes()),
+            }
+        }
+        // Sorted by components, a path's descendants follow it: only the first of each run is topmost.
+        at_paths.sort_by_key(|&(category, path, _)| (category, path));
+        let mut topmost: Option<(CategoryId, &Path)> = None;
+        for (category, path, sizes) in at_paths {
+            if !topmost.is_some_and(|(of, above)| of == category && path.starts_with(above)) {
+                topmost = Some((category, path));
+                see(category, sizes);
+            }
+        }
+        for item in seen.left_out.iter().filter(|item| !self.ignored.hides_place(item.category, &item.path)) {
+            see(item.category, item.sizes);
+        }
+        for &category in self.limited.iter().chain(&seen.in_part) {
+            see(category, Sizes { completeness: Completeness::Partial, ..Sizes::ZERO });
+        }
+        for (category, whole) in &mut wholes {
+            if self.unavailable.contains(category) {
+                whole.completeness = whole.completeness.max(Completeness::Partial);
+            }
+        }
+        wholes.retain(|&category, _| !self.hides_category(category));
+        wholes
+    }
+
     #[cfg(test)]
     pub(crate) const fn set_next_id(&mut self, next_id: Option<u32>) {
         self.next_id = next_id;
@@ -638,6 +758,8 @@ pub(crate) struct Committed {
     pub(crate) gone: Arc<[PathBuf]>,
     /// The paths the cleanups removed whole since the state was kept, in order.
     pub(crate) cleaned: Arc<[Cleaned]>,
+    /// What grew since an earlier scan, as it stands now.
+    pub(crate) growth: Option<Arc<KeptGrowth>>,
     shares: Arc<OnceLock<Shares>>,
     ignored: Ignored,
     withheld: Arc<Withheld>,

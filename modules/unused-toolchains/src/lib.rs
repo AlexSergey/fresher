@@ -80,7 +80,8 @@ impl UnusedToolchainsModule {
                 Ok::<_, IdError>(
                     CategoryDescriptor::new(CategoryId::new(id, category)?, danger)
                         .with_icon(CategoryIcon::Toolchain)
-                        .with_needs(needs()),
+                        .with_needs(needs())
+                        .counted_by_status(),
                 )
             })
             .collect::<Result<Vec<_>, _>>()?;

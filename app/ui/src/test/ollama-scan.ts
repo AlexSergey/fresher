@@ -144,6 +144,7 @@ export const OLLAMA_TOTALS: Overview['totals'] = [
 
 const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   found: sized(found),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

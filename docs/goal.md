@@ -67,7 +67,8 @@ Beyond plain caches, the rules recognize leftovers that generic tools miss, for 
 The app keeps its own state in small versioned files in its own folder, with nothing to install (plan
 [002](./plans/002-base-architecture/readme.md)). It keeps the last two scans (plan 004) and a history point per scan
 (plan 010); a scan is compared against them and the app shows which apps and categories grew, by how much, and since
-when — so an app that keeps accumulating junk is named, not guessed.
+when — so an app that keeps accumulating junk is named, not guessed. Clean up and Apps show what grew since an earlier
+scan, and say nothing where Fresher cannot tell.
 
 ### 6. A simple, premium interface
 

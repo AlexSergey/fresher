@@ -118,6 +118,7 @@ impl Report {
         };
         let (named, left_out) = match verdict {
             Verdict::NotClaimed => return,
+            Verdict::NotJudged => return out.not_judged(category.id(), &candidate.path),
             Verdict::LeftOut(reason, named, subject) => (named, Some((*reason, subject.clone()))),
             Verdict::Offered(named) => (named, None),
         };

@@ -105,11 +105,12 @@ mod negative {
     }
 
     #[test]
-    fn a_collapsed_folder_on_the_way_is_unread() {
+    fn a_collapsed_folder_on_the_way_leaves_the_place_unknown_and_not_complete() {
         let (mut tree, library, _) = home();
         tree.mark(library, Flag::Collapsed).unwrap();
 
-        assert_eq!(seen(tree, "/home/Library/Caches/*"), Some(PlaceSeen::Unread));
+        assert_eq!(seen(tree, "/home/Library/Caches/*"), Some(PlaceSeen::Folded));
+        assert!(!PlaceSeen::Folded.is_complete());
     }
 
     #[test]

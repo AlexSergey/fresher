@@ -14,6 +14,7 @@
 
 mod case;
 mod demo;
+mod earlier;
 mod error;
 mod expected;
 mod generate;
@@ -34,6 +35,7 @@ pub use case::{
     MapExpectation, MapPartName, SuggestionLine, merged_settings,
 };
 pub use demo::{Demo, DemoAgreement, DemoOnboarding, DemoSizes, DemoVolume};
+pub use earlier::{Earlier, GrewExpectation, GrewKind};
 pub use error::{CaseError, SandboxError};
 pub use generate::{Generated, LeftOutFile, generate, generate_leaving_out, without_clashes};
 pub use largest::{LargestExpectation, Shown};

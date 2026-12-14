@@ -37,7 +37,7 @@ const renderGroups = async (totals: readonly CategoryTotal[] = TOTALS): Promise<
   });
   render(
     <AppProviders store={store}>
-      <ScanGroups access={new Map()} totals={totals} />
+      <ScanGroups access={new Map()} growth={null} totals={totals} />
     </AppProviders>,
   );
   await vi.waitFor(() => {

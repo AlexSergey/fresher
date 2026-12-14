@@ -61,6 +61,7 @@ fn listed(index: u32, name: &str, size: u64, last_used: Option<u64>, copy_of: Op
         offer: AppOffer::Offered,
         copy_of: copy_of.map(id),
         badge: None,
+        grew: None,
     }
 }
 

@@ -91,6 +91,7 @@ const totalsOf = (findings: readonly Finding[], categories: readonly string[]): 
 // What `get_overview` answers while a scan has streamed `findings` so far: their totals and their sum, still scanning.
 export const scanningOverviewOf = (findings: readonly Finding[]): Overview => ({
   found: findings.reduce((sum, finding) => add(sum, finding.sizes), complete(0)),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,
@@ -145,6 +146,7 @@ export const largeScan = ({
     findings,
     overview: {
       found: findings.reduce((sum, finding) => add(sum, finding.sizes), complete(0)),
+      growth: null,
       hiddenModules: [],
       ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
       lastScan: {

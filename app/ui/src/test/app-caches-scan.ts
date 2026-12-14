@@ -157,6 +157,7 @@ export const APP_CACHES_TOTALS: Overview['totals'] = [
 
 export const APP_CACHES_OVERVIEW: Overview = {
   found: sized(1_140 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

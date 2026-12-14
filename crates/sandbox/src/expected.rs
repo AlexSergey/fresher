@@ -6,6 +6,7 @@ use fresher_core::{
     Access, Capability, ChoiceView, DangerLevel, Dictionary, HighLevel, InsightSection, LeftOutKind, ModuleId, Sizes,
     SkipCode, Timestamp, UninstallChoice, core_dictionary, step_key,
 };
+use fresher_diagnostics::utc_date;
 use fresher_testing::{AppBundle, Stated, StatedFlag, StatedKind, StatedOwner};
 
 use crate::generate::LeftOutFile;
@@ -13,8 +14,9 @@ use crate::stated_process::StatedProcess;
 use crate::stated_system::StatedSystem;
 use crate::world::folder_name;
 use crate::{
-    AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LargestExpectation,
-    LeftOutExpectation, MapExpectation, MapPartName, Shown, SuggestionLine, Uninstall, UninstallExpectation,
+    AfterCleanup, Case, CaseFile, CaseKind, Earlier, Expectation, GrewExpectation, GrewKind, HeldExpectation,
+    InsightExpectation, LargestExpectation, LeftOutExpectation, MapExpectation, MapPartName, Shown, SuggestionLine,
+    Uninstall, UninstallExpectation,
 };
 
 /// The header's sentence on the agreement every fresh sandbox asks for before its first cleanup.
@@ -57,6 +59,9 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     if let Some(system) = files.iter().find_map(CaseFile::system) {
         let _ = write!(text, "{}", system_sentence(system));
     }
+    let earlier = files.iter().find_map(CaseFile::earlier);
+    let since = earlier.map(|earlier| day(earlier.at(now))).unwrap_or_default();
+    text.extend(earlier.map(|earlier| earlier_sentence(earlier, &since)));
     if files.len() > 1 {
         let named: Vec<String> =
             files.iter().filter(|file| sets_the_world(file)).map(|file| format!("`{}`", file.feature())).collect();
@@ -127,9 +132,7 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
                 }
                 let _ = writeln!(text, "  - {}", uninstall_sentence(uninstall, case, texts.as_ref()));
             }
-            for insight in case.insights() {
-                let _ = writeln!(text, "  - {}", insight_sentence(insight));
-            }
+            write_insights_and_grown(&mut text, case, &since);
         }
     }
     if !left_out.is_empty() {
@@ -165,6 +168,16 @@ fn write_left_out_and_held(text: &mut String, case: &Case) {
     }
     for held in case.held() {
         let _ = writeln!(text, "  - {}.", held_sentence(held));
+    }
+}
+
+/// One line for each insight the case expects, and for each thing it expects to have grown, or not, since `since`.
+fn write_insights_and_grown(text: &mut String, case: &Case, since: &str) {
+    for insight in case.insights() {
+        let _ = writeln!(text, "  - {}", insight_sentence(insight));
+    }
+    for grew in case.grew() {
+        let _ = writeln!(text, "  - {}", grew_sentence(grew, since));
     }
 }
 
@@ -246,6 +259,39 @@ fn system_sentence(system: &StatedSystem) -> String {
          it; nothing of them can be selected.\n",
         stated.join(" and ")
     )
+}
+
+/// The header's sentence on the scan the sandbox already has in its history, made on the day `since`.
+fn earlier_sentence(earlier: &Earlier, since: &str) -> String {
+    let macos = earlier.macos().map_or_else(String::new, |version| format!(", on macOS {version},"));
+    format!(
+        "\nThe sandbox already has a scan of {since}{macos} in its history: after your scan, Clean up says what grew \
+         since then.\n"
+    )
+}
+
+/// What the first overview after the scan says of something's growth since the earlier scan of the day `since`.
+fn grew_sentence(grew: &GrewExpectation, since: &str) -> String {
+    let name = grew.name();
+    match (grew.kind(), grew.shown()) {
+        (GrewKind::App | GrewKind::Folder, true) => {
+            format!("Clean up, What grew since {since}: {name} is listed.")
+        }
+        (GrewKind::App | GrewKind::Folder, false) => {
+            format!("Clean up, What grew since {since}: {name} is not listed.")
+        }
+        (GrewKind::Category, true) => format!("On Clean up, the tile of '{name}' says it grew since {since}."),
+        (GrewKind::Category, false) => format!("On Clean up, the tile of '{name}' does not say it grew."),
+    }
+}
+
+/// The day of `time` as the app writes it, `Dec 6, 2026`, in UTC: near midnight the app's, in the Mac's own time zone,
+/// may be the day beside it.
+fn day(time: Timestamp) -> String {
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let (year, month, day) = utc_date(time);
+    let month = (1..).zip(MONTHS).find(|&(number, _)| number == month).map_or("", |(_, name)| name);
+    format!("{month} {day}, {year}")
 }
 
 /// `count` bytes, and in GiB when it is a whole number of them.
@@ -718,12 +764,50 @@ reason = "in-use"
     mod positive {
         use std::path::Path;
 
-        use fresher_core::SkipCode;
+        use fresher_core::{SkipCode, Timestamp};
         use serde::Deserialize;
+
+        use crate::expected::day;
 
         #[derive(Deserialize)]
         struct Reason {
             reason: SkipCode,
+        }
+
+        #[test]
+        fn the_checklist_names_what_grew() {
+            const EARLIER: &str = "[earlier]\nage = \"8d\"\nmacos = \"27.1\"\n\n[[case]]\nname = \"a look-alike";
+            const GREW: &str = "path = \"home/other.bin\"\n\
+                [[case.grew]]\nkind = \"app\"\nname = \"Recorder\"\nshown = true\n\
+                [[case.grew]]\nkind = \"folder\"\nname = \"Interviews\"\nshown = false\n\
+                [[case.grew]]\nkind = \"category\"\nname = \"trial.caches\"\nshown = true\n";
+            let cases =
+                CASES.replace("[[case]]\nname = \"a look-alike", EARLIER).replace("path = \"home/other.bin\"\n", GREW);
+            let file = CaseFile::parse(&cases).unwrap();
+
+            let text = checklist(&[file], &[], Path::new("/box"), super::now());
+
+            for line in [
+                "The sandbox already has a scan of Dec 24, 2025, on macOS 27.1, in its history",
+                "  - Clean up, What grew since Dec 24, 2025: Recorder is listed.\n",
+                "  - Clean up, What grew since Dec 24, 2025: Interviews is not listed.\n",
+                "  - On Clean up, the tile of 'trial.caches' says it grew since Dec 24, 2025.\n",
+            ] {
+                assert!(text.contains(line), "{line}\n{text}");
+            }
+        }
+
+        #[test]
+        fn a_day_is_written_as_the_app_writes_it() {
+            for (seconds, written) in [
+                (0, "Jan 1, 1970"),
+                (951_782_400, "Feb 29, 2000"),
+                (951_868_800, "Mar 1, 2000"),
+                (1_767_225_599, "Dec 31, 2025"),
+                (1_796_515_200, "Dec 6, 2026"),
+            ] {
+                assert_eq!(day(Timestamp::from_secs(seconds)), written);
+            }
         }
 
         // The names in the checklist are the names a case file's `reason` takes.

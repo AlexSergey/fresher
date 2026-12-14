@@ -245,6 +245,30 @@ pub enum CaseError {
         "the setting `{key}` is the first-run answer: a sandbox starts as a first run (a demo world may say `onboarding`)"
     )]
     FirstRunSetting { key: String },
+    /// The `age` of `[earlier]` is no age, or not before the sandbox's moment.
+    #[error("`[earlier]`: the age {age:?} is not one before the sandbox's moment, such as \"8d\"")]
+    EarlierAge { age: String },
+    /// The `macos` of `[earlier]` is no version.
+    #[error("`[earlier]`: {value:?} is not a macOS version, such as \"27.1\"")]
+    EarlierMacos { value: String },
+    /// An `[[earlier.app]]` whose id the core refuses.
+    #[error("`[[earlier.app]]`: {id:?} is not a bundle id")]
+    EarlierApp { id: String },
+    /// A folder of the earlier scan, or of one of its apps, that is not one plain name.
+    #[error("`[earlier]`: the folder {name:?} is not one plain name")]
+    EarlierFolder { name: String },
+    /// An `[[earlier.category]]` whose id the core refuses.
+    #[error("`[[earlier.category]]`: the category {category:?} is refused: {source}")]
+    EarlierCategory { category: String, source: IdError },
+    /// An `[[earlier.category]]` no module has, or has with another revision: it would never be compared.
+    #[error("`[[earlier.category]]`: no module has the category `{category}` with the revision {revision}")]
+    EarlierUnknownCategory { category: String, revision: u32 },
+    /// A `[[case.grew]]` whose name is no folder's plain name, no category id or empty.
+    #[error("case \"{case}\": `grew` names {name:?}, which is not what its kind says")]
+    GrewName { case: String, name: String },
+    /// A `[[case.grew]]` in a file without `[earlier]`: nothing grew since no scan.
+    #[error("case \"{case}\": `grew` needs the file's `[earlier]`")]
+    GrewWithoutEarlier { case: String },
     /// Two case files set one setting to different values: a sandbox has one value.
     #[error("the setting `{key}` is set to different values by two case files; a sandbox has one")]
     SettingTwice { key: String },
@@ -257,11 +281,11 @@ pub enum CaseError {
     /// A scenery case in a case file without a `[demo]` header.
     #[error("case \"{case}\": a scenery case belongs to a demo world; its case file needs a `[demo]` header")]
     SceneryOutsideDemo { case: String },
-    /// A scenery case with `[case.expect]`, `[case.map]`, `[case.uninstall]`, `[[case.left-out]]`, `[[case.held]]`
-    /// or `[[case.insight]]`: nothing it shows is checked.
+    /// A scenery case with `[case.expect]`, `[case.map]`, `[case.uninstall]`, `[[case.left-out]]`, `[[case.held]]`,
+    /// `[[case.insight]]` or `[[case.grew]]`: nothing it shows is checked.
     #[error(
         "case \"{case}\": a scenery case is not checked; remove its `expect`, `map`, `uninstall`, `left-out`, \
-         `held` and `insight`"
+         `held`, `insight` and `grew`"
     )]
     SceneryWithExpectation { case: String },
     /// The `[demo]` header breaks a check; the reason names the field.
@@ -326,6 +350,9 @@ pub enum SandboxError {
     /// The case files' settings could not be written into the data folder's settings file.
     #[error("cannot write the settings of the cases: {reason}")]
     Settings { reason: String },
+    /// The case files' earlier scan could not be written into the data folder's history.
+    #[error("cannot write the earlier scan of the cases: {reason}")]
+    History { reason: String },
     /// The sandbox's `world.toml` is not of the world's format or names an app the app would not read.
     #[error("{path} is not a valid world: {reason}")]
     World { path: PathBuf, reason: String },

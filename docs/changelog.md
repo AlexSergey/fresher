@@ -6,6 +6,20 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### What grew
+
+- **See what takes more room than before**: after a scan, Clean up shows "What grew since" an earlier scan, with the
+  apps and folders that grew the most, the largest first, and says when a macOS update came in between.
+- **On the tiles and in Apps too**: a category's tile says by how much it grew, and an app's row by how much its data
+  grew.
+- **What you cleaned counts**: Fresher adds up what you cleaned with it since then. What you put back is not counted.
+- **It needs an earlier scan**, made the day before or longer ago. Your scans with 0.3.0 and 0.4.0 already count for
+  folders; apps and categories speak from the second scan with this version, at least a day after the first.
+- **Apps need Full Disk Access**: only with it may Fresher read the data of other apps, so without it only folders and
+  categories are said to grow, never an app.
+- **No guesses**: when two scans cannot be compared, for example because Fresher was allowed into more folders since,
+  it says nothing about that part. Growth under 100 MB is not shown, and what you ignore is never named.
+
 ### Suggestions
 
 - **Suggestions is lighter**: its five sections are tabs now, each with the number of things worth a look, and a press

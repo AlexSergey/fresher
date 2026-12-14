@@ -61,6 +61,7 @@ mod negative {
 
     use super::{Built, MIB, names};
     use crate::state::tests::committed;
+    use crate::tree::node::{Flag, NodeIndex};
 
     #[test]
     fn an_empty_query_finds_nothing() {
@@ -73,6 +74,24 @@ mod negative {
         assert_eq!(names(&state.search("", 10)), Vec::<&str>::new());
         assert_eq!(names(&state.search("  \t", 10)), Vec::<&str>::new());
         assert_eq!(state.heap_bytes(), before, "a query that finds nothing builds no copy");
+    }
+
+    #[test]
+    fn a_folder_shut_or_read_in_part_is_not_listed_in_full() {
+        let flags = [Flag::Avoided, Flag::OtherVolume, Flag::Incomplete, Flag::Opaque, Flag::Collapsed];
+        for flag in flags {
+            let mut built = Built::new();
+            let root = built.root;
+            let inner = built.folder(root, "inner");
+            let file = built.file(root, "file", MIB);
+            built.tree.mark(inner, flag).unwrap();
+            let state = built.state();
+            let listed = |index: NodeIndex| state.listed_in_full(state.id_of(index).unwrap());
+
+            assert!(!listed(inner), "{flag:?}");
+            assert!(listed(root), "what is inside does not matter: {flag:?}");
+            assert!(!listed(file), "no folder");
+        }
     }
 
     #[test]

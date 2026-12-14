@@ -98,7 +98,9 @@ impl AppLeftoversModule {
             .into_iter()
             .map(|(category, danger)| {
                 Ok::<_, IdError>(
-                    CategoryDescriptor::new(CategoryId::new(id, category)?, danger).with_icon(icon(category)),
+                    CategoryDescriptor::new(CategoryId::new(id, category)?, danger)
+                        .with_icon(icon(category))
+                        .counted_by_status(),
                 )
             })
             .collect::<Result<Vec<_>, _>>()?;

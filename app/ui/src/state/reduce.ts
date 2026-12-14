@@ -39,6 +39,8 @@ export type CoreAction =
   | { readonly status: AccessStatus; readonly type: 'access-checked' }
   | { readonly status: AccessStatus; readonly type: 'access-loaded' }
   | { readonly storageMap: StorageMap; readonly type: 'storage-map-loaded' }
+  // Items of a cleanup were put back: what was cleaned since an earlier scan is counted again.
+  | { readonly type: 'cleanups-changed' }
   // The demo player (demo/start.ts) began to play a scenario.
   | { readonly type: 'demo-started' }
   // "Open System Settings" was pressed for Full Disk Access.
@@ -149,6 +151,7 @@ export const INITIAL_STATE: CoreState = {
 const withoutFindings = (overview: Overview, status: EngineStatus): Overview => ({
   ...overview,
   found: NO_SIZES,
+  growth: null,
   status,
   suggestions: [],
   suggestionsTotal: { lines: 0, notable: 0, sizes: NO_SIZES },
@@ -195,14 +198,20 @@ const startScan = (state: CoreState, event: Extract<Event, { readonly type: 'sca
   };
 };
 
-// The cleanup is over: what was picked for it is no longer picked; an uninstall picked nothing.
+// The cleanup is over: what was picked for it is no longer picked; an uninstall picked nothing. The core forgot the
+// growth of what it touched and summed what was cleaned again, even when no finding left: the overview is asked for.
 const cleanupEnded = (state: CoreState, cleanup: CleanupState): CoreState => {
   if (cleanup === state.cleanup) {
     return state;
   }
   const uninstall = cleanup.kind === 'finished' && cleanup.origin === 'uninstall';
 
-  return { ...state, cleanup, quitAsked: false, selection: uninstall ? state.selection : NOTHING_SELECTED };
+  return markStale({
+    ...state,
+    cleanup,
+    quitAsked: false,
+    selection: uninstall ? state.selection : NOTHING_SELECTED,
+  });
 };
 
 const reduceEvent = (state: CoreState, event: Event): CoreState => {
@@ -378,6 +387,8 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     case 'cleanup-refused':
     case 'cleanup-stopping':
       return withCleanup(state, reduceCleanup(state.cleanup, action));
+    case 'cleanups-changed':
+      return markStale(state);
     case 'command-failed':
       return { ...state, failure: action.failure };
     case 'demo-started':

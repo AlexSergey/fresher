@@ -1,6 +1,6 @@
 import { type JSX, useId } from 'react';
 
-import type { CategoryIcon, CategoryTotal } from '../../ipc/bindings.generated';
+import type { ByteSize, CategoryIcon, CategoryTotal, Timestamp } from '../../ipc/bindings.generated';
 
 import { SizeText } from '../../design/data/size-text/size-text';
 import { Ellipsis } from '../../design/icons/icons';
@@ -17,8 +17,13 @@ import styles from './category-tile.module.css';
 // not be seen; `unavailable` has no size and says why. Either way the text is shown on the tile.
 export type CardAccess = { readonly kind: 'limited' | 'unavailable'; readonly text: string };
 
+// How much the category grew since an earlier scan and how much of it the user cleaned; either may be zero.
+export type CardGrowth = { readonly by: ByteSize; readonly cleaned: ByteSize; readonly since: Timestamp };
+
 export type CategoryTileProps = {
   readonly access?: CardAccess | undefined;
+  // Told in one line, but on an unavailable tile or while the scan runs.
+  readonly growth?: CardGrowth | undefined;
   // The icon the core names for the category.
   readonly icon: CategoryIcon;
   // The options menu: what the user can do with the category besides cleaning it.
@@ -37,10 +42,29 @@ export type CategoryTileProps = {
 
 const textOf = (key: string): string => tText({ args: {}, key });
 
-// One category the scan found, on a tile of its level: its icon, its name over its line, the checkbox; then its size,
-// its count, Details and the options menu. An unavailable category has no checkbox and says why.
+// A size stays whole where the line wraps: its number and its unit are held together.
+const wholeSizes = (text: string): string => text.replaceAll(/(\d) (?=(?:[kMGTP]?B|bytes?)\b)/gu, '$1\u00A0');
+
+// What the growth says in one line; nothing when neither number has anything to tell.
+const growthLine = ({ by, cleaned, since }: CardGrowth): null | string => {
+  const args = {
+    cleaned: { kind: 'size', value: cleaned },
+    date: { kind: 'date', value: since },
+    size: { kind: 'size', value: by },
+  } as const;
+
+  if (by > 0) {
+    return cleaned > 0 ? t('ui.category-card.grew-cleaned', args) : t('ui.category-card.grew', args);
+  }
+
+  return cleaned > 0 ? t('ui.category-card.cleaned', args) : null;
+};
+
+// One category the scan found, on a tile of its level: its icon, its name over its line and what grew, the checkbox;
+// then its size, its count, Details and the options menu. An unavailable category has no checkbox and says why.
 export const CategoryTile = ({
   access,
+  growth,
   icon,
   menu,
   menuOpen,
@@ -53,7 +77,9 @@ export const CategoryTile = ({
   const nameId = useId();
   const unavailable = access?.kind === 'unavailable';
   const { category, count, highestDanger: level, sizes } = total;
+  const grew = growth === undefined || unavailable || scanning ? null : growthLine(growth);
   const name = textOf(`${category}.name`);
+  const line = textOf(`${category}.line`);
 
   return (
     <div
@@ -70,7 +96,10 @@ export const CategoryTile = ({
             <h3 className={styles.name} id={nameId}>
               {name}
             </h3>
-            <span className={styles.line}>{textOf(`${category}.line`)}</span>
+            <span className={styles.line} title={line}>
+              {line}
+            </span>
+            {grew === null ? null : <span className={styles.growth}>{wholeSizes(grew)}</span>}
             {access === undefined ? null : <span className={styles.reason}>{access.text}</span>}
           </div>
           {unavailable || scanning || onToggle === undefined ? null : (

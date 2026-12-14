@@ -73,8 +73,9 @@ pub(crate) enum Verdict {
     /// Kept, and reported as left out with the reason.
     /// The second part is the name of the running app the item is named after, for `AppOpen`.
     LeftOut(Reason, Option<String>),
-    /// Not the module's to answer: the walk could not read the whole folder, and reports what it could not read.
-    NotClaimed,
+    /// The walk could not read the whole folder, and reports what it could not read: nothing is shown, and the category
+    /// is told as not judged.
+    NotJudged,
     /// Held back for now: changed or read within the setting's days, its newest change `newest` known and not in the
     /// future. Reported as a finding the user may tick, at High.
     Held { newest: Timestamp },
@@ -90,7 +91,7 @@ pub(crate) enum Verdict {
 /// 4. the user's lock: `Locked`;
 /// 5. the running apps cannot be listed: `NoSystem`;
 /// 6. named after a running app, with or without one leading dot, compared as bytes: `AppOpen`;
-/// 7. a folder whose inside was not read in full: not claimed;
+/// 7. a folder whose inside was not read in full: not judged;
 /// 8. the newest change unknown or in the future, or a file read in the future: `Recent`;
 /// 9. the newest change not more than the days ago, or a file read within the days: held, with that newest change;
 /// 10. offered.
@@ -120,7 +121,7 @@ pub(crate) fn decide(item: &Item<'_>, scan: &Scan<'_>) -> Verdict {
         return Verdict::LeftOut(Reason::AppOpen, Some(app.name.clone()));
     }
     let (newest, accessed) = if folder {
-        let Some(inside) = inside.filter(|inside| inside.complete) else { return Verdict::NotClaimed };
+        let Some(inside) = inside.filter(|inside| inside.complete) else { return Verdict::NotJudged };
         (newest(&[item.modified, item.changed, inside.newest_change]), inside.newest_file_access)
     } else {
         (newest(&[item.modified, item.changed]), item.accessed)

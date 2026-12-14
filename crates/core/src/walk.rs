@@ -246,6 +246,9 @@ pub enum PlaceSeen {
     /// It, or a folder on the way to it, could not be read or is claimed whole, or an entry of its listing could not be
     /// read.
     Unread,
+    /// A folder on the way to it is known by its totals only, folded to fit the scan cache: it was read in full and
+    /// holds no match of any interest, but whether the place is there is not known.
+    Folded,
     /// Not entered on purpose (avoided, another volume, another user's) or outside every scan root.
     NotScanned,
     /// Not known: during the walk, or an interest without one place.
@@ -310,7 +313,7 @@ mod tests {
 
         #[test]
         fn a_place_not_seen_in_full_is_not_complete() {
-            for seen in [PlaceSeen::Unread, PlaceSeen::NotScanned, PlaceSeen::Unknown] {
+            for seen in [PlaceSeen::Unread, PlaceSeen::Folded, PlaceSeen::NotScanned, PlaceSeen::Unknown] {
                 assert!(!seen.is_complete(), "{seen:?}");
             }
         }

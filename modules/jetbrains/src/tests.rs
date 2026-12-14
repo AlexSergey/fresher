@@ -512,6 +512,21 @@ mod positive {
     }
 
     #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        let module = JetBrainsModule::new().unwrap();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["jetbrains.uninstalled"]);
+    }
+
+    #[test]
     fn the_eleven_left_out_reasons_are_declared() {
         let module = JetBrainsModule::new().unwrap();
 

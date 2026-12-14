@@ -57,7 +57,13 @@ a permanent cleanup, and the refusals; `fixtures/golden/cleanup-*.json`), and si
 same home and on the uninstall sandbox, with the real settings file: a cleanup and an uninstall before the agreement
 are refused and move nothing, an acceptance of another version is refused and not saved, the acceptance survives a
 restart and a reset of the settings, and put back works without it) and `high_risk.rs` (a High cleanup and an uninstall of everything are refused
-without the tick and consume the plan; a plan below High needs none). `footprint.rs` also writes a hundred
+without the tick and consume the plan; a plan below High needs none), and since plan 010
+`points.rs` (the point each scan keeps in the real `points.jsonl`, and the growth since an earlier one, on a home of
+eight modules that holds each kind of thing a comparison could take for growth, `tests/growth_home/mod.rs`: two scans of
+it unchanged, a rescan and a scan eight days later grow by no byte; a broken or newer history changes no scan; a path
+restored since is not told; a real large file is, in its folder, its app and its category, and so is a category proven
+empty before; an app that cannot be read does not silence the caches of the others, and another item that could not be
+judged does, once; a point of 0.4.0 serves folders only). `footprint.rs` also writes a hundred
 cleanups of a hundred items through the real journal.
 
 ## Where things live
@@ -377,11 +383,18 @@ cleanups of a hundred items through the real journal.
   Escape and working by keyboard (an ignored row leaves and the focus goes to its neighbour; Restore in Settings
   brings it back); a tile's Details opens the category's details with every finding; the selection bar shows on Scan
   and on the details; Largest is absent from the sidebar under `withheld`; the short window's sidebar scrolls to
-  Settings (`e2e/layout.spec.ts`). On Largest (plan 051) every row of Files, Folders and Browse has the menu's Show in
-  Finder and Ignore this item; an ignored row leaves the three lists (an ignored folder takes its files with it in the
-  mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text. Folders (plan
-  052) ticks each folder the core offers (the one holding what Scan explains says why, with no checkbox), a ticked
-  folder is reviewed under Your own files at High with the project line, and goes to the Trash and leaves the list.
+  Settings (`e2e/layout.spec.ts`). The same spec holds that at 900 px a category's tile stays inside its column, its
+  text wraps and is never cut, and two tiles side by side keep their sizes in line. On Largest (plan 051) every row of
+  Files, Folders and Browse has the menu's Show in Finder and Ignore this item; an ignored row leaves the three lists
+  (an ignored folder takes its files with it in the mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the
+  row and shows the core's text. Folders (plan 052) ticks each folder the core offers (the one holding what Scan
+  explains says why, with no checkbox), a ticked folder is reviewed under Your own files at High with the project line,
+  and goes to the Trash and leaves the list.
+- **The flows of what grew** (plan 010, `e2e/growth.spec.ts`, the script `grown` over the data of `src/test/growth.ts`):
+  nothing is said before a scan or with nothing to compare; the card's rows, its notes and a tile's line; Open Apps and
+  the line of an app's row; a put back from History after which the overview is asked again and less counts as cleaned.
+  The card's one stop is reached by Tab (`e2e/keyboard.spec.ts`); the card, a tile and an app's row are photographed
+  alone.
 - **Suggestions' flows** (plans 061 and 064, `e2e/suggestions.spec.ts`, locators in `e2e/support/suggestions.ts`; the
   helper `openSection` opens a section by its tab and waits for it): no count
   and the scan hint before a scan; the calm card, no count and no tile on Clean up when nothing is suggested; one
@@ -880,6 +893,12 @@ The case files:
   names the section each shows under; sandbox mode keeps out of `Pictures`, so no Photos library is shown. Docker's
   places are `docker.toml`'s, so `npm run sandbox -- all` leaves it out: walk it by name
   (`npm run dev:sandbox -- suggestions`, [SU-01](./test-cases/suggestions.md)).
+- `growth.toml`: what grew since an earlier scan (plan 010), with every module (the Debug group ignored): the sandbox
+  already has a scan in its history, made eight days before on another macOS version (`[earlier]`). A folder the earlier
+  scan read in part and one that shrank are not told; a folder and an installed app that grew are on the card, and the
+  tile of the app's cache says it grew. Growth under 100 MB is never told, so the files are real: about 315 MB on the
+  disk. No case states an access, so nothing is passed over and an app's data is known in full
+  (`npm run dev:sandbox -- growth`).
 
 A case file's paths are its own across every case file, so `npm run sandbox -- all` can write them into one sandbox;
 a file that writes a path an earlier file wrote is left out of `all` whole, named on stderr and in `EXPECTED.md`, and is
@@ -963,6 +982,12 @@ category that is missing or differs in its count. A held finding the app cannot 
 with the others the user alone can remove. A negative's "never offered" check skips held findings: they are shown
 apart, never offered; a positive's `[case.expect]` is met only by an unheld finding.
 
+A case file with an `[earlier]` header is checked for growth too (plan 010, `app/tauri/tests/sandboxes/growth.rs`):
+after the scan and before the cleanup, what the overview says grew (its apps, folders and categories) is exactly what
+the file's `[[case.grew]]` say with `shown = true`; one that says `shown = false`, or that no case names, fails. After
+the cleanup each cleaned category tells no growth any more, and its `cleaned` is the size of its items. The report holds
+`growth` only for such a file; for every other one the overview must tell no growth.
+
 ### The case file
 
 ```toml
@@ -973,6 +998,23 @@ module = "trial"    # the module the autotest registers (absent: every module of
 [system]            # optional: what the sandbox's Mac holds outside the files, in bytes (absent: none)
 swap = 2147483648   # optional: the swap in use
 update = 3221225472 # optional: a macOS update waiting in the start-up disk's `Update` volume
+
+[earlier]           # optional: a scan the sandbox already has in its history (absent: none)
+age = "8d"          # before the sandbox's moment, in the words of a file's `age`
+macos = "15.3"      # optional: the macOS version it ran on
+[[earlier.app]]     # an installed app it saw
+id = "com.example.Recorder"
+name = "Recorder"
+folders = ["com.example.Recorder"]   # the names of its data folders then; with other names now, it is not compared
+bytes = 1000000     # its data
+partial = false     # optional, on each entry: the scan could not read all of it
+[[earlier.folder]]  # a top-level folder of the home: one plain name
+name = "Recordings"
+bytes = 1000000
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000     # both what was offered and the whole
+revision = 1        # optional (1 when absent): the module's own, checked
 
 # Negative cases first, then positive ones; names are unique; paths are relative to the sandbox folder, whose fake
 # home is `home/`.
@@ -1007,6 +1049,10 @@ line = "in-view"             # optional, a step or a recent one: in-view | folde
 category = "trial.caches"    # a category of the module's descriptor
 items = 1                    # at least 1; the file's expectations of one category add up
 line = "folded"              # optional: in-view | folded, how Suggestions shows each of them, checked
+[[case.grew]]                # optional, on any case of a file with `[earlier]`
+kind = "folder"              # app | folder | category
+name = "Recordings"          # the app's or the folder's name, or the category's id
+shown = true                 # whether the first overview after the scan says it grew
 [case.map]                   # optional, on any case
 part = "explained"           # explained (a positive) | your-folders (a negative)
 at = "home/work/Sample app cache"   # optional: by default the folder of the case's first file
@@ -1165,6 +1211,19 @@ scanned, as on the real Mac before access is granted (plan 006). A case file the
 scan keeps out. The exception is a folder the world states `access` for: the standing avoid list then leaves its
 place in `home/` to the engine's coverage, which decides it as on a Mac (walked when granted, tried once its switch is
 on when not asked, skipped when denied); the real home's places stay avoided whatever the world says.
+
+A case file's `[earlier]` header is one scan point, written by the generator into the history of the sandbox's data
+folder (`points.jsonl`, through the app's own store) before the app starts: a completed scan of 0.4.0, `age` before the
+sandbox's `now`, with nothing ignored, no volume and no module. It is written only when there is no history yet, so a
+sandbox opened or generated again keeps its own; in `npm run sandbox -- all` the first file's is taken. The rules of the
+comparison are the app's and never bent for it: an app is compared only while its data folders have the names the
+header gives (the engine and the generator make the number of the names with one function, `fresher_core::data_names`),
+a category only with its module's own revision (checked when the file is), and the header has no word for what was
+ignored or passed over for lack of access. So a file that expects a growth ignores nothing in it and states no `access`,
+and writes nothing in `Library/Containers` or `Library/Group Containers`, which sandbox mode keeps out of: every app's
+data would be partial. Refused when read: an unknown key, an age that is not in the past, an id the core refuses, a
+folder that is not one plain name, a `[[case.grew]]` in a file without the header. `EXPECTED.md` names the day of the
+earlier scan in its header and has one line per `[[case.grew]]`.
 
 A case file may say `high = "withheld"` beside `feature` and `module` (any other value is refused with the file's parse
 error): the autotest then runs it with High withheld, as a build that withholds High does, instead of offered.

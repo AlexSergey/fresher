@@ -61,9 +61,15 @@ impl SmallFiles for FakeSmallFiles {
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each left-out as its category, reason and logical bytes.
     fn left_out(&self) -> Vec<(&str, &str, u64)> {
         self.left_out
@@ -85,6 +91,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -213,6 +223,24 @@ mod negative {
 
     use super::{LM_STUDIO, Recorded, Scan, folder, holding_a_socket, lm_model, mixed, repo, running};
     use crate::LocalAiModelsModule;
+
+    #[test]
+    fn a_repository_without_its_sign_or_of_another_kind_is_judged() {
+        let unsigned = Match { holds: Vec::new(), ..repo("models--gpt2") };
+
+        assert_eq!(Scan::new().run(&[unsigned, repo("spaces--owner--demo")]), Recorded::default());
+    }
+
+    #[test]
+    fn a_model_not_read_in_full_is_told_as_not_judged() {
+        let inside = Some(fresher_core::Inside { complete: false, ..fresher_core::Inside::EMPTY });
+
+        let recorded = Scan::new()
+            .run(&[Match { inside, ..repo("datasets--squad") }, Match { inside, ..lm_model("bartowski", "Qwen") }]);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
+        assert_eq!(recorded.not_judged(), ["local-ai-models.hugging-face-datasets", "local-ai-models.lm-studio"]);
+    }
 
     #[test]
     fn a_left_out_not_about_an_open_app_has_no_subject() {
@@ -388,6 +416,21 @@ mod positive {
                 ("local-ai-models.ollama", DangerLevel::Medium),
             ]
         );
+    }
+
+    #[test]
+    fn only_the_categories_filled_by_status_say_so() {
+        let module = module();
+
+        let marked: Vec<&str> = module
+            .descriptor()
+            .categories()
+            .iter()
+            .filter(|category| category.by_status())
+            .map(|category| category.id().as_str())
+            .collect();
+
+        assert_eq!(marked, ["local-ai-models.ollama"]);
     }
 
     #[test]

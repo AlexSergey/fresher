@@ -10,13 +10,14 @@ const MONTH_DAYS: [u64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /// `at` as `YYYY-MM-DDTHH:MM:SSZ`.
 pub(crate) fn utc(at: Timestamp) -> String {
     let secs = at.secs();
-    let (year, month, day) = date(secs / SECS_PER_DAY);
+    let (year, month, day) = utc_date(at);
     let time = secs % SECS_PER_DAY;
     format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z", time / 3_600, time % 3_600 / 60, time % 60)
 }
 
-/// The year, the month and the day (both from 1) `days` after 1970-01-01.
-fn date(days: u64) -> (u64, u64, u64) {
+/// The year, the month and the day (both from 1) of `at`, in UTC.
+pub fn utc_date(at: Timestamp) -> (u64, u64, u64) {
+    let days = at.secs() / SECS_PER_DAY;
     let mut year = 1970 + days / DAYS_PER_400_YEARS * 400;
     let mut days = days % DAYS_PER_400_YEARS;
     while days >= year_days(year) {
@@ -45,7 +46,7 @@ const fn year_days(year: u64) -> u64 {
 
 /// `at` as `YYYY-MM-DD`.
 pub(crate) fn day(at: Timestamp) -> String {
-    let (year, month, day) = date(at.secs() / SECS_PER_DAY);
+    let (year, month, day) = utc_date(at);
     format!("{year:04}-{month:02}-{day:02}")
 }
 

@@ -104,12 +104,12 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_read_in_part_is_not_claimed() {
+    fn a_folder_read_in_part_is_not_judged() {
         let none = running(&[]);
         for inside in [None, Some(Inside { complete: false, ..Inside::EMPTY })] {
             let found = Candidate { inside, ..ios("17.2 (21C62)") };
 
-            assert_eq!(verdict(&found, Ok(&none)), (Verdict::NotClaimed, 0), "{inside:?}");
+            assert_eq!(verdict(&found, Ok(&none)), (Verdict::NotJudged, 0), "{inside:?}");
         }
     }
 
@@ -321,7 +321,7 @@ mod property {
 
             let (decided, asked) = verdict(&found, open);
 
-            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
+            let stopped = matches!(decided, Verdict::NotClaimed | Verdict::NotJudged | Verdict::LeftOut(Reason::Special | Reason::NotYours, ..));
             prop_assert_eq!(asked, usize::from(!stopped));
         }
     }

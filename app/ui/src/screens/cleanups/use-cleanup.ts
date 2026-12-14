@@ -53,6 +53,7 @@ export const useCleanup = (cleanup: CleanupId, onAllBack: (count: number) => voi
     putBack: (items): void => {
       setRefusal(null);
       putBack({ cleanup, items: items === null ? null : [...items] }).then((report) => {
+        store.dispatch({ type: 'cleanups-changed' });
         if (report.items.length > 0 && report.items.every((item) => item.outcome.kind === 'put-back')) {
           onAllBack(report.items.length);
 

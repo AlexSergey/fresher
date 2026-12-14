@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import type { CategoryTotal } from '../../ipc/bindings.generated';
 
 import { stories as storiesOf } from '../../gallery/story';
+import { SINCE } from '../../test/growth';
 import { DEMO_TOTALS, withTexts } from '../../test/story-data';
 import { CategoryTile, type CategoryTileProps } from './category-tile';
 
@@ -56,6 +57,12 @@ export const stories = storiesOf('CategoryTile', {
   rest: { render: tile(CACHES), width: WIDTH },
   scanning: { render: tile(CACHES, { scanning: true }), width: WIDTH },
   selected: { render: tile(CACHES, { selected: true }), width: WIDTH },
+  sinceCleaned: { render: tile(CACHES, { growth: { by: 0, cleaned: 800_000_000, since: SINCE } }), width: WIDTH },
+  sinceGrew: { render: tile(CACHES, { growth: { by: 1_200_000_000, cleaned: 0, since: SINCE } }), width: WIDTH },
+  sinceGrewAndCleaned: {
+    render: tile(CACHES, { growth: { by: 1_200_000_000, cleaned: 4_000_000_000, since: SINCE } }),
+    width: WIDTH,
+  },
   unavailable: {
     render: tile(
       { ...IMAGES, count: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },

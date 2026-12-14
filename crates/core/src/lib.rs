@@ -27,6 +27,7 @@ mod finding;
 mod flags;
 mod folder;
 mod group;
+pub mod growth;
 mod hash;
 mod ids;
 mod inside;
@@ -38,6 +39,7 @@ mod largest;
 mod left_out;
 mod module;
 mod onboarding;
+mod past;
 pub mod plist;
 mod point;
 mod ports;
@@ -104,7 +106,7 @@ pub use finding::{Finding, Hold, NewFinding};
 pub use flags::{BuildFlags, LargestScreen};
 pub use folder::{EntryAccess, FolderIdentity, FolderListing, FolderReader, RawEntry, ReadError};
 pub use group::ModuleGroup;
-pub use hash::stable_hash;
+pub use hash::{fingerprint, stable_hash};
 pub use ids::{CategoryId, FindingId, FindingKey, IdError, ModuleId, ScanId, Timestamp, ToolId, is_kebab_case};
 pub use inside::Inside;
 pub use insight::{
@@ -124,9 +126,10 @@ pub use module::{
     DescriptorError, FindingSink, Locales, Module, ModuleChoice, ModuleContext, ModuleDescriptor, ModuleError,
 };
 pub use onboarding::OnboardingView;
+pub use past::{PastApp, PastCategory, PastEmpty, PastFolder, PastPoint};
 pub use point::{
-    PointApp, PointCategory, PointFolder, PointModule, PointOutcome, PointRest, PointSize, PointVolume, PointsError,
-    ScanPoint, ScanPoints, TOP_APPS, TOP_FOLDERS,
+    PointApp, PointCategory, PointEmpty, PointFolder, PointModule, PointOutcome, PointRest, PointSize, PointVolume,
+    PointsError, ScanPoint, ScanPoints, TOP_APPS, TOP_FOLDERS, data_names,
 };
 pub use ports::{
     AccessProbe, AutoEmpty, Clock, CommandOutput, CommandRunError, CommandRunner, FinderSettings, Landed, OpenFiles,

@@ -87,6 +87,7 @@ const foldScan = ({ findings, recent, steps, withOthers }: Lines): FoldScan => {
 
     return {
       ...SUGGESTIONS_OVERVIEW,
+      growth: null,
       suggestions,
       suggestionsMinSize: minSize,
       suggestionsTotal: {

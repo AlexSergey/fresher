@@ -72,7 +72,7 @@ Not in 0.5.0: folder-level comparison (010), plan [014](./014-onboarding/readme.
 | 008 | [Safe removal and the cleanup journal](./008-safe-removal/readme.md) | ✔️ done        | 0.5.0   | core, cleaner, macos, store, engine               |
 | 009 | [System knowledge](./009-system-knowledge/readme.md)                 | ✔️ done        | 0.5.5   | core, macos, system, engine, cleaner, testing     |
 | 064 | [A lighter Suggestions: tabs, the largest first, the small folded](./064-lighter-suggestions/readme.md) | 🔨 in progress | 0.5.0 | core, engine, app/tauri, app/ui, sandbox, e2e, docs |
-| 010 | [History: growth, the timeline and the analyzers](./010-history/readme.md) | 📝 draft | 0.5.0 | core, store, engine, app/tauri, app/ui, sandbox, e2e, docs |
+| 010 | [History: growth, the timeline and the analyzers](./010-history/readme.md) | 🔨 in progress | 0.5.0 | core, store, engine, modules, app/tauri, app/ui, testing, sandbox, e2e, docs |
 | 011 | [Problems and reasons](./011-diagnostics/readme.md)                 | ✔️ done       | 0.1.0   | core, engine, cleaner, testing, modules, app, app/ui |
 | 012 | [The storage map](./012-storage-map/readme.md)                       | ✔️ done       | 0.1.0   | core, macos, scanner, engine, testing, sandbox, app, app/ui |
 | 013 | [Release and distribution](./013-release/readme.md)                  | ✔️ done (01 moved to 048) | 0.1.0   | repo, ci, scripts, app, app/ui, docs              |

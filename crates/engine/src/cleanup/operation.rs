@@ -1,6 +1,7 @@
 //! The clean operation: the confirmed plan executed on its own thread, the journal written ahead of every item, the
 //! outcomes batched into events, the space measured on the volumes, the removed findings out of the results.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc;
@@ -8,9 +9,9 @@ use std::thread;
 use std::time::{Duration, SystemTime};
 
 use fresher_core::{
-    BeginRecord, BlockedReason, ByteSize, CancelToken, CleanupId, CleanupReport, CommandError, ConfirmError,
+    BeginRecord, BlockedReason, BundleId, ByteSize, CancelToken, CleanupId, CleanupReport, CommandError, ConfirmError,
     Confirmation, EndRecord, Ended, Event, FindingId, ItemDone, ItemOutcome, ItemReport, JournalError, Method,
-    Timestamp, VolumeSpace, Volumes,
+    PlanItem, Timestamp, VolumeSpace, Volumes,
 };
 
 use crate::apps::{management, uninstall};
@@ -20,6 +21,7 @@ use crate::cleanup::context::Context;
 use crate::cleanup::pending::Purpose;
 use crate::engine::{CleanupPorts, Shared};
 use crate::error::{EngineError, lock, lock_anyway};
+use crate::growth;
 use crate::own::check_picks;
 use crate::results::Cleaned;
 use crate::state::{OperationThread, Running};
@@ -70,11 +72,15 @@ pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<Clean
         uninstall::judge_again(shared, *id, bundle, copies)?;
     }
     let cx = Context::now(shared, purpose.scope())?;
-    let paths: Vec<Vec<PathBuf>> = confirmed.items().iter().map(|item| item.action().parts().to_vec()).collect();
+    let uninstalls = match &purpose {
+        Purpose::Uninstall { app, .. } => Some(app),
+        Purpose::Selection => None,
+    };
+    let items: Vec<RunItem> = confirmed.items().iter().map(|item| RunItem::new(item, uninstalls)).collect();
     let uninstalled = match &purpose {
         Purpose::Uninstall { bundle, copies, .. } => {
             let is_bundle = |path: &&PathBuf| *path == bundle || copies.contains(path);
-            let first = paths.first().map_or(&[][..], Vec::as_slice);
+            let first = items.first().map_or(&[][..], |item| item.paths.as_slice());
             let guarded = first.iter().take_while(|path| is_bundle(path) && management::guards(shared, path)).count();
             (guarded > 0).then(|| Uninstalled { guarded: u32::try_from(guarded).unwrap_or(u32::MAX), ends: Vec::new() })
         }
@@ -95,7 +101,7 @@ pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<Clean
     let spawned = thread::Builder::new().name(format!("fresher-cleanup-{cleanup}")).spawn(move || {
         // Dropped when the thread ends, on a return or a panic: `shutdown` waits for that, not for ever.
         let _done = done;
-        let mut run = Run::new(&shared_by_thread, &ports, cleanup, method, before, paths, uninstalled);
+        let mut run = Run::new(&shared_by_thread, &ports, cleanup, method, before, items, uninstalled);
         shared_by_thread.bus.publish(&Event::CleanupStarted { cleanup, method, total });
         let ended = ports.cleaner.execute(confirmed, &cx.borrow(), &token, &mut |item| run.item(&item, &token));
         run.end(ended);
@@ -119,6 +125,28 @@ struct Uninstalled {
     ends: Vec<(ItemOutcome, Option<u32>)>,
 }
 
+/// An item of the confirmed plan, copied before the plan went to the cleaner.
+struct RunItem {
+    finding: FindingId,
+    paths: Vec<PathBuf>,
+    /// The app the item uninstalls.
+    uninstalls: Option<BundleId>,
+    /// Nothing was done to it, as its outcome said. Until then it counts as acted on: a cleanup that stops on a panic
+    /// may never tell.
+    spared: bool,
+}
+
+impl RunItem {
+    fn new(item: &PlanItem, uninstalls: Option<&BundleId>) -> Self {
+        Self {
+            finding: item.finding(),
+            paths: item.action().parts().to_vec(),
+            uninstalls: uninstalls.cloned(),
+            spared: false,
+        }
+    }
+}
+
 /// A cleanup on its thread: what the events, the journal and the report need as the items end. If it is dropped
 /// before it ended (a panic), its `Drop` ends the cleanup `Stopped`, so the engine never stays `Cleaning`.
 struct Run<'a> {
@@ -131,8 +159,8 @@ struct Run<'a> {
     removed: Vec<FindingId>,
     /// The removed findings whose whole path went: the findings below them leave the results too.
     cleared: Vec<FindingId>,
-    /// The paths of every item, by its place in the plan, copied before the plan went to the cleaner.
-    paths: Vec<Vec<PathBuf>>,
+    /// Every item, by its place in the plan.
+    items: Vec<RunItem>,
     /// The paths that went: every path of an item whose whole path went, and the parts of an item of several paths
     /// that went before it stopped. What was at or below them leaves the results too, picks or not.
     went: Vec<PathBuf>,
@@ -157,7 +185,7 @@ impl<'a> Run<'a> {
         cleanup: CleanupId,
         method: Method,
         before: Space,
-        paths: Vec<Vec<PathBuf>>,
+        items: Vec<RunItem>,
         uninstalled: Option<Uninstalled>,
     ) -> Self {
         Self {
@@ -169,7 +197,7 @@ impl<'a> Run<'a> {
             done: 0,
             removed: Vec::new(),
             cleared: Vec::new(),
-            paths,
+            items,
             went: Vec::new(),
             cleaned: Vec::new(),
             uninstalled,
@@ -206,8 +234,11 @@ impl<'a> Run<'a> {
         if clears(&item.outcome) {
             self.cleared.push(item.finding);
         }
-        let paths =
-            usize::try_from(item.index).ok().and_then(|index| self.paths.get(index)).map_or(&[][..], Vec::as_slice);
+        let planned = usize::try_from(item.index).ok().and_then(|index| self.items.get_mut(index));
+        let paths = planned.map_or(&[][..], |planned| {
+            planned.spared = matches!(item.outcome, ItemOutcome::Skipped { .. } | ItemOutcome::NotReached);
+            planned.paths.as_slice()
+        });
         let went = went(&item.outcome, paths, item.went);
         self.went.extend_from_slice(went);
         let method = match item.outcome {
@@ -226,11 +257,12 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// The cleanup ended: the last outcomes, the space measured again, the journal's end, the removed findings (and
-    /// those at or below a path that went, an uninstalled app's bundle and parts among them) out of the results, what
-    /// went and the last state's volumes read again kept for the storage map, the last scan marked changed, what an
-    /// uninstall taught App Management (`AccessChanged` once when it changed the state), `FindingsRemoved`,
-    /// `CleanupFinished`, then `Idle` — the last three under the state's lock.
+    /// The cleanup ended: the last outcomes, the space measured again, the journal's end, the growth of what was acted
+    /// on forgotten and what the user cleaned summed again, the removed findings (and those at or below a path that
+    /// went, an uninstalled app's bundle and parts among them) out of the results, what went and the last state's
+    /// volumes read again kept for the storage map, the last scan marked changed, what an uninstall taught App Management
+    /// (`AccessChanged` once when it changed the state), `FindingsRemoved`, `CleanupFinished`, then `Idle` — the last
+    /// three under the state's lock.
     fn end(&mut self, ended: Ended) {
         self.ended = true;
         if let Some(batch) = self.batcher.take() {
@@ -251,9 +283,20 @@ impl<'a> Run<'a> {
             .map(|state| state.roots().into_iter().filter_map(|root| state.path(root)).collect::<Vec<_>>());
         let volumes = roots.map(|roots| self.shared.read_volumes(&roots));
 
+        let cleaned = growth::cleaned_again(self.shared);
+        let acted = self.items.iter().filter(|item| !item.spared);
+        let uninstalled: Vec<BundleId> = acted.clone().filter_map(|item| item.uninstalls.clone()).collect();
+        let (acted, touched): (Vec<FindingId>, Vec<&[PathBuf]>) =
+            acted.map(|item| (item.finding, item.paths.as_slice())).unzip();
+        let touched = touched.concat();
+
         let mut machine = lock_anyway(&self.shared.machine);
         let (scan, findings) = {
             let mut results = lock_anyway(&self.shared.results);
+            // Before the removed findings leave: their categories are asked for.
+            results.touch_growth(&touched, BTreeSet::new(), &acted);
+            results.forget_growth_of(&uninstalled);
+            results.keep_cleaned_sums(cleaned);
             let findings = results.remove(&self.removed, &self.cleared, &self.went);
             results.keep_cleaned(&self.cleaned, volumes);
             results.mark_changed(self.cleanup);
@@ -418,7 +461,7 @@ mod tests {
         use crate::cleanup::testing::{
             echo, echo_with, fixture, report, scanned, select, wait_for_cleanup, withdraw_agreement,
         };
-        use crate::testing::{Fixture, ScriptedWalk, TestModule, bytes, panic_now, wait_until_idle};
+        use crate::testing::{Fixture, ScriptedWalk, TestModule, bytes, wait_until_idle};
 
         #[test]
         fn confirm_without_a_pending_plan_is_gone() {
@@ -693,48 +736,7 @@ mod tests {
 
         #[test]
         fn a_cleaner_that_panics_ends_the_cleanup_stopped() {
-            #[derive(Debug)]
-            struct Panicking(FakeCleaner);
-
-            impl fresher_core::Cleaner for Panicking {
-                fn rehearse(
-                    &self,
-                    roots: &[std::path::PathBuf],
-                    items: &[fresher_core::PlanItem],
-                    cx: &fresher_core::CleanupContext<'_>,
-                    depth: fresher_core::Depth,
-                ) -> Vec<fresher_core::Rehearsal> {
-                    self.0.rehearse(roots, items, cx, depth)
-                }
-
-                fn execute(
-                    &self,
-                    _plan: fresher_core::ConfirmedPlan,
-                    _cx: &fresher_core::CleanupContext<'_>,
-                    _cancel: &fresher_core::CancelToken,
-                    _out: &mut dyn FnMut(fresher_core::ItemDone),
-                ) -> Ended {
-                    panic_now("the cleaner panics")
-                }
-
-                fn protection(&self) -> fresher_core::Protection {
-                    self.0.protection()
-                }
-
-                fn locate(&self, items: &[fresher_core::TrashedItem]) -> Vec<fresher_core::TrashState> {
-                    self.0.locate(items)
-                }
-
-                fn put_back(
-                    &self,
-                    item: &fresher_core::TrashedItem,
-                    cx: &fresher_core::CleanupContext<'_>,
-                ) -> fresher_core::PutBackOutcome {
-                    self.0.put_back(item, cx)
-                }
-            }
-
-            let fixture = fixture().cleaner(Arc::new(Panicking(FakeCleaner::default())));
+            let fixture = fixture().cleaner(Arc::new(crate::cleanup::testing::Panicking(FakeCleaner::default())));
             let journal = Arc::clone(&fixture.journal);
             let engine = scanned(fixture);
             let events = engine.subscribe();

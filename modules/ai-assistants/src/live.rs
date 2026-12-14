@@ -129,7 +129,7 @@ mod tests {
 
         #[test]
         fn an_unread_registry_place_cannot_tell() {
-            for seen in [PlaceSeen::Unread, PlaceSeen::NotScanned, PlaceSeen::Unknown] {
+            for seen in [PlaceSeen::Unread, PlaceSeen::Folded, PlaceSeen::NotScanned, PlaceSeen::Unknown] {
                 let live = run(Ok(&[]), seen, vec![], &WorkingFolder::Unknown);
                 assert_eq!(live, Live::CannotTell, "{seen:?}");
             }

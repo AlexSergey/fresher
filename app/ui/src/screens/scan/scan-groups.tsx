@@ -1,7 +1,7 @@
 import { type JSX, useId } from 'react';
 
-import type { CategoryId, CategoryTotal } from '../../ipc/bindings.generated';
-import type { CardAccess } from '../../product/category-tile/category-tile';
+import type { CategoryId, CategoryTotal, Growth } from '../../ipc/bindings.generated';
+import type { CardAccess, CardGrowth } from '../../product/category-tile/category-tile';
 import type { Selection } from '../../state/selection';
 
 import { Checkbox } from '../../design/primitives/checkbox/checkbox';
@@ -21,6 +21,8 @@ import { type Zone, zoneSelectAll, zonesOf } from './zones';
 export type ScanGroupsProps = {
   // The categories that are limited or unavailable and what that says; a category not in it is ready.
   readonly access: ReadonlyMap<CategoryId, CardAccess>;
+  // What grew since an earlier scan, `Overview.growth`: each category's part is told on its tile.
+  readonly growth: Growth | null;
   // The categories the core counted; a category that found nothing has no total, so no tile.
   readonly totals: readonly CategoryTotal[];
 };
@@ -100,15 +102,22 @@ const Group = ({ children, onChoose, selectable, selection, zone }: GroupProps):
   );
 };
 
+const growthOf = (growth: Growth | null): ReadonlyMap<CategoryId, CardGrowth> =>
+  new Map(
+    growth?.categories.map(({ by, category, cleaned }) => [category, { by, cleaned, since: growth.since }] as const),
+  );
+
 // The category tiles of a finished scan in their groups, the safest first.
 // Nothing is selected until the user ticks it; a tile ticked here only brings its category to Review, where what goes
 // is ticked (`Selection.toCheck`): its tile reads checked, mixed once some of its items are ticked there.
-export const ScanGroups = ({ access, totals }: ScanGroupsProps): JSX.Element => {
+export const ScanGroups = ({ access, growth, totals }: ScanGroupsProps): JSX.Element => {
   const store = useCoreStore();
   const navigation = useNavigation();
   const modules = useModules();
   const selection = useCore((state) => state.selection);
   const { ignore } = useIgnoreCommands();
+
+  const growths = growthOf(growth);
 
   const choose = (categories: readonly CategoryId[], within: readonly CategoryId[]): void => {
     store.dispatch({ categories, type: 'choose', within });
@@ -122,6 +131,7 @@ export const ScanGroups = ({ access, totals }: ScanGroupsProps): JSX.Element => 
         <Group key={zone.level} onChoose={choose} selectable={selectable} selection={selection} zone={zone}>
           <CategoryGrid
             access={access}
+            growth={growths}
             icon={(category) => iconOf(modules, category)}
             label={tText({ args: {}, key: `core.danger.${zone.level}.zone` })}
             onDetails={(category): void => {

@@ -202,6 +202,7 @@ mod tests {
     use fresher_core::Protection;
     use tempfile::TempDir;
 
+    use super::Places;
     use crate::protection;
 
     /// A temporary folder standing in for the home, and its canonical path, which the checks use.
@@ -222,9 +223,11 @@ mod tests {
     /// The user's own temporary folder of [`with_temp`], as the system names it (through the link `/var`).
     const USER_TEMP: &str = "/var/folders/xx/abc/T/";
 
-    /// The protection of the home `/Users/ann` with [`USER_TEMP`] as the user's own temporary folder.
+    /// The protection of the home `/Users/ann` with [`USER_TEMP`] as the user's own temporary folder, with no volume
+    /// mounted: a disk image mounted below `/tmp` on the Mac that runs the tests would make `/tmp` its ancestor.
     fn with_temp() -> Protection {
-        protection(Path::new("/Users/ann"), Path::new("/Users/ann/data"), None, Some(Path::new(USER_TEMP))).unwrap()
+        let temp = physical(USER_TEMP);
+        Places::of(Path::new("/Users/ann"), Path::new("/Users/ann/data"), None, Some(&temp), &[]).protection().unwrap()
     }
 
     /// `path` as the cleaner checks it: the physical form, through no link (`/var` and `/tmp` resolved).

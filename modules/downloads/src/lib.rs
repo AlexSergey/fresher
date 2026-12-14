@@ -95,7 +95,9 @@ impl DownloadsModule {
         let needs = || vec![Need::required(Capability::Folder(GuardedFolder::Downloads))];
         let categories = Categories::new(|category| {
             let id = CategoryId::new(id, category.id())?;
-            Ok(CategoryDescriptor::new(id, category.danger()).with_icon(CategoryIcon::Download).with_needs(needs()))
+            let descriptor =
+                CategoryDescriptor::new(id, category.danger()).with_icon(CategoryIcon::Download).with_needs(needs());
+            Ok(if category.by_status() { descriptor.counted_by_status() } else { descriptor })
         })?;
         let report = Report::new(categories)?;
         let (categories, problems, kinds) = (report.categories(), report.problems(), report.kinds());

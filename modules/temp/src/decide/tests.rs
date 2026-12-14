@@ -127,12 +127,12 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_not_read_in_full_is_not_claimed() {
+    fn a_folder_not_read_in_full_is_not_judged() {
         let incomplete = with_inside(folder("build"), |inside| inside.complete = false);
         let unread = Item { inside: None, ..folder("build") };
 
-        assert_eq!(kept(&incomplete), Verdict::NotClaimed);
-        assert_eq!(kept(&unread), Verdict::NotClaimed);
+        assert_eq!(kept(&incomplete), Verdict::NotJudged);
+        assert_eq!(kept(&unread), Verdict::NotJudged);
     }
 
     #[test]
@@ -282,7 +282,7 @@ mod negative {
         let scan = Scan { now: Timestamp::from_secs(NOW), days: 7, running: Err(NoSystem) };
         assert_eq!(decide(&fresh(file("x")), &scan), left_out(Reason::NoSystem));
         let incomplete = with_inside(fresh(folder("x")), |inside| inside.complete = false);
-        assert_eq!(kept(&incomplete), Verdict::NotClaimed);
+        assert_eq!(kept(&incomplete), Verdict::NotJudged);
     }
 }
 

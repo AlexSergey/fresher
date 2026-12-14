@@ -207,6 +207,7 @@ export const STALE_PROJECTS_TOTALS: Overview['totals'] = [
 
 export const STALE_PROJECTS_OVERVIEW: Overview = {
   found: sized(6_582 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

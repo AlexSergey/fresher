@@ -137,8 +137,8 @@ impl Module for AppCachesModule {
         Ok(())
     }
 
-    /// Decides every folder of the scan, sorted by path: offered, left out with the reason, or not claimed. The
-    /// installed apps are asked once, and only when something was gathered; the running apps at most once, and only
+    /// Decides every folder of the scan, sorted by path: offered, left out with the reason, not judged, or not claimed.
+    /// The installed apps are asked once, and only when something was gathered; the running apps at most once, and only
     /// when a folder reaches the question.
     fn finish(&self, cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
         let candidates = self.gathered.take(cx.cancel());
@@ -146,6 +146,7 @@ impl Module for AppCachesModule {
             return Ok(());
         }
         let apps = cx.system().installed_apps().map_err(|_| NoSystem);
+        let all_listed = cx.system().installed_apps_complete().is_ok();
         let running: OnceCell<Result<&RunningSet, NoSystem>> = OnceCell::new();
         for candidate in &candidates {
             if cx.cancel().is_cancelled() {
@@ -155,12 +156,13 @@ impl Module for AppCachesModule {
             match candidate.source {
                 Source::Place { row } => {
                     let Some(row) = self.places.rows().get(row) else { continue };
-                    let verdict = decide(candidate, Naming::FolderName, &self.exclude, apps, ask);
+                    let verdict = decide(candidate, Naming::FolderName, &self.exclude, apps, all_listed, ask);
                     self.report.tell_place(row, candidate, verdict, out);
                 }
                 Source::App { row, .. } => {
                     let Some(row) = self.apps.rows().get(row) else { continue };
-                    let verdict = decide(candidate, Naming::Table(&row.bundle_id), &self.exclude, apps, ask);
+                    let verdict =
+                        decide(candidate, Naming::Table(&row.bundle_id), &self.exclude, apps, all_listed, ask);
                     self.report.tell_app(row, candidate, verdict, out);
                 }
             }

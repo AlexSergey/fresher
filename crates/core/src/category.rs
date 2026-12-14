@@ -18,6 +18,10 @@ pub struct CategoryDescriptor {
     #[serde(skip)]
     #[ts(skip)]
     revision: u32,
+    /// Filled by what its items are, not only by new bytes; kept off the UI as the revision is.
+    #[serde(skip)]
+    #[ts(skip)]
+    by_status: bool,
 }
 
 /// The icon a category names, one of a fixed set; the UI draws its shape. A module's category never names `Generic`.
@@ -96,7 +100,7 @@ impl CategoryText {
 impl CategoryDescriptor {
     /// A category that needs nothing, with the generic icon.
     pub const fn new(id: CategoryId, danger: DangerLevel) -> Self {
-        Self { id, danger, needs: Vec::new(), icon: CategoryIcon::Generic, revision: 1 }
+        Self { id, danger, needs: Vec::new(), icon: CategoryIcon::Generic, revision: 1, by_status: false }
     }
 
     /// This category, with `icon`.
@@ -120,6 +124,14 @@ impl CategoryDescriptor {
         self
     }
 
+    /// This category, filled by what its items are (an app removed, a version out of use), not only by new bytes: it
+    /// is never said to grow.
+    #[must_use]
+    pub const fn counted_by_status(mut self) -> Self {
+        self.by_status = true;
+        self
+    }
+
     pub const fn id(&self) -> CategoryId {
         self.id
     }
@@ -139,6 +151,11 @@ impl CategoryDescriptor {
     /// What the category claims has this version; 1 unless a module says otherwise.
     pub const fn revision(&self) -> u32 {
         self.revision
+    }
+
+    /// Whether an item can enter the category with no byte added to the disk; `false` unless a module says so.
+    pub const fn by_status(&self) -> bool {
+        self.by_status
     }
 
     /// The key of one of the category's texts: `<category>.<segment>`.
@@ -176,6 +193,17 @@ mod tests {
                 .with_revision(3);
 
             assert!(serde_json::to_value(category).unwrap().get("revision").is_none());
+        }
+
+        #[test]
+        fn a_category_is_not_by_status_unless_it_says_so_and_serializes_without_it() {
+            let module = ModuleId::new("demo").unwrap();
+            let plain = CategoryDescriptor::new(CategoryId::new(module, "demo.caches").unwrap(), DangerLevel::Low);
+            let marked = plain.clone().counted_by_status();
+
+            assert!(!plain.by_status());
+            assert!(marked.by_status());
+            assert_eq!(serde_json::to_value(marked).unwrap(), serde_json::to_value(plain).unwrap());
         }
     }
 

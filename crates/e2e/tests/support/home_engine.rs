@@ -11,7 +11,7 @@ use std::sync::Arc;
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
 use fresher_core::{
     Access, AutoEmpty, ByteSize, Capability, DiskSpace, HighLevel, InstalledApps, Module, Protection, RunningApps,
-    SystemPorts, VolumeFacts, VolumeId,
+    ScanPoints, SystemPorts, VolumeFacts, VolumeId,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry};
 use fresher_sandbox::Sandbox;
@@ -75,6 +75,8 @@ pub(crate) struct Extras {
     /// The space of the volume `/`, which the storage map draws. `None`: the volume states none, and the map shows the
     /// scanned parts only.
     pub(crate) space: Option<DiskSpace>,
+    /// Where the scans' points are kept. `None`: nowhere.
+    pub(crate) points: Option<Arc<dyn ScanPoints>>,
     /// The Mac's other accounts; a flow keeps its handle to count the reads.
     pub(crate) accounts: Arc<FakeAccounts>,
 }
@@ -82,7 +84,7 @@ pub(crate) struct Extras {
 impl Default for Extras {
     /// A fresh system interface, Finder's setting unknown, the home's Trash only, no command answered, the sandbox's
     /// places protection alone, the parts' installed and running apps, the agreement accepted, High offered, no space
-    /// stated for the volume, no other account.
+    /// stated for the volume, no scan point kept, no other account.
     fn default() -> Self {
         Self {
             system_ui: Arc::new(FakeSystemUi::default()),
@@ -95,6 +97,7 @@ impl Default for Extras {
             accept: true,
             high: HighLevel::Offered,
             space: None,
+            points: None,
             accounts: Arc::default(),
         }
     }
@@ -163,7 +166,7 @@ pub(crate) fn engine_with(
         system_ui: extras.system_ui,
         system,
         accounts: extras.accounts,
-        points: Arc::new(fresher_engine::bench::NoPoints),
+        points: extras.points.unwrap_or_else(|| Arc::new(fresher_engine::bench::NoPoints)),
         swap: Arc::new(fresher_testing::FakeSwap::unknown()),
     };
     let cleaner_ports = CleanerPorts {

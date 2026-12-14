@@ -1,12 +1,24 @@
 //! A hash that stays the same across Rust versions and machines, for keys written to disk. `std`'s hasher is not
 //! stable, so it is not used for them.
 
+use std::collections::BTreeSet;
+
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
 /// The 64-bit FNV-1a hash of `bytes`. Not for security: only for keys and fingerprints.
 pub fn stable_hash(bytes: &[u8]) -> u64 {
     bytes.iter().fold(FNV_OFFSET_BASIS, |hash, &byte| (hash ^ u64::from(byte)).wrapping_mul(FNV_PRIME))
+}
+
+/// The number of a set of texts: the high half of their hash, the same on every run; `None` for an empty set. It cannot
+/// be turned back into a text; it only tells the same set from another one.
+pub fn fingerprint(texts: &BTreeSet<String>) -> Option<u32> {
+    if texts.is_empty() {
+        return None;
+    }
+    let joined = texts.iter().map(String::as_str).collect::<Vec<_>>().join("\n");
+    u32::try_from(stable_hash(joined.as_bytes()) >> 32).ok()
 }
 
 #[cfg(test)]

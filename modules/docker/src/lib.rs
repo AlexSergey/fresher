@@ -161,13 +161,13 @@ impl DockerModule {
 }
 
 /// What the walk saw of the disk file of row `index`: seen when matched; otherwise unseen when its place could not be
-/// read or was not entered, absent when it was read, is absent or is not known.
+/// read, is below a folder folded for the cache or was not entered, absent when it was read, is absent or is not known.
 fn disk(seen: &Seen, index: usize, cx: &ModuleContext<'_>) -> Disk {
     if let Some(sizes) = seen.disk(index) {
         return Disk::Seen(sizes);
     }
     match cx.place_seen(index * 2 + 1) {
-        PlaceSeen::Unread | PlaceSeen::NotScanned => Disk::Unseen,
+        PlaceSeen::Unread | PlaceSeen::Folded | PlaceSeen::NotScanned => Disk::Unseen,
         PlaceSeen::Read | PlaceSeen::Absent | PlaceSeen::Unknown => Disk::Absent,
     }
 }

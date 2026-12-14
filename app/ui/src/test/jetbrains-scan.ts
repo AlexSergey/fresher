@@ -172,6 +172,7 @@ export const JETBRAINS_SCAN: readonly Event[] = [
 
 export const JETBRAINS_OVERVIEW: Overview = {
   found: sized(1_745 * MB),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {

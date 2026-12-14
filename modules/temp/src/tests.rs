@@ -1,6 +1,6 @@
 //! The module through `on_match` and `finish`, on a recording sink, with every system fact faked.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
@@ -21,9 +21,15 @@ const SHARED_TEMP: &str = "/home/private/tmp";
 struct Recorded {
     findings: Vec<NewFinding>,
     left_out: Vec<LeftOutItem>,
+    /// The categories with an item told as not judged, and the item.
+    not_judged: Vec<(fresher_core::CategoryId, PathBuf)>,
 }
 
 impl Recorded {
+    fn not_judged(&self) -> Vec<&str> {
+        self.not_judged.iter().map(|(category, _)| category.as_str()).collect()
+    }
+
     /// Each left-out as its category, reason and allocated bytes.
     fn left_out(&self) -> Vec<(&str, &str, u64)> {
         self.left_out
@@ -54,6 +60,10 @@ impl fresher_core::FindingSink for Recorded {
 
     fn left_out(&mut self, left_out: LeftOutItem) {
         self.left_out.push(left_out);
+    }
+
+    fn not_judged(&mut self, category: fresher_core::CategoryId, path: &Path) {
+        self.not_judged.push((category, path.to_path_buf()));
     }
 }
 
@@ -209,12 +219,16 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_not_read_in_full_is_neither_offered_nor_left_out() {
+    fn a_folder_not_read_in_full_is_only_told_as_not_judged() {
         let inside = Inside { complete: false, ..Inside::EMPTY };
         let folder =
             fresher_core::Match { kind: EntryKind::Folder, accessed: None, inside: Some(inside), ..user("x", 30) };
 
-        assert_eq!(Scan::new().run(&[folder]), Recorded::default());
+        let recorded = Scan::new().run(&[folder, user("old.tmp", 30)]);
+
+        assert_eq!((recorded.findings.len(), recorded.left_out.len()), (1, 0));
+        assert_eq!(recorded.not_judged(), [CATEGORY]);
+        assert_eq!(Scan::new().run(&[user("old.tmp", 30)]).not_judged(), [] as [&str; 0]);
     }
 
     #[test]

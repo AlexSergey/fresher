@@ -10,6 +10,7 @@
 mod support {
     use std::path::PathBuf;
 
+    use fresher_core::growth::{CategoryGrowth, GrownItem, GrownKind, GrownSince, Growth};
     use fresher_core::{Acceptance, AgreementView, OnboardingView};
     use fresher_core::{
         Access, AccessStatus, ActionKind, AppInfo, Availability, BlockedReason, Build, BuildFlags, ByteSize,
@@ -161,7 +162,7 @@ mod support {
         declarations.extend(storage_declarations(&config));
         declarations.extend(largest_declarations(&config));
         declarations.extend(cleanup_declarations(&config));
-        declarations.extend(apps_declarations(&config));
+        declarations.extend(apps_declarations(&config).into_iter().chain(growth_declarations(&config)));
         declarations.extend(demo_declarations(&config));
         declarations.extend(unremovable_declarations(&config).into_iter().chain(diagnostics_declarations(&config)));
         declarations
@@ -325,6 +326,17 @@ mod support {
             declaration::<KeptReason>(config),
             declaration::<ChoiceView>(config),
             declaration::<UninstallChoice>(config),
+        ]
+    }
+
+    /// What grew since an earlier scan, in the overview and on an app's row.
+    fn growth_declarations(config: &Config) -> Vec<Declaration> {
+        vec![
+            declaration::<Growth>(config),
+            declaration::<GrownItem>(config),
+            declaration::<GrownKind>(config),
+            declaration::<CategoryGrowth>(config),
+            declaration::<GrownSince>(config),
         ]
     }
 

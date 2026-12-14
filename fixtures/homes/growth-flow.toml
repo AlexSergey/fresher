@@ -1,0 +1,73 @@
+# What the growth flows (crates/e2e/tests/points.rs) add to the homes of the stale-projects, app-caches and temp flows,
+# all of them in one sandbox, so a scan has every way to tell a wrong growth: the installed `com.example.Editor` has
+# data beside its cache, a part of it ignored, and a saved window state; logs on both sides of the modules' days; a
+# download and an installer; npm's cache, whose category is ignored; `Media` with the ignored folder `keep`; and
+# `Recordings`, with nothing ignored inside. No Gradle cache: that category is proven empty.
+
+[[file]]
+path = "home/Library/Application Support/com.example.Editor/library.db"
+size = 65536
+fill = "data"
+
+[[file]]
+path = "home/Library/Application Support/com.example.Editor/old/library.db"
+size = 32768
+fill = "data"
+
+[[file]]
+path = "home/Library/Saved Application State/com.example.Editor.savedState/data.data"
+size = 4096
+fill = "data"
+
+[[file]]
+path = "home/Library/Logs/Writer/writer.1.log"
+size = 65536
+age = "30d"
+changed = "30d"
+fill = "data"
+
+[[file]]
+path = "home/Library/Logs/Writer/writer.log"
+size = 16384
+age = "1d"
+changed = "1d"
+fill = "data"
+
+[[file]]
+path = "home/Downloads/movie.mp4.crdownload"
+size = 8192
+age = "25d"
+changed = "25d"
+fill = "data"
+
+[[file]]
+path = "home/Downloads/Writer-2.0.dmg"
+size = 8192
+age = "40d"
+changed = "40d"
+fill = "data"
+
+[[file]]
+path = "home/.npm/_cacache/content-v2/sha512/ab/x"
+size = 16384
+fill = "data"
+
+[[file]]
+path = "home/.npm/_cacache/index-v5/ab/cd/x"
+size = 4096
+fill = "data"
+
+[[file]]
+path = "home/Media/film.bin"
+size = 8192
+fill = "data"
+
+[[file]]
+path = "home/Media/keep/take.bin"
+size = 8192
+fill = "data"
+
+[[file]]
+path = "home/Recordings/session.bin"
+size = 8192
+fill = "data"

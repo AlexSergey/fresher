@@ -29,10 +29,15 @@ impl<'a> LeftOuts<'a> {
         Self { descriptor, counts: BTreeMap::new(), logged: BTreeSet::new() }
     }
 
+    /// Whether `category` is one of the module's own.
+    pub(crate) fn owns(&self, category: CategoryId) -> bool {
+        self.descriptor.categories().iter().any(|own| own.id() == category)
+    }
+
     /// Adds `item` to the sum of its category, reason and subject, unless its category is not the module's. A bug is
     /// logged the first time it is seen, and returned then.
     pub(crate) fn add(&mut self, item: LeftOutItem) -> Option<Bug> {
-        let own = self.descriptor.categories().iter().any(|category| category.id() == item.category);
+        let own = self.owns(item.category);
         let bug = if !own {
             Some(Bug::ForeignCategory(item.category))
         } else if !self.descriptor.problems().contains(&item.reason) {

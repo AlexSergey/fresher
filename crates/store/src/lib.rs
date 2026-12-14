@@ -22,7 +22,9 @@ pub use data_folder::{DataFolder, DataFolderError};
 pub use footprint::{FOOTPRINT_BUDGET, Footprint};
 pub use journal::FileCleanupJournal;
 pub use own_files::atomically_written_files;
-pub use points::{FileScanPoints, PointsRead, StoredApp, StoredCategory, StoredFolder, StoredModule, StoredPoint};
+pub use points::{
+    FileScanPoints, PointsRead, StoredApp, StoredCategory, StoredEmpty, StoredFolder, StoredModule, StoredPoint,
+};
 pub use scan_cache::{CachePolicy, FileScanCache};
 pub use session::{FileSessionLog, FileSessionMarker, LastSession, SESSION_LOG_CAP};
 pub use settings_file::FileSettingsStore;

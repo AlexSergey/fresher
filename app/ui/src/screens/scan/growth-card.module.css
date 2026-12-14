@@ -1,0 +1,126 @@
+/* What grew, under the disk card: a round icon, the title and Open Apps; a row per app or folder with a thin bar in the
+   accent; then the quiet notes. Names and notes start where the title does. */
+@layer components {
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .icon {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background-color: var(--accent-chip);
+    color: var(--accent-text);
+  }
+
+  .words {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+  }
+
+  .text,
+  .kind {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .rows {
+    display: grid;
+    padding: var(--space-1) 0;
+    margin: 0;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* As wide as the card's own icon, so the names stand under the title. */
+  .kindIcon {
+    display: flex;
+    width: 36px;
+    flex: none;
+    justify-content: center;
+    color: var(--text-secondary);
+  }
+
+  .what {
+    display: flex;
+    min-width: 0;
+    flex: 2 1 0;
+    flex-direction: column;
+  }
+
+  .name {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .track {
+    overflow: hidden;
+    height: 6px;
+    flex: 3 1 0;
+    border-radius: var(--radius-full);
+    background-color: var(--border-subtle);
+  }
+
+  .bar {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--accent-fill);
+  }
+
+  /* One width on every row, so the bars end in line; a longer number takes the room it needs. */
+  .by {
+    min-width: 72px;
+    flex: none;
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .notes {
+    display: grid;
+    padding-left: calc(36px + var(--space-4));
+    gap: var(--space-1);
+  }
+
+  .note,
+  .onlyCleaned {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .onlyCleaned {
+    text-align: center;
+  }
+}

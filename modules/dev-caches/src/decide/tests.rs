@@ -153,7 +153,7 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_not_read_in_full_is_not_claimed() {
+    fn a_folder_not_read_in_full_is_not_judged() {
         let none = running(&[]);
         for row in rows() {
             for inside in [None, Some(Inside { complete: false, ..Inside::EMPTY })] {
@@ -161,7 +161,7 @@ mod negative {
 
                 let verdict = decide(&found, &row, Some(&sign_of(&row, &found)), Ok(&none));
 
-                assert_eq!(verdict, Verdict::NotClaimed, "{} with {inside:?}", row.id);
+                assert_eq!(verdict, Verdict::NotJudged, "{} with {inside:?}", row.id);
             }
         }
     }

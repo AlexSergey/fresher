@@ -1,12 +1,16 @@
 //! What the cleanup's tests share: an engine with two modules over a scripted walk, selections and confirmations as
 //! the UI sends them.
 
+use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use fresher_core::{
-    CleanupPlanView, CleanupReport, CleanupSelection, Confirmation, DangerLevel, Event, FindingId, PlanItemView,
+    ActionKind, BeginRecord, ByteSize, CleanupId, CleanupJournal as _, CleanupPlanView, CleanupReport,
+    CleanupSelection, Confirmation, DangerLevel, EndRecord, Ended, Event, FindingId, ItemRecord, JournalItem, Method,
+    PlanItemView, RecordedOutcome, Sizes, Text, TextKey, Timestamp,
 };
+use fresher_testing::MemoryCleanupJournal;
 use serde_json::json;
 
 use crate::Engine;
@@ -101,5 +105,84 @@ pub(crate) fn report(events: &[Event]) -> CleanupReport {
     match events.last() {
         Some(Event::CleanupFinished { report, .. }) => *report,
         other => crate::testing::panic_now(&format!("not a finished cleanup: {other:?}")),
+    }
+}
+
+/// An item of a journal, at `path` and of `category`, `bytes` large.
+pub(crate) fn item(index: u32, category: &str, path: &str, bytes: u64) -> JournalItem {
+    JournalItem {
+        index,
+        path: Some(PathBuf::from(path)),
+        identity: None,
+        more: Vec::new(),
+        action: ActionKind::Remove,
+        category: category.into(),
+        key: format!("k{index}"),
+        reason: Text::new(TextKey::new("demo.finding.reason").unwrap()),
+        danger: DangerLevel::Low,
+        sizes: Sizes::complete(ByteSize::new(bytes), ByteSize::new(bytes)),
+    }
+}
+
+/// A cleanup begun at `at` with `items`, every one moved.
+pub(crate) fn record(journal: &MemoryCleanupJournal, at: u64, items: Vec<JournalItem>) -> CleanupId {
+    let indexes: Vec<u32> = items.iter().map(|item| item.index).collect();
+    let begin = BeginRecord {
+        at: Timestamp::from_secs(at),
+        method: Method::Trash,
+        roots: vec![PathBuf::from("/home")],
+        space: vec![],
+        items,
+    };
+    let id = journal.begin(&begin).unwrap();
+    for index in indexes {
+        let outcome = RecordedOutcome::Moved;
+        journal.item(&ItemRecord { cleanup: id, index, outcome, trashed: vec![], went: None }).unwrap();
+    }
+    journal
+        .end(&EndRecord { cleanup: id, at: Timestamp::from_secs(at), ended: Ended::Completed, space: vec![] })
+        .unwrap();
+    id
+}
+
+/// A cleaner that rehearses as the fake one and panics before any item ends.
+#[derive(Debug)]
+pub(crate) struct Panicking(pub(crate) fresher_testing::FakeCleaner);
+
+impl fresher_core::Cleaner for Panicking {
+    fn rehearse(
+        &self,
+        roots: &[PathBuf],
+        items: &[fresher_core::PlanItem],
+        cx: &fresher_core::CleanupContext<'_>,
+        depth: fresher_core::Depth,
+    ) -> Vec<fresher_core::Rehearsal> {
+        self.0.rehearse(roots, items, cx, depth)
+    }
+
+    fn execute(
+        &self,
+        _plan: fresher_core::ConfirmedPlan,
+        _cx: &fresher_core::CleanupContext<'_>,
+        _cancel: &fresher_core::CancelToken,
+        _out: &mut dyn FnMut(fresher_core::ItemDone),
+    ) -> Ended {
+        crate::testing::panic_now("the cleaner panics")
+    }
+
+    fn protection(&self) -> fresher_core::Protection {
+        self.0.protection()
+    }
+
+    fn locate(&self, items: &[fresher_core::TrashedItem]) -> Vec<fresher_core::TrashState> {
+        self.0.locate(items)
+    }
+
+    fn put_back(
+        &self,
+        item: &fresher_core::TrashedItem,
+        cx: &fresher_core::CleanupContext<'_>,
+    ) -> fresher_core::PutBackOutcome {
+        self.0.put_back(item, cx)
     }
 }

@@ -57,9 +57,9 @@ fn seen(tree: &Tree, place: &Path) -> PlaceSeen {
             return PlaceSeen::Unread;
         }
         let Some(name) = names.next() else { return PlaceSeen::Read };
-        // Folded for the cache: the place itself was read in full, but the next name below it is not known.
+        // Folded for the cache: read in full and without a match, but the next name below it is not known.
         if flags.has(Flag::Collapsed) {
-            return PlaceSeen::Unread;
+            return PlaceSeen::Folded;
         }
         let Component::Normal(name) = name else { return PlaceSeen::Unread };
         let child = tree.children(folder).find(|&child| tree.name(child) == name.as_bytes());

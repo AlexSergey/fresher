@@ -71,6 +71,7 @@ export const DEMO_FINISHED: Overview = DEMO_OVERVIEW;
 export const DEMO_PARTIAL: Overview = {
   ...DEMO_OVERVIEW,
   found: partial(DEMO_OVERVIEW.found),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: {
@@ -103,6 +104,7 @@ const complete = (bytes: number): Sizes => ({
 // The demo scan's overview half way: its first batch counted.
 export const DEMO_RUNNING: Overview = {
   found: complete(2_250_000_000),
+  growth: null,
   hiddenModules: [],
   ignored: { categories: 0, groups: 0, modules: 0, paths: 0 },
   lastScan: null,

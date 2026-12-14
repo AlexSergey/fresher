@@ -144,6 +144,7 @@ impl Report {
         let descriptor = self.categories.get(category);
         match verdict {
             Verdict::NotClaimed => {}
+            Verdict::NotJudged => out.not_judged(descriptor.id(), &entry.path),
             Verdict::LeftOut(reason, subject) => out.left_out(LeftOutItem {
                 category: descriptor.id(),
                 reason: self.left_out.get(reason).clone(),
