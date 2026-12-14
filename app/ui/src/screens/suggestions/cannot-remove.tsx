@@ -17,12 +17,15 @@ import { ChevronRight, FolderSearch, type IconShape, KeyRound, Lock, Shield } fr
 import { IconButton } from '../../design/primitives/icon-button/icon-button';
 import { t, tText } from '../../i18n';
 import { failureOf, getFindings } from '../../ipc';
+import { pathOf } from '../../product/paths/path-of';
 import { shortPath } from '../../product/paths/short-path';
 import { honestSize } from '../../product/sizes';
+import { addSizes, NO_SIZES } from '../../product/sum-sizes';
 import { useCore, useCoreStore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
 import { useRowMenu } from '../use-row-menu';
 import styles from './cannot-remove.module.css';
+import { takesNothing } from './fold';
 import { useShownLeftOut } from './use-shown-left-out';
 
 // Why the app cannot remove an item, in the order the card lists them.
@@ -69,16 +72,8 @@ export type CannotRemoveLine = {
 // The kind of a module's left-out count as a reason the card lists, or `undefined` for any other.
 export const blockedKind = (count: LeftOutCount): undefined | Why => KIND_OF[count.kind];
 
-const add = (a: Sizes, b: Sizes): Sizes => ({
-  allocated: a.allocated + b.allocated,
-  completeness: a.completeness === 'complete' ? b.completeness : a.completeness,
-  logical: a.logical + b.logical,
-  reclaimable: a.reclaimable + b.reclaimable,
-});
-
-const ZERO: Sizes = { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 };
-
-// One line per reason with something in it: the findings' and the modules' items summed, in the order of `WHYS`.
+// One line per reason with something in it: the findings' and the modules' items summed, in the order of `WHYS`. A
+// reason whose items take nothing is no line, as the core counts none.
 const linesOf = (
   counts: readonly LeftOutCount[],
   unremovable: readonly UnremovableTotal[],
@@ -92,10 +87,10 @@ const linesOf = (
       entries: own.flatMap((count) => count.shown),
       findings: findings.filter((finding) => finding.removability === why),
       items: own.reduce((sum, count) => sum + count.items, total?.count ?? 0),
-      sizes: own.reduce((sum, count) => add(sum, count.sizes), total?.sizes ?? ZERO),
+      sizes: own.reduce((sum, count) => addSizes(sum, count.sizes), total?.sizes ?? NO_SIZES),
       why,
     };
-  }).filter((line) => line.items > 0);
+  }).filter((line) => line.items > 0 && !takesNothing(line.sizes));
 
 // The findings the app cannot remove, the largest first, asked again whenever the overview's sums of them change;
 // none while the answer for the current sums is on its way.
@@ -136,8 +131,6 @@ const useUnremovable = (unremovable: readonly UnremovableTotal[]): readonly Find
 
   return answer?.signature === signature ? answer.findings : NO_FINDINGS;
 };
-
-const pathOf = (finding: Finding): null | string => (finding.subject.kind === 'path' ? finding.subject.value : null);
 
 // One item: its name over its path from `~`, its size and, for a finding the user can remove by hand, Show in Finder.
 const Item = ({
@@ -269,13 +262,16 @@ export const CannotRemoveCard = ({ home, lines, onReveal }: CannotRemoveCardProp
   );
 
 // "Only you can remove": what the scan found that the app cannot remove, the core's findings and the modules'
-// left-out items that need an administrator or are locked, of the modules and categories the user sees.
+// left-out items that need an administrator or are locked, of the modules and categories the user sees. Nothing until
+// those are known.
 export const CannotRemove = (): JSX.Element | null => {
   const home = useAppInfo()?.home ?? null;
   const { onReveal } = useRowMenu();
   const unremovable = useCore((state) => state.overview?.unremovable ?? NO_UNREMOVABLE);
-  const counts = useShownLeftOut().filter((count) => blockedKind(count) !== undefined);
+  const counts = useShownLeftOut()?.filter((count) => blockedKind(count) !== undefined);
   const findings = useUnremovable(unremovable);
 
-  return <CannotRemoveCard home={home} lines={linesOf(counts, unremovable, findings)} onReveal={onReveal} />;
+  return counts === undefined ? null : (
+    <CannotRemoveCard home={home} lines={linesOf(counts, unremovable, findings)} onReveal={onReveal} />
+  );
 };

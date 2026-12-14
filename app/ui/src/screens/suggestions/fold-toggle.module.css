@@ -1,0 +1,76 @@
+/*
+ * The fold of a section: a quiet row across the section edged in its colour, a chevron in that colour that turns by
+ * transform, then the lines it unfolds.
+ */
+@layer components {
+  .fold {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .none {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--section-border);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    gap: var(--space-2);
+    text-align: start;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle:hover {
+    background-color: var(--section-tint);
+    color: var(--text-primary);
+  }
+
+  .toggle:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+  }
+
+  .chevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--section-fg);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .toggle[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .chevron {
+      transition: none;
+    }
+  }
+
+  :root[data-motion='reduced'] .chevron {
+    transition: none;
+  }
+
+  .lines {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lines[hidden] {
+    display: none;
+  }
+}

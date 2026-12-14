@@ -31,7 +31,7 @@ mod world;
 
 pub use case::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LeftOutExpectation,
-    MapExpectation, MapPartName, merged_settings,
+    MapExpectation, MapPartName, SuggestionLine, merged_settings,
 };
 pub use demo::{Demo, DemoAgreement, DemoOnboarding, DemoSizes, DemoVolume};
 pub use error::{CaseError, SandboxError};

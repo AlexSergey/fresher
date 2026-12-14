@@ -109,15 +109,21 @@ hiddenModules: Array<HiddenModule>,
  * place a scan did not enter for a permission (a tool's or one this system lacks is none); a tool and a holder
  * are each insight of that section, adding its size; held back is each held finding and each count left out
  * only by time; only you is each reason with something the app cannot remove (findings and left-out counts
- * merged, at most three). Hidden modules, ignored categories and ignored findings are left out, and so is what
- * is kept for good. None of it is in `found`: the sidebar's count is `suggestions_total.lines`.
+ * merged, at most three). A count, a held finding or a reason that takes nothing on the disk
+ * (`Sizes::takes_nothing`) is no line. Hidden modules, ignored categories and ignored findings are left out, and
+ * so is what is kept for good. None of it is in `found`.
  */
 suggestions: Array<SuggestionTotal>, 
 /**
  * Every section of `suggestions` together: their lines and their sizes added (the weakest completeness wins);
  * zero lines and zero bytes before a scan or when nothing is suggested. None of it is in `found`.
  */
-suggestionsTotal: SuggestionsTotal, };
+suggestionsTotal: SuggestionsTotal, 
+/**
+ * The smallest size of a notable step or held back line: the setting `core.suggestions.min-size` the `notable`
+ * counts above were made with.
+ */
+suggestionsMinSize: ByteSize, };
 
 /**
  * What the engine is doing.
@@ -1472,12 +1478,22 @@ export type SuggestionSection = "step" | "tool" | "held-back" | "only-you" | "ho
 /**
  * The lines of one section of Suggestions and their sizes.
  */
-export type SuggestionTotal = { section: SuggestionSection, lines: number, sizes: Sizes, };
+export type SuggestionTotal = { section: SuggestionSection, lines: number, 
+/**
+ * The lines worth a look, of `lines`: a count left out for a step, a held finding and a count left out by time
+ * are when they take at least `Overview.suggestions_min_size` on the disk; a place not entered and every line of
+ * the other sections always are.
+ */
+notable: number, sizes: Sizes, };
 
 /**
  * All the lines of Suggestions and their sizes, every section together.
  */
-export type SuggestionsTotal = { lines: number, sizes: Sizes, };
+export type SuggestionsTotal = { lines: number, 
+/**
+ * The lines worth a look, of `lines`: the sections' `notable` added.
+ */
+notable: number, sizes: Sizes, };
 
 /**
  * What one scan read and how long each phase took, on the engine's clock.

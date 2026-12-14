@@ -8,6 +8,7 @@ import { Section } from './section';
 const BYTES = 1_210_000_000;
 const HELD: SuggestionTotal = {
   lines: 2,
+  notable: 2,
   section: 'held-back',
   sizes: { allocated: BYTES, completeness: 'complete', logical: BYTES, reclaimable: BYTES },
 };
@@ -16,7 +17,7 @@ describe('Section', () => {
   describe('negative cases', () => {
     it('renders nothing when empty', () => {
       const { container } = render(
-        <Section total={{ ...HELD, lines: 0 }}>
+        <Section total={{ ...HELD, lines: 0, notable: 0 }}>
           <p>a line</p>
         </Section>,
       );

@@ -26,7 +26,7 @@ const LINES: readonly CannotRemoveLine[] = [
   { entries: [], findings: [LOCKED_FINDING], items: 1, sizes: LOCKED_FINDING.sizes, why: 'locked' },
 ];
 
-const TOTAL: SuggestionTotal = { lines: 2, section: 'only-you', sizes: sized(155 * MB) };
+const TOTAL: SuggestionTotal = { lines: 2, notable: 2, section: 'only-you', sizes: sized(155 * MB) };
 
 const ignore = (): void => undefined;
 

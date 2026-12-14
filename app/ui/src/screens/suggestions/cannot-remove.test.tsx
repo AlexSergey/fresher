@@ -55,6 +55,8 @@ const scanned = async ({
     for (const event of events) {
       store.dispatch(event);
     }
+    // The core's counts once the scan is over: its start forgot the last ones.
+    store.dispatch({ overview, type: 'overview-loaded' });
   });
 };
 
@@ -87,9 +89,31 @@ describe('CannotRemove', () => {
       expect(row(/^Locked/u)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Needs an administrator/u })).toBeNull();
     });
+
+    it('draws no reason whose items take nothing, as the core counts none', async () => {
+      const nothing = { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } as const;
+      await scanned({
+        overview: {
+          ...SUGGESTIONS_OVERVIEW,
+          unremovable: [{ count: 1, removability: 'locked', sizes: nothing }],
+        },
+      });
+
+      expect(row(/^Needs an administrator/u)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Locked/u })).toBeNull();
+    });
   });
 
   describe('positive cases', () => {
+    it('draws a reason whose size is not known in full, though it is zero so far', async () => {
+      const unread = { allocated: 0, completeness: 'partial', logical: 0, reclaimable: 0 } as const;
+      await scanned({
+        overview: { ...SUGGESTIONS_OVERVIEW, unremovable: [{ count: 1, removability: 'locked', sizes: unread }] },
+      });
+
+      expect(row(/^Locked/u)).toBeInTheDocument();
+    });
+
     it('shows a row per reason: its name, what to do, its size and how many items', async () => {
       await scanned();
 

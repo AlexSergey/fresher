@@ -11,13 +11,13 @@ import type {
   FindingsQuery,
   FoldersPage,
   Insight,
-  LeftOutCount,
   LeftOutKind,
   MeaningGroup,
   ModuleInfo,
   Overview,
   Refusal,
   SettingUpdate,
+  Sizes,
   StorageMap,
   SuggestionSection,
   SuggestionTotal,
@@ -245,6 +245,14 @@ import {
 import { AGREEMENT_HOOK, type AgreementScript, mockAgreement } from './support/agreement-mock';
 import { APPS_HOOK, mockApps } from './support/apps-mock';
 import { CLEANUP_HOOKS, type CleanupScript, mockCleanup } from './support/cleanup-mock';
+import {
+  FOLD_DICTIONARY,
+  FOLD_MODULES,
+  FOLD_SETTINGS,
+  FOLDED,
+  MIN_SIZE_KEY,
+  SMALL,
+} from './support/folded-suggestions';
 import { IGNORE_HOOK, IGNORED_PATHS_HOOK, mockIgnore } from './support/ignore-mock';
 import { LARGEST_HOOK, mockLargest, ownIdOf } from './support/largest-mock';
 import { mockOnboarding, ONBOARDING_HOOK, type OnboardingScript } from './support/onboarding-mock';
@@ -294,6 +302,9 @@ export type CoreScript = {
   readonly refusals?: Partial<Readonly<Record<CommandKey, Refusal>>>;
   readonly scan?: readonly Event[];
   readonly scanned?: Overview;
+  // What `get_overview` answers from a change of "Smallest suggestion to show" on, by its choice: the core counts again
+  // with no scan.
+  readonly scannedAt?: Readonly<Record<string, Overview>>;
   // What `get_overview` answers while a held scan waits.
   readonly scanning?: Overview;
   readonly stop?: { readonly events: readonly Event[]; readonly overview: Overview };
@@ -346,6 +357,7 @@ type ByCommand = {
   readonly ignoreHook: string;
   readonly interval: null | number;
   readonly largestHook: string;
+  readonly minSizeKey: string;
   readonly onboardingHook: string;
   readonly openTrash: string;
   readonly overviewOf: string;
@@ -360,6 +372,7 @@ type ByCommand = {
   readonly saveReport: string;
   readonly scan: readonly Event[];
   readonly scanned: null | Overview;
+  readonly scannedAt: Readonly<Record<string, Overview>>;
   readonly scanning: null | Overview;
   readonly startScan: string;
   readonly stop: NonNullable<CoreScript['stop']> | null;
@@ -465,6 +478,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     ignoreHook: IGNORE_HOOK,
     interval: script.interval ?? null,
     largestHook: LARGEST_HOOK,
+    minSizeKey: MIN_SIZE_KEY,
     onboardingHook: ONBOARDING_HOOK,
     openTrash: COMMANDS.openTrash,
     overviewOf: OVERVIEW_OF,
@@ -478,6 +492,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     saveReport: COMMANDS.saveReport,
     scan: script.interval === undefined ? (script.scan ?? []) : [],
     scanned: script.scanned ?? null,
+    scannedAt: script.scannedAt ?? {},
     scanning: script.scanning ?? null,
     startScan: COMMANDS.startScan,
     stop: script.stop ?? null,
@@ -599,6 +614,15 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
         }
       },
     });
+
+    // A change of the smallest suggestion to show: the overview counts what it keeps again.
+    const recountAt = (key: string, { value }: SettingUpdate['value']): void => {
+      const recounted = key === core.minSizeKey ? core.scannedAt[String(value)] : undefined;
+
+      if (recounted !== undefined) {
+        answers[core.getOverview] = recounted;
+      }
+    };
 
     // The report's commands and the log's switch (the Advanced page): the text shows the paths switch, the log's state
     // answers what the switch set, and the calls are kept for the test to read.
@@ -758,7 +782,7 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
       }
       if (command === core.updateSetting) {
         const { key, value } = args.update as SettingUpdate;
-
+        recountAt(key, value);
         send([{ key, type: 'setting-changed', value }]);
       }
 
@@ -898,54 +922,77 @@ const LARGEST_SCANNED: NonNullable<Overview['lastScan']> = {
 const DENIED_OVERVIEW: Overview = {
   ...DEMO_OVERVIEW,
   suggestions: [
-    { lines: 2, section: 'step', sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+    {
+      lines: 2,
+      notable: 2,
+      section: 'step',
+      sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+    },
   ],
-  suggestionsTotal: { lines: 2, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsTotal: {
+    lines: 2,
+    notable: 2,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
 };
 
 // The sections of Suggestions in the core's order (`SuggestionSection`).
 const SECTION_ORDER: readonly SuggestionSection[] = ['step', 'tool', 'held-back', 'only-you', 'holder'];
 
-// A scan's overview with `lines` more lines of `allocated` bytes in one section of Suggestions, as the core sums them,
-// the sections kept in the core's order.
-const withLines = (overview: Overview, section: SuggestionSection, lines: number, allocated: number): Overview => {
+// A scan's overview with a line more in one section of Suggestions for each of `added`, as the core sums them: one that
+// takes nothing on the disk, known in full, is no line, and `isNotable` tells the ones worth a look; the sections kept
+// in the core's order.
+const withLines = (
+  overview: Overview,
+  section: SuggestionSection,
+  added: readonly Sizes[],
+  isNotable: (sizes: Sizes) => boolean,
+): Overview => {
+  const sized = added.filter((sizes) => sizes.allocated > 0 || sizes.completeness !== 'complete');
+  const lines = sized.length;
+  const notable = sized.filter(isNotable).length;
+  const allocated = sized.reduce((sum, sizes) => sum + sizes.allocated, 0);
+
   if (lines === 0) {
     return overview;
   }
   const known = overview.suggestions.find((total) => total.section === section);
-  const added: SuggestionTotal = {
+  const total: SuggestionTotal = {
     lines: (known?.lines ?? 0) + lines,
+    notable: (known?.notable ?? 0) + notable,
     section,
     sizes: sizedOf((known?.sizes.allocated ?? 0) + allocated),
   };
 
   return {
     ...overview,
-    suggestions: [...overview.suggestions.filter((total) => total.section !== section), added].sort(
+    suggestions: [...overview.suggestions.filter((other) => other.section !== section), total].sort(
       (a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section),
     ),
     suggestionsTotal: {
       lines: overview.suggestionsTotal.lines + lines,
+      notable: overview.suggestionsTotal.notable + notable,
       sizes: sizedOf(overview.suggestionsTotal.sizes.allocated + allocated),
     },
   };
 };
 
 // A scan's overview with what only the user can remove counted on Suggestions, as the core sums it: one line of
-// `allocated` bytes, for its one reason.
-const withOnlyYou = (overview: Overview, allocated: number): Overview => withLines(overview, 'only-you', 1, allocated);
+// `allocated` bytes, for its one reason, notable whatever its size.
+const withOnlyYou = (overview: Overview, allocated: number): Overview =>
+  withLines(overview, 'only-you', [sizedOf(allocated)], () => true);
 
 // A scan's overview with its left-out counts counted on Suggestions, as the core sums them: each count left out until
 // the user does a step is a line of "Needs a step from you", each one held back by time a line of "Held back for now";
-// a count kept for good is on neither.
+// a count kept for good is on neither. One is notable from the overview's threshold.
 const withLeftOutLines = (overview: Overview, scan: readonly Event[]): Overview => {
   const counts = scan.flatMap((event) => (event.type === 'module-finished' ? event.leftOut : []));
-  const ofKind = (kind: LeftOutKind): readonly LeftOutCount[] => counts.filter((count) => count.kind === kind);
-  const bytes = (of: readonly LeftOutCount[]): number => of.reduce((sum, { sizes }) => sum + sizes.allocated, 0);
-  const steps = ofKind('needs-step');
-  const recent = ofKind('recent');
+  const ofKind = (kind: LeftOutKind): readonly Sizes[] =>
+    counts.filter((count) => count.kind === kind).map(({ sizes }) => sizes);
+  const isNotable = ({ allocated }: Sizes): boolean => allocated >= overview.suggestionsMinSize;
+  const withSteps = withLines(overview, 'step', ofKind('needs-step'), isNotable);
 
-  return withLines(withLines(overview, 'step', steps.length, bytes(steps)), 'held-back', recent.length, bytes(recent));
+  return withLines(withSteps, 'held-back', ofKind('recent'), isNotable);
 };
 
 const LARGEST_OVERVIEW: Overview = { ...DEMO_OVERVIEW, lastScan: LARGEST_SCANNED };
@@ -1475,6 +1522,14 @@ const SUGGESTIONS_ANSWERS = {
   updateSetting: null,
 } as const;
 
+// What the scripts with folded suggestions answer before a scan.
+const FOLD_ANSWERS = {
+  ...SUGGESTIONS_ANSWERS,
+  getDictionary: { ...SUGGESTIONS_ANSWERS.getDictionary, ...FOLD_DICTIONARY },
+  getModules: FOLD_MODULES,
+  getSettings: FOLD_SETTINGS,
+} as const;
+
 // The cleanup of the one held-back item the user ticked: moved to the Trash; Held back keeps the recent items' line.
 const suggestionsCleanup = (): CleanupScript => {
   const detail = movedDetailOf(planOf([HELD_FINDING]), 3, 1_735_819_200);
@@ -1485,11 +1540,17 @@ const suggestionsCleanup = (): CleanupScript => {
       ...SUGGESTIONS_OVERVIEW,
       suggestions: SUGGESTION_TOTALS.map((total) =>
         total.section === 'held-back'
-          ? { ...total, lines: total.lines - 1, sizes: sizedOf(total.sizes.allocated - held) }
+          ? {
+              ...total,
+              lines: total.lines - 1,
+              notable: total.notable - 1,
+              sizes: sizedOf(total.sizes.allocated - held),
+            }
           : total,
       ),
       suggestionsTotal: {
         lines: SUGGESTIONS_TOTAL.lines - 1,
+        notable: SUGGESTIONS_TOTAL.notable - 1,
         sizes: sizedOf(SUGGESTIONS_TOTAL.sizes.allocated - held),
       },
     },
@@ -1860,6 +1921,16 @@ export const SCRIPTS = {
     scan: SUGGESTIONS_SCAN,
     scanned: SUGGESTIONS_OVERVIEW,
   },
+  // The same sections with more lines than fit in view: steps and held-back lines to unfold, and the setting that
+  // decides what is small, answered at 100 MB and 500 MB.
+  suggestionsFolded: {
+    answers: FOLD_ANSWERS,
+    scan: FOLDED.events,
+    scanned: FOLDED.overviews['100-mb'],
+    scannedAt: FOLDED.overviews,
+  },
+  // Only steps and held-back lines, every one of them small.
+  suggestionsSmall: { answers: FOLD_ANSWERS, scan: SMALL.events, scanned: SMALL.overviews['100-mb'] },
   temp: {
     answers: TEMP_ANSWERS,
     cleanup: TEMP_CLEANUP,

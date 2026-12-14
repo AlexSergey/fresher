@@ -1,6 +1,6 @@
-import { type JSX, useEffect, useId, useState } from 'react';
+import { type JSX, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import type { Finding, FindingsPage, LeftOutCount, SuggestionTotal } from '../../ipc/bindings.generated';
+import type { Finding, FindingsPage, LeftOutCount } from '../../ipc/bindings.generated';
 
 import { DangerBadge } from '../../design/data/danger-badge/danger-badge';
 import { PathText } from '../../design/data/path-text/path-text';
@@ -11,33 +11,32 @@ import { Button } from '../../design/primitives/button/button';
 import { Checkbox } from '../../design/primitives/checkbox/checkbox';
 import { Tooltip } from '../../design/primitives/tooltip/tooltip';
 import { t, tText } from '../../i18n';
-import { failureOf, getFindings } from '../../ipc';
 import { levelName } from '../../product/finding-row/texts';
 import { LeftOutLines } from '../../product/left-out-lines/left-out-lines';
+import { pathOf } from '../../product/paths/path-of';
 import { shortPath } from '../../product/paths/short-path';
 import { honestSize } from '../../product/sizes';
+import { isHeld, type Selection } from '../../state/selection';
 import { useCore, useCoreStore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
 import { useRowMenu } from '../use-row-menu';
+import { foldLines, type SizedLine, takesNothing } from './fold';
+import { FoldToggle } from './fold-toggle';
 import styles from './held-rows.module.css';
+import { useHeldBack } from './use-held-back';
 import { useShownLeftOut } from './use-shown-left-out';
-
-// At most this many held-back findings are listed; a line counts the rest.
-const LISTED = 100;
-
-const NO_PAGE: FindingsPage = { findings: [], offset: 0, total: 0 };
-
-const NO_SUGGESTIONS: readonly SuggestionTotal[] = [];
 
 export type HeldListProps = {
   // The `Recent` left-out counts: folded lines with no box, since a left-out has no id.
   readonly counts: readonly LeftOutCount[];
-  // The held-back findings the core listed, largest first.
+  // The held-back findings to draw: the ones the core listed, and the ones the user ticked beyond them.
   readonly findings: readonly Finding[];
   // The home folder the core reports: each item's path shows from `~`.
   readonly home: null | string;
   // Whether the user ticked the finding.
   readonly isTicked: (finding: Finding) => boolean;
+  // The smallest size in view (`Overview.suggestionsMinSize`).
+  readonly minSize: number;
   // Show in Finder.
   readonly onReveal: (finding: Finding) => void;
   // The user's own click on a row's box.
@@ -53,8 +52,6 @@ type RowProps = {
   readonly onToggle: (finding: Finding) => void;
   readonly ticked: boolean;
 };
-
-const pathOf = (finding: Finding): null | string => (finding.subject.kind === 'path' ? finding.subject.value : null);
 
 // One held-back finding: its box (ticked only by the user), its name over its path from `~`, its level from the core
 // (High) with its reason in the tooltip, its size and Show in Finder.
@@ -107,49 +104,126 @@ const Row = ({ finding, home, onReveal, onToggle, ticked }: RowProps): JSX.Eleme
   );
 };
 
+// One line of the section: a held-back finding or a recent count.
+type Line = SizedLine & ({ readonly count: LeftOutCount } | { readonly finding: Finding });
+
+const findingsOf = (lines: readonly Line[]): readonly Finding[] =>
+  lines.flatMap((line) => ('finding' in line ? [line.finding] : []));
+
+const countsOf = (lines: readonly Line[]): readonly LeftOutCount[] =>
+  lines.flatMap((line) => ('count' in line ? [line.count] : []));
+
+const Counts = ({
+  counts,
+  home,
+}: {
+  readonly counts: readonly LeftOutCount[];
+  readonly home: null | string;
+}): JSX.Element | null =>
+  counts.length === 0 ? null : (
+    <div className={styles.counts}>
+      <LeftOutLines counts={counts} home={home} />
+    </div>
+  );
+
 // "Held back for now" as one card: a row per held-back finding the user may tick into the selection Review reads,
-// then how many more the core holds, the `Recent` counts as folded lines with nothing to tick, and what a ticked line
-// goes through. Nothing in it is ticked but by the user's own click; there is no box for all of it.
+// then the `Recent` counts as folded lines with nothing to tick, the largest of both in view and the others behind
+// the toggle, in the same shape, with how many more findings the core holds; last, what a ticked line goes through.
+// Nothing in it is ticked but by the user's own click; there is no box for all of it. A row the user ticked is never
+// folded. While the rest is unfolded no row changes its place under the pointer: a tick moves it when the fold closes.
 export const HeldList = ({
   counts,
   findings,
   home,
   isTicked,
+  minSize,
   onReveal,
   onToggle,
   total,
 }: HeldListProps): JSX.Element | null => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Whether the focus was in the card just before the user's press changed what is in view.
+  const hadFocusRef = useRef(false);
+  // The findings ticked when the rest was unfolded, kept in view until it folds; `null` while it is folded.
+  const [unfolded, setUnfolded] = useState<null | ReadonlySet<Finding['id']>>(null);
   const more = total - findings.length;
+  const open = unfolded !== null;
+  const lines: readonly Line[] = [
+    ...findings.map((finding) => ({
+      finding,
+      path: pathOf(finding),
+      pinned: unfolded === null ? isTicked(finding) : unfolded.has(finding.id),
+      sizes: finding.sizes,
+    })),
+    ...counts.map((count) => ({ count, path: null, pinned: false, sizes: count.sizes })),
+  ];
+  const fold = foldLines(lines, minSize, more);
 
-  if (findings.length === 0 && counts.length === 0) {
+  // A press may take the focused control out of the page: an unticked row goes back to the fold, and the toggle leaves
+  // when no line is left to fold. The focus then goes to the toggle, or to the last row.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+
+    if (hadFocusRef.current && card !== null && !card.contains(document.activeElement)) {
+      (toggleRef.current ?? [...card.querySelectorAll('input')].at(-1))?.focus();
+    }
+    hadFocusRef.current = false;
+  });
+
+  const noteFocus = (): void => {
+    hadFocusRef.current = cardRef.current?.contains(document.activeElement) === true;
+  };
+
+  const rowsOf = (part: readonly Line[]): ReactNode => {
+    const rows = findingsOf(part);
+
+    return rows.length === 0 ? null : (
+      <ul aria-label={t('ui.suggestions.held-back.items')} className={styles.rows}>
+        {rows.map((finding) => (
+          <Row
+            finding={finding}
+            home={home}
+            key={finding.id}
+            onReveal={onReveal}
+            onToggle={(toggled) => {
+              noteFocus();
+              onToggle(toggled);
+            }}
+            ticked={isTicked(finding)}
+          />
+        ))}
+      </ul>
+    );
+  };
+
+  if (fold.shown.length === 0 && fold.count === 0) {
     return null;
   }
 
   return (
-    <div className={styles.card}>
-      {findings.length === 0 ? null : (
-        <ul aria-label={t('ui.suggestions.held-back.items')} className={styles.rows}>
-          {findings.map((finding) => (
-            <Row
-              finding={finding}
-              home={home}
-              key={finding.id}
-              onReveal={onReveal}
-              onToggle={onToggle}
-              ticked={isTicked(finding)}
-            />
-          ))}
-        </ul>
-      )}
-      {more > 0 ? (
-        <p className={styles.more}>{t('ui.left-out-lines.more', { count: { kind: 'count', value: more } })}</p>
-      ) : null}
-      {counts.length === 0 ? null : (
-        <div className={styles.counts}>
-          <LeftOutLines counts={counts} home={home} />
-        </div>
-      )}
-      {findings.length === 0 ? null : (
+    <div className={styles.card} ref={cardRef}>
+      {rowsOf(fold.shown)}
+      <Counts counts={countsOf(fold.shown)} home={home} />
+      <FoldToggle
+        count={fold.count}
+        nothingFrom={fold.shown.length === 0 ? minSize : null}
+        onlyUnlisted={fold.onlyUnlisted}
+        onToggle={() => {
+          noteFocus();
+          setUnfolded(open ? null : new Set(findings.filter(isTicked).map(({ id }) => id)));
+        }}
+        open={open}
+        ref={toggleRef}
+        sizes={fold.sizes}
+      >
+        {rowsOf(fold.folded)}
+        {more > 0 ? (
+          <p className={styles.more}>{t('ui.left-out-lines.more', { count: { kind: 'count', value: more } })}</p>
+        ) : null}
+        <Counts counts={countsOf(fold.folded)} home={home} />
+      </FoldToggle>
+      {findingsOf(open ? [...fold.shown, ...fold.folded] : fold.shown).length === 0 ? null : (
         <p className={styles.note}>
           <Icon icon={Info} />
           {t('ui.suggestions.held-back.note')}
@@ -159,62 +233,51 @@ export const HeldList = ({
   );
 };
 
-// The held-back findings, the largest first, asked again whenever the overview's sums of Suggestions change; none
-// while the answer for the current sums is on its way. Only `get_findings` lists them: the scan's stream carries them
-// too, and is never read for them.
-const useHeldBack = (suggestions: readonly SuggestionTotal[]): FindingsPage => {
-  const store = useCoreStore();
-  const signature = JSON.stringify(suggestions);
-  const [answer, setAnswer] = useState<null | { readonly page: FindingsPage; readonly signature: string }>(null);
+// The findings to draw: the page's, and after them the ones the user ticked that it does not list, kept in the selection
+// as the core sent them, never more than the core counts beyond the page.
+const withTicked = ({ findings, total }: FindingsPage, selection: Selection): readonly Finding[] => {
+  const listed = new Set(findings.map(({ id }) => id));
+  const ticked = [...selection.findings.values(), ...selection.brought.values()].filter(
+    (finding) => isHeld(finding) && !listed.has(finding.id),
+  );
 
-  useEffect(() => {
-    if (signature === '[]') {
-      return;
-    }
-    let live = true;
-    const query = {
-      category: null,
-      limit: LISTED,
-      module: null,
-      offset: 0,
-      order: 'largest',
-      set: 'held-back',
-    } as const;
-    getFindings(query)
-      .then((page) => {
-        if (live) {
-          setAnswer({ page, signature });
-        }
-      })
-      .catch((error: unknown) => {
-        store.dispatch({ failure: failureOf(error), type: 'command-failed' });
-      });
-
-    return (): void => {
-      live = false;
-    };
-  }, [signature, store]);
-
-  return answer?.signature === signature ? answer.page : NO_PAGE;
+  return [...findings, ...ticked.slice(0, Math.max(total - findings.length, 0))];
 };
 
 // "Held back for now": the held-back findings as rows the user may tick (at High, the core's level), into the same
-// selection Review reads, then the `Recent` counts of the modules and categories the user sees.
+// selection Review reads, then the `Recent` counts of the modules and categories the user sees. Nothing until the core
+// listed the scan's findings and the counts are known: what is in view and the number of the fold depend on both. When it could not, the counts alone,
+// none folded.
 export const HeldRows = (): JSX.Element | null => {
   const store = useCoreStore();
   const selection = useCore((state) => state.selection);
-  const suggestions = useCore((state) => state.overview?.suggestions ?? NO_SUGGESTIONS);
   const home = useAppInfo()?.home ?? null;
   const { onReveal } = useRowMenu();
-  const counts = useShownLeftOut().filter(({ kind }) => kind === 'recent');
-  const page = useHeldBack(suggestions);
+  const counts = useShownLeftOut()?.filter(({ kind }) => kind === 'recent');
+  const minSize = useCore((state) => state.overview?.suggestionsMinSize);
+  const page = useHeldBack();
+
+  if (page === null || counts === undefined || minSize === undefined) {
+    return null;
+  }
+
+  if (page === 'failed') {
+    const known = counts.filter(({ sizes }) => !takesNothing(sizes));
+
+    return known.length === 0 ? null : (
+      <div className={styles.card}>
+        <Counts counts={known} home={home} />
+      </div>
+    );
+  }
 
   return (
     <HeldList
       counts={counts}
-      findings={page.findings}
+      findings={withTicked(page, selection)}
       home={home}
       isTicked={(finding) => selection.findings.has(finding.id) || selection.brought.has(finding.id)}
+      minSize={minSize}
       onReveal={onReveal}
       onToggle={(finding) => {
         store.dispatch({ finding, type: 'toggle-finding' });

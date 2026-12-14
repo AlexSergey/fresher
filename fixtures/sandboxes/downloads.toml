@@ -92,6 +92,7 @@ kind = "negative"
 [[case.file]]
 path = "home/Downloads/fresh.zip.crdownload"
 size = 4096
+fill = "data"
 age = "3d"
 changed = "3d"
 [[case.held]]
@@ -155,6 +156,7 @@ kind = "negative"
 [[case.file]]
 path = "home/Downloads/recent.iso"
 size = 2147483648
+written = 16384
 age = "400d"
 changed = "3d"
 [[case.held]]

@@ -69,6 +69,11 @@ impl Sizes {
         Self { logical, allocated, reclaimable, completeness: Completeness::Complete }
     }
 
+    /// Whether it takes nothing on the disk and that is known in full; an incomplete zero may hide something.
+    pub const fn takes_nothing(self) -> bool {
+        self.allocated.bytes() == 0 && matches!(self.completeness, Completeness::Complete)
+    }
+
     /// Adds two sizes, keeping the weaker completeness; `None` when a sum does not fit.
     pub fn checked_add(self, other: Self) -> Option<Self> {
         Some(Self {
@@ -97,6 +102,16 @@ mod tests {
         }
 
         #[test]
+        fn an_incomplete_zero_or_a_byte_on_the_disk_is_not_nothing() {
+            let partial = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
+            let unknown = Sizes { completeness: Completeness::Unknown, ..Sizes::ZERO };
+
+            assert!(!partial.takes_nothing());
+            assert!(!unknown.takes_nothing());
+            assert!(!Sizes::complete(ByteSize::ZERO, ByteSize::new(1)).takes_nothing());
+        }
+
+        #[test]
         fn unknown_wins_over_partial() {
             let partial = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
             let unknown = Sizes { completeness: Completeness::Unknown, ..Sizes::ZERO };
@@ -113,6 +128,12 @@ mod tests {
     mod positive {
         use super::ByteSize;
         use crate::Sizes;
+
+        #[test]
+        fn a_complete_size_with_no_byte_on_the_disk_takes_nothing() {
+            assert!(Sizes::ZERO.takes_nothing());
+            assert!(Sizes::complete(ByteSize::new(5), ByteSize::ZERO).takes_nothing());
+        }
 
         #[test]
         fn sizes_add_all_three() {

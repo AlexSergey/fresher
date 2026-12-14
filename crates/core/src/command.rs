@@ -65,12 +65,16 @@ pub struct Overview {
     /// place a scan did not enter for a permission (a tool's or one this system lacks is none); a tool and a holder
     /// are each insight of that section, adding its size; held back is each held finding and each count left out
     /// only by time; only you is each reason with something the app cannot remove (findings and left-out counts
-    /// merged, at most three). Hidden modules, ignored categories and ignored findings are left out, and so is what
-    /// is kept for good. None of it is in `found`: the sidebar's count is `suggestions_total.lines`.
+    /// merged, at most three). A count, a held finding or a reason that takes nothing on the disk
+    /// (`Sizes::takes_nothing`) is no line. Hidden modules, ignored categories and ignored findings are left out, and
+    /// so is what is kept for good. None of it is in `found`.
     pub suggestions: Vec<SuggestionTotal>,
     /// Every section of `suggestions` together: their lines and their sizes added (the weakest completeness wins);
     /// zero lines and zero bytes before a scan or when nothing is suggested. None of it is in `found`.
     pub suggestions_total: SuggestionsTotal,
+    /// The smallest size of a notable step or held back line: the setting `core.suggestions.min-size` the `notable`
+    /// counts above were made with.
+    pub suggestions_min_size: ByteSize,
 }
 
 /// A section of Suggestions, in the order the screen shows them.
@@ -94,6 +98,10 @@ pub enum SuggestionSection {
 pub struct SuggestionTotal {
     pub section: SuggestionSection,
     pub lines: u32,
+    /// The lines worth a look, of `lines`: a count left out for a step, a held finding and a count left out by time
+    /// are when they take at least `Overview.suggestions_min_size` on the disk; a place not entered and every line of
+    /// the other sections always are.
+    pub notable: u32,
     pub sizes: Sizes,
 }
 
@@ -101,12 +109,14 @@ pub struct SuggestionTotal {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct SuggestionsTotal {
     pub lines: u32,
+    /// The lines worth a look, of `lines`: the sections' `notable` added.
+    pub notable: u32,
     pub sizes: Sizes,
 }
 
 impl SuggestionsTotal {
     /// Nothing suggested.
-    pub const ZERO: Self = Self { lines: 0, sizes: Sizes::ZERO };
+    pub const ZERO: Self = Self { lines: 0, notable: 0, sizes: Sizes::ZERO };
 }
 
 /// The findings of one removability the app cannot remove, summed.
@@ -268,7 +278,8 @@ pub enum FindingSet {
     Offered,
     /// Those the app cannot remove, held back or not.
     Unremovable,
-    /// Those the app can remove but holds back: shown apart, planned only when picked by id.
+    /// Those the app can remove but holds back: shown apart, planned only when picked by id. One that takes nothing
+    /// on the disk (`Sizes::takes_nothing`) is left out.
     HeldBack,
 }
 
@@ -582,9 +593,11 @@ mod tests {
                 suggestions: vec![crate::SuggestionTotal {
                     section: crate::SuggestionSection::HeldBack,
                     lines: 1,
+                    notable: 1,
                     sizes: Sizes::ZERO,
                 }],
-                suggestions_total: crate::SuggestionsTotal { lines: 1, sizes: Sizes::ZERO },
+                suggestions_total: crate::SuggestionsTotal { lines: 1, notable: 1, sizes: Sizes::ZERO },
+                suggestions_min_size: ByteSize::new(100_000_000),
             };
             let demo = ModuleId::new("demo").unwrap();
             let total = CategoryTotal {
@@ -600,6 +613,7 @@ mod tests {
             assert_eq!(overview["lastScan"], json!(null));
             assert_eq!(overview["suggestions"][0]["section"], "held-back");
             assert_eq!(overview["suggestionsTotal"]["lines"], 1);
+            assert_eq!(overview["suggestionsMinSize"], 100_000_000);
             assert_eq!(
                 serde_json::from_value::<crate::IgnoreTarget>(json!({ "kind": "finding", "finding": 3 })).unwrap(),
                 crate::IgnoreTarget::Finding { finding: crate::FindingId::new(3) }
@@ -690,9 +704,10 @@ mod tests {
 
             let schema = SettingsSchema::new([&descriptor]).unwrap();
             let view = SettingsView::new(&schema, &schema.resolve(&StoredSettings::default()), SettingsFile::Loaded);
-            // Motion, the scan roots, the two smallest sizes on Largest, the four access opt-ins, the four ignore lists, and the module's two.
-            assert_eq!(view.settings.len(), 14);
-            assert_eq!(view.values.len(), 14);
+            // Motion, the scan roots, the two smallest sizes on Largest and the one on Suggestions, the four access
+            // opt-ins, the four ignore lists, and the module's two.
+            assert_eq!(view.settings.len(), 15);
+            assert_eq!(view.values.len(), 15);
             assert_eq!(view.problems, []);
         }
 

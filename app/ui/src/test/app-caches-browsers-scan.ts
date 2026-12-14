@@ -103,7 +103,12 @@ export const APP_CACHES_BROWSERS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: APP_CACHES_BROWSERS_TOTALS,
   unremovable: [],
 };

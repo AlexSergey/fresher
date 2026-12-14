@@ -10,6 +10,12 @@ import { type CoreStore, createCoreStore } from '../state/store';
 import { recordAnimations, setMotion } from '../test/animation';
 import { BUSY, DEMO_DICTIONARY, DEMO_MODULES, DEMO_OVERVIEW, DENIED, GRANTED, IDLE } from '../test/demo-scan';
 import { BUILD_DICTIONARY, SANDBOX_HOME, sandboxBuild } from '../test/sandbox-build';
+import {
+  SUGGESTIONS_DICTIONARY,
+  SUGGESTIONS_MODULES,
+  SUGGESTIONS_OVERVIEW,
+  SUGGESTIONS_SCAN,
+} from '../test/suggestions-scan';
 import { AppFrame } from './app-frame';
 import { AppProviders } from './app-providers';
 
@@ -213,6 +219,25 @@ describe('AppFrame', () => {
 
       expect(navItems()).toStrictEqual(['Clean up', 'Suggestions', 'Largest', 'Apps', 'Review', 'History', 'Settings']);
       expect(screen.queryByRole('button', { name: /^Demo module/u })).toBeNull();
+    });
+
+    it('shows no suggestions count when only small things are left', async () => {
+      core();
+      const { store } = await renderFrame();
+      const sizes = DEMO_OVERVIEW.found;
+
+      act(() => {
+        store.dispatch({
+          overview: {
+            ...DEMO_OVERVIEW,
+            suggestions: [{ lines: 3, notable: 0, section: 'step', sizes }],
+            suggestionsTotal: { lines: 3, notable: 0, sizes },
+          },
+          type: 'overview-loaded',
+        });
+      });
+
+      expect(screen.getByRole('button', { name: 'Suggestions' })).toBeInTheDocument();
     });
 
     it('shows no suggestions count before a scan', async () => {
@@ -500,7 +525,7 @@ describe('AppFrame', () => {
       expect(screen.getByRole('button', { name: 'Review 1 to check in Review' })).toBeInTheDocument();
     });
 
-    it('counts the core total of suggestion lines', async () => {
+    it('counts the suggestions worth a look, not every line', async () => {
       core();
       const { store } = await renderFrame();
       const sizes = DEMO_OVERVIEW.found;
@@ -510,16 +535,36 @@ describe('AppFrame', () => {
           overview: {
             ...DEMO_OVERVIEW,
             suggestions: [
-              { lines: 2, section: 'step', sizes },
-              { lines: 3, section: 'tool', sizes },
+              { lines: 6, notable: 2, section: 'step', sizes },
+              { lines: 3, notable: 3, section: 'tool', sizes },
             ],
-            suggestionsTotal: { lines: 5, sizes },
+            suggestionsTotal: { lines: 9, notable: 5, sizes },
           },
           type: 'overview-loaded',
         });
       });
 
       expect(screen.getByRole('button', { name: 'Suggestions 5 suggestions' })).toBeInTheDocument();
+    });
+
+    it('comes back from a tool to Your tools, the focus on its card', async () => {
+      core({ getDictionary: () => SUGGESTIONS_DICTIONARY, getModules: () => SUGGESTIONS_MODULES });
+      const { navigation, store } = await renderFrame();
+      act(() => {
+        for (const event of SUGGESTIONS_SCAN) {
+          store.dispatch(event);
+        }
+        store.dispatch({ overview: SUGGESTIONS_OVERVIEW, type: 'overview-loaded' });
+      });
+
+      act(() => {
+        navigation.navigate({ fromInsight: 'docker/orbstack', kind: 'suggestions' });
+      });
+
+      expect(screen.getByRole('tab', { name: 'Your tools · 1' })).toHaveAttribute('aria-selected', 'true');
+      expect(
+        within(screen.getByRole('region', { name: 'Your tools' })).getByRole('button', { name: /Details/u }),
+      ).toHaveFocus();
     });
 
     it('opens suggestions', async () => {

@@ -11,7 +11,19 @@ import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
 import { onboardingCalls } from './support/onboarding-mock';
 import { settingsPage } from './support/settings';
-import { cannotRemove, heldBack, heldLine, openSuggestions, stepTile, tools } from './support/suggestions';
+import {
+  cannotRemove,
+  foldToggle,
+  heldBack,
+  heldLine,
+  openSection,
+  openSuggestions,
+  SECTION_TABS,
+  sectionTab,
+  stepTile,
+  summaryCard,
+  tools,
+} from './support/suggestions';
 
 /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the sweep walks whatever focus stops each story holds */
 
@@ -323,6 +335,7 @@ test.describe('positive cases', () => {
     await scanButton(page).click();
     await scanFinished(page);
     await openSuggestions(page);
+    await openSection(page, 'Held back');
     // What a category held back by time is a line of Held back for now on Suggestions, never in its card or details.
     const toggle = heldLine(page, `4,712 items left out (790 MB): ${RECENT}`);
     const items = heldBack(page).getByRole('list', { name: 'The items left out' });
@@ -343,38 +356,112 @@ test.describe('positive cases', () => {
     await expect(items).toBeHidden();
   });
 
-  test('Tab walks Suggestions section by section, in the order the screen shows them', async ({ page }) => {
+  test('Tab walks Suggestions: the legend, the tabs, then the open section, and the arrows open the next one', async ({
+    page,
+  }) => {
     await mockCore(page, SCRIPTS.suggestions);
     await page.goto('/');
     await scanButton(page).click();
     await scanFinished(page);
     await openSuggestions(page);
-    const stops = [
-      stepTile(page, 'Quit Slack to free 620 MB').getByRole('button', { name: '1 item' }),
-      tools(page).getByRole('button', { name: 'Check again' }),
-      tools(page).getByRole('button', { name: 'Details' }),
-      heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }),
-      heldLine(page, `4,712 items left out (790 MB): ${RECENT}`),
-      cannotRemove(page).getByRole('button', { name: /^Needs an administrator/u }),
-    ];
-    for (const [index, stop] of stops.entries()) {
-      await stop.evaluate((element, at) => {
-        element.setAttribute('data-order', String(at));
-      }, index);
-    }
+    const stopsOf: Readonly<Record<(typeof SECTION_TABS)[number], readonly Locator[]>> = {
+      'Held back': [
+        heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }),
+        heldLine(page, `4,712 items left out (790 MB): ${RECENT}`),
+      ],
+      'Needs a step': [stepTile(page, 'Quit Slack to free 620 MB').getByRole('button', { name: '1 item' })],
+      'Only you': [cannotRemove(page).getByRole('button', { name: /^Needs an administrator/u })],
+      'Your data': [],
+      'Your tools': [
+        tools(page).getByRole('button', { name: 'Check again' }),
+        tools(page).getByRole('button', { name: 'Details' }),
+      ],
+    };
 
-    // From Scan again to the end of the screen, every stop is reached once, in order.
+    // From Scan again: each row of the legend, then the open tab alone.
     await page.getByRole('button', { exact: true, name: 'Scan again' }).focus();
-    const reached: string[] = [];
-    for (let press = 0; press < 60 && reached.length < stops.length; press++) {
+    const legend = summaryCard(page).getByRole('button');
+    await expect(legend).toHaveCount(SECTION_TABS.length);
+    for (const row of await legend.all()) {
       await page.keyboard.press('Tab');
-      const order = await page.evaluate(() => document.activeElement?.getAttribute('data-order') ?? null);
-      if (order !== null) {
-        reached.push(order);
+      await expect(row).toBeFocused();
+    }
+    await page.keyboard.press('Tab');
+
+    for (const [at, tab] of SECTION_TABS.entries()) {
+      if (at > 0) {
+        await page.keyboard.press('ArrowRight');
       }
+      await expect(sectionTab(page, tab)).toBeFocused();
+      await expect(sectionTab(page, tab)).toHaveAttribute('aria-selected', 'true');
+      const stops = stopsOf[tab];
+      for (const [index, stop] of stops.entries()) {
+        await stop.evaluate((element, order) => {
+          element.setAttribute('data-order', String(order));
+        }, index);
+      }
+
+      // From the tab to the end of its section, every stop is reached once, in order.
+      const reached: string[] = [];
+      for (let press = 0; press < 20 && reached.length < stops.length; press++) {
+        await page.keyboard.press('Tab');
+        const order = await page.evaluate(() => document.activeElement?.getAttribute('data-order') ?? null);
+        if (order !== null) {
+          reached.push(order);
+        }
+      }
+      expect(reached, tab).toStrictEqual(stops.map((_, index) => String(index)));
+      await sectionTab(page, tab).focus();
     }
 
-    expect(reached).toStrictEqual(stops.map((_, index) => String(index)));
+    await page.keyboard.press('Home');
+    await expect(sectionTab(page, 'Needs a step')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(sectionTab(page, 'Your data')).toBeFocused();
+  });
+
+  test('Enter on a legend row opens its tab, and the folded lines unfold, tick and fold by the keys', async ({
+    page,
+  }) => {
+    await mockCore(page, SCRIPTS.suggestionsFolded);
+    await page.goto('/');
+    await scanButton(page).click();
+    await scanFinished(page);
+    await openSuggestions(page);
+    const toggle = foldToggle(heldBack(page));
+    const small = heldBack(page).getByRole('checkbox', { name: 'Select small-12' });
+    const tabTo = async (target: Locator, key: string): Promise<void> => {
+      for (let press = 0; press < 30; press++) {
+        if (await target.evaluate((element) => element === document.activeElement)) {
+          return;
+        }
+        await page.keyboard.press(key);
+      }
+      await expect(target).toBeFocused();
+    };
+
+    await summaryCard(page)
+      .getByRole('button', { name: /^Held back/u })
+      .focus();
+    await page.keyboard.press('Enter');
+    await expect(sectionTab(page, 'Held back')).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await tabTo(toggle, 'Tab');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toBeFocused();
+
+    await tabTo(small, 'Tab');
+    await page.keyboard.press('Space');
+    await expect(small).toBeChecked();
+    await tabTo(toggle, 'Shift+Tab');
+    await page.keyboard.press('Enter');
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await expect(small).toBeChecked();
+    await expect(heldBack(page).getByRole('checkbox', { name: 'Select small-60' })).toHaveCount(0);
   });
 
   test("Tab reaches each row menu of Largest's Folders in order", async ({ page }) => {

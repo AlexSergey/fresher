@@ -15,7 +15,7 @@ import styles from './left-out-lines.module.css';
 export type LeftOutLinesProps = {
   // Each line held back by time or a step as a bar with an `i` icon, as a category's details show them.
   readonly bar?: boolean;
-  // The engine's counts for one category: one per reason.
+  // The engine's counts: one per category, reason and app.
   readonly counts: readonly LeftOutCount[];
   // The home folder the core reports: each item's path shows from `~`.
   readonly home?: null | string;
@@ -147,7 +147,13 @@ export const LeftOutLines = ({
   counts.length === 0 ? null : (
     <ul aria-label={t('ui.left-out-lines.label')} className={styles.lines} data-bar={bar ? true : undefined}>
       {ordered(counts).map((count) => (
-        <Line bar={bar} count={count} home={home} key={`${count.kind}:${count.reason.key}`} open={open} />
+        <Line
+          bar={bar}
+          count={count}
+          home={home}
+          key={`${count.category}:${count.kind}:${count.reason.key}:${count.subject ?? ''}`}
+          open={open}
+        />
       ))}
     </ul>
   );

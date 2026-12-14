@@ -158,8 +158,8 @@ const withTool = (insight: Insight): Overview => {
 
   return {
     ...XCODE_OVERVIEW,
-    suggestions: [{ lines: 1, section: 'tool', sizes }],
-    suggestionsTotal: { lines: 1, sizes },
+    suggestions: [{ lines: 1, notable: 1, section: 'tool', sizes }],
+    suggestionsTotal: { lines: 1, notable: 1, sizes },
   };
 };
 

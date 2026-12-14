@@ -10,10 +10,13 @@ import { CATEGORY_ICONS } from '../../product/category-icon/category-icon';
 import { iconOf } from '../../product/category-icon/icon-of';
 import { LeftOutItems } from '../../product/left-out-lines/left-out-lines';
 import { honestSize } from '../../product/sizes';
+import { useCore } from '../../state/store';
 import { CoverageNotice } from '../permission/coverage-notice';
 import { type CoverageStep, useCoverageSteps } from '../permission/coverage-notices';
 import { useAppInfo } from '../use-app-info';
 import { useModules } from '../use-modules';
+import { foldLines } from './fold';
+import { FoldToggle } from './fold-toggle';
 import styles from './step-tiles.module.css';
 import { useShownLeftOut } from './use-shown-left-out';
 
@@ -101,32 +104,80 @@ export const StepGrid = ({ children }: { readonly children: ReactNode }): JSX.El
   </div>
 );
 
-// "Needs a step from you": one tile per count left out until the user does a step, of the modules and categories the
-// user sees, then one per capability the last scan could not use (the notice that opens it). The same lines the core
-// counts for the section; a count kept for good or held back by time is not a step.
+export type StepListProps = {
+  // What the core left out until the user does a step.
+  readonly counts: readonly LeftOutCount[];
+  // The capabilities the last scan could not use.
+  readonly coverage: readonly CoverageStep[];
+  // The home folder the core reports: each item's path shows from `~`.
+  readonly home: null | string;
+  // The icon of a category.
+  readonly iconFor: (category: LeftOutCount['category']) => CategoryIcon;
+  // The smallest size in view (`Overview.suggestionsMinSize`).
+  readonly minSize: number;
+};
+
+// "Needs a step from you": one tile per capability the last scan could not use (the notice that opens it), always in
+// view, then one per count, the largest first, the small ones and those past the fifth folded.
+export const StepList = ({ counts, coverage, home, iconFor, minSize }: StepListProps): JSX.Element => {
+  const [open, setOpen] = useState(false);
+  const { count, folded, shown, sizes } = foldLines(
+    counts.map((step) => ({ path: null, pinned: false, sizes: step.sizes, step })),
+    minSize,
+  );
+  const tilesOf = (lines: typeof shown): readonly JSX.Element[] =>
+    lines.map(({ step }) => (
+      <StepTile
+        count={step}
+        home={home}
+        icon={iconFor(step.category)}
+        key={`${step.category}:${step.reason.key}:${step.subject ?? ''}`}
+      />
+    ));
+  const nothingInView = shown.length === 0 && coverage.length === 0;
+
+  return (
+    <>
+      {nothingInView ? null : (
+        <StepGrid>
+          {coverage.map(({ current, entry, id }) => (
+            <CoverageStepTile current={current} entry={entry} id={id} key={id} />
+          ))}
+          {tilesOf(shown)}
+        </StepGrid>
+      )}
+      <FoldToggle
+        count={count}
+        nothingFrom={nothingInView ? minSize : null}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+        open={open}
+        sizes={sizes}
+      >
+        <StepGrid>{tilesOf(folded)}</StepGrid>
+      </FoldToggle>
+    </>
+  );
+};
+
+// The steps of the modules and categories the user sees, and of the last scan's coverage: the same lines the core
+// counts for the section; the coverage's alone until the counts are known. A count kept for good or held back by time is
+// not a step.
 export const StepTiles = (): JSX.Element | null => {
   const modules = useModules();
   const home = useAppInfo()?.home ?? null;
-  const counts = useShownLeftOut().filter(({ kind }) => kind === 'needs-step');
+  const minSize = useCore((state) => state.overview?.suggestionsMinSize);
+  const counts = (useShownLeftOut() ?? []).filter(({ kind }) => kind === 'needs-step');
   const coverage = useCoverageSteps();
 
-  if (counts.length === 0 && coverage.length === 0) {
-    return null;
-  }
-
-  return (
-    <StepGrid>
-      {counts.map((count) => (
-        <StepTile
-          count={count}
-          home={home}
-          icon={iconOf(modules, count.category)}
-          key={`${count.category}:${count.reason.key}:${count.subject ?? ''}`}
-        />
-      ))}
-      {coverage.map(({ current, entry, id }) => (
-        <CoverageStepTile current={current} entry={entry} id={id} key={id} />
-      ))}
-    </StepGrid>
+  return minSize === undefined ? null : (
+    <StepList
+      counts={counts}
+      coverage={coverage}
+      home={home}
+      iconFor={(category) => iconOf(modules, category)}
+      minSize={minSize}
+    />
   );
 };

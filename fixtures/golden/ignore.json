@@ -525,6 +525,7 @@
     "suggestions": [
       {
         "lines": 1,
+        "notable": 1,
         "section": "only-you",
         "sizes": {
           "allocated": 320864256,
@@ -534,8 +535,10 @@
         }
       }
     ],
+    "suggestionsMinSize": 100000000,
     "suggestionsTotal": {
       "lines": 1,
+      "notable": 1,
       "sizes": {
         "allocated": 320864256,
         "completeness": "complete",

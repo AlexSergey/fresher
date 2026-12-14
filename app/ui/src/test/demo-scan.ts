@@ -170,7 +170,12 @@ export const IDLE: Overview = {
   lastScan: null,
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [],
   unremovable: [],
 };
@@ -205,7 +210,12 @@ export const DEMO_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: complete(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
@@ -271,7 +281,12 @@ export const DEMO_SCANNING: Overview = {
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: FIRST_TOTALS,
   unremovable: [],
 };
@@ -297,7 +312,12 @@ export const DEMO_STOPPED: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: FIRST_TOTALS,
   unremovable: [],
 };
@@ -325,7 +345,12 @@ export const DEMO_PARTIAL: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [
     { category: 'demo.caches', count: 2, highestDanger: 'safe', sizes: partial(1_820_000_000) },
     { category: 'demo.downloads', count: 1, highestDanger: 'low', sizes: complete(750_000_000) },
@@ -365,7 +390,12 @@ export const DEMO_FAILED: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: FIRST_TOTALS,
   unremovable: [],
 };

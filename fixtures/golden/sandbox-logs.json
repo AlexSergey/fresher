@@ -174,7 +174,7 @@
         ],
         "rows": [
           {
-            "allocated": 0,
+            "allocated": 4096,
             "explained": 0,
             "logical": 4096,
             "path": "home/Library/Logs/Notes/notes.log"
@@ -239,13 +239,13 @@
             }
           },
           {
-            "allocated": 24576,
+            "allocated": 32768,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67127146,
+            "allocated": 67118954,
             "part": {
               "kind": "remainder",
               "outsideScan": true,

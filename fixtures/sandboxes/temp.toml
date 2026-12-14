@@ -18,6 +18,7 @@ kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/fresh.tmp"
 size = 4096
+fill = "data"
 age = "2h"
 changed = "2h"
 [[case.held]]
@@ -33,11 +34,13 @@ kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/unpacked/README"
 size = 2048
+fill = "data"
 age = "2000d"
 changed = "0s"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/unpacked/lib/data.bin"
 size = 65536
+fill = "data"
 age = "2000d"
 changed = "0s"
 [[case.dir]]
@@ -58,11 +61,13 @@ kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/build/main.o"
 size = 8192
+fill = "data"
 age = "30d"
 changed = "30d"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/build/out.o"
 size = 8192
+fill = "data"
 age = "30d"
 changed = "1d"
 [[case.dir]]
@@ -79,6 +84,7 @@ kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/read.dat"
 size = 4096
+fill = "data"
 age = "30d"
 changed = "30d"
 accessed = "1d"
@@ -92,6 +98,7 @@ kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/six-days"
 size = 4096
+fill = "data"
 age = "6d"
 changed = "6d"
 [[case.held]]

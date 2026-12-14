@@ -15,10 +15,10 @@ import type {
   ScanId,
   ScanOutcome,
   SettingsView,
-  Sizes,
   StorageMap,
 } from '../ipc/bindings.generated';
 
+import { NO_SIZES } from '../product/sum-sizes';
 import { type AgreementAction, type AgreementState, NO_AGREEMENT, reduceAgreement } from './agreement';
 import { type CleanupAction, type CleanupState, NO_CLEANUP, reduceCleanup } from './cleanup';
 import { type OnboardingAction, type OnboardingState, reduceOnboarding } from './onboarding';
@@ -144,7 +144,17 @@ export const INITIAL_STATE: CoreState = {
   storageMap: null,
 };
 
-const NOTHING: Sizes = { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 };
+// The overview with nothing of the last scan's findings, as the core counts it when a scan starts: the last scan itself,
+// what the ignore lists hold and the threshold stay.
+const withoutFindings = (overview: Overview, status: EngineStatus): Overview => ({
+  ...overview,
+  found: NO_SIZES,
+  status,
+  suggestions: [],
+  suggestionsTotal: { lines: 0, notable: 0, sizes: NO_SIZES },
+  totals: [],
+  unremovable: [],
+});
 
 // The overview no longer counts everything: unchanged when it already did not, so a batch renders nothing.
 const markStale = (state: CoreState): CoreState => (state.stale ? state : { ...state, stale: true });
@@ -175,7 +185,7 @@ const startScan = (state: CoreState, event: Extract<Event, { readonly type: 'sca
     failure: null,
     modules: [],
     outcome: null,
-    overview: state.overview === null ? null : { ...state.overview, found: NOTHING, status, totals: [] },
+    overview: state.overview === null ? null : withoutFindings(state.overview, status),
     progress: null,
     scan: event.scan,
     scanModules: event.modules,

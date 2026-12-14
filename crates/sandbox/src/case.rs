@@ -106,6 +106,8 @@ pub struct LeftOutExpectation {
     items: u32,
     /// `kind`: how the module files the reason, which decides the Suggestions section; unchecked when absent.
     kind: Option<LeftOutKind>,
+    /// `line`: how Suggestions shows it; unchecked when absent.
+    line: Option<SuggestionLine>,
 }
 
 /// What a case expects the module to hold back: `items` findings of `category` the app can remove, held back for now,
@@ -114,6 +116,19 @@ pub struct LeftOutExpectation {
 pub struct HeldExpectation {
     category: CategoryId,
     items: u32,
+    /// `line`: how Suggestions shows each of them; unchecked when absent.
+    line: Option<SuggestionLine>,
+}
+
+/// How Suggestions shows a line of "Needs a step from you" or "Held back for now" when its screen opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SuggestionLine {
+    /// One of the five largest at or over the smallest suggestion to show.
+    InView,
+    /// Behind the section's "Show more".
+    Folded,
+    /// Nowhere: it takes nothing on the disk. A held finding of no size is in no list, so a case cannot state it of one.
+    Hidden,
 }
 
 /// What a case expects its file's module to describe and never offer: the insight called `identity`, with `figures`
@@ -215,6 +230,26 @@ struct RawLeftOut {
     reason: String,
     items: u32,
     kind: Option<RawLeftOutKind>,
+    line: Option<RawLeftOutLine>,
+}
+
+/// A left-out's `line`, as a case file writes it.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum RawLeftOutLine {
+    InView,
+    Folded,
+    Hidden,
+}
+
+impl RawLeftOutLine {
+    const fn line(self) -> SuggestionLine {
+        match self {
+            Self::InView => SuggestionLine::InView,
+            Self::Folded => SuggestionLine::Folded,
+            Self::Hidden => SuggestionLine::Hidden,
+        }
+    }
 }
 
 /// A left-out's `kind`, as a case file writes it.
@@ -262,6 +297,24 @@ impl RawInsightSection {
 struct RawHeld {
     category: String,
     items: u32,
+    line: Option<RawHeldLine>,
+}
+
+/// A held finding's `line`, as a case file writes it.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum RawHeldLine {
+    InView,
+    Folded,
+}
+
+impl RawHeldLine {
+    const fn line(self) -> SuggestionLine {
+        match self {
+            Self::InView => SuggestionLine::InView,
+            Self::Folded => SuggestionLine::Folded,
+        }
+    }
 }
 
 /// A `[[case.running]]`: an app that runs from no apps folder; its bundle ids are checked once read.
@@ -922,6 +975,7 @@ struct PendingLeftOut {
     reason: TextKey,
     items: u32,
     kind: Option<LeftOutKind>,
+    line: Option<SuggestionLine>,
 }
 
 impl PendingLeftOut {
@@ -936,7 +990,13 @@ impl PendingLeftOut {
         })?;
         let reason = TextKey::new(raw.reason.as_str())
             .map_err(|_| CaseError::LeftOutReason { case: case.into(), reason: raw.reason })?;
-        Ok(Self { category: raw.category, reason, items: raw.items, kind: raw.kind.map(RawLeftOutKind::kind) })
+        Ok(Self {
+            category: raw.category,
+            reason,
+            items: raw.items,
+            kind: raw.kind.map(RawLeftOutKind::kind),
+            line: raw.line.map(RawLeftOutLine::line),
+        })
     }
 
     fn into_expectation(self, case: &str) -> Result<LeftOutExpectation, CaseError> {
@@ -945,7 +1005,7 @@ impl PendingLeftOut {
             category: self.category,
             source,
         })?;
-        Ok(LeftOutExpectation { category, reason: self.reason, items: self.items, kind: self.kind })
+        Ok(LeftOutExpectation { category, reason: self.reason, items: self.items, kind: self.kind, line: self.line })
     }
 }
 
@@ -969,12 +1029,18 @@ impl LeftOutExpectation {
     pub const fn kind(&self) -> Option<LeftOutKind> {
         self.kind
     }
+
+    /// How Suggestions shows it, when the case states it.
+    pub const fn line(&self) -> Option<SuggestionLine> {
+        self.line
+    }
 }
 
 /// A checked held expectation whose category id is not kept yet.
 struct PendingHeld {
     category: String,
     items: u32,
+    line: Option<SuggestionLine>,
 }
 
 impl PendingHeld {
@@ -987,7 +1053,7 @@ impl PendingHeld {
             category: raw.category.clone(),
             source,
         })?;
-        Ok(Self { category: raw.category, items: raw.items })
+        Ok(Self { category: raw.category, items: raw.items, line: raw.line.map(RawHeldLine::line) })
     }
 
     fn into_expectation(self, case: &str) -> Result<HeldExpectation, CaseError> {
@@ -996,7 +1062,7 @@ impl PendingHeld {
             category: self.category,
             source,
         })?;
-        Ok(HeldExpectation { category, items: self.items })
+        Ok(HeldExpectation { category, items: self.items, line: self.line })
     }
 }
 
@@ -1009,6 +1075,11 @@ impl HeldExpectation {
     /// How many findings.
     pub const fn items(&self) -> u32 {
         self.items
+    }
+
+    /// How Suggestions shows each of them, when the case states it.
+    pub const fn line(&self) -> Option<SuggestionLine> {
+        self.line
     }
 }
 
@@ -2162,6 +2233,16 @@ after-cleanup = "in-trash"
 
             assert!(matches!(refused(&category), CaseError::CategoryId { .. }));
             assert!(matches!(refused(&field), CaseError::Parse { .. }));
+        }
+
+        #[test]
+        fn a_line_of_an_unknown_name_or_a_hidden_held_line_is_refused() {
+            let left_out =
+                file(&[&format!("{NEGATIVE}{}line = \"shown\"\n", left_out("trial.caches", "trial.error.failed", 1))]);
+            let held = file(&[&format!("{NEGATIVE}{}line = \"hidden\"\n", held("trial.caches", 1))]);
+
+            assert!(matches!(refused(&left_out), CaseError::Parse { .. }));
+            assert!(matches!(refused(&held), CaseError::Parse { .. }));
         }
 
         #[test]

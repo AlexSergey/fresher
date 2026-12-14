@@ -21,8 +21,9 @@ export type SuggestionsTileProps = {
   readonly total: Overview['suggestionsTotal'];
 };
 
-// What Clean up cannot tick, in one tile after its groups: how many suggestions there are, a thin bar in the sections'
-// colours (none when no line has a size) and Open Suggestions. Nothing, not even the separator, when there is no line.
+// What Clean up cannot tick, in one tile after its groups: how many suggestions are worth a look (or that only small
+// things are left), a thin bar in the sections' colours (none when no line has a size) and Open Suggestions. Nothing,
+// not even the separator, when there is no line.
 export const SuggestionsTile = ({ suggestions, total }: SuggestionsTileProps): JSX.Element | null => {
   const navigation = useNavigation();
   const headingId = useId();
@@ -50,7 +51,9 @@ export const SuggestionsTile = ({ suggestions, total }: SuggestionsTileProps): J
           <div className={styles.body}>
             <div className={styles.words}>
               <h2 className={styles.title} id={headingId}>
-                {t('ui.screen.scan.suggestions.title', { count: { kind: 'count', value: total.lines } })}
+                {total.notable === 0
+                  ? t('ui.screen.scan.suggestions.small')
+                  : t('ui.screen.scan.suggestions.title', { count: { kind: 'count', value: total.notable } })}
               </h2>
               <span className={styles.text}>{t('ui.screen.scan.suggestions.text')}</span>
             </div>

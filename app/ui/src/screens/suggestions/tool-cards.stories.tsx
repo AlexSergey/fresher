@@ -14,6 +14,7 @@ import { ToolCard, ToolHint } from './tool-cards';
 // The section's total: OrbStack's and Docker Desktop's disk files.
 const TOOL_TOTAL: SuggestionTotal = {
   lines: 2,
+  notable: 2,
   section: 'tool',
   sizes: {
     allocated: ORBSTACK_INSIGHT.size + DOCKER_DESKTOP_STOPPED_INSIGHT.size,

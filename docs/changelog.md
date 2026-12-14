@@ -6,6 +6,17 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### Suggestions
+
+- **Suggestions is lighter**: its five sections are tabs now, each with the number of things worth a look, and a press
+  on a section in the summary opens its tab.
+- **The five largest first**: "Needs a step" and "Held back" show their five largest lines, and the rest wait under one
+  row, "Show 12 more", with their size. Nothing is hidden without being counted, and the total still adds them all.
+- **A new setting, "Smallest suggestion to show"**, 100 MB to start with. It changes the screen at once, with no new
+  scan.
+- **Nothing that frees nothing**: a line that would free no space, such as a download that has not written anything
+  yet, is no longer shown or counted.
+
 ## [0.4.0] - 2026-12-12
 
 The fourth release for testers: one screen, Suggestions, for everything Fresher finds but does not tick, a page that

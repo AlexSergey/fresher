@@ -403,13 +403,13 @@
             }
           },
           {
-            "allocated": 294912,
+            "allocated": 307200,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67180948,
+            "allocated": 67168660,
             "part": {
               "kind": "remainder",
               "outsideScan": true,

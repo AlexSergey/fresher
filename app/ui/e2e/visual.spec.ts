@@ -27,7 +27,17 @@ import {
 } from './support/first-run';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
-import { heldBack, holders, openSuggestions, steps, suggestionsTile, summaryCard, tools } from './support/suggestions';
+import {
+  foldToggle,
+  heldBack,
+  holders,
+  openSection,
+  openSuggestions,
+  suggestionsTile,
+  summaryCard,
+  tools,
+  unfold,
+} from './support/suggestions';
 
 // Every screen in each of its states, motion off, in WebKit and Chromium.
 
@@ -471,7 +481,7 @@ test.describe('positive cases', () => {
       // The totals have arrived: Gradle's caches are a card.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
       await openSuggestions(page);
-      const leftOut = steps(page);
+      const leftOut = await openSection(page, 'Needs a step');
       await expect(leftOut).toContainText('4.3 GB');
       // The tile is folded: its items list stays hidden until the toggle is opened.
       await expect(leftOut.getByRole('list', { name: 'The items left out' })).toBeHidden();
@@ -481,16 +491,18 @@ test.describe('positive cases', () => {
       await looksTheSame(page, 'suggestions-left-out.png');
     });
 
-    test('Suggestions with every section: the summary and the first sections', async ({ page }) => {
+    test('Suggestions with every section: the summary, the tabs and the first section', async ({ page }) => {
       await suggestionsAfter(page, SCRIPTS.suggestions);
       await expect(summaryCard(page)).toBeInViewport();
 
       await looksTheSame(page, 'suggestions-top.png');
     });
 
-    test('Suggestions with every section: what only you can remove and your data', async ({ page }) => {
+    test('Suggestions with every section: your data', async ({ page }) => {
       await suggestionsAfter(page, SCRIPTS.suggestions);
+      await openSection(page, 'Your data');
       await holders(page).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
       await expect(holders(page)).toContainText('42 GB');
 
       await looksTheSame(page, 'suggestions-bottom.png');
@@ -505,6 +517,7 @@ test.describe('positive cases', () => {
 
     test('Suggestions while Check again asks a tool', async ({ page }) => {
       await suggestionsAfter(page, SCRIPTS.suggestionsAsking);
+      await openSection(page, 'Your tools');
       await tools(page).getByRole('button', { name: 'Check again' }).click();
       await expect(tools(page).getByRole('status')).toHaveText('Asking OrbStack…');
       await tools(page).scrollIntoViewIfNeeded();
@@ -515,12 +528,43 @@ test.describe('positive cases', () => {
 
     test('Suggestions with a held-back item ticked', async ({ page }) => {
       await suggestionsAfter(page, SCRIPTS.suggestions);
+      await openSection(page, 'Held back');
       await heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }).check();
       await expect(page.getByRole('region', { name: 'Selection' })).toContainText('1 item to review');
       await heldBack(page).scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
 
       await looksTheSame(page, 'suggestions-held-ticked.png');
+    });
+
+    test('Suggestions with folded lines', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestionsFolded);
+      const held = await openSection(page, 'Held back');
+      await foldToggle(held).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await expect(foldToggle(held)).toBeInViewport();
+
+      await looksTheSame(page, 'suggestions-folded.png');
+    });
+
+    test('Suggestions with the small lines unfolded', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestionsFolded);
+      const held = await openSection(page, 'Held back');
+      await unfold(held);
+      await held.getByRole('checkbox', { name: 'Select small-12' }).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await expect(held.getByRole('checkbox', { name: 'Select small-12' })).toBeInViewport();
+
+      await looksTheSame(page, 'suggestions-unfolded.png');
+    });
+
+    test('Suggestions with only small things', async ({ page }) => {
+      await suggestionsAfter(page, SCRIPTS.suggestionsSmall);
+      const held = await openSection(page, 'Held back');
+      await page.mouse.move(0, 0);
+      await expect(foldToggle(held)).toBeVisible();
+
+      await looksTheSame(page, 'suggestions-small.png');
     });
 
     test('Clean up with the suggestions tile', async ({ page }) => {

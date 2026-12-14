@@ -2,6 +2,7 @@ import type { CategoryId, CategoryTotal, DangerLevel, FindingId, Sizes } from '.
 import type { Picked, Selection } from './selection';
 
 import { BY_HAND } from '../product/danger-zone/zones';
+import { addSizes, NO_SIZES } from '../product/sum-sizes';
 import { isHeld } from './selection';
 
 // What the selection adds up to: what goes (Review), or what is brought to Review (the selection bar). The
@@ -16,29 +17,10 @@ export type SelectionSummary = {
   readonly toCheck: { readonly categories: number; readonly unticked: number };
 };
 
-// The largest byte count the UI holds exactly (2^53 - 1 bytes, 9 PB): a sum past it stays there, as the core's sums
-// stay at their largest size.
-export const LARGEST_SIZE = Number.MAX_SAFE_INTEGER;
-
 const DANGER_ORDER: readonly DangerLevel[] = ['safe', 'low', 'medium', 'high'];
-
-const COMPLETENESS_ORDER: readonly Sizes['completeness'][] = ['complete', 'partial', 'unknown'];
-
-const NOTHING: Sizes = { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 };
-
-const weakest = (a: Sizes['completeness'], b: Sizes['completeness']): Sizes['completeness'] =>
-  COMPLETENESS_ORDER.indexOf(a) >= COMPLETENESS_ORDER.indexOf(b) ? a : b;
 
 const higher = (a: DangerLevel | null, b: DangerLevel): DangerLevel =>
   a !== null && DANGER_ORDER.indexOf(a) >= DANGER_ORDER.indexOf(b) ? a : b;
-
-// The core's rule: the bytes add up and stay at the largest size; the weakest completeness wins.
-const add = (a: Sizes, b: Sizes): Sizes => ({
-  allocated: Math.min(a.allocated + b.allocated, LARGEST_SIZE),
-  completeness: weakest(a.completeness, b.completeness),
-  logical: Math.min(a.logical + b.logical, LARGEST_SIZE),
-  reclaimable: Math.min(a.reclaimable + b.reclaimable, LARGEST_SIZE),
-});
 
 // A category's total without the findings ticked off inside it; its completeness stays the category's.
 const without = (total: Sizes, excluded: Sizes): Sizes => ({
@@ -48,7 +30,7 @@ const without = (total: Sizes, excluded: Sizes): Sizes => ({
   reclaimable: Math.max(total.reclaimable - excluded.reclaimable, 0),
 });
 
-const sumOf = (picked: Iterable<Picked>): Sizes => [...picked].reduce((sum, one) => add(sum, one.sizes), NOTHING);
+const sumOf = (picked: Iterable<Picked>): Sizes => [...picked].reduce((sum, one) => addSizes(sum, one.sizes), NO_SIZES);
 
 // What is to check: each category to check the overview lists, with its total's count minus its findings ticked one
 // by one.
@@ -84,7 +66,7 @@ export const summarize = (selection: Selection, totals: readonly CategoryTotal[]
   let summary: SelectionSummary = {
     count: 0,
     highest: null,
-    sizes: NOTHING,
+    sizes: NO_SIZES,
     toCheck: toCheckOf(selection, totals),
   };
 
@@ -96,7 +78,7 @@ export const summarize = (selection: Selection, totals: readonly CategoryTotal[]
         ...summary,
         count: summary.count + Math.max(total.count - excluded.size, 0),
         highest: higher(summary.highest, total.highestDanger),
-        sizes: add(summary.sizes, without(total.sizes, sumOf(excluded.values()))),
+        sizes: addSizes(summary.sizes, without(total.sizes, sumOf(excluded.values()))),
       };
     }
   }
@@ -108,7 +90,7 @@ export const summarize = (selection: Selection, totals: readonly CategoryTotal[]
       ...summary,
       count: summary.count + 1,
       highest: higher(summary.highest, picked.danger),
-      sizes: insideAnother(picked, paths) ? summary.sizes : add(summary.sizes, picked.sizes),
+      sizes: insideAnother(picked, paths) ? summary.sizes : addSizes(summary.sizes, picked.sizes),
     };
   }
 

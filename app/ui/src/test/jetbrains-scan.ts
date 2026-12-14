@@ -185,7 +185,12 @@ export const JETBRAINS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [
     { category: 'jetbrains.caches', count: 1, highestDanger: 'safe', sizes: sized(1_200 * MB) },
     { category: 'jetbrains.logs', count: 1, highestDanger: 'safe', sizes: sized(40 * MB) },

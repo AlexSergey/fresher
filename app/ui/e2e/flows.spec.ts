@@ -44,7 +44,16 @@ import { highTick, tickHigh } from './support/confirm';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { revealed } from './support/largest-mock';
 import { closedGroups, settingsPage } from './support/settings';
-import { cannotRemove, heldBack, heldLine, steps, stepTile } from './support/suggestions';
+import {
+  cannotRemove,
+  foldToggle,
+  heldBack,
+  heldLine,
+  openSection,
+  steps,
+  stepTile,
+  unfold,
+} from './support/suggestions';
 
 // The user's paths through the screens on the mocked core, by pointer and by keyboard alone.
 
@@ -593,6 +602,7 @@ test.describe('negative cases', () => {
   test('the folders of an open IDE are not offered as items, only counted on a step', async ({ page }) => {
     await openJetbrains(page);
     await toSuggestions(page);
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, jb('left-out.running'));
     await expect(step).toContainText('600 MB');
     await expect(step).toContainText('2 items');
@@ -641,6 +651,7 @@ test.describe('negative cases', () => {
   test('the left-out lines of the temporary files are not items: nothing on them can be selected', async ({ page }) => {
     await openTemp(page);
     await toSuggestions(page);
+    await openSection(page, 'Held back');
     await expect(heldLine(page, `4,712 items left out (790 MB): ${tmp('left-out.recent')}`)).toBeVisible();
     await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
     await navScan(page).click();
@@ -656,6 +667,7 @@ test.describe('negative cases', () => {
   test('the left-out line of the logs is not an item: nothing on it can be selected', async ({ page }) => {
     await openLogs(page);
     await toSuggestions(page);
+    await unfold(await openSection(page, 'Held back'));
     await expect(heldLine(page, `1 item left out (3 MB): ${lg('left-out.recent')}`)).toBeVisible();
     await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
     await navScan(page).click();
@@ -670,7 +682,8 @@ test.describe('negative cases', () => {
   test('a left-out session cannot be selected and its line names its project', async ({ page }) => {
     await openAiAssistants(page);
     await toSuggestions(page);
-    const held = heldBack(page);
+    const held = await openSection(page, 'Held back');
+    await unfold(held);
     await heldLine(page, `1 item left out (1 MB): ${aa('left-out.recent')}`).click();
     await expect(held).toContainText('shop: Claude Code session of Jun 1, 2024');
     await expect(held.getByRole('checkbox')).toHaveCount(0);
@@ -730,6 +743,7 @@ test.describe('negative cases', () => {
     // Xcode's build data, all left out while Xcode is open, has no card: it is a step on Suggestions.
     await expect(cards(page).filter({ hasText: XCODE_DATA })).toHaveCount(0);
     await toSuggestions(page);
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, dev('left-out.app-open'));
     await expect(step).toContainText('4.3 GB');
     await step.getByRole('button', { name: '2 items' }).click();
@@ -737,6 +751,7 @@ test.describe('negative cases', () => {
     await expect(steps(page).getByRole('checkbox')).toHaveCount(0);
     // Gradle's cache of another user is under "Only you can remove", not a step.
     await expect(steps(page)).not.toContainText('35 MB');
+    await openSection(page, 'Only you');
     await expect(cannotRemove(page)).toContainText('Needs an administrator');
     await expect(cannotRemove(page)).toContainText('35 MB');
     await navScan(page).click();
@@ -752,7 +767,10 @@ test.describe('negative cases', () => {
     await openLeftovers(page);
     await toSuggestions(page);
     // Used lately, the settings wait in Held back for now; the caches of a running app are a step.
+    await unfold(await openSection(page, 'Held back'));
     await expect(heldLine(page, `1 item left out (3 MB): ${left('left-out.used-recently')}`)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, left('left-out.running'));
     await expect(step).toContainText('220 MB');
     await expect(step).not.toContainText(left('left-out.used-recently'));
@@ -785,7 +803,10 @@ test.describe('negative cases', () => {
   test('the left-out lines of downloads cannot be selected', async ({ page }) => {
     await openDownloads(page);
     await toSuggestions(page);
+    await unfold(await openSection(page, 'Needs a step'));
     await expect(stepTile(page, dl('left-out.browser-open'))).toContainText('48 MB');
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
+    await openSection(page, 'Held back');
     await expect(heldLine(page, `1 item left out (1.2 GB): ${dl('left-out.recent')}`)).toBeVisible();
     await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
     await navScan(page).click();
@@ -806,6 +827,7 @@ test.describe('negative cases', () => {
   test('the left-out lines of old projects cannot be selected', async ({ page }) => {
     await openStaleProjects(page);
     await toSuggestions(page);
+    await openSection(page, 'Held back');
     for (const line of [
       `1 item left out (900 MB): ${sp('left-out.recent')}`,
       `1 item left out (2.1 GB): ${sp('left-out.cache-recent')}`,
@@ -826,6 +848,7 @@ test.describe('negative cases', () => {
   test("an open app's cache cannot be selected", async ({ page }) => {
     await openAppCaches(page);
     await toSuggestions(page);
+    await unfold(await openSection(page, 'Needs a step'));
     const step = stepTile(page, ac('left-out.app-open'));
     await expect(step).toContainText('90 MB');
     await expect(step.getByRole('checkbox')).toHaveCount(0);
@@ -843,11 +866,13 @@ test.describe('negative cases', () => {
     // LM Studio's model, kept while LM Studio is open, has no card: it is a step on Suggestions.
     await expect(cards(page).filter({ hasText: AI_LM_STUDIO })).toHaveCount(0);
     await toSuggestions(page);
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, ai('left-out.app-open'));
     await expect(step).toContainText('4.7 GB');
     await step.getByRole('button', { name: '1 item' }).click();
     await expect(step.getByRole('list', { name: 'The items left out' })).toBeVisible();
     await expect(steps(page).getByRole('checkbox')).toHaveCount(0);
+    await openSection(page, 'Only you');
     await expect(cannotRemove(page)).toContainText('300 MB');
     await navScan(page).click();
     await openDetails(page, AI_HF_MODELS);
@@ -863,6 +888,7 @@ test.describe('negative cases', () => {
 
     await expect(cards(page).filter({ hasText: AI_OLLAMA })).toHaveCount(0);
     await toSuggestions(page);
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, ai('left-out.ollama-download'));
     await expect(step).toContainText('6.3 GB');
     await step.getByRole('button', { name: '1 item' }).click();
@@ -874,6 +900,7 @@ test.describe('negative cases', () => {
   test('a Node version not owned by you is kept and cannot be selected', async ({ page }) => {
     await openUnusedToolchains(page);
     await navSuggestions(page).click();
+    await openSection(page, 'Only you');
     await expect(cannotRemove(page)).toContainText('110 MB');
     await expect(cannotRemove(page).getByRole('checkbox')).toHaveCount(0);
     await navScan(page).click();
@@ -2039,6 +2066,8 @@ test.describe('positive cases', () => {
     await toSuggestions(page);
 
     // The version in use is kept for good: nothing to do about it, so it is no suggestion.
+    // Nothing is folded, so what is not in view is not there.
+    await expect(foldToggle(await openSection(page, 'Needs a step'))).toHaveCount(0);
     await expect(page.getByRole('main')).not.toContainText(jb('left-out.current'));
     const settings = stepTile(page, jb('left-out.running'));
     await expect(settings).toContainText('600 MB');
@@ -2156,11 +2185,15 @@ test.describe('positive cases', () => {
     await openTemp(page);
     await toSuggestions(page);
 
+    // Nothing is folded, so what is not in view is not there.
+    await expect(foldToggle(await openSection(page, 'Held back'))).toHaveCount(0);
     await expect(heldLine(page, `4,712 items left out (790 MB): ${tmp('left-out.recent')}`)).toBeVisible();
     // The pipe is kept for good: nothing to do about it, so it is no suggestion.
     await expect(page.getByRole('main')).not.toContainText(tmp('left-out.special'));
     // The system's files are under "Only you can remove", not held back.
     await expect(heldBack(page)).not.toContainText(tmp('left-out.system'));
+    await openSection(page, 'Only you');
+    await expect(page.getByRole('main')).not.toContainText(tmp('left-out.special'));
     await expect(cannotRemove(page).getByRole('button', { name: /^Needs an administrator/u })).toContainText('3 items');
     await expect(cannotRemove(page)).toContainText('12 MB');
   });
@@ -3099,6 +3132,7 @@ test.describe('positive cases', () => {
     await openBrowserCaches(page);
     // The cache of the open browser is a step on Suggestions, with nothing to tick.
     await toSuggestions(page);
+    await unfold(await openSection(page, 'Needs a step'));
     const step = stepTile(page, ac('left-out.app-open'));
     await expect(step).toContainText('30 MB');
     await expect(step.getByRole('checkbox')).toHaveCount(0);

@@ -15,6 +15,7 @@ kind = "negative"
 [[case.file]]
 path = "home/Library/Logs/Notes/notes.log"
 size = 4096
+fill = "data"
 age = "1d"
 changed = "1d"
 [[case.held]]
@@ -30,6 +31,7 @@ kind = "negative"
 [[case.file]]
 path = "home/Library/Logs/Notes2/six.log"
 size = 4096
+fill = "data"
 age = "6d"
 changed = "6d"
 [[case.held]]

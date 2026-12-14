@@ -46,6 +46,7 @@ fill = "data"
 [[file]]
 path = "private/var/folders/xx/sandbox/T/fresh.tmp"
 size = 4096
+fill = "data"
 age = "1d"
 changed = "1d"
 

@@ -150,7 +150,12 @@ export const LOGS_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [
     { category: 'logs.app-logs', count: 2, highestDanger: 'safe', sizes: sized(APP_LOGS_BYTES) },
     { category: 'logs.crash-reports', count: 1, highestDanger: 'safe', sizes: sized(CRASH_BYTES) },

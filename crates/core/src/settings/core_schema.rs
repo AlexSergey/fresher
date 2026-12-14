@@ -15,10 +15,11 @@ pub const SCAN_ROOTS: &str = "core.scan.roots";
 /// The smallest size the Largest screen lists: a choice of `10-mb`, `50-mb`, `100-mb`, `500-mb` or `1-gb`.
 pub const LARGEST_MIN_SIZE: &str = "core.largest.min-size";
 
-/// The choice of [`LARGEST_MIN_SIZE`] used when none is stored.
+/// The choice of [`LARGEST_MIN_SIZE`] and [`SUGGESTIONS_MIN_SIZE`] used when none is stored.
 const MIN_SIZE_DEFAULT: &str = "100-mb";
 
-/// The sizes of [`LARGEST_MIN_SIZE`]'s choices, in decimal units (10 MB is 10 000 000 bytes, as the Finder counts).
+/// The sizes of the choices of [`LARGEST_MIN_SIZE`] and [`SUGGESTIONS_MIN_SIZE`], in decimal units (10 MB is
+/// 10 000 000 bytes, as the Finder counts).
 const MIN_SIZES: [(&str, u64); 5] = [
     ("10-mb", 10_000_000),
     ("50-mb", 50_000_000),
@@ -27,7 +28,8 @@ const MIN_SIZES: [(&str, u64); 5] = [
     ("1-gb", 1_000_000_000),
 ];
 
-/// The size a choice of [`LARGEST_MIN_SIZE`] stands for; an unknown choice is the default's.
+/// The size a choice of [`LARGEST_MIN_SIZE`] or [`SUGGESTIONS_MIN_SIZE`] stands for; an unknown choice is the
+/// default's.
 pub fn min_size_of(choice: &str) -> ByteSize {
     let bytes_of = |name: &str| MIN_SIZES.iter().find(|(known, _)| *known == name).map(|(_, bytes)| *bytes);
     ByteSize::new(bytes_of(choice).or_else(|| bytes_of(MIN_SIZE_DEFAULT)).unwrap_or_default())
@@ -52,6 +54,10 @@ pub fn folder_min_size_of(choice: &str) -> ByteSize {
     let bytes_of = |name: &str| FOLDER_MIN_SIZES.iter().find(|(known, _)| *known == name).map(|(_, bytes)| *bytes);
     ByteSize::new(bytes_of(choice).or_else(|| bytes_of(FOLDER_MIN_SIZE_DEFAULT)).unwrap_or_default())
 }
+
+/// The smallest suggestion worth a look: smaller steps and held back lines are folded. The choices are
+/// [`LARGEST_MIN_SIZE`]'s.
+pub const SUGGESTIONS_MIN_SIZE: &str = "core.suggestions.min-size";
 
 /// The opt-ins into the places the system guards: on, the next scan tries the place, and the system may ask the user
 /// once. Off by default.
@@ -114,6 +120,13 @@ pub(super) fn core_settings() -> Vec<SettingDescriptor> {
         SettingGroup::Scan,
         SettingEffect::Now,
     );
+    let suggestions_min_size = setting(
+        SUGGESTIONS_MIN_SIZE,
+        SettingKind::Choice { options: MIN_SIZES.iter().map(|(name, _)| *name).collect() },
+        SettingValue::Choice(MIN_SIZE_DEFAULT.into()),
+        SettingGroup::Scan,
+        SettingEffect::Now,
+    );
     let opt_in = |key: &str| {
         setting(
             key,
@@ -152,7 +165,7 @@ pub(super) fn core_settings() -> Vec<SettingDescriptor> {
         SettingGroup::FirstRun,
         SettingEffect::Now,
     );
-    [motion, roots, min_size, folder_min_size]
+    [motion, roots, min_size, folder_min_size, suggestions_min_size]
         .into_iter()
         .chain(ACCESS_OPT_INS.map(opt_in))
         .chain(ignored)
@@ -242,6 +255,18 @@ mod tests {
         }
 
         #[test]
+        fn a_stored_suggestion_size_outside_the_choices_is_a_problem() {
+            let schema = crate::SettingsSchema::new([]).unwrap();
+            let stored = serde_json::from_str(r#"{"core.suggestions.min-size":"2-gb"}"#).unwrap();
+
+            let resolved = schema.resolve(&stored);
+
+            assert_eq!(resolved.get("core.suggestions.min-size"), Some(&crate::SettingValue::Choice("100-mb".into())));
+            let key = crate::SettingKey::new("core.suggestions.min-size").unwrap();
+            assert_eq!(resolved.problems, [crate::SettingProblem::UnknownChoice { key }]);
+        }
+
+        #[test]
         fn a_module_setting_is_never_in_a_core_group() {
             let kind = crate::SettingKind::Switch;
             let module = crate::SettingDescriptor::new(
@@ -285,6 +310,7 @@ mod tests {
                     at("core.scan.roots", SettingGroup::Scan, SettingEffect::NextScan),
                     at("core.largest.min-size", SettingGroup::Scan, SettingEffect::Now),
                     at("core.largest.folder-min-size", SettingGroup::Scan, SettingEffect::Now),
+                    at("core.suggestions.min-size", SettingGroup::Scan, SettingEffect::Now),
                     at("core.access.desktop", SettingGroup::Permissions, SettingEffect::NextScan),
                     at("core.access.documents", SettingGroup::Permissions, SettingEffect::NextScan),
                     at("core.access.downloads", SettingGroup::Permissions, SettingEffect::NextScan),
@@ -351,6 +377,19 @@ mod tests {
             assert_eq!(folder.effect(), SettingEffect::Now);
             assert_eq!(folder.default(), &SettingValue::Choice("1-gb".into()));
             assert_eq!(folder.kind(), &crate::SettingKind::Choice { options: vec!["500-mb", "1-gb", "5-gb", "10-gb"] });
+        }
+
+        #[test]
+        fn the_smallest_suggestion_has_the_choices_of_the_smallest_size_on_largest() {
+            let of = |key: &str| {
+                core_settings()
+                    .into_iter()
+                    .find(|setting| setting.key().as_str() == key)
+                    .map(|setting| (setting.kind().clone(), setting.default().clone()))
+            };
+
+            assert!(of("core.suggestions.min-size").is_some());
+            assert_eq!(of("core.suggestions.min-size"), of("core.largest.min-size"));
         }
 
         #[test]

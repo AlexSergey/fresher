@@ -75,7 +75,10 @@ const contentOf = (
     case 'settings':
       return { content: <SettingsScreen />, label: t('ui.screen.frame.nav.settings') };
     case 'suggestions':
-      return { content: <SuggestionsScreen />, label: t('ui.screen.frame.nav.suggestions') };
+      return {
+        content: <SuggestionsScreen fromInsight={screen.fromInsight} />,
+        label: t('ui.screen.frame.nav.suggestions'),
+      };
   }
 };
 

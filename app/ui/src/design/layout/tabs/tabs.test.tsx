@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Tabs } from './tabs';
+import { Tabs, type TabsHandle } from './tabs';
 
 type Kind = 'groups' | 'items' | 'modules';
 
@@ -75,6 +76,23 @@ describe('Tabs', () => {
       fireEvent.keyDown(screen.getByRole('tab', { name: 'Ignored groups' }), { key: 'ArrowRight' });
 
       expect(screen.getByRole('tab', { name: 'Not looked for · 2' })).toHaveFocus();
+    });
+
+    it('gives its owner a way to focus a tab, selecting nothing', () => {
+      const handle = createRef<TabsHandle<Kind>>();
+      const onChange = vi.fn();
+      render(
+        <Tabs label="Ignored" onChange={onChange} ref={handle} tabs={TABS} value="groups">
+          <p>The panel</p>
+        </Tabs>,
+      );
+
+      act(() => {
+        handle.current?.focus('items');
+      });
+
+      expect(screen.getByRole('tab', { name: 'Ignored items' })).toHaveFocus();
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('selects the tab that is clicked', () => {

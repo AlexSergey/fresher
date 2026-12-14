@@ -29,6 +29,10 @@ mod largest;
 mod left_out;
 #[cfg(test)]
 #[expect(dead_code, reason = "the world scan uses a part of the autotest's helpers")]
+#[path = "sandboxes/lines.rs"]
+mod lines;
+#[cfg(test)]
+#[expect(dead_code, reason = "the world scan uses a part of the autotest's helpers")]
 #[path = "sandboxes/map.rs"]
 mod map;
 #[cfg(test)]

@@ -1,6 +1,6 @@
 /*
  * The summary of Suggestions, on the disk card's surface: the ring split by section with the size in its centre, then
- * the title, the line under it and the legend in two columns, filled down the first column first. One section: the
+ * the title, the line under it and the legend (a button per section) in two columns, filled down the first column first. One section: the
  * size big beside the title, on one row.
  */
 @layer components {
@@ -96,28 +96,40 @@
   .legend {
     display: grid;
     padding: 0;
-    margin: 0;
+    /* The rows' own padding hangs out, so their swatches line up with the title. */
+    margin: 0 calc(-1 * var(--space-2));
     color: var(--text-legend);
     font-size: var(--type-body-size);
-    gap: 2px 18px;
+    gap: 2px var(--space-1);
     grid-auto-flow: column;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Each column as wide as its rows need, the rest shared: no name is cut in the narrowest window. */
+    grid-template-columns: repeat(2, auto);
     grid-template-rows: repeat(var(--legend-rows, 1), auto);
     list-style: none;
   }
 
+  .legend > li {
+    min-width: 0;
+  }
+
   .row {
     display: flex;
-    min-width: 0;
+    width: 100%;
     align-items: center;
     padding: 5px var(--space-2);
     border-radius: var(--radius-md);
-    gap: var(--space-2);
+    cursor: default;
+    gap: 6px;
+    text-align: left;
     transition: background-color var(--duration-fast) var(--ease-standard);
   }
 
   .row[data-highlighted] {
     background-color: var(--surface-hover);
+  }
+
+  .row:focus-visible {
+    box-shadow: var(--focus-ring);
   }
 
   .swatch {

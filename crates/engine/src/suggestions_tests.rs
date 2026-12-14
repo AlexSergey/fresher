@@ -1,8 +1,8 @@
 //! Tests of the overview's suggestions: per section, the lines Suggestions draws and their sizes, apart from `found`.
 
 use fresher_core::{
-    ByteSize, CategoryId, FindingSink, Insight, LeftOutItem, LeftOutKind, ModuleId, SuggestionSection, Text, TextKey,
-    Timestamp,
+    ByteSize, CategoryId, Completeness, FindingOrder, FindingSet, FindingSink, FindingsQuery, Insight, LeftOutItem,
+    LeftOutKind, ModuleId, Sizes, SuggestionSection, Text, TextKey, Timestamp,
 };
 
 use crate::Engine;
@@ -83,10 +83,29 @@ fn sections(engine: &Engine) -> Vec<(SuggestionSection, u32, u64)> {
     suggestions.iter().map(|total| (total.section, total.lines, total.sizes.allocated.bytes())).collect()
 }
 
+/// Each section of the overview's suggestions as (section, lines, notable lines).
+fn notable(engine: &Engine) -> Vec<(SuggestionSection, u32, u32)> {
+    let suggestions = engine.overview().unwrap().suggestions;
+    suggestions.iter().map(|total| (total.section, total.lines, total.notable)).collect()
+}
+
+/// The ids and the total of the held-back page of `limit` findings from `offset`.
+fn held_page(engine: &Engine, offset: u32, limit: u32) -> (Vec<u32>, u32) {
+    let query = FindingsQuery::new(None, None, FindingOrder::Largest, offset, limit).of_set(FindingSet::HeldBack);
+    let page = engine.findings(&query).unwrap();
+    (page.findings.iter().map(|finding| finding.id().get()).collect(), page.total)
+}
+
+/// A size of nothing read so far, known only in part.
+const PARTIAL_ZERO: Sizes = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
+
+/// The default threshold: 100 MB.
+const MIN: u64 = 100_000_000;
+
 /// The sections `results` sums under `coverage`.
 fn of_coverage(coverage: &fresher_core::Coverage) -> Vec<(SuggestionSection, u32, u64)> {
     let results = crate::results::Results::new(crate::withheld::Withheld::offered());
-    let suggestions = results.suggestions(Some(coverage));
+    let suggestions = results.suggestions(Some(coverage), ByteSize::new(100));
     suggestions.iter().map(|total| (total.section, total.lines, total.sizes.allocated.bytes())).collect()
 }
 
@@ -100,7 +119,10 @@ mod negative {
 
     use fresher_core::EntryFacts;
 
-    use super::{KEPT, NEWEST, STEP, alpha, insight, item, of_coverage, scanned, scanned_over, sections, temp};
+    use super::{
+        ADMIN, KEPT, LOCKED, MIN, NEWEST, PARTIAL_ZERO, RECENT, STEP, alpha, held_page, insight, item, notable,
+        of_coverage, scanned, scanned_over, sections, temp,
+    };
     use crate::testing::{Fixture, ScriptedWalk, scan};
 
     #[test]
@@ -238,18 +260,203 @@ mod negative {
 
         assert_eq!(sections(&engine), []);
     }
+
+    #[test]
+    fn lines_that_take_nothing_leave_no_section() {
+        let engine = scanned(
+            &["/home/New"],
+            alpha(|out| {
+                out.left_out(item("alpha.temp", STEP, 0));
+                out.left_out(item("alpha.temp", RECENT, 0));
+                out.left_out(item("alpha.temp", ADMIN, 0));
+                out.left_out(item("alpha.temp", LOCKED, 0));
+                out.push(temp("/home/New", 0).held(Hold::Recent, NEWEST));
+            }),
+        );
+
+        assert_eq!(sections(&engine), []);
+        assert_eq!(engine.overview().unwrap().suggestions_total, fresher_core::SuggestionsTotal::ZERO);
+    }
+
+    #[test]
+    fn a_line_that_takes_nothing_is_not_counted_beside_others() {
+        let engine = scanned(
+            &["/home/Empty", "/home/New"],
+            alpha(|out| {
+                out.left_out(item("alpha.temp", STEP, 0));
+                out.left_out(item("alpha.logs", STEP, 3));
+                out.left_out(item("alpha.temp", RECENT, 0));
+                out.push(temp("/home/Empty", 0).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/New", 40).held(Hold::Recent, NEWEST));
+                out.left_out(item("alpha.temp", ADMIN, 0));
+                out.left_out(item("alpha.temp", LOCKED, 7));
+            }),
+        );
+
+        assert_eq!(
+            sections(&engine),
+            [(SuggestionSection::Step, 1, 3), (SuggestionSection::HeldBack, 1, 40), (SuggestionSection::OnlyYou, 1, 7)]
+        );
+    }
+
+    #[test]
+    fn an_incomplete_zero_keeps_its_line_and_is_not_notable() {
+        let engine = scanned(
+            &["/home/New"],
+            alpha(|out| {
+                out.left_out(fresher_core::LeftOutItem { sizes: PARTIAL_ZERO, ..item("alpha.temp", STEP, 0) });
+                out.left_out(fresher_core::LeftOutItem { sizes: PARTIAL_ZERO, ..item("alpha.temp", RECENT, 0) });
+                let category = crate::testing::category("alpha.temp", fresher_core::DangerLevel::Low);
+                let held = crate::testing::finding(&category, "/home/New", PARTIAL_ZERO);
+                out.push(held.held(Hold::Recent, NEWEST));
+            }),
+        );
+
+        assert_eq!(notable(&engine), [(SuggestionSection::Step, 1, 0), (SuggestionSection::HeldBack, 2, 0)]);
+        assert_eq!(held_page(&engine, 0, 10), (vec![1], 1));
+    }
+
+    #[test]
+    fn a_held_finding_that_takes_nothing_is_not_on_the_page_nor_in_its_total() {
+        let engine = scanned(
+            &["/home/A", "/home/Empty", "/home/B"],
+            alpha(|out| {
+                out.push(temp("/home/A", 40).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/Empty", 0).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/B", 30).held(Hold::Recent, NEWEST));
+            }),
+        );
+
+        assert_eq!(held_page(&engine, 0, 10), (vec![1, 3], 2));
+        assert_eq!(held_page(&engine, 1, 1), (vec![3], 2));
+    }
+
+    #[test]
+    fn a_line_one_byte_under_the_threshold_is_not_notable() {
+        let engine = scanned(
+            &["/home/New"],
+            alpha(|out| {
+                out.left_out(item("alpha.temp", STEP, MIN - 1));
+                out.left_out(item("alpha.temp", RECENT, MIN - 1));
+                out.push(temp("/home/New", MIN - 1).held(Hold::Recent, NEWEST));
+            }),
+        );
+
+        assert_eq!(notable(&engine), [(SuggestionSection::Step, 1, 0), (SuggestionSection::HeldBack, 2, 0)]);
+        assert_eq!(
+            sections(&engine),
+            [(SuggestionSection::Step, 1, MIN - 1), (SuggestionSection::HeldBack, 2, 2 * (MIN - 1))]
+        );
+    }
 }
 
 mod positive {
     use fresher_core::{
-        Access, Capability, Coverage, EntryFacts, GuardedFolder, Hold, NotEntered, SuggestionSection, Unreadable,
-        UnreadableCount,
+        Access, Capability, Coverage, EntryFacts, GuardedFolder, Hold, NotEntered, SettingUpdate, SettingValue,
+        SuggestionSection, Unreadable, UnreadableCount,
     };
 
     use super::{
-        ADMIN, LOCKED, NEWEST, RECENT, STEP, alpha, insight, item, of_coverage, scanned, scanned_over, sections, temp,
+        ADMIN, LOCKED, MIN, NEWEST, RECENT, STEP, alpha, insight, item, notable, of_coverage, scanned, scanned_over,
+        sections, temp,
     };
     use crate::testing::ScriptedWalk;
+
+    #[test]
+    fn a_line_at_the_threshold_is_notable() {
+        let engine = scanned(
+            &["/home/New"],
+            alpha(|out| {
+                out.left_out(item("alpha.temp", STEP, MIN));
+                out.left_out(item("alpha.logs", STEP, 1));
+                out.left_out(item("alpha.temp", RECENT, MIN));
+                out.push(temp("/home/New", MIN).held(Hold::Recent, NEWEST));
+            }),
+        );
+
+        assert_eq!(notable(&engine), [(SuggestionSection::Step, 2, 1), (SuggestionSection::HeldBack, 2, 2)]);
+        assert_eq!(
+            sections(&engine),
+            [(SuggestionSection::Step, 2, MIN + 1), (SuggestionSection::HeldBack, 2, 2 * MIN)]
+        );
+    }
+
+    #[test]
+    fn a_held_finding_inside_another_is_notable_by_its_own_size() {
+        let engine = scanned(
+            &["/home/target", "/home/target/cache", "/home/target/debug"],
+            alpha(|out| {
+                out.push(temp("/home/target", MIN + 5).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/target/cache", MIN).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/target/debug", 10));
+            }),
+        );
+
+        assert_eq!(notable(&engine), [(SuggestionSection::HeldBack, 2, 2)]);
+        assert_eq!(sections(&engine), [(SuggestionSection::HeldBack, 2, MIN - 5)]);
+    }
+
+    #[test]
+    fn a_coverage_step_is_notable() {
+        let not_entered =
+            vec![NotEntered { capability: Capability::Folder(GuardedFolder::Desktop), access: Access::Denied }];
+        let results = crate::results::Results::new(crate::withheld::Withheld::offered());
+        let coverage = Coverage { not_entered, unreadable: vec![] };
+
+        let suggestions = results.suggestions(Some(&coverage), fresher_core::ByteSize::new(MIN));
+
+        assert_eq!(suggestions.iter().map(|total| (total.lines, total.notable)).collect::<Vec<_>>(), [(1, 1)]);
+    }
+
+    #[test]
+    fn small_tools_holders_and_only_you_reasons_are_notable() {
+        let engine = scanned(
+            &[],
+            alpha(|out| {
+                out.describe(insight("docker", 0, false));
+                out.describe(insight("photos", 2, true));
+                out.left_out(item("alpha.temp", ADMIN, 1));
+                out.left_out(item("alpha.logs", LOCKED, 1));
+            }),
+        );
+
+        assert_eq!(
+            notable(&engine),
+            [(SuggestionSection::Tool, 1, 1), (SuggestionSection::OnlyYou, 2, 2), (SuggestionSection::Holder, 1, 1)]
+        );
+    }
+
+    #[test]
+    fn changing_the_setting_changes_what_is_notable_without_a_scan() {
+        let engine = scanned(&[], alpha(|out| out.left_out(item("alpha.temp", STEP, MIN / 2))));
+        let scan = engine.overview().unwrap().last_scan;
+        assert_eq!(notable(&engine), [(SuggestionSection::Step, 1, 0)]);
+
+        let value = SettingValue::Choice("50-mb".into());
+        engine.update_setting(SettingUpdate { key: "core.suggestions.min-size".into(), value }).unwrap();
+
+        assert_eq!(notable(&engine), [(SuggestionSection::Step, 1, 1)]);
+        let overview = engine.overview().unwrap();
+        assert_eq!(overview.suggestions_min_size.bytes(), MIN / 2);
+        assert_eq!(overview.last_scan, scan);
+    }
+
+    #[test]
+    fn the_total_adds_the_notable_lines() {
+        let engine = scanned(
+            &[],
+            alpha(|out| {
+                out.left_out(item("alpha.temp", STEP, 3));
+                out.left_out(item("alpha.logs", STEP, MIN));
+                out.describe(insight("docker", 1_000, false));
+                out.left_out(item("alpha.temp", RECENT, 5));
+            }),
+        );
+
+        let total = engine.overview().unwrap().suggestions_total;
+
+        assert_eq!((total.lines, total.notable), (4, 2));
+    }
 
     #[test]
     fn a_needs_step_count_is_a_step_line() {

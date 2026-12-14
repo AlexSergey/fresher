@@ -382,10 +382,16 @@ cleanups of a hundred items through the real journal.
   mock, `e2e/support/largest-mock.ts`), and a refused ignore keeps the row and shows the core's text. Folders (plan
   052) ticks each folder the core offers (the one holding what Scan explains says why, with no checkbox), a ticked
   folder is reviewed under Your own files at High with the project line, and goes to the Trash and leaves the list.
-- **Suggestions' flows** (plan 061, `e2e/suggestions.spec.ts`, locators in `e2e/support/suggestions.ts`): no count
+- **Suggestions' flows** (plans 061 and 064, `e2e/suggestions.spec.ts`, locators in `e2e/support/suggestions.ts`; the
+  helper `openSection` opens a section by its tab and waits for it): no count
   and the scan hint before a scan; the calm card, no count and no tile on Clean up when nothing is suggested; one
-  section with no ring; nothing ticked on its own and only a held-back item with a box; the sidebar's count; every
-  section in the core's order; Check again dimming the card and showing the tool's new figures; a held-back item ticked
+  section with no ring and no tabs; Scan again leaving no count, summary or tab of the last scan; nothing ticked on its own and only a held-back item with a box; the sidebar's count
+  (of notable lines); every section on its tab in the core's order, the tabs by pointer, arrows, Home and End; a press
+  on a legend row opening its tab; the fold of Needs a step and Held back (five in view, "Show 4 more · 195 MB", "Show
+  less", the order, a ticked small row kept in view and in Review); the setting "Smallest suggestion to show" going from
+  100 MB to 500 MB and changing the fold, the tab's count and the badge with `start_scan` sent once in all; "Only
+  small things" with no badge; back from a tool's Details to Your tools; axe on each tab, folded, unfolded and with a
+  ticked row; Check again dimming the card and showing the tool's new figures; a held-back item ticked
   into Review with its reason, the High tick asked, moved to the Trash; Clean up's tile opening the screen. The mock's
   `SCRIPTS.suggestions` plays `src/test/suggestions-scan.ts` (every section) and answers `check_insights` with its
   `recheck`: the `insights-changed` event and the answer after a delay (`suggestionsAsking` never answers within a
@@ -862,10 +868,12 @@ The case files:
   command); Mail's own `MailData` and Messages' `chat.db` add nothing. Every big file is sparse with its `allocated`
   size stated. Sandbox mode keeps out of `Pictures`, so a 1.1 GB library and a file named like one are not seen there;
   the module's own tests describe a library and leave out a folder the walk does not open.
-- `suggestions.toml`: the Suggestions screen (plan 061), with every module (no `module`; the Debug group ignored in its
-  `[settings]`), one case or more per section. Needs a step from you: an open app's cache (`app-open`) and a download
-  running in an open browser (`browser-open`); held back for now: a temporary file changed yesterday and a log written
-  today (`[[case.held]]`, a row to tick, at High); only you can remove: a log of the system (`not-yours`) and a log you
+- `suggestions.toml`: the Suggestions screen (plans 061 and 064), with every module (no `module`; the Debug group ignored
+  in its `[settings]`, which also sets the smallest suggestion to 10 MB so the files stay small: about 134 MB on the
+  disk), one case or more per section. Needs a step from you: an open app's cache of 14 MiB (`app-open`, in view), a
+  small one of 1 MiB (folded) and a download running in an open browser that takes nothing on the disk yet (`browser-open`,
+  `hidden`, never shown); held back for now: six temporary files changed yesterday over the threshold (five in view, the
+  sixth folded), two small ones and a log written today (folded) (`[[case.held]]`, a row to tick, at High); only you can remove: a log of the system (`not-yours`) and a log you
   locked (`locked`); your tools: OrbStack answering, one card of 2 figures, 4 parts and 3 commands; your data and the
   system: Mail's `V10` over 1 GiB and the `[system]` header's 2 GiB of swap and 3 GiB waiting update. One old log is
   offered, so Clean up keeps a card. Every left-out states its `kind` and every insight its `section`, so `EXPECTED.md`
@@ -931,6 +939,13 @@ A stated `kind` on a `[[case.left-out]]` (`kept`, `recent`, `needs-step`, `needs
 kind the module gave that category and reason, and a stated `section` on a `[[case.insight]]` (`tool`, `holder`) the
 insight's; a run fails naming the case otherwise. Neither is required: a case that states none is not checked for it.
 
+A stated `line` (plan 064) on a `[[case.left-out]]` or a `[[case.held]]` must be how Suggestions shows the case's line when
+it opens, at the threshold the engine used: `in-view` (one of the five largest of its section from the threshold on),
+`folded` (behind Show more) or `hidden` (it takes nothing on the disk; never of a held finding, which is then in no
+list). The report of a file that states one holds `suggestions`: the threshold and the core's sums per section and
+together. Nothing is hidden or in view by a sparse file's `size`: a line that must show is of a file with a `fill`, a
+`written` head or a stated `allocated`.
+
 A case file's `[system]` header states what its sandbox's Mac holds outside the files, in bytes: `swap`, the swap in
 use, and `update`, the size of a macOS update waiting in the start-up disk's `Update` volume (plan 061). `world.toml`
 writes it as `[system]`, and sandbox mode and the autotest answer them (`StatedSystem`, `StatedUpdate` in
@@ -987,9 +1002,11 @@ category = "trial.caches"    # a category of the module's descriptor
 reason = "trial.error.failed"   # one of the module's declared problems (`with_problems`)
 items = 1                    # at least 1; the file's expectations of one category and reason add up
 kind = "needs-step"          # optional: kept | recent | needs-step | needs-administrator | locked, checked
+line = "in-view"             # optional, a step or a recent one: in-view | folded | hidden, how Suggestions shows it, checked
 [[case.held]]                # optional, on any case: what the module holds back for now (a removable held finding)
 category = "trial.caches"    # a category of the module's descriptor
 items = 1                    # at least 1; the file's expectations of one category add up
+line = "folded"              # optional: in-view | folded, how Suggestions shows each of them, checked
 [case.map]                   # optional, on any case
 part = "explained"           # explained (a positive) | your-folders (a negative)
 at = "home/work/Sample app cache"   # optional: by default the folder of the case's first file

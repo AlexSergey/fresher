@@ -93,7 +93,7 @@ mod negative {
 
         results.replace_insights(fresher_core::ScanId::new(1), fresher_core::ModuleId::system(), holders);
 
-        assert_eq!(results.suggestions(None), []);
+        assert_eq!(results.suggestions(None, ByteSize::ZERO), []);
     }
 
     #[test]

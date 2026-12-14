@@ -514,6 +514,7 @@
       "suggestions": [
         {
           "lines": 1,
+          "notable": 1,
           "section": "step",
           "sizes": {
             "allocated": 157286400,
@@ -524,6 +525,7 @@
         },
         {
           "lines": 1,
+          "notable": 1,
           "section": "only-you",
           "sizes": {
             "allocated": 6423576576,
@@ -533,8 +535,10 @@
           }
         }
       ],
+      "suggestionsMinSize": 100000000,
       "suggestionsTotal": {
         "lines": 2,
+        "notable": 2,
         "sizes": {
           "allocated": 6580862976,
           "completeness": "partial",

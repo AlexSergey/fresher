@@ -10,11 +10,16 @@ import { SECTIONS } from './sections';
 import styles from './summary-card.module.css';
 
 export type SummaryCardProps = {
+  // A legend row was pressed: open its section.
+  readonly onOpen: (section: SuggestionSection) => void;
   // `Overview.suggestionsTotal`: every section together, as the core adds them.
   readonly total: SuggestionsTotal;
   // `Overview.suggestions`: the sections with a line, in the core's order.
   readonly totals: readonly SuggestionTotal[];
 };
+
+// A section's part of the ring and its row in the legend.
+type SectionSegment = Segment & { readonly key: SuggestionSection };
 
 // The disk card's ring: a gap of 3 and a least arc of 6 units of its 465-unit circle, square ends, no glow.
 const UNIT = 360 / 465;
@@ -44,27 +49,31 @@ const WithSize = ({ line, size }: { readonly line: string; readonly size: string
   );
 };
 
-// The title and the line under it.
-const Heading = ({ lines }: { readonly lines: number }): JSX.Element => (
+// The title, how many lines are worth a look or that only small things are left, and the line under it.
+const Heading = ({ notable }: { readonly notable: number }): JSX.Element => (
   <div className={styles.heading}>
     <p className={styles.title}>
-      {t('ui.screen.suggestions.summary.title', { count: { kind: 'count', value: lines } })}
+      {notable === 0
+        ? t('ui.screen.suggestions.summary.small')
+        : t('ui.screen.suggestions.summary.title', { count: { kind: 'count', value: notable } })}
     </p>
     <p className={styles.text}>{t('ui.screen.suggestions.summary.text')}</p>
   </div>
 );
 
 // What Suggestions holds at a glance: a ring split by section with what they take in its centre ("82.8 GB yours to
-// decide"), how many lines there are and that none of it is removed on its own, and a legend of the sections (colour,
-// title, size); a legend row and its arc highlight each other. One section needs no ring: the size, the title and the
-// line on one row. No section, nothing.
-export const SummaryCard = ({ total, totals }: SummaryCardProps): JSX.Element | null => {
+// decide"), how many lines are worth a look and that none of it is removed on its own, and a legend of the sections
+// (colour, its tab's name, size), each row a button that opens its section; a legend row and its arc highlight each
+// other, the pointer before the focus. One section needs no ring: the size, the title and the line on one row. No
+// section, nothing.
+export const SummaryCard = ({ onOpen, total, totals }: SummaryCardProps): JSX.Element | null => {
   const [pointed, setPointed] = useState<null | SuggestionSection>(null);
+  const [focused, setFocused] = useState<null | SuggestionSection>(null);
+  const highlighted = pointed ?? focused;
   const shown = totals.filter(({ lines }) => lines > 0);
-  const { lines } = total;
   const size = sizeLabel(total.sizes);
 
-  if (shown.length === 0 || lines === 0) {
+  if (shown.length === 0 || total.lines === 0) {
     return null;
   }
 
@@ -74,14 +83,14 @@ export const SummaryCard = ({ total, totals }: SummaryCardProps): JSX.Element | 
         <span className={styles.single} data-numeric>
           {size}
         </span>
-        <Heading lines={lines} />
+        <Heading notable={total.notable} />
       </section>
     );
   }
 
-  const segments: readonly Segment[] = shown.map(({ section, sizes }) => ({
+  const segments: readonly SectionSegment[] = shown.map(({ section, sizes }) => ({
     key: section,
-    label: t(SECTIONS[section].title),
+    label: t(SECTIONS[section].tab),
     size: sizeLabel(sizes),
     tone: SECTIONS[section].tone,
     value: sizes.allocated,
@@ -94,7 +103,7 @@ export const SummaryCard = ({ total, totals }: SummaryCardProps): JSX.Element | 
     <section aria-label={t('ui.screen.suggestions.summary.label')} className={styles.card}>
       <div className={styles.ring} style={{ '--ring-pad': `${String(THICKNESS / 2)}px` } as CSSProperties}>
         <StorageRing
-          highlighted={pointed}
+          highlighted={highlighted}
           label={t('ui.screen.suggestions.summary.label')}
           look={LOOK}
           onHighlight={highlight}
@@ -113,30 +122,42 @@ export const SummaryCard = ({ total, totals }: SummaryCardProps): JSX.Element | 
         </StorageRing>
       </div>
       <div className={styles.side}>
-        <Heading lines={lines} />
+        <Heading notable={total.notable} />
         <ul
           aria-label={t('ui.screen.suggestions.summary.legend')}
           className={styles.legend}
           style={{ '--legend-rows': Math.ceil(segments.length / 2) } as CSSProperties}
         >
           {segments.map((segment) => (
-            <li
-              className={styles.row}
-              data-highlighted={pointed === segment.key ? '' : undefined}
-              data-key={segment.key}
-              key={segment.key}
-              onPointerEnter={() => {
-                highlight(segment.key);
-              }}
-              onPointerLeave={() => {
-                highlight(null);
-              }}
-            >
-              <span aria-hidden="true" className={styles.swatch} data-tone={segment.tone} />
-              <span className={styles.name}>{segment.label}</span>
-              <b className={styles.amount} data-numeric>
-                {segment.size}
-              </b>
+            <li key={segment.key}>
+              <button
+                aria-label={`${segment.label} ${segment.size}`}
+                className={styles.row}
+                data-highlighted={highlighted === segment.key ? '' : undefined}
+                data-key={segment.key}
+                onBlur={() => {
+                  setFocused(null);
+                }}
+                onClick={() => {
+                  onOpen(segment.key);
+                }}
+                onFocus={() => {
+                  setFocused(segment.key);
+                }}
+                onPointerEnter={() => {
+                  setPointed(segment.key);
+                }}
+                onPointerLeave={() => {
+                  setPointed(null);
+                }}
+                type="button"
+              >
+                <span aria-hidden="true" className={styles.swatch} data-tone={segment.tone} />
+                <span className={styles.name}>{segment.label}</span>{' '}
+                <b className={styles.amount} data-numeric>
+                  {segment.size}
+                </b>
+              </button>
             </li>
           ))}
         </ul>

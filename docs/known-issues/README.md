@@ -64,6 +64,8 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [A small file's folder is opened through a link among its names](./core-small-file-folder-through-a-link.md) | core | open | `head` refuses a link only as the folder's last name; a pin read from elsewhere can only keep more |
 | [A disk image named after an installed app is offered as its installer by its name alone](./rules-downloads-installer-proven-by-name.md) | rules | open | a user's own `.dmg` named like an app is offered at Low, to the Trash; nothing in the file is read |
 | [Quitting during Check again waits for the runtime's CLI](./core-check-again-not-cancelled-at-quit.md) | core | open | Check again's cancel token is its own, so the quit cannot stop a CLI that does not answer; the runner kills it after 60 s |
+| [The keyboard e2e test of a hint on Largest's filter fails at times in WebKit](./ui-keyboard-e2e-hint-filter-webkit-flaky.md) | ui | open | "a hint shows on keyboard focus: a filter of Largest" fails in WebKit only, on the base commit too; a rerun passes |
+| [An item an uninstall removed can still be counted in Review](./ui-removed-finding-stays-selected-after-an-uninstall.md) | ui | open | `findings-removed` does not take ids out of the selection, and an uninstall keeps the selection; the core refuses the id, so nothing is removed wrongly |
 
 ## Fixed
 

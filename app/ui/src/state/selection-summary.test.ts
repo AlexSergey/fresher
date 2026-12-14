@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { CategoryTotal, DangerLevel, Sizes } from '../ipc/bindings.generated';
 
+import { LARGEST_SIZE } from '../product/sum-sizes';
 import { findingOf } from '../test/finding-fixtures';
 import { NOTHING_SELECTED, type Picked, type Selection } from './selection';
-import { LARGEST_SIZE, summarize, summarizeBrought } from './selection-summary';
+import { summarize, summarizeBrought } from './selection-summary';
 
 const sizes = (bytes: number, completeness: Sizes['completeness'] = 'complete'): Sizes => ({
   allocated: bytes,

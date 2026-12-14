@@ -157,6 +157,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     crate::insight::check_holders(name, &file, &holders)?;
     let mut findings = findings(name, &engine)?;
     crate::held::check_held(name, &file, &findings)?;
+    let suggestions = crate::lines::check_lines(name, &file, &engine, &sandbox, &left_out, &findings)?;
     let (largest, picks) = crate::largest::check_largest(name, &file, &engine, &sandbox)?;
     findings.extend(picks);
     sort_findings(&mut findings);
@@ -210,6 +211,9 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     }
     if !holders.is_empty() {
         report["holders"] = serde_json::to_value(&holders).map_err(|error| failure(name, error))?;
+    }
+    if let Some(suggestions) = suggestions {
+        report["suggestions"] = suggestions;
     }
     if let Some(largest) = largest {
         report["largest"] = largest;

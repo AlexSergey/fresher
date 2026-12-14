@@ -80,7 +80,12 @@ const SCANNING: Overview = {
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: DEMO_OVERVIEW.totals.filter(({ category }) => category === 'demo.downloads'),
   unremovable: [],
 };
@@ -124,10 +129,10 @@ const SOME: Sizes = { allocated: GB, completeness: 'complete', logical: GB, recl
 const SUGGESTED: Overview = {
   ...DEMO_OVERVIEW,
   suggestions: [
-    { lines: 1, section: 'step', sizes: SOME },
-    { lines: 2, section: 'tool', sizes: { ...SOME, allocated: 3 * GB } },
+    { lines: 1, notable: 1, section: 'step', sizes: SOME },
+    { lines: 2, notable: 2, section: 'tool', sizes: { ...SOME, allocated: 3 * GB } },
   ],
-  suggestionsTotal: { lines: 3, sizes: { ...SOME, allocated: 4 * GB } },
+  suggestionsTotal: { lines: 7, notable: 3, sizes: { ...SOME, allocated: 4 * GB } },
 };
 
 // The demo overview with a High category beside the Safe and Low ones.
@@ -247,8 +252,8 @@ describe('ScanScreen', () => {
       core({
         getOverview: () => ({
           ...DEMO_OVERVIEW,
-          suggestions: [{ lines: 2, section: 'step', sizes: unsized }],
-          suggestionsTotal: { lines: 2, sizes: unsized },
+          suggestions: [{ lines: 2, notable: 2, section: 'step', sizes: unsized }],
+          suggestionsTotal: { lines: 2, notable: 2, sizes: unsized },
         }),
       });
 
@@ -256,6 +261,22 @@ describe('ScanScreen', () => {
 
       const tile = await screen.findByRole('region', { name: '2 suggestions' });
       expect(within(tile).queryByRole('img', { name: /Suggestions by section/u })).toBeNull();
+      expect(within(tile).getByRole('button', { name: 'Open Suggestions' })).toBeInTheDocument();
+    });
+
+    it('tells there are only small things when no suggestion is worth a look, with the bar', async () => {
+      core({
+        getOverview: () => ({
+          ...SUGGESTED,
+          suggestions: SUGGESTED.suggestions.map((total) => ({ ...total, notable: 0 })),
+          suggestionsTotal: { ...SUGGESTED.suggestionsTotal, notable: 0 },
+        }),
+      });
+
+      await renderOverview();
+
+      const tile = await screen.findByRole('region', { name: 'Only small things' });
+      expect(within(tile).getByRole('img', { name: /Suggestions by section/u })).toBeInTheDocument();
       expect(within(tile).getByRole('button', { name: 'Open Suggestions' })).toBeInTheDocument();
     });
 

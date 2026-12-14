@@ -1,8 +1,11 @@
-import { type JSX, type KeyboardEvent, type ReactNode, useId, useRef } from 'react';
+import { type JSX, type KeyboardEvent, type ReactNode, type Ref, useId, useImperativeHandle, useRef } from 'react';
 
 import type { Forced } from '../../primitives/forced';
 
 import styles from './tabs.module.css';
+
+// What the owner of the tabs may ask of them: the focus on a tab, when something outside the row selects it.
+export type TabsHandle<T extends string> = { readonly focus: (value: T) => void };
 
 export type TabsProps<T extends string> = Forced & {
   // The panel of the selected tab.
@@ -10,6 +13,7 @@ export type TabsProps<T extends string> = Forced & {
   // The tab list's accessible name.
   readonly label: string;
   readonly onChange: (value: T) => void;
+  readonly ref?: Ref<TabsHandle<T>>;
   readonly tabs: readonly Tab<T>[];
   readonly value: T;
 };
@@ -44,6 +48,7 @@ export const Tabs = <T extends string>({
   children,
   label,
   onChange,
+  ref,
   tabs,
   value,
   ...forced
@@ -55,6 +60,16 @@ export const Tabs = <T extends string>({
     0,
   );
   const tabId = (index: number): string => `${baseId}-tab-${String(index)}`;
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: (target): void => {
+        buttonsRef.current[tabs.findIndex((tab) => tab.value === target)]?.focus();
+      },
+    }),
+    [tabs],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     const target = targetOf(event.key, selected, tabs.length);

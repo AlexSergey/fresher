@@ -45,6 +45,7 @@ const total = (count: number): SuggestionTotal => {
 
   return {
     lines: count,
+    notable: count,
     section: 'holder',
     sizes: { allocated, completeness: 'complete', logical: allocated, reclaimable: allocated },
   };

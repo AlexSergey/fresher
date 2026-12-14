@@ -250,6 +250,7 @@ changed = "3d"
 [[case.file]]
 path = "home/Code/active/node_modules/x"
 size = 4096
+fill = "data"
 age = "3d"
 changed = "3d"
 [[case.held]]
@@ -287,6 +288,7 @@ changed = "400d"
 [[case.file]]
 path = "home/Code/committed/node_modules/x"
 size = 4096
+fill = "data"
 age = "400d"
 changed = "400d"
 [[case.held]]
@@ -337,6 +339,7 @@ changed = "3d"
 [[case.file]]
 path = "home/Code/building/target/debug/incremental/x-1/s-1/w"
 size = 4096
+fill = "data"
 age = "3d"
 changed = "3d"
 [[case.held]]

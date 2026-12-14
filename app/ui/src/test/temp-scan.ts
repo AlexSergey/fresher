@@ -133,7 +133,12 @@ export const TEMP_OVERVIEW: Overview = {
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [{ category: 'temp.old-files', count: 5, highestDanger: 'safe', sizes: sized(837 * MB) }],
   unremovable: [],
 };

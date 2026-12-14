@@ -13,10 +13,12 @@ use fresher_core::{
 use crate::results::{add, is_held};
 use crate::settings::Ignored;
 
-/// Every section of `sections` together: the lines and the sizes added, the weakest completeness winning.
+/// Every section of `sections` together: the lines, the notable ones and the sizes added, the weakest completeness
+/// winning.
 pub(crate) fn together(sections: &[SuggestionTotal]) -> SuggestionsTotal {
     sections.iter().fold(SuggestionsTotal::ZERO, |sum, total| SuggestionsTotal {
         lines: sum.lines.saturating_add(total.lines),
+        notable: sum.notable.saturating_add(total.notable),
         sizes: add(sum.sizes, total.sizes),
     })
 }
@@ -31,14 +33,16 @@ pub(crate) struct Described {
 
 /// The sections of Suggestions with a line, in order. `shown` are the findings the user sees (neither ignored nor
 /// withheld); `described` what each module left out and described, of which the ignore lists leave out what they hide;
-/// `coverage` the scan's, when it is known.
+/// `coverage` the scan's, when it is known. A line that takes nothing on the disk is left out, but for a step of the
+/// coverage, a tool and a holder; a step or a held back line is notable from `min_size` on the disk, any other always.
 pub(crate) fn totals<'a>(
     shown: impl Iterator<Item = &'a Finding>,
     described: &[Described],
     ignored: &Ignored,
     coverage: Option<&Coverage>,
+    min_size: ByteSize,
 ) -> Vec<SuggestionTotal> {
-    let mut sections = Sections::default();
+    let mut sections = Sections::new(min_size);
     let mut about_paths: Vec<(&Path, &Finding, bool)> = Vec::new();
     for finding in shown {
         let removability = finding.removability();
@@ -48,7 +52,10 @@ pub(crate) fn totals<'a>(
         }
         match (finding.finding().subject(), held_back) {
             (Subject::Path(path), _) => about_paths.push((path, finding, held_back)),
-            (Subject::External { .. }, true) => sections.add(SuggestionSection::HeldBack, 1, finding.finding().sizes()),
+            (Subject::External { .. }, true) => {
+                let sizes = finding.finding().sizes();
+                sections.add_sized(SuggestionSection::HeldBack, sizes, sizes);
+            }
             (Subject::External { .. }, false) => {}
         }
     }
@@ -57,8 +64,8 @@ pub(crate) fn totals<'a>(
         for count in module.left_out.iter().filter(|count| !ignored.hides_category(count.category)) {
             match count.kind {
                 LeftOutKind::Kept => {}
-                LeftOutKind::Recent => sections.add(SuggestionSection::HeldBack, 1, count.sizes),
-                LeftOutKind::NeedsStep => sections.add(SuggestionSection::Step, 1, count.sizes),
+                LeftOutKind::Recent => sections.add_sized(SuggestionSection::HeldBack, count.sizes, count.sizes),
+                LeftOutKind::NeedsStep => sections.add_sized(SuggestionSection::Step, count.sizes, count.sizes),
                 LeftOutKind::NeedsAdministrator => sections.add_only_you(Removability::NeedsAdministrator, count.sizes),
                 LeftOutKind::Locked => sections.add_only_you(Removability::Locked, count.sizes),
             }
@@ -68,11 +75,11 @@ pub(crate) fn totals<'a>(
                 InsightSection::Tool => SuggestionSection::Tool,
                 InsightSection::Holder => SuggestionSection::Holder,
             };
-            sections.add(section, 1, Sizes::complete(insight.size(), insight.size()));
+            sections.add_notable(section, 1, Sizes::complete(insight.size(), insight.size()));
         }
     }
     let steps = coverage.map_or(0, coverage_steps);
-    sections.add(SuggestionSection::Step, u32::try_from(steps).unwrap_or(u32::MAX), Sizes::ZERO);
+    sections.add_notable(SuggestionSection::Step, u32::try_from(steps).unwrap_or(u32::MAX), Sizes::ZERO);
     sections.finish()
 }
 
@@ -95,16 +102,36 @@ fn coverage_steps(coverage: &Coverage) -> usize {
 }
 
 /// The sums so far, per section, and the reasons of Only you with their sizes.
-#[derive(Default)]
 struct Sections {
+    /// The smallest size of a notable step or held back line.
+    min_size: ByteSize,
     totals: BTreeMap<SuggestionSection, SuggestionTotal>,
     only_you: BTreeMap<Removability, Sizes>,
 }
 
 impl Sections {
-    fn add(&mut self, section: SuggestionSection, lines: u32, sizes: Sizes) {
-        let total = self.totals.entry(section).or_insert(SuggestionTotal { section, lines: 0, sizes: Sizes::ZERO });
+    const fn new(min_size: ByteSize) -> Self {
+        Self { min_size, totals: BTreeMap::new(), only_you: BTreeMap::new() }
+    }
+
+    /// `lines` more lines of `section`, each worth a look whatever its size.
+    fn add_notable(&mut self, section: SuggestionSection, lines: u32, sizes: Sizes) {
+        self.add(section, lines, lines, sizes);
+    }
+
+    /// One more line of `section` that takes `own` on the disk and adds `adds` to the section's size: none when it
+    /// takes nothing, notable from the threshold.
+    fn add_sized(&mut self, section: SuggestionSection, own: Sizes, adds: Sizes) {
+        if !own.takes_nothing() {
+            self.add(section, 1, u32::from(own.allocated >= self.min_size), adds);
+        }
+    }
+
+    fn add(&mut self, section: SuggestionSection, lines: u32, notable: u32, sizes: Sizes) {
+        let total =
+            self.totals.entry(section).or_insert(SuggestionTotal { section, lines: 0, notable: 0, sizes: Sizes::ZERO });
         total.lines = total.lines.saturating_add(lines);
+        total.notable = total.notable.saturating_add(notable);
         total.sizes = add(total.sizes, sizes);
     }
 
@@ -126,10 +153,10 @@ impl Sections {
         let mut top: Option<(&Path, Option<Sizes>)> = None;
         let mut inner: Option<&Path> = None;
         for (path, finding, held_back) in entries {
-            if held_back {
-                self.add(SuggestionSection::HeldBack, 1, Sizes::ZERO);
-            }
             let sizes = finding.finding().sizes();
+            if held_back {
+                self.add_sized(SuggestionSection::HeldBack, sizes, Sizes::ZERO);
+            }
             let Some((_, adds)) = top.as_mut().filter(|(outer, _)| path.starts_with(outer)) else {
                 self.flush(top.take());
                 inner = None;
@@ -150,14 +177,16 @@ impl Sections {
     /// Adds the size of `top` when it is held back, less what it holds that is counted elsewhere.
     fn flush(&mut self, top: Option<(&Path, Option<Sizes>)>) {
         if let Some((_, Some(sizes))) = top {
-            self.add(SuggestionSection::HeldBack, 0, sizes);
+            self.add(SuggestionSection::HeldBack, 0, 0, sizes);
         }
     }
 
-    /// The sections with a line, in order; Only you has one line per reason.
+    /// The sections with a line, in order; Only you has one line per reason, none for a reason that takes nothing.
     fn finish(mut self) -> Vec<SuggestionTotal> {
         for sizes in std::mem::take(&mut self.only_you).into_values() {
-            self.add(SuggestionSection::OnlyYou, 1, sizes);
+            if !sizes.takes_nothing() {
+                self.add_notable(SuggestionSection::OnlyYou, 1, sizes);
+            }
         }
         self.totals.into_values().filter(|total| total.lines > 0).collect()
     }

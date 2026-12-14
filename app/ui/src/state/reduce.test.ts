@@ -217,6 +217,25 @@ describe('reduce', () => {
       expect(state.status).toEqual({ state: 'idle' });
     });
 
+    it('a new scan forgets the suggestions and what the last scan could not remove', () => {
+      const sizes: Sizes = { allocated: 4096, completeness: 'partial', logical: 4096, reclaimable: 4096 };
+      const last: Overview = {
+        ...DEMO_OVERVIEW,
+        suggestions: [{ lines: 3, notable: 2, section: 'step', sizes }],
+        suggestionsMinSize: 10_000_000,
+        suggestionsTotal: { lines: 3, notable: 2, sizes },
+        unremovable: [{ count: 1, removability: 'locked', sizes }],
+      };
+
+      const { overview } = run([...DEMO_SCAN, loaded(last), { modules: ['demo'], scan: 2, type: 'scan-started' }]);
+
+      expect(overview?.suggestions).toStrictEqual([]);
+      expect(overview?.suggestionsTotal).toStrictEqual({ lines: 0, notable: 0, sizes: NOTHING });
+      expect(overview?.unremovable).toStrictEqual([]);
+      // The threshold is the setting's, not the scan's.
+      expect(overview?.suggestionsMinSize).toBe(10_000_000);
+    });
+
     it('keeps a failure until the next scan starts', () => {
       const failed = run([{ failure: { kind: 'unreachable' }, type: 'command-failed' }]);
 
@@ -533,6 +552,15 @@ describe('reduce', () => {
 
       expect(state.stale).toBe(true);
       expect(state.settings).toBeNull();
+    });
+
+    it('a change of the smallest suggestion asks for the overview again', () => {
+      const state = run([
+        loaded(DEMO_OVERVIEW),
+        changed('core.suggestions.min-size', { kind: 'choice', value: '1-gb' }),
+      ]);
+
+      expect(state.stale).toBe(true);
     });
 
     it('scan coverage sets the coverage', () => {

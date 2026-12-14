@@ -6,38 +6,40 @@ import { checkInsights, failureOf } from '../../ipc';
 import { useCoreStore } from '../../state/store';
 
 export type CheckInsights = {
-  // Asks the core to read the module's tool again; a press while it asks is ignored.
-  readonly check: () => void;
-  readonly state: CheckState;
+  // The modules whose tools the core is asking again.
+  readonly asking: ReadonlySet<ModuleId>;
+  // Asks the core to read the module's tools again; a press while it asks them is ignored.
+  readonly check: (module: ModuleId) => void;
 };
 
-// Whether the core is asking the module's tool again.
-type CheckState = 'asking' | 'idle';
-
-// Check again of one module's cards: nothing is read before the press. The new figures arrive with `insights-changed`;
-// the core may answer without one (nothing described, a scan started meanwhile), so the asking ends with the answer.
-// A refusal is the frame's toast, with the core's text.
-export const useCheckInsights = (module: ModuleId): CheckInsights => {
+// Check again of the tools' cards, by module: nothing is read before the press. The new figures arrive with
+// `insights-changed`; the core may answer without one (nothing described, a scan started meanwhile), so the asking ends
+// with the answer. A refusal is the frame's toast, with the core's text. The screen holds it, not the cards, so an
+// asking outlives a visit to another tab.
+export const useCheckInsights = (): CheckInsights => {
   const store = useCoreStore();
-  const [state, setState] = useState<CheckState>('idle');
-  const askingRef = useRef(false);
+  const [asking, setAsking] = useState<ReadonlySet<ModuleId>>(() => new Set());
+  const askingRef = useRef<ReadonlySet<ModuleId>>(asking);
 
-  const check = (): void => {
-    if (askingRef.current) {
+  const update = (next: ReadonlySet<ModuleId>): void => {
+    askingRef.current = next;
+    setAsking(next);
+  };
+
+  const check = (module: ModuleId): void => {
+    if (askingRef.current.has(module)) {
       return;
     }
 
-    askingRef.current = true;
-    setState('asking');
+    update(new Set([...askingRef.current, module]));
     checkInsights(module)
       .finally(() => {
-        askingRef.current = false;
-        setState('idle');
+        update(new Set([...askingRef.current].filter((other) => other !== module)));
       })
       .catch((error: unknown) => {
         store.dispatch({ failure: failureOf(error), type: 'command-failed' });
       });
   };
 
-  return { check, state };
+  return { asking, check };
 };

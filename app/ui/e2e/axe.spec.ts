@@ -18,13 +18,14 @@ import { nextFrames } from './support/frames';
 import { motionOff } from './support/motion';
 import { settingsPage } from './support/settings';
 import {
-  cannotRemove,
+  foldToggle,
   heldBack,
+  openSection,
   openSuggestions,
-  steps,
-  suggestionSection,
+  SECTION_TABS,
   suggestionsTile,
   tools,
+  unfold,
 } from './support/suggestions';
 
 // The automated checker over every screen in each of its states and every story of the gallery: no violation of
@@ -349,16 +350,16 @@ test.describe('positive cases', () => {
     });
 
     // What each category left out, where it now lives on Suggestions: a step's tile, or a line held back by time.
-    for (const [script, category, section, line] of [
-      ['jetbrains', 'Old JetBrains IDE settings', 'Needs a step from you', '600 MB'],
-      ['temp', 'Old temporary files', 'Held back for now', '4,712 items left out (790 MB)'],
-      ['logs', 'Old app logs', 'Held back for now', '1 item left out (3 MB)'],
-      ['aiAssistants', 'Old AI assistant sessions', 'Held back for now', '1 item left out (1 MB)'],
-      ['appCaches', 'App caches', 'Needs a step from you', '90 MB'],
-      ['appCachesBrowsers', 'Browser caches', 'Needs a step from you', '30 MB'],
-      ['appLeftovers', 'Caches of removed apps', 'Needs a step from you', '220 MB'],
-      ['downloads', 'Unfinished downloads', 'Needs a step from you', '48 MB'],
-      ['staleProjects', 'Packages of old projects', 'Held back for now', '2 items left out (1.3 GB)'],
+    for (const [script, category, tab, line] of [
+      ['jetbrains', 'Old JetBrains IDE settings', 'Needs a step', '600 MB'],
+      ['temp', 'Old temporary files', 'Held back', '4,712 items left out (790 MB)'],
+      ['logs', 'Old app logs', 'Held back', '1 item left out (3 MB)'],
+      ['aiAssistants', 'Old AI assistant sessions', 'Held back', '1 item left out (1 MB)'],
+      ['appCaches', 'App caches', 'Needs a step', '90 MB'],
+      ['appCachesBrowsers', 'Browser caches', 'Needs a step', '30 MB'],
+      ['appLeftovers', 'Caches of removed apps', 'Needs a step', '220 MB'],
+      ['downloads', 'Unfinished downloads', 'Needs a step', '48 MB'],
+      ['staleProjects', 'Packages of old projects', 'Held back', '2 items left out (1.3 GB)'],
     ] as const) {
       test(`the left-out lines of ${category} on Suggestions`, async ({ page }) => {
         await mockCore(page, SCRIPTS[script]);
@@ -366,16 +367,17 @@ test.describe('positive cases', () => {
         await scanButton(page).click();
         await scanFinished(page);
         await openSuggestions(page);
-        const lines = suggestionSection(page, section);
-        await expect(lines).toContainText(line);
+        const lines = await openSection(page, tab);
+        const closed = lines.locator('button[aria-expanded="false"]');
+        await expect(closed.first()).toBeVisible();
         await lines.scrollIntoViewIfNeeded();
 
         expect(await violations(page)).toStrictEqual([]);
-        // Opened, the lines' items pass too.
-        const closed = lines.locator('button[aria-expanded="false"]');
-        for (let left = await closed.count(); left > 0; left -= 1) {
+        // Opened, the small lines behind Show more and every line's items pass too.
+        while ((await closed.count()) > 0) {
           await closed.first().click();
         }
+        await expect(lines).toContainText(line);
         expect(await violations(page)).toStrictEqual([]);
       });
     }
@@ -386,7 +388,7 @@ test.describe('positive cases', () => {
       await scanButton(page).click();
       await scanFinished(page);
       await navSuggestions(page).click();
-      const block = cannotRemove(page);
+      const block = await openSection(page, 'Only you');
       await expect(block).toContainText('12 MB');
       await block.scrollIntoViewIfNeeded();
 
@@ -423,13 +425,40 @@ test.describe('positive cases', () => {
       await scanButton(page).click();
       await scanFinished(page);
       await openSuggestions(page);
-      await expect(page.getByRole('region', { exact: true, name: 'Your data and the system' })).toBeVisible();
+      // Each section in its tab.
+      for (const tab of SECTION_TABS) {
+        await openSection(page, tab);
+        expect.soft(await violations(page), tab).toStrictEqual([]);
+      }
 
-      expect(await violations(page)).toStrictEqual([]);
+      await openSection(page, 'Held back');
       await heldBack(page).getByRole('checkbox', { name: 'Select held-build-cache' }).check();
       await expect(page.getByRole('region', { name: 'Selection' })).toBeVisible();
       expect(await violations(page)).toStrictEqual([]);
     });
+
+    for (const script of ['suggestionsFolded', 'suggestionsSmall'] as const) {
+      test(`the sections of ${script} that fold, folded and unfolded`, async ({ page }) => {
+        await mockCore(page, SCRIPTS[script]);
+        await page.goto('/');
+        await scanButton(page).click();
+        await scanFinished(page);
+        await openSuggestions(page);
+
+        for (const tab of ['Needs a step', 'Held back'] as const) {
+          const section = await openSection(page, tab);
+          await expect(foldToggle(section)).toBeVisible();
+          expect.soft(await violations(page), `${tab}, folded`).toStrictEqual([]);
+          await unfold(section);
+          expect.soft(await violations(page), `${tab}, unfolded`).toStrictEqual([]);
+        }
+        // A small row ticked stays in view once folded.
+        await heldBack(page).getByRole('checkbox', { name: 'Select small-12' }).check();
+        await foldToggle(heldBack(page)).click();
+        await expect(heldBack(page).getByRole('checkbox', { name: 'Select small-12' })).toBeChecked();
+        expect(await violations(page)).toStrictEqual([]);
+      });
+    }
 
     test('Suggestions while Check again asks a tool', async ({ page }) => {
       await mockCore(page, SCRIPTS.suggestionsAsking);
@@ -437,6 +466,7 @@ test.describe('positive cases', () => {
       await scanButton(page).click();
       await scanFinished(page);
       await openSuggestions(page);
+      await openSection(page, 'Your tools');
       await tools(page).getByRole('button', { name: 'Check again' }).click();
       await expect(tools(page).getByRole('status')).toHaveText('Asking OrbStack…');
 
@@ -490,7 +520,7 @@ test.describe('positive cases', () => {
       // The totals have arrived: Gradle's caches are a card.
       await expect(page.locator('[data-card]').filter({ hasText: "Gradle's caches" })).toBeVisible();
       await openSuggestions(page);
-      const leftOut = steps(page);
+      const leftOut = await openSection(page, 'Needs a step');
       await expect(leftOut).toContainText('4.3 GB');
       await leftOut.scrollIntoViewIfNeeded();
 

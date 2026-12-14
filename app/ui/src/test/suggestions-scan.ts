@@ -60,34 +60,36 @@ const tempFinding = (id: number, name: string, bytes: number): Finding => ({
   title: { args: { name: text(name) }, key: 'temp.finding.title' },
 });
 
-// Changed lately: held back, offered only when picked, and then at High; its reason is the module's left-out text.
-export const HELD_FINDING: Finding = {
-  ...tempFinding(901, 'held-build-cache', 420 * MB),
+// A temporary item changed lately: held back, offered only when picked, and then at High; its reason is the module's
+// left-out text.
+export const heldFinding = (id: number, name: string, bytes: number): Finding => ({
+  ...tempFinding(id, name, bytes),
   danger: 'high',
   hold: 'recent',
   reason: key('temp.left-out.recent'),
-};
+});
+
+export const HELD_FINDING: Finding = heldFinding(901, 'held-build-cache', 420 * MB);
 
 // The user locked it in Finder: Fresher cannot remove it.
 export const LOCKED_FINDING: Finding = { ...tempFinding(902, 'locked-export', 120 * MB), removability: 'locked' };
 
 export const SUGGESTIONS_FINDINGS: readonly Finding[] = [...XCODE_FINDINGS, HELD_FINDING, LOCKED_FINDING];
 
-// Slack is open, so its cache waits for the user to quit it; the engine titles the step with its size.
-export const STEP_COUNT: LeftOutCount = {
-  ...needsStepCount(APP_CACHES, 'app-caches.left-out.app-open', sized(620 * MB), [
-    leftOutEntry(
-      { args: { app: text('Slack') }, key: 'app-caches.title.own' },
-      `${CACHES}/com.tinyspeck.slackmacgap`,
-      sized(620 * MB),
-    ),
+// An open app's cache of `bytes` waits for the user to quit the app; the engine titles the step with its size.
+export const quitStep = (app: string, folder: string, bytes: number): LeftOutCount => ({
+  ...needsStepCount(APP_CACHES, 'app-caches.left-out.app-open', sized(bytes), [
+    leftOutEntry({ args: { app: text(app) }, key: 'app-caches.title.own' }, `${CACHES}/${folder}`, sized(bytes)),
   ]),
   step: {
-    args: { size: { kind: 'size', value: 620 * MB }, subject: text('Slack') },
+    args: { size: { kind: 'size', value: bytes }, subject: text(app) },
     key: 'app-caches.left-out.app-open.step',
   },
-  subject: 'Slack',
-};
+  subject: app,
+});
+
+// Slack is open.
+export const STEP_COUNT: LeftOutCount = quitStep('Slack', 'com.tinyspeck.slackmacgap', 620 * MB);
 
 // Thousands of items changed lately (the two largest listed), and three of the system's only an administrator removes.
 export const RECENT_COUNT = recentCount(
@@ -100,6 +102,11 @@ export const RECENT_COUNT = recentCount(
   ],
   4_712,
 );
+
+// Another category's items changed lately, `bytes` in all.
+export const recentOf = (category: string, bytes: number): LeftOutCount =>
+  recentCount(category, 'temp.left-out.recent', sized(bytes), [], 2);
+
 const ADMIN_COUNT = adminCount('temp.old-files', 'temp.left-out.system', 3, sized(35 * MB));
 
 // The Photos library as the user-data module describes it: 42 GB, made smaller in Photos' settings.
@@ -167,16 +174,17 @@ export const SUGGESTIONS_SCAN: readonly Event[] = [
 // The core's sums, in section order: a step (Slack's cache), a tool (OrbStack, its disk file), held back (the held
 // finding and the recent count), only you (needs an administrator, locked) and two holders (Photos, swap).
 export const SUGGESTION_TOTALS: readonly SuggestionTotal[] = [
-  { lines: 1, section: 'step', sizes: sized(620 * MB) },
-  { lines: 1, section: 'tool', sizes: sized(ORBSTACK_INSIGHT.size) },
-  { lines: 2, section: 'held-back', sizes: sized(1_210 * MB) },
-  { lines: 2, section: 'only-you', sizes: sized(155 * MB) },
-  { lines: 2, section: 'holder', sizes: sized(46 * GB) },
+  { lines: 1, notable: 1, section: 'step', sizes: sized(620 * MB) },
+  { lines: 1, notable: 1, section: 'tool', sizes: sized(ORBSTACK_INSIGHT.size) },
+  { lines: 2, notable: 2, section: 'held-back', sizes: sized(1_210 * MB) },
+  { lines: 2, notable: 2, section: 'only-you', sizes: sized(155 * MB) },
+  { lines: 2, notable: 2, section: 'holder', sizes: sized(46 * GB) },
 ];
 
 // Every section together, as the core adds them: 8 lines, 47.99 GB.
 export const SUGGESTIONS_TOTAL: SuggestionsTotal = {
   lines: 8,
+  notable: 8,
   sizes: sized(620 * MB + ORBSTACK_INSIGHT.size + 1_210 * MB + 155 * MB + 46 * GB),
 };
 
@@ -186,6 +194,13 @@ export const SUGGESTIONS_OVERVIEW: Overview = {
   suggestionsTotal: SUGGESTIONS_TOTAL,
   unremovable: [{ count: 1, removability: 'locked', sizes: sized(120 * MB) }],
 };
+
+// The same sections when nothing in them reaches the threshold: lines are left, and none is worth a look.
+export const SMALL_TOTALS: readonly SuggestionTotal[] = [
+  { lines: 4, notable: 0, section: 'step', sizes: sized(60 * MB) },
+  { lines: 9, notable: 0, section: 'held-back', sizes: sized(140 * MB) },
+];
+export const SMALL_TOTAL: SuggestionsTotal = { lines: 13, notable: 0, sizes: sized(200 * MB) };
 
 // The same scan with nothing to suggest: Xcode's findings only.
 export const NOTHING_SUGGESTED_OVERVIEW: Overview = { ...XCODE_OVERVIEW, suggestions: [] };

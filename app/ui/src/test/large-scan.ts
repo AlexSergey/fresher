@@ -96,7 +96,12 @@ export const scanningOverviewOf = (findings: readonly Finding[]): Overview => ({
   lastScan: null,
   status: { scan: 1, state: 'scanning' },
   suggestions: [],
-  suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+  suggestionsMinSize: 100_000_000,
+  suggestionsTotal: {
+    lines: 0,
+    notable: 0,
+    sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+  },
   totals: [...totalsOf(findings, [...new Set(findings.map(({ category }) => category))])],
   unremovable: [],
 });
@@ -153,7 +158,12 @@ export const largeScan = ({
       },
       status: { state: 'idle' },
       suggestions: [],
-      suggestionsTotal: { lines: 0, sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 } },
+      suggestionsMinSize: 100_000_000,
+      suggestionsTotal: {
+        lines: 0,
+        notable: 0,
+        sizes: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
+      },
       totals: [...totalsOf(findings, ids)],
       unremovable: [],
     },

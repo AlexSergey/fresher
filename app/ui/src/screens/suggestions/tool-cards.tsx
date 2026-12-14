@@ -1,6 +1,7 @@
 import { type JSX, useId } from 'react';
 
 import type { Insight, ModuleId } from '../../ipc/bindings.generated';
+import type { CheckInsights } from './use-check-insights';
 
 import { Icon } from '../../design/icons/icon';
 import { Container, Info } from '../../design/icons/icons';
@@ -13,7 +14,6 @@ import { useCore } from '../../state/store';
 import { CommandCopy } from '../insight/command-copy';
 import { StepGrid } from './step-tiles';
 import styles from './tool-cards.module.css';
-import { useCheckInsights } from './use-check-insights';
 
 export type ToolCardProps = {
   // The core is asking the tool again: the figures dim and "Asking {name}…" shows until it answers.
@@ -67,7 +67,12 @@ export const ToolHint = (): JSX.Element => (
   </p>
 );
 
-type ModuleToolsProps = {
+export type ToolCardsProps = {
+  // Check again, as the screen holds it.
+  readonly checks: CheckInsights;
+};
+
+type ModuleToolsProps = ToolCardsProps & {
   // A scan or a cleanup runs: the core would refuse Check again as busy.
   readonly busy: boolean;
   readonly insights: readonly Insight[];
@@ -75,19 +80,20 @@ type ModuleToolsProps = {
 };
 
 // The cards of one module: Check again reads the module's tools together, so all its cards ask at once.
-const ModuleTools = ({ busy, insights, module }: ModuleToolsProps): JSX.Element => {
+const ModuleTools = ({ busy, checks, insights, module }: ModuleToolsProps): JSX.Element => {
   const navigation = useNavigation();
-  const { check, state } = useCheckInsights(module);
 
   return (
     <>
       {insights.map((insight) => (
         <li className={styles.card} data-insight={`${module}/${insight.identity}`} key={insight.identity}>
           <ToolCard
-            asking={state === 'asking'}
+            asking={checks.asking.has(module)}
             disabled={busy}
             insight={insight}
-            onCheck={check}
+            onCheck={() => {
+              checks.check(module);
+            }}
             onDetails={() => {
               navigation.navigate({ identity: insight.identity, kind: 'insight', module });
             }}
@@ -101,7 +107,7 @@ const ModuleTools = ({ busy, insights, module }: ModuleToolsProps): JSX.Element 
 // "Your tools": one card per tool the modules of the last scan described, in the modules' order, of the modules the
 // user sees, then the hint to check again after running a command. What a holder keeps is another section's. Nothing
 // when no tool was described.
-export const ToolCards = (): JSX.Element | null => {
+export const ToolCards = ({ checks }: ToolCardsProps): JSX.Element | null => {
   const busy = useCore((state) => state.status.state === 'scanning' || state.cleanup.kind === 'running');
   const finished = useCore((state) => state.modules);
   const overview = useCore((state) => state.overview);
@@ -119,7 +125,7 @@ export const ToolCards = (): JSX.Element | null => {
     <>
       <StepGrid>
         {described.map(({ insights, module }) => (
-          <ModuleTools busy={busy} insights={insights} key={module} module={module} />
+          <ModuleTools busy={busy} checks={checks} insights={insights} key={module} module={module} />
         ))}
       </StepGrid>
       <ToolHint />

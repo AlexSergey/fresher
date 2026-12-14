@@ -229,9 +229,9 @@ impl Results {
     }
 
     /// What Suggestions shows, per section with a line, under the ignore lists and the High switch; the places
-    /// `coverage` did not enter are steps. Nothing of it is in `found`.
-    pub(crate) fn suggestions(&self, coverage: Option<&Coverage>) -> Vec<SuggestionTotal> {
-        suggestions::totals(self.shown(), &self.described, &self.ignored, coverage)
+    /// `coverage` did not enter are steps, and `min_size` is the smallest notable line. Nothing of it is in `found`.
+    pub(crate) fn suggestions(&self, coverage: Option<&Coverage>, min_size: ByteSize) -> Vec<SuggestionTotal> {
+        suggestions::totals(self.shown(), &self.described, &self.ignored, coverage, min_size)
     }
 
     /// The findings of the current scan, in id order, the ignored ones too.
@@ -537,14 +537,15 @@ impl Results {
     }
 
     /// A page of the shown findings of `filter.set`: removability wins over a hold, so a held finding the app cannot
-    /// remove is on the unremovable page, and the held-back page holds only what the app could remove.
+    /// remove is on the unremovable page, and the held-back page holds only what the app could remove, less what
+    /// takes nothing on the disk, as Suggestions counts it.
     pub(crate) fn page(&self, filter: Filter<'_>) -> FindingsPage {
         let in_set = |finding: &Finding| {
             let removable = finding.removability().is_removable();
             match filter.set {
                 FindingSet::Offered => removable && !is_held(finding),
                 FindingSet::Unremovable => !removable,
-                FindingSet::HeldBack => removable && is_held(finding),
+                FindingSet::HeldBack => removable && is_held(finding) && !finding.finding().sizes().takes_nothing(),
             }
         };
         let matching = self.shown().filter(|finding| {

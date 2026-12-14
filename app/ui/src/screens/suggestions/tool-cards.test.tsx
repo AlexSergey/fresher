@@ -1,3 +1,5 @@
+import type { JSX } from 'react';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +19,10 @@ import { DEMO_INSIGHT, DEMO_INSIGHT_DICTIONARY, DEMO_INSIGHT_STOPPED } from '../
 import { BUSY, DEMO_DICTIONARY, DEMO_MODULES, DEMO_OVERVIEW, SCAN_STARTED } from '../../test/demo-scan';
 import { AppProviders } from '../app-providers';
 import { ToolCards } from './tool-cards';
+import { useCheckInsights } from './use-check-insights';
+
+// The cards with Check again held above them, as the screen does.
+const Tools = (): JSX.Element => <ToolCards checks={useCheckInsights()} />;
 
 type Rendered = { readonly navigation: Navigation; readonly store: CoreStore };
 
@@ -58,7 +64,7 @@ const renderCards = async (
   });
   render(
     <AppProviders navigation={navigation} store={store}>
-      <ToolCards />
+      <Tools />
     </AppProviders>,
   );
   await vi.waitFor(() => {
@@ -122,7 +128,7 @@ describe('ToolCards', () => {
 
       render(
         <AppProviders store={createCoreStore()}>
-          <ToolCards />
+          <Tools />
         </AppProviders>,
       );
 

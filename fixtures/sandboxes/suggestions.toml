@@ -10,10 +10,15 @@
 # under which section each shows. Docker's places are fixed, the same as `docker.toml`'s, so `npm run sandbox -- all`
 # leaves this file out whole; write it by name. The Debug group (the demo module's made-up items) is hidden, so only
 # the sandbox's files show.
+#
+# The smallest suggestion to show is 10 MB here, so the files that must be in view stay small: 134 MB on the disk in
+# all. Held back holds six lines over it (five in view, the sixth folded) and three small ones; Needs a step a large
+# one, a small one and one that takes nothing on the disk (a sparse file), which must not show. `line` says which.
 feature = "suggestions"
 
 [settings]
 "core.ignore.groups" = ["debug"]
+"core.suggestions.min-size" = "10-mb"
 
 [system]
 swap = 2147483648
@@ -31,16 +36,36 @@ name = "Courier"
 running = true
 [[case.file]]
 path = "home/Library/Caches/com.example.Courier/Cache.db"
-size = 4096
+size = 14680064
 fill = "data"
 [[case.left-out]]
 category = "app-caches.library-caches"
 reason = "app-caches.left-out.app-open"
 items = 1
 kind = "needs-step"
+line = "in-view"
 
 [[case]]
-name = "a download running in an open browser needs a step: let it finish or quit the browser"
+name = "a small cache of an open app is a step behind Show more"
+kind = "negative"
+[[case.app]]
+path = "Applications/Telegraph.app"
+bundle-id = "com.example.Telegraph"
+name = "Telegraph"
+running = true
+[[case.file]]
+path = "home/Library/Caches/com.example.Telegraph/Cache.db"
+size = 1048576
+fill = "data"
+[[case.left-out]]
+category = "app-caches.library-caches"
+reason = "app-caches.left-out.app-open"
+items = 1
+kind = "needs-step"
+line = "folded"
+
+[[case]]
+name = "a download running in an open browser that takes nothing on the disk yet does not show"
 kind = "negative"
 access = { downloads = "granted" }
 [[case.running]]
@@ -56,30 +81,101 @@ category = "downloads.unfinished"
 reason = "downloads.left-out.browser-open"
 items = 1
 kind = "needs-step"
+line = "hidden"
 
 [[case]]
 name = "a temporary file changed yesterday is held back for now"
 kind = "negative"
 [[case.file]]
 path = "private/var/folders/xx/sandbox/T/suggestions-yesterday.tmp"
-size = 4096
+size = 25165824
 age = "1d"
 changed = "1d"
+fill = "data"
 [[case.held]]
 category = "temp.old-files"
 items = 1
+line = "in-view"
 
 [[case]]
-name = "a log written today is held back for now"
+name = "the next four largest temporary files changed yesterday are in view too"
+kind = "negative"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-large-2.tmp"
+size = 23068672
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-large-3.tmp"
+size = 20971520
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-large-4.tmp"
+size = 18874368
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-large-5.tmp"
+size = 16777216
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.held]]
+category = "temp.old-files"
+items = 4
+line = "in-view"
+
+[[case]]
+name = "the sixth large temporary file is behind Show more"
+kind = "negative"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-large-6.tmp"
+size = 12582912
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.held]]
+category = "temp.old-files"
+items = 1
+line = "folded"
+
+[[case]]
+name = "two small temporary files changed yesterday are behind Show more"
+kind = "negative"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-small-1.tmp"
+size = 2097152
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.file]]
+path = "private/var/folders/xx/sandbox/T/suggestions-small-2.tmp"
+size = 1048576
+age = "1d"
+changed = "1d"
+fill = "data"
+[[case.held]]
+category = "temp.old-files"
+items = 2
+line = "folded"
+
+[[case]]
+name = "a small log written today is held back for now, behind Show more"
 kind = "negative"
 [[case.file]]
 path = "home/Library/Logs/Postcard/today.log"
 size = 4096
 age = "2h"
 changed = "2h"
+fill = "data"
 [[case.held]]
 category = "logs.app-logs"
 items = 1
+line = "folded"
 
 [[case]]
 name = "a log of the system is only yours to remove, with an administrator"

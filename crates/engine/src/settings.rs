@@ -7,9 +7,9 @@ use fresher_core::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION_KEY, Acceptance, BlockedReason, ByteSize, CategoryId, CommandError, Event,
     Finding, IGNORE_CATEGORIES, IGNORE_GROUPS, IGNORE_MODULES, IGNORE_PATHS, IgnoredEntry, LARGEST_FOLDER_MIN_SIZE,
     LARGEST_MIN_SIZE, ModuleGroup, ModuleId, ModuleSettings, ONBOARDING_ANSWERED, ResolvedSettings, SCAN_ROOTS,
-    STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SettingDescriptor, SettingEffect, SettingKey, SettingUpdate,
-    SettingValue, SettingsFile, SettingsSchema, SettingsStore, SettingsView, StoreError, StoredSettings, Subject,
-    Timestamp, folder_min_size_of, min_size_of,
+    STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SUGGESTIONS_MIN_SIZE, SettingDescriptor, SettingEffect,
+    SettingKey, SettingUpdate, SettingValue, SettingsFile, SettingsSchema, SettingsStore, SettingsView, StoreError,
+    StoredSettings, Subject, Timestamp, folder_min_size_of, min_size_of,
 };
 
 use crate::Registry;
@@ -281,7 +281,16 @@ impl Settings {
 
     /// The smallest size the Largest screen lists; a choice that is not one is the default's.
     pub(crate) fn largest_min_size(&self) -> ByteSize {
-        match self.resolved.get(LARGEST_MIN_SIZE) {
+        self.min_size(LARGEST_MIN_SIZE)
+    }
+
+    /// The smallest step or held back line of Suggestions worth a look; a choice that is not one is the default's.
+    pub(crate) fn suggestions_min_size(&self) -> ByteSize {
+        self.min_size(SUGGESTIONS_MIN_SIZE)
+    }
+
+    fn min_size(&self, key: &str) -> ByteSize {
+        match self.resolved.get(key) {
             Some(SettingValue::Choice(choice)) => min_size_of(choice),
             _ => min_size_of(""),
         }
@@ -684,6 +693,14 @@ mod tests {
         }
 
         #[test]
+        fn a_stored_suggestion_size_outside_the_choices_is_the_default() {
+            let (engine, _) = engine(MemorySettings::with(&[("core.suggestions.min-size", json!("2-gb"))]));
+
+            assert_eq!(engine.settings().unwrap().problems.len(), 1);
+            assert_eq!(engine.overview().unwrap().suggestions_min_size.bytes(), 100_000_000);
+        }
+
+        #[test]
         fn a_poisoned_settings_lock_is_an_internal_error() {
             let (engine, _) = engine(MemorySettings::default());
             poison(&engine.shared.settings);
@@ -732,6 +749,16 @@ mod tests {
             assert_eq!(unset.largest_folder_min_size().bytes(), 1_000_000_000);
             assert_eq!(sized("500-mb"), 500_000_000);
             assert_eq!(sized("10-gb"), 10_000_000_000);
+        }
+
+        #[test]
+        fn the_smallest_suggestion_follows_its_setting_and_not_largests() {
+            let (engine, _) = engine(MemorySettings::with(&[
+                ("core.suggestions.min-size", json!("10-mb")),
+                ("core.largest.min-size", json!("1-gb")),
+            ]));
+
+            assert_eq!(engine.overview().unwrap().suggestions_min_size.bytes(), 10_000_000);
         }
 
         #[test]

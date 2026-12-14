@@ -8,9 +8,9 @@ import { CoreContext, createCoreStore } from '../../state/store';
 import { ACCESS_DICTIONARY } from '../../test/demo-scan';
 import { leftOutEntry } from '../../test/left-out';
 import { STORY_DICTIONARY } from '../../test/story-data';
-import { STEP_COUNT, SUGGESTIONS_DICTIONARY } from '../../test/suggestions-scan';
+import { quitStep, STEP_COUNT, SUGGESTIONS_DICTIONARY } from '../../test/suggestions-scan';
 import { Section } from './section';
-import { CoverageStepTile, StepGrid, StepTile } from './step-tiles';
+import { CoverageStepTile, StepGrid, StepList, StepTile } from './step-tiles';
 
 const MB = 1_000_000;
 const HOME = '/Users/someone';
@@ -37,6 +37,7 @@ const MUSIC: LeftOutCount = {
 // The section's total: Slack's and Music's caches.
 const STEP_TOTAL: SuggestionTotal = {
   lines: 2,
+  notable: 2,
   section: 'step',
   sizes: { allocated: 1_860 * MB, completeness: 'complete', logical: 1_860 * MB, reclaimable: 1_860 * MB },
 };
@@ -55,7 +56,7 @@ const steps = (open: boolean) => (): JSX.Element => {
   );
 };
 
-// The section with Slack's step, then the steps a limited scan needs: Desktop not looked at (the opt-in) and Full Disk
+// The section with the steps a limited scan needs, then Slack's: Desktop not looked at (the opt-in) and Full Disk
 // Access off (the permission card), each across the grid and titled with its step. The store is only there for the
 // notices' actions, which a story never takes.
 const coverage = function Story(): JSX.Element {
@@ -63,9 +64,8 @@ const coverage = function Story(): JSX.Element {
 
   return (
     <CoreContext value={createCoreStore()}>
-      <Section total={{ ...STEP_TOTAL, lines: 3, sizes: STEP_COUNT.sizes }}>
+      <Section total={{ ...STEP_TOTAL, lines: 3, notable: 3, sizes: STEP_COUNT.sizes }}>
         <StepGrid>
-          <StepTile count={STEP_COUNT} home={HOME} icon="cache" />
           <CoverageStepTile
             current="not-asked"
             entry={{ access: 'not-asked', capability: { kind: 'folder', value: 'desktop' }, folders: 0 }}
@@ -76,14 +76,56 @@ const coverage = function Story(): JSX.Element {
             entry={{ access: null, capability: { kind: 'all-files' }, folders: 312 }}
             id="all-files"
           />
+          <StepTile count={STEP_COUNT} home={HOME} icon="cache" />
         </StepGrid>
       </Section>
     </CoreContext>
   );
 };
 
+// The section over open apps with caches of these sizes, in MB, as Suggestions splits them: the large ones in view.
+const quitting =
+  (notable: number, ...sizes: readonly (readonly [app: string, megabytes: number])[]) =>
+  (): JSX.Element => {
+    setCoreDictionary({ ...STORY_DICTIONARY, ...SUGGESTIONS_DICTIONARY });
+    const bytes = sizes.reduce((sum, [, megabytes]) => sum + megabytes * MB, 0);
+
+    return (
+      <Section
+        total={{
+          lines: sizes.length,
+          notable,
+          section: 'step',
+          sizes: { allocated: bytes, completeness: 'complete', logical: bytes, reclaimable: bytes },
+        }}
+      >
+        <StepList
+          counts={sizes.map(([app, megabytes]) => quitStep(app, app, megabytes * MB))}
+          coverage={[]}
+          home={HOME}
+          iconFor={() => 'cache'}
+          minSize={100 * MB}
+        />
+      </Section>
+    );
+  };
+
 export const stories = storiesOf('StepTile', {
   coverage: { render: coverage, width: 820 },
+  folded: {
+    render: quitting(
+      6,
+      ['Slack', 620],
+      ['Music', 480],
+      ['Photos', 350],
+      ['Mail', 240],
+      ['Notes', 180],
+      ['Maps', 120],
+      ['Books', 35],
+    ),
+    width: 820,
+  },
   opened: { render: steps(true), width: 820 },
+  small: { render: quitting(0, ['Notes', 60], ['Books', 35]), width: 820 },
   steps: { render: steps(false), width: 820 },
 });

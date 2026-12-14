@@ -277,6 +277,7 @@ mod tests {
                     "core.scan.roots",
                     "core.largest.min-size",
                     "core.largest.folder-min-size",
+                    "core.suggestions.min-size",
                     "core.access.desktop",
                     "core.access.documents",
                     "core.access.downloads",

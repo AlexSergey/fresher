@@ -35,7 +35,63 @@
       "app": null,
       "category": "temp.old-files",
       "danger": "high",
-      "logical": 4096,
+      "logical": 23068672,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-large-2.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 20971520,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-large-3.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 18874368,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-large-4.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 16777216,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-large-5.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 12582912,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-large-6.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 2097152,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-small-1.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 1048576,
+      "module": "temp",
+      "subject": "private/var/folders/xx/sandbox/T/suggestions-small-2.tmp"
+    },
+    {
+      "app": null,
+      "category": "temp.old-files",
+      "danger": "high",
+      "logical": 25165824,
       "module": "temp",
       "subject": "private/var/folders/xx/sandbox/T/suggestions-yesterday.tmp"
     }
@@ -307,10 +363,10 @@
         {
           "path": "home/Library/Caches/com.example.Courier",
           "sizes": {
-            "allocated": 4096,
+            "allocated": 14680064,
             "completeness": "complete",
-            "logical": 4096,
-            "reclaimable": 4096
+            "logical": 14680064,
+            "reclaimable": 14680064
           },
           "title": {
             "args": {
@@ -324,16 +380,16 @@
         }
       ],
       "sizes": {
-        "allocated": 4096,
+        "allocated": 14680064,
         "completeness": "complete",
-        "logical": 4096,
-        "reclaimable": 4096
+        "logical": 14680064,
+        "reclaimable": 14680064
       },
       "step": {
         "args": {
           "size": {
             "kind": "size",
-            "value": 4096
+            "value": 14680064
           },
           "subject": {
             "kind": "text",
@@ -343,6 +399,55 @@
         "key": "app-caches.left-out.app-open.step"
       },
       "subject": "Courier"
+    },
+    {
+      "category": "app-caches.library-caches",
+      "items": 1,
+      "kind": "needs-step",
+      "reason": {
+        "args": {},
+        "key": "app-caches.left-out.app-open"
+      },
+      "shown": [
+        {
+          "path": "home/Library/Caches/com.example.Telegraph",
+          "sizes": {
+            "allocated": 1048576,
+            "completeness": "complete",
+            "logical": 1048576,
+            "reclaimable": 1048576
+          },
+          "title": {
+            "args": {
+              "app": {
+                "kind": "text",
+                "value": "Telegraph"
+              }
+            },
+            "key": "app-caches.title.own"
+          }
+        }
+      ],
+      "sizes": {
+        "allocated": 1048576,
+        "completeness": "complete",
+        "logical": 1048576,
+        "reclaimable": 1048576
+      },
+      "step": {
+        "args": {
+          "size": {
+            "kind": "size",
+            "value": 1048576
+          },
+          "subject": {
+            "kind": "text",
+            "value": "Telegraph"
+          }
+        },
+        "key": "app-caches.left-out.app-open.step"
+      },
+      "subject": "Telegraph"
     },
     {
       "category": "downloads.unfinished",
@@ -468,7 +573,7 @@
     "places": [],
     "volumes": [
       {
-        "capacity": 4693871616,
+        "capacity": 4830186496,
         "name": "Sandbox",
         "parts": [
           {
@@ -478,7 +583,7 @@
             }
           },
           {
-            "allocated": 1204206592,
+            "allocated": 1340521472,
             "part": {
               "kind": "your-folders"
             }
@@ -525,6 +630,76 @@
         ]
       }
     ]
+  },
+  "suggestions": {
+    "minSize": 10000000,
+    "sections": [
+      {
+        "lines": 2,
+        "notable": 1,
+        "section": "step",
+        "sizes": {
+          "allocated": 15728640,
+          "completeness": "complete",
+          "logical": 15728640,
+          "reclaimable": 15728640
+        }
+      },
+      {
+        "lines": 1,
+        "notable": 1,
+        "section": "tool",
+        "sizes": {
+          "allocated": 4194304,
+          "completeness": "complete",
+          "logical": 4194304,
+          "reclaimable": 4194304
+        }
+      },
+      {
+        "lines": 9,
+        "notable": 6,
+        "section": "held-back",
+        "sizes": {
+          "allocated": 120590336,
+          "completeness": "complete",
+          "logical": 120590336,
+          "reclaimable": 120590336
+        }
+      },
+      {
+        "lines": 2,
+        "notable": 2,
+        "section": "only-you",
+        "sizes": {
+          "allocated": 8192,
+          "completeness": "complete",
+          "logical": 8192,
+          "reclaimable": 8192
+        }
+      },
+      {
+        "lines": 3,
+        "notable": 3,
+        "section": "holder",
+        "sizes": {
+          "allocated": 6568709120,
+          "completeness": "complete",
+          "logical": 6568709120,
+          "reclaimable": 6568709120
+        }
+      }
+    ],
+    "total": {
+      "lines": 17,
+      "notable": 13,
+      "sizes": {
+        "allocated": 6709230592,
+        "completeness": "complete",
+        "logical": 6709230592,
+        "reclaimable": 6709230592
+      }
+    }
   },
   "trash": {
     "after": [
@@ -589,6 +764,26 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "Applications/OrbStack.app/Contents/MacOS"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Telegraph.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Telegraph.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 367,
+        "path": "Applications/Telegraph.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Telegraph.app/Contents/MacOS"
       },
       {
         "kind": "file",
@@ -662,8 +857,18 @@
       },
       {
         "kind": "file",
-        "logical_size": 4096,
+        "logical_size": 14680064,
         "path": "home/Library/Caches/com.example.Courier/Cache.db"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/com.example.Telegraph"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "home/Library/Caches/com.example.Telegraph/Cache.db"
       },
       {
         "kind": "dir",
@@ -757,15 +962,50 @@
       },
       {
         "kind": "file",
-        "logical_size": 4096,
+        "logical_size": 23068672,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-large-2.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 20971520,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-large-3.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 18874368,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-large-4.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 16777216,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-large-5.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 12582912,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-large-6.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 2097152,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-small-1.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 1048576,
+        "path": "private/var/folders/xx/sandbox/T/suggestions-small-2.tmp"
+      },
+      {
+        "kind": "file",
+        "logical_size": 25165824,
         "path": "private/var/folders/xx/sandbox/T/suggestions-yesterday.tmp"
       },
       {
         "kind": "file",
-        "logical_size": 2561,
+        "logical_size": 3318,
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 9789966664
+    "totalLogicalSize": 9926274476
   }
 }

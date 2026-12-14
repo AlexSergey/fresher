@@ -289,6 +289,8 @@ impl Engine {
     /// The state, the last scan, one total per category of the current findings and all of them summed.
     pub fn overview(&self) -> Result<Overview, CommandError> {
         let status = lock(&self.shared.machine)?.status();
+        // Read before the results are locked: the settings' lock is never taken under theirs.
+        let suggestions_min_size = lock(&self.shared.settings)?.suggestions_min_size();
         let results = lock(&self.shared.results)?;
         let (totals, found) = results.totals(self.shared.registry.categories());
         let unremovable = results.unremovable();
@@ -297,7 +299,7 @@ impl Engine {
         let last_scan = results.last();
         // While a scan runs, the last scan's coverage is not of the findings shown: its places are no step yet.
         let coverage = last_scan.as_ref().filter(|_| !results.is_scanning()).map(|last| &last.coverage);
-        let suggestions = results.suggestions(coverage);
+        let suggestions = results.suggestions(coverage, suggestions_min_size);
         let suggestions_total = crate::suggestions::together(&suggestions);
         Ok(Overview {
             status,
@@ -309,6 +311,7 @@ impl Engine {
             hidden_modules,
             suggestions,
             suggestions_total,
+            suggestions_min_size,
         })
     }
 

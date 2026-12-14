@@ -138,9 +138,9 @@ pub use scan_cache::{ScanCache, ScopeKey};
 pub use settings::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION_KEY, DaySetting, IGNORE_CATEGORIES, IGNORE_GROUPS, IGNORE_MODULES,
     IGNORE_PATHS, IdOf, LARGEST_FOLDER_MIN_SIZE, LARGEST_MIN_SIZE, ModuleSettings, ONBOARDING_ANSWERED,
-    ResolvedSettings, SCAN_ROOTS, STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SchemaError, SettingDescriptor,
-    SettingEffect, SettingError, SettingGroup, SettingKey, SettingKind, SettingProblem, SettingValue, SettingsSchema,
-    Unit, folder_min_size_of, min_size_of,
+    ResolvedSettings, SCAN_ROOTS, STALE_PROJECTS_MODULE, STALE_PROJECTS_UNUSED_FOR, SUGGESTIONS_MIN_SIZE, SchemaError,
+    SettingDescriptor, SettingEffect, SettingError, SettingGroup, SettingKey, SettingKind, SettingProblem,
+    SettingValue, SettingsSchema, Unit, folder_min_size_of, min_size_of,
 };
 pub use size::{ByteSize, Completeness, Sizes};
 pub use stat_access::{StatAccess, entry_facts};

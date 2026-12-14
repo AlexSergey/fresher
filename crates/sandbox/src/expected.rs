@@ -14,7 +14,7 @@ use crate::stated_system::StatedSystem;
 use crate::world::folder_name;
 use crate::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LargestExpectation,
-    LeftOutExpectation, MapExpectation, MapPartName, Shown, Uninstall, UninstallExpectation,
+    LeftOutExpectation, MapExpectation, MapPartName, Shown, SuggestionLine, Uninstall, UninstallExpectation,
 };
 
 /// The header's sentence on the agreement every fresh sandbox asks for before its first cleanup.
@@ -23,6 +23,11 @@ const AGREEMENT: &str = "\nBefore the first cleanup, a fresh sandbox asks you to
 
 /// The header's sentence on the first-run screen every fresh sandbox opens on.
 const FIRST_RUN: &str = "\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n";
+
+/// The header's sentence on how Suggestions is laid out: the lines below name the tab.
+const SUGGESTIONS: &str = "\nSuggestions shows one section at a time, each on its tab; one section alone has no tabs. On «Needs a step» and \
+                           «Held back» the small lines, and those past the five largest, are behind «Show … more». A \
+                           line that takes nothing on the disk does not show.\n";
 
 /// The header's warning on a sandbox of several case files, which share one world; `{}` is the files whose world joins
 /// the others'.
@@ -48,6 +53,7 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     );
     text.push_str(AGREEMENT);
     text.push_str(FIRST_RUN);
+    text.push_str(SUGGESTIONS);
     if let Some(system) = files.iter().find_map(CaseFile::system) {
         let _ = write!(text, "{}", system_sentence(system));
     }
@@ -236,8 +242,8 @@ fn system_sentence(system: &StatedSystem) -> String {
         system.update().map(|update| format!("a macOS update of {} waiting (`pending-update`)", bytes(update))),
     );
     format!(
-        "\nThe sandbox's Mac holds {}: after a scan, Suggestions shows each under «Your data and the system», with \
-         where to free it; nothing of them can be selected.\n",
+        "\nThe sandbox's Mac holds {}: after a scan, Suggestions shows each on the tab «Your data», with where to free \
+         it; nothing of them can be selected.\n",
         stated.join(" and ")
     )
 }
@@ -248,29 +254,42 @@ fn bytes(count: u64) -> String {
     if count > 0 && count.is_multiple_of(GIB) { format!("{} GiB", count / GIB) } else { format!("{count} bytes") }
 }
 
-/// What the case's left-out expectation says: where Suggestions shows it when the case states its kind, and the
-/// category and the reason named by their ids; a step tile is named by the English title the app shows, read from its
+/// What the case's left-out expectation says: the tab of Suggestions that shows it when the case states its kind, or that
+/// none does when it states the line hidden, and the category and the reason named by their ids; a step tile is named by the English title the app shows, read from its
 /// module's texts (its key when the module has none).
 fn left_out_sentence(left_out: &LeftOutExpectation) -> String {
     let (category, items, reason) = (left_out.category().as_str(), left_out.items(), left_out.reason().as_str());
+    if left_out.line() == Some(SuggestionLine::Hidden) {
+        return format!(
+            "Not on Suggestions, since it takes nothing on the disk: {reason} ({items} under '{category}')"
+        );
+    }
+    let folded = folded(left_out.line());
     match left_out.kind() {
         None => format!("Under '{category}', {items} left out: {reason}"),
         Some(LeftOutKind::Kept) => {
             format!("Under '{category}', {items} kept: {reason}; shown on neither Clean up nor Suggestions")
         }
         Some(LeftOutKind::Recent) => format!(
-            "Under «Held back for now» on Suggestions, a line without a checkbox: {reason} ({items} under \
+            "On Suggestions, tab «Held back»{folded}, a line without a checkbox: {reason} ({items} under \
              '{category}'); a scan after enough days offers it"
         ),
         Some(LeftOutKind::NeedsStep) => format!(
-            "Under «Needs a step from you» on Suggestions, a tile titled {} with the size it frees ({items} under \
+            "On Suggestions, tab «Needs a step»{folded}, a tile titled {} with the size it frees ({items} under \
              '{category}', no checkbox): take the step, scan again, and it is offered",
             step_title(left_out.reason())
         ),
-        Some(LeftOutKind::NeedsAdministrator | LeftOutKind::Locked) => format!(
-            "Under «Only you can remove» on Suggestions, a line without a checkbox: {reason} ({items} under \
-             '{category}')"
-        ),
+        Some(LeftOutKind::NeedsAdministrator | LeftOutKind::Locked) => {
+            format!("On Suggestions, tab «Only you», a line without a checkbox: {reason} ({items} under '{category}')")
+        }
+    }
+}
+
+/// Where in its tab a line the case states as folded is; nothing for one in view or not stated.
+const fn folded(line: Option<SuggestionLine>) -> &'static str {
+    match line {
+        Some(SuggestionLine::Folded) => ", behind «Show … more»",
+        Some(SuggestionLine::InView | SuggestionLine::Hidden) | None => "",
     }
 }
 
@@ -295,8 +314,9 @@ fn step_title(reason: &fresher_core::TextKey) -> String {
 /// What the case's held expectation says: the category is named by its id.
 fn held_sentence(held: &HeldExpectation) -> String {
     format!(
-        "Under «Held back for now» on Suggestions, a row with a checkbox, never ticked for you ({} under '{}'): tick \
-         it, and Review asks the High tick before it goes",
+        "On Suggestions, tab «Held back»{}, a row with a checkbox, never ticked for you ({} under '{}'): tick it, and \
+         Review asks the High tick before it goes",
+        folded(held.line()),
         held.items(),
         held.category().as_str()
     )
@@ -380,8 +400,8 @@ fn insight_sentence(insight: &InsightExpectation) -> String {
     let copy = if insight.commands() > 0 { " Copy puts the command on the clipboard." } else { "" };
     let section = match insight.section() {
         None => "On Suggestions",
-        Some(InsightSection::Tool) => "Under «Your tools» on Suggestions",
-        Some(InsightSection::Holder) => "Under «Your data and the system» on Suggestions, with where to free it",
+        Some(InsightSection::Tool) => "On Suggestions, tab «Your tools»",
+        Some(InsightSection::Holder) => "On Suggestions, tab «Your data», with where to free it",
     };
     let numbers = match insight.figures() {
         1 => "1 number".to_owned(),
@@ -1111,8 +1131,38 @@ reason = "in-use"
             let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
             assert_eq!(
                 lines,
-                ["  - Under «Held back for now» on Suggestions, a row with a checkbox, never ticked for you (2 under \
+                ["  - On Suggestions, tab «Held back», a row with a checkbox, never ticked for you (2 under \
                      'trial.caches'): tick it, and Review asks the High tick before it goes."]
+            );
+        }
+
+        #[test]
+        fn a_stated_line_says_whether_it_is_folded_or_not_shown() {
+            let left_out = |line: &str| {
+                format!(
+                    "[[case.left-out]]\ncategory = \"trial.caches\"\nreason = \"trial.error.{line}\"\nitems = 1\n\
+                     kind = \"recent\"\nline = \"{line}\"\n"
+                )
+            };
+            let held = "[[case.held]]\ncategory = \"trial.caches\"\nitems = 2\nline = \"folded\"\n";
+            let all: String = ["in-view", "folded", "hidden"].map(left_out).concat() + held;
+            let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{all}"));
+
+            let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
+
+            let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
+            assert_eq!(
+                lines,
+                [
+                    "  - On Suggestions, tab «Held back», a line without a checkbox: trial.error.in-view (1 under \
+                     'trial.caches'); a scan after enough days offers it.",
+                    "  - On Suggestions, tab «Held back», behind «Show … more», a line without a checkbox: \
+                     trial.error.folded (1 under 'trial.caches'); a scan after enough days offers it.",
+                    "  - Not on Suggestions, since it takes nothing on the disk: trial.error.hidden (1 under \
+                     'trial.caches').",
+                    "  - On Suggestions, tab «Held back», behind «Show … more», a row with a checkbox, never ticked for \
+                     you (2 under 'trial.caches'): tick it, and Review asks the High tick before it goes.",
+                ]
             );
         }
 
@@ -1134,14 +1184,14 @@ reason = "in-use"
                 lines,
                 [
                     "  - Under 'trial.caches', 1 kept: trial.error.kept; shown on neither Clean up nor Suggestions.",
-                    "  - Under «Held back for now» on Suggestions, a line without a checkbox: trial.error.recent (1 \
+                    "  - On Suggestions, tab «Held back», a line without a checkbox: trial.error.recent (1 \
                      under 'trial.caches'); a scan after enough days offers it.",
-                    "  - Under «Needs a step from you» on Suggestions, a tile titled `trial.error.needs-step.step` \
+                    "  - On Suggestions, tab «Needs a step», a tile titled `trial.error.needs-step.step` \
                      with the size it frees (1 under 'trial.caches', no checkbox): take the step, scan again, and it \
                      is offered.",
-                    "  - Under «Only you can remove» on Suggestions, a line without a checkbox: \
+                    "  - On Suggestions, tab «Only you», a line without a checkbox: \
                      trial.error.needs-administrator (1 under 'trial.caches').",
-                    "  - Under «Only you can remove» on Suggestions, a line without a checkbox: trial.error.locked (1 \
+                    "  - On Suggestions, tab «Only you», a line without a checkbox: trial.error.locked (1 \
                      under 'trial.caches').",
                 ]
             );
@@ -1158,11 +1208,9 @@ reason = "in-use"
             let lines: Vec<&str> = text.lines().filter(|line| line.starts_with("  - ")).collect();
             assert_eq!(
                 lines,
-                [
-                    "  - Under «Needs a step from you» on Suggestions, a tile titled «Quit {subject} to free {size}» with \
+                ["  - On Suggestions, tab «Needs a step», a tile titled «Quit {subject} to free {size}» with \
                   the size it frees (1 under 'app-caches.library-caches', no checkbox): take the step, scan again, \
-                  and it is offered."
-                ]
+                  and it is offered."]
             );
         }
 
@@ -1189,9 +1237,9 @@ reason = "in-use"
             assert_eq!(
                 lines,
                 [
-                    "  - Under «Your tools» on Suggestions, the card «orbstack» shows 1 number; its Details lists no \
+                    "  - On Suggestions, tab «Your tools», the card «orbstack» shows 1 number; its Details lists no \
                      part. Nothing of it can be selected.",
-                    "  - Under «Your data and the system» on Suggestions, with where to free it, the card «mail» shows \
+                    "  - On Suggestions, tab «Your data», with where to free it, the card «mail» shows \
                      1 number; its Details lists no part. Nothing of it can be selected.",
                 ]
             );
@@ -1207,8 +1255,8 @@ reason = "in-use"
             assert!(
                 text.contains(
                     "The sandbox's Mac holds 2 GiB of swap in use (`swap`) and a macOS update of 3 GiB waiting \
-                     (`pending-update`): after a scan, Suggestions shows each under «Your data and the system», with \
-                     where to free it; nothing of them can be selected."
+                     (`pending-update`): after a scan, Suggestions shows each on the tab «Your data», with where to \
+                     free it; nothing of them can be selected."
                 ),
                 "{text}"
             );
@@ -1294,7 +1342,10 @@ reason = "in-use"
                 text,
                 "# What the sandbox must show\n\nOpen the app on this sandbox, scan, clean everything it offers, and \
                  tick each case.\n\nBefore the first cleanup, a fresh sandbox asks you to accept the short \
-                 agreement: Not now starts nothing; I understand goes on to the confirmation.\n\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
+                 agreement: Not now starts nothing; I understand goes on to the confirmation.\n\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n\n\
+                 Suggestions shows one section at a time, each on its tab; one section alone has no tabs. On «Needs a \
+                 step» and «Held back» the small lines, and those past the five largest, are behind «Show … more». A \
+                 line that takes nothing on the disk does not show.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
                  - Xcode's build products\n- a browser's cache\n\n## Open the app on it\n\n```sh\n\
                  npm run dev:sandbox -- /private/tmp/fresher-demo/overview\n```\n"
             );

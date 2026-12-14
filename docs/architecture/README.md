@@ -699,11 +699,11 @@ record carries them as it carries findings. Left-outs are event-only: they are n
 with no result, so they come with the scan the user starts. The rules engine reports none yet.
 
 A card and a category's details with something offered hold only what can be cleaned (the user, 2026-12-05). Every
-left-out count is on Suggestions (plan 061), none on Clean up: a step line under "Needs a step from you" and a
-held-back line under "Held back for now" (the sentence is a toggle that opens its items by name, short path from `~`,
-full path in the tooltip, and size, then "And N more items"), and its kept counts as one quiet line each ("3 items
-kept (1.4 GB): This is the version you use."). Only a category with no offered item shows its lines in its details, as
-folded bars, and no size and count in its header.
+left-out count but a kept one is on Suggestions (plan 061), unless it takes nothing on the disk (plan 064), and none is on
+Clean up: a step line under "Needs a step from you" and a held-back line under "Held back for now" (the sentence is a
+toggle that opens its items by name, short path from `~`, full path in the tooltip, and size, then "And N more items").
+Only a category with no offered item shows its lines in its details, as folded bars, its kept counts among them ("3 items
+kept (1.4 GB): This is the version you use."), and no size and count in its header.
 
 What Fresher cannot remove is never offered (plan 060). A finding whose removability is not `removable` (it needs an
 administrator, the user locked it, macOS protects it) is in no category total, no `found`, no "can be freed" on the map
@@ -782,7 +782,25 @@ inside another finding about a path adds its line but not its size (what holds i
 finding holding others adds its size less the outermost of them that are not held back, so no byte is counted twice.
 While a scan runs, the last scan's coverage adds no step. Nothing of it is in `found` or "can be freed".
 `Overview.suggestionsTotal` is every section together (the lines and the sizes added, the weakest completeness wins;
-zero before a scan): the sidebar's count and the summary's centre read it, so the UI adds nothing up.
+zero before a scan): the summary's centre reads its sizes, so the UI adds nothing up.
+
+Plan 064 makes the figure lighter:
+
+- **A line that takes nothing is not a line.** A count, a held finding or an Only you reason whose sizes are
+  `allocated == 0` and complete (`Sizes::takes_nothing`) is dropped before counting; a section left with no line is
+  absent. An incomplete zero is unknown and stays. Tools and holders are never dropped, and a coverage step, which has
+  no size by nature, is never a zero line. `get_findings` with `set: held-back` leaves them out too, so its `total`
+  agrees with the section.
+- **A notable line is one worth a look**: a `step` count or a `held-back` line (a held finding by its own size, or a
+  recent count) of at least the threshold on the disk, every coverage step, and every line of the other sections.
+  `SuggestionTotal` and `SuggestionsTotal` carry `notable` beside `lines` (every line that is not a zero line, the small
+  ones too) and `sizes` (the sums of all of them). The sidebar's count, the summary's title, the Clean up tile and the
+  tabs read `notable`. When lines are left but none is notable, the summary and the Clean up tile say "Only small
+  things"; the sidebar shows no count, and a tab its name alone.
+- **The threshold** is the core setting `core.suggestions.min-size`, "Smallest suggestion to show" (10 MB, 50 MB,
+  100 MB by default, 500 MB, 1 GB; effect `Now`, so no new scan), read by the engine on each `overview`.
+  `Overview.suggestionsMinSize` is the figure it used, so the interface splits its lines at the same number and never
+  reads the setting itself.
 
 ### A failed start
 
@@ -978,17 +996,36 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   Quit (⌘Q, an item of the app's own in `app/tauri/src/shell.rs`) publishes `quit-requested`, and the UI asks; **Stop
   and quit** stops after the item in flight. The Dock's Quit cannot be held
   ([`../known-issues/app-quit-during-cleanup.md`](../known-issues/app-quit-during-cleanup.md)).
-- **Suggestions** (`screens/suggestions/`, plan 061; screen kind `suggestions`): the sidebar's second entry, with the
-  count `Overview.suggestionsTotal` beside it. It reads nothing itself: it draws `Overview.suggestions`. A summary card
-  (`summary-card.tsx`: a ring by section, the size "yours to decide", a legend), the separator "What you can do", then
-  one `Section` (`section.tsx`; its colour, icon and title in `sections.ts`) per section the core counted, in its order:
+- **Suggestions** (`screens/suggestions/`, plans 061 and 064; screen kind `suggestions`): the sidebar's second entry,
+  with the count of notable lines (`Overview.suggestionsTotal.notable`) beside it. It reads nothing itself: it draws
+  `Overview.suggestions`. A summary card (`summary-card.tsx`: a ring by section, the size "yours to decide", a legend
+  whose rows carry the tabs' short names and are buttons that open their tab), the separator "What you can do", then
+  the sections the core counted, in its order, on tabs (`design/layout/tabs`, the component Largest uses; each tab has
+  its label and the count of its notable lines; one section alone has no tabs). The tab shown first is open and
+  stays open when an earlier section appears during a scan, until the user opens another or its section goes; then the
+  first one opens. A tab the user opened opens again when a new scan finds its section, and coming back from a tool's
+  Details opens Your tools. The panel holds that tab's `Section` (`section.tsx`; its colour,
+  icon and title in `sections.ts`):
   **Needs a step from you** (`step-tiles.tsx`: what to quit or open, and the coverage steps such as "Turn on Full Disk
   Access"), **Your tools** (below), **Held back for now** (`held-rows.tsx`), **Only you can remove**
   (`cannot-remove.tsx`) and **Your data and the system** (`holder-tiles.tsx`: swap, a waiting macOS update, Photos, Mail
   and Messages). A held-back row has a checkbox, unticked until the user clicks it: ticking it brings the finding to
   Review by its id, ticked there, and the confirmation applies the High tick like any High item. Every other line is
   information: no step, tool, holder or only-you line can be selected. Before a scan it says "Not scanned yet"; opening
-  it starts no scan and reads nothing.
+  it starts no scan and reads nothing. When a scan starts the store forgets the last one's suggestions with its totals
+  (`startScan` in `state/reduce.ts`), so no number of it stays beside an empty panel, and "Nothing else to do" waits for
+  the overview of the scan that ended. The overview says how many categories are ignored, not which: when there are some and
+  the settings are not loaded, `use-shown-left-out.ts` asks for them and draws no left-out line until they come, so the
+  lines agree with the core's count.
+  **The fold** (`fold.ts`, `fold-toggle.tsx`; Needs a step and Held back only): lines go largest first by size on the
+  disk. In view are the five largest of at least `Overview.suggestionsMinSize` (the setting itself is never read); the
+  rest are under one toggle, "Show 12 more · 340 MB", then "Show less". Coverage steps come first and are never folded;
+  a held row the user ticked is added in view, as the five places go by size alone and ticks are ignored. Findings and
+  recent counts share the five places. The toggle's size is the sum of the folded lines, a path inside another line
+  counted once; when it is a lower bound ("+") only because the core listed 100 of more held findings, no reason is given for
+  it. It can exceed the section's size when an offered item lies inside a held folder (the section leaves
+  that item's bytes out). Your tools, Only you and Your data are not folded. Check again's asking state lives with
+  the screen, so a switch of tab does not lose it.
 - **Your tools** (plans 032 and 061; `screens/suggestions/tool-cards.tsx`, `product/insight-card/`, `screens/insight/`):
   Suggestions' "Your tools" section, one card per `tool` insight of the last scan (the section's icon, the core's title
   and summary, its parts as a bar of the core's sizes, the figures, and the first command the core gives on its parts

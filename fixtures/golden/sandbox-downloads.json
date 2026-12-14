@@ -286,6 +286,12 @@
         ],
         "rows": [
           {
+            "allocated": 16384,
+            "explained": 0,
+            "logical": 2147483648,
+            "path": "home/Downloads/recent.iso"
+          },
+          {
             "allocated": 8192,
             "explained": 8192,
             "logical": 8192,
@@ -308,6 +314,12 @@
             "explained": 4096,
             "logical": 4096,
             "path": "home/Downloads/Tool-3.1.pkg"
+          },
+          {
+            "allocated": 4096,
+            "explained": 0,
+            "logical": 4096,
+            "path": "home/Downloads/fresh.zip.crdownload"
           },
           {
             "allocated": 4096,
@@ -372,20 +384,8 @@
           {
             "allocated": 0,
             "explained": 0,
-            "logical": 4096,
-            "path": "home/Downloads/fresh.zip.crdownload"
-          },
-          {
-            "allocated": 0,
-            "explained": 0,
             "logical": 2147483648,
             "path": "home/Downloads/old-backup.iso"
-          },
-          {
-            "allocated": 0,
-            "explained": 0,
-            "logical": 2147483648,
-            "path": "home/Downloads/recent.iso"
           },
           {
             "allocated": 0,
@@ -414,13 +414,13 @@
             }
           },
           {
-            "allocated": 4096,
+            "allocated": 24576,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 805273600,
+            "allocated": 805253120,
             "part": {
               "kind": "remainder",
               "outsideScan": true,

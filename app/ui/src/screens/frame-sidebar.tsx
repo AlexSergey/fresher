@@ -28,7 +28,7 @@ export type FrameSidebarProps = {
 };
 
 // The sidebar: the app's name, Clean up (current on a category's details too), Suggestions with the count of its
-// lines (none before a scan or with nothing to suggest), Largest (only while the core offers High),
+// lines worth a look (none before a scan or with only small things), Largest (only while the core offers High),
 // Apps (current on an app's page too), Review with the selection's count (or the categories to check), History, and
 // Settings at the bottom.
 export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Element => {
@@ -40,7 +40,7 @@ export const FrameSidebar = ({ onNavigate, screen }: FrameSidebarProps): JSX.Ele
     summary.count > 0
       ? { count: summary.count, key: 'ui.screen.frame.review-count' as const }
       : { count: summary.toCheck.categories, key: 'ui.screen.frame.review-to-check' as const };
-  const suggestions = overview?.suggestionsTotal.lines ?? 0;
+  const suggestions = overview?.suggestionsTotal.notable ?? 0;
   // Largest only while the build shows it.
   const largest = useAppInfo()?.flags.largest === 'shown';
 

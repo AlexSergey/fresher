@@ -442,7 +442,7 @@
         ],
         "rows": [
           {
-            "allocated": 0,
+            "allocated": 4096,
             "explained": 0,
             "logical": 4096,
             "path": "private/var/folders/xx/sandbox/T/fresh.tmp"
@@ -477,13 +477,13 @@
             }
           },
           {
-            "allocated": 0,
+            "allocated": 98304,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 68351763,
+            "allocated": 68253459,
             "part": {
               "kind": "remainder",
               "outsideScan": true,

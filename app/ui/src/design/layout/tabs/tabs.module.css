@@ -1,9 +1,11 @@
-/* A row of tabs on a hairline; the selected tab carries an Iris underline. The panel sits below with a gap. */
+/* A row of tabs on a hairline; the selected tab carries an Iris underline. Tabs that do not fit go on a second row. The
+   panel sits below with a gap. */
 @layer components {
   .list {
     display: flex;
+    flex-wrap: wrap;
     border-bottom: 1px solid var(--border-subtle);
-    gap: var(--space-5);
+    column-gap: var(--space-5);
   }
 
   .tab {

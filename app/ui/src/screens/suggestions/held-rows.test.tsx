@@ -1,7 +1,16 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FindingsQuery } from '../../ipc/bindings.generated';
+import type {
+  Event,
+  Finding,
+  FindingsPage,
+  FindingsQuery,
+  LeftOutCount,
+  Overview,
+  SettingsView,
+  SuggestionSection,
+} from '../../ipc/bindings.generated';
 
 import { mockCore, sampleAgreementAnswers, sampleStorageAnswers } from '../../ipc/mock';
 import { createNavigation } from '../../state/navigation';
@@ -12,6 +21,8 @@ import { FINDING_DICTIONARY } from '../../test/finding-fixtures';
 import { pageOf } from '../../test/page-of';
 import {
   HELD_FINDING,
+  heldFinding,
+  recentOf,
   SUGGESTIONS_DICTIONARY,
   SUGGESTIONS_FINDINGS,
   SUGGESTIONS_MODULES,
@@ -21,15 +32,40 @@ import {
 import { AppProviders } from '../app-providers';
 import { HeldRows } from './held-rows';
 
+const MB = 1_000_000;
+
+type Answers = {
+  // What the temporary files left out, when not the scan's own.
+  readonly counts?: readonly LeftOutCount[];
+  readonly getFindings?: (query: FindingsQuery) => FindingsPage | Promise<FindingsPage>;
+  readonly getSettings?: () => Promise<SettingsView>;
+  readonly overview?: Overview;
+  readonly revealFinding?: (args: unknown) => null;
+};
+
+const eventsWith = (counts: readonly LeftOutCount[] | undefined): readonly Event[] =>
+  SUGGESTIONS_SCAN.map((event) =>
+    event.type === 'module-finished' && event.module === 'temp' && counts !== undefined
+      ? { ...event, leftOut: [...counts] }
+      : event,
+  );
+
 // The section's card once the Suggestions scan has finished and the core has listed its held-back findings.
-const scanned = async (revealFinding: (args: unknown) => null = () => null): Promise<CoreStore> => {
+const scanned = async ({
+  counts,
+  getFindings = (query): FindingsPage => pageOf(SUGGESTIONS_FINDINGS, query),
+  getSettings = (): Promise<SettingsView> => new Promise(() => undefined),
+  overview = SUGGESTIONS_OVERVIEW,
+  revealFinding = (): null => null,
+}: Answers = {}): Promise<CoreStore> => {
   mockCore({
     ...sampleAgreementAnswers,
     ...sampleStorageAnswers,
     getDictionary: () => ({ ...FINDING_DICTIONARY, ...SUGGESTIONS_DICTIONARY }),
-    getFindings: (args) => pageOf(SUGGESTIONS_FINDINGS, (args as { readonly query: FindingsQuery }).query),
+    getFindings: (args) => getFindings((args as { readonly query: FindingsQuery }).query),
     getModules: () => SUGGESTIONS_MODULES,
-    getOverview: () => SUGGESTIONS_OVERVIEW,
+    getOverview: () => overview,
+    getSettings,
     revealFinding,
   });
   const store = createCoreStore();
@@ -44,9 +80,11 @@ const scanned = async (revealFinding: (args: unknown) => null = () => null): Pro
     expect(store.getState().overview).not.toBeNull();
   });
   act(() => {
-    for (const event of SUGGESTIONS_SCAN) {
+    for (const event of eventsWith(counts)) {
       store.dispatch(event);
     }
+    // The core's counts once the scan is over: its start forgot the last ones.
+    store.dispatch({ overview, type: 'overview-loaded' });
   });
 
   return store;
@@ -57,8 +95,170 @@ const LEFT_OUT = 'Left out of this list';
 
 const heldRow = async (): Promise<HTMLElement> => screen.findByRole('listitem', { name: 'held-build-cache' });
 
+// The fold's toggle, folded or not.
+const FOLD = /^Show (?:\d|less)/u;
+
+// Held-back findings of these sizes in MB, each named by its size.
+const heldOf = (...sizes: readonly number[]): readonly Finding[] =>
+  sizes.map((megabytes, index) => heldFinding(910 + index, `item-${String(megabytes)}`, megabytes * MB));
+
+// The card over these findings and recent counts only.
+const listed = async (findings: readonly Finding[], counts: readonly LeftOutCount[] = []): Promise<CoreStore> => {
+  const store = await scanned({ counts, getFindings: (query) => pageOf(findings, query) });
+  await screen.findAllByRole('button', { name: FOLD });
+
+  return store;
+};
+
+// The names of the rows in view, in the page's order.
+const rowNames = (): readonly string[] =>
+  screen
+    .queryAllByRole<HTMLInputElement>('checkbox')
+    .map(({ labels }) => (labels?.[0]?.textContent ?? '').replace('Select ', ''));
+
+const rowBox = (name: string): HTMLElement => screen.getByRole('checkbox', { name: `Select ${name}` });
+
+const foldToggle = (name: RegExp | string = FOLD): HTMLElement => screen.getByRole('button', { name });
+
+// Whether the element a toggle controls is in the page.
+const controlsSomething = (toggle: HTMLElement): boolean =>
+  // eslint-disable-next-line testing-library/no-node-access -- the folded part is hidden, with no role to query by
+  document.getElementById(toggle.getAttribute('aria-controls') ?? '') !== null;
+
+// The overview with one more byte in the total of `section`.
+const grown = (section: SuggestionSection): Overview => ({
+  ...SUGGESTIONS_OVERVIEW,
+  suggestions: SUGGESTIONS_OVERVIEW.suggestions.map((total) =>
+    total.section === section ? { ...total, sizes: { ...total.sizes, allocated: total.sizes.allocated + 1 } } : total,
+  ),
+});
+
+// `get_findings` whose answers wait for the test: each call's `answer` resolves it.
+const waiting = (): {
+  readonly answers: ((findings: readonly Finding[]) => Promise<void>)[];
+  readonly getFindings: (query: FindingsQuery) => Promise<FindingsPage>;
+} => {
+  const answers: ((findings: readonly Finding[]) => Promise<void>)[] = [];
+
+  return {
+    answers,
+    getFindings: (query) =>
+      new Promise<FindingsPage>((resolve) => {
+        answers.push(async (findings) => {
+          await act(async () => {
+            resolve(pageOf(findings, query));
+            await Promise.resolve();
+          });
+        });
+      }),
+  };
+};
+
+const NOTE = /^A ticked line goes to Review/u;
+
 describe('HeldRows', () => {
   describe('negative cases', () => {
+    it('shows no toggle when nothing is folded', async () => {
+      await scanned();
+      await heldRow();
+
+      expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+    });
+
+    it('draws nothing of the fold while the findings are on their way', async () => {
+      let answer = (): void => undefined;
+      await scanned({
+        counts: [recentOf('temp.old-files', 30 * MB)],
+        getFindings: (query) =>
+          new Promise<FindingsPage>((resolve) => {
+            answer = (): void => {
+              resolve(pageOf(heldOf(300, 20), query));
+            };
+          }),
+      });
+
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+
+      act(() => {
+        answer();
+      });
+
+      expect(await screen.findByRole('button', { name: 'Show 2 more · 50 MB' })).toBeInTheDocument();
+      expect(rowNames()).toStrictEqual(['item-300']);
+    });
+
+    it('shows every count and no fold when the core could not list the findings', async () => {
+      await scanned({
+        counts: [recentOf('temp.old-files', 30 * MB), recentOf('temp.empty', 0)],
+        getFindings: () => {
+          throw new Error('not today');
+        },
+      });
+
+      expect(await screen.findByRole('button', { name: /^2 items left out \(30 MB\)/u })).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: LEFT_OUT })).getAllByRole('button')).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+    });
+
+    it('says nothing of the fold until the ignored categories are known, then leaves them out', async () => {
+      let answer = (): void => undefined;
+      await scanned({
+        counts: [recentOf('temp.old-files', 500 * MB), recentOf('logs.app-logs', 30 * MB)],
+        getFindings: (query) => pageOf(heldOf(40), query),
+        getSettings: () =>
+          new Promise<SettingsView>((resolve) => {
+            answer = (): void => {
+              resolve({
+                file: 'loaded',
+                problems: [],
+                settings: [],
+                values: { 'core.ignore.categories': { kind: 'ids', value: ['logs.app-logs'] } },
+              });
+            };
+          }),
+        overview: { ...SUGGESTIONS_OVERVIEW, ignored: { ...SUGGESTIONS_OVERVIEW.ignored, categories: 1 } },
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+
+      act(() => {
+        answer();
+      });
+
+      expect(await screen.findByRole('button', { name: 'Show 1 more · 40 MB' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\(500 MB\)/u })).toBeInTheDocument();
+      expect(screen.queryByText(/30 MB/u)).toBeNull();
+    });
+
+    it('a recent count that takes nothing is neither drawn nor counted', async () => {
+      await listed(heldOf(300, 20), [recentOf('temp.empty', 0)]);
+
+      fireEvent.click(foldToggle('Show 1 more · 20 MB'));
+
+      expect(rowNames()).toStrictEqual(['item-300', 'item-20']);
+      expect(screen.queryByRole('list', { name: LEFT_OUT })).toBeNull();
+    });
+
+    it('says that nothing is large when every line is small, without the note until a row is in view', async () => {
+      await listed(heldOf(40, 20), [recentOf('temp.old-files', 30 * MB)]);
+
+      expect(screen.getByText('Nothing here takes 100 MB or more.')).toBeInTheDocument();
+      expect(rowNames()).toStrictEqual([]);
+      expect(screen.queryByText(NOTE)).toBeNull();
+
+      fireEvent.click(foldToggle('Show 3 more · 90 MB'));
+
+      expect(rowNames()).toStrictEqual(['item-40', 'item-20']);
+      expect(screen.getByText(NOTE)).toBeInTheDocument();
+    });
+
     it("nothing is ticked before the user's click", async () => {
       const store = await scanned();
 
@@ -87,9 +287,249 @@ describe('HeldRows', () => {
       expect(screen.queryByText('locked-export')).toBeNull();
       expect(screen.getAllByRole('listitem', { name: /./u })).toHaveLength(1);
     });
+
+    it('drops the rows of the earlier scan when a new one starts, and a late answer about it', async () => {
+      const { answers, getFindings } = waiting();
+      const store = await scanned({ counts: [], getFindings });
+      await waitFor(() => {
+        expect(answers).toHaveLength(1);
+      });
+      await answers[0]?.(heldOf(300, 20));
+      expect(rowNames()).toStrictEqual(['item-300']);
+
+      act(() => {
+        store.dispatch({ overview: grown('held-back'), type: 'overview-loaded' });
+      });
+      expect(answers).toHaveLength(2);
+
+      act(() => {
+        store.dispatch({ modules: ['temp'], scan: 2, type: 'scan-started' });
+      });
+
+      expect(rowNames()).toStrictEqual([]);
+
+      await answers[1]?.(heldOf(300, 20));
+
+      expect(rowNames()).toStrictEqual([]);
+    });
+
+    it('asks again when the new scan is over, though its sums are the same', async () => {
+      const { answers, getFindings } = waiting();
+      const store = await scanned({ counts: [], getFindings });
+      await waitFor(() => {
+        expect(answers).toHaveLength(1);
+      });
+      const { lastScan } = SUGGESTIONS_OVERVIEW;
+      expect(lastScan).not.toBeNull();
+
+      act(() => {
+        store.dispatch({ modules: ['temp'], scan: 2, type: 'scan-started' });
+      });
+      await answers.at(-1)?.([]);
+      const asked = answers.length;
+      act(() => {
+        store.dispatch({ kind: { kind: 'full' }, outcome: { kind: 'completed' }, scan: 2, type: 'scan-finished' });
+        store.dispatch({
+          overview: { ...SUGGESTIONS_OVERVIEW, lastScan: lastScan === null ? null : { ...lastScan, scan: 2 } },
+          type: 'overview-loaded',
+        });
+      });
+
+      expect(answers).toHaveLength(asked + 1);
+      await answers.at(-1)?.(heldOf(200));
+      expect(rowNames()).toStrictEqual(['item-200']);
+    });
+
+    it('draws no ticked finding that is not held back, nor one the core does not count', async () => {
+      const store = await listed(heldOf(300, 20));
+
+      act(() => {
+        store.dispatch({ finding: heldFinding(990, 'gone', 10 * MB), type: 'toggle-finding' });
+        const { hold, ...offered } = heldFinding(991, 'offered', 10 * MB);
+        expect(hold).toBe('recent');
+        store.dispatch({ finding: offered, type: 'toggle-finding' });
+      });
+
+      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(foldToggle()).toHaveAccessibleName('Show 1 more · 20 MB');
+    });
   });
 
   describe('positive cases', () => {
+    it('stays unfolded, with its rows and the focus, when only another section changes', async () => {
+      const getFindings = vi.fn((query: FindingsQuery) => pageOf(heldOf(300, 30, 20), query));
+      const store = await scanned({ counts: [], getFindings });
+      fireEvent.click(await screen.findByRole('button', { name: FOLD }));
+      rowBox('item-20').focus();
+      const asked = getFindings.mock.calls.length;
+
+      act(() => {
+        store.dispatch({ overview: grown('tool'), type: 'overview-loaded' });
+      });
+
+      expect(foldToggle()).toHaveAccessibleName('Show less');
+      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
+      expect(rowBox('item-20')).toHaveFocus();
+      expect(getFindings).toHaveBeenCalledTimes(asked);
+    });
+
+    it('keeps the last rows until the new ones come when its own total changes', async () => {
+      const { answers, getFindings } = waiting();
+      const store = await scanned({ counts: [], getFindings });
+      await waitFor(() => {
+        expect(answers).toHaveLength(1);
+      });
+      await answers[0]?.(heldOf(300, 30, 20));
+      fireEvent.click(foldToggle());
+      rowBox('item-30').focus();
+
+      act(() => {
+        store.dispatch({ overview: grown('held-back'), type: 'overview-loaded' });
+      });
+
+      expect(answers).toHaveLength(2);
+      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
+
+      await answers[1]?.(heldOf(300, 30));
+
+      expect(rowNames()).toStrictEqual(['item-300', 'item-30']);
+      expect(foldToggle()).toHaveAccessibleName('Show less');
+      expect(rowBox('item-30')).toHaveFocus();
+    });
+
+    it('ticking one of the five largest changes nothing else in view', async () => {
+      await listed(heldOf(600, 500, 400, 300, 200, 150));
+      const inView = rowNames();
+
+      fireEvent.click(rowBox('item-400'));
+
+      expect(rowNames()).toStrictEqual(inView);
+      expect(foldToggle()).toHaveAccessibleName('Show 1 more · 150 MB');
+
+      fireEvent.click(rowBox('item-400'));
+
+      expect(rowNames()).toStrictEqual(inView);
+    });
+
+    it('a ticked finding the page does not list is in view, and not in the number of the rest', async () => {
+      const store = await scanned({
+        counts: [],
+        getFindings: (query) => ({ ...pageOf(heldOf(300, 40), query), total: 12 }),
+      });
+      expect(await screen.findByRole('button', { name: 'Show 11 more · at least 40 MB' })).toBeInTheDocument();
+
+      act(() => {
+        store.dispatch({ finding: heldFinding(990, 'far-down', 10 * MB), type: 'toggle-finding' });
+      });
+
+      expect(rowNames()).toStrictEqual(['item-300', 'far-down']);
+      expect(rowBox('far-down')).toBeChecked();
+      fireEvent.click(foldToggle('Show 10 more · at least 40 MB'));
+      expect(screen.getByText('And 9 more items')).toBeInTheDocument();
+    });
+
+    it('the toggle names the folded part it controls', async () => {
+      await listed(heldOf(300, 20));
+
+      expect(foldToggle()).toHaveAttribute('aria-expanded', 'false');
+      expect(controlsSomething(foldToggle())).toBe(true);
+    });
+
+    it('findings and recent counts share the five places, rows first in each part', async () => {
+      await listed(heldOf(600, 400, 200, 120), [
+        recentOf('temp.old-files', 500 * MB),
+        recentOf('logs.app', 300 * MB),
+        recentOf('logs.system', 110 * MB),
+      ]);
+
+      expect(rowNames()).toStrictEqual(['item-600', 'item-400', 'item-200']);
+      const lines = within(screen.getByRole('list', { name: LEFT_OUT }));
+      expect(lines.getAllByRole('button').map((line) => line.textContent)).toStrictEqual([
+        expect.stringContaining('(500 MB)'),
+        expect.stringContaining('(300 MB)'),
+      ]);
+
+      const toggle = foldToggle('Show 2 more · 230 MB');
+      fireEvent.click(toggle);
+
+      expect(rowNames()).toStrictEqual(['item-600', 'item-400', 'item-200', 'item-120']);
+      expect(screen.getByRole('button', { name: /\(110 MB\)/u })).toBeInTheDocument();
+      expect(toggle).toHaveAccessibleName('Show less');
+    });
+
+    it('a ticked small row stays where it is until the fold closes, then in view beside five others', async () => {
+      await listed(heldOf(600, 500, 400, 300, 200, 30, 20));
+      const toggle = foldToggle('Show 2 more · 50 MB');
+      fireEvent.click(toggle);
+      rowBox('item-20').focus();
+      fireEvent.click(rowBox('item-20'));
+
+      expect(rowNames().at(-1)).toBe('item-20');
+      expect(rowBox('item-20')).toHaveFocus();
+
+      fireEvent.click(toggle);
+
+      expect(rowNames()).toStrictEqual(['item-600', 'item-500', 'item-400', 'item-300', 'item-200', 'item-20']);
+      expect(rowBox('item-20')).toBeChecked();
+      expect(toggle).toHaveAccessibleName('Show 1 more · 30 MB');
+    });
+
+    it('a small row unticked goes back to its place in the fold, and the focus to the toggle', async () => {
+      await listed(heldOf(300, 30, 20));
+      fireEvent.click(foldToggle());
+      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(foldToggle());
+      rowBox('item-30').focus();
+
+      fireEvent.click(rowBox('item-30'));
+
+      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(foldToggle('Show 2 more · 50 MB')).toHaveFocus();
+
+      fireEvent.click(foldToggle());
+
+      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
+    });
+
+    it('unticking by the pointer, with the focus elsewhere, does not move the focus', async () => {
+      await listed(heldOf(300, 30, 20));
+      fireEvent.click(foldToggle());
+      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(foldToggle());
+
+      fireEvent.click(rowBox('item-30'));
+
+      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('keeps the focus on a row when folding leaves nothing to unfold', async () => {
+      await listed(heldOf(300, 30));
+      fireEvent.click(foldToggle());
+      fireEvent.click(rowBox('item-30'));
+      foldToggle().focus();
+
+      fireEvent.click(foldToggle());
+
+      expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
+      expect(rowBox('item-30')).toHaveFocus();
+    });
+
+    it('counts the findings the page does not list, marks the size, and says so in the unfolded part', async () => {
+      const findings = heldOf(300, 200, 40, 30);
+      await scanned({
+        counts: [],
+        getFindings: (query) => ({ ...pageOf(findings, query), total: 32 }),
+      });
+
+      const toggle = await screen.findByRole('button', { name: 'Show 30 more · at least 70 MB' });
+      expect(screen.queryByText('And 28 more items')).toBeNull();
+
+      fireEvent.click(toggle);
+
+      expect(screen.getByText('And 28 more items')).toBeInTheDocument();
+    });
+
     it('ticking a row adds it to the selection at high', async () => {
       const store = await scanned();
       const row = await heldRow();
@@ -121,7 +561,7 @@ describe('HeldRows', () => {
 
     it('shows the path from ~, the reason and Show in Finder', async () => {
       const reveal = vi.fn(() => null);
-      await scanned(reveal);
+      await scanned({ revealFinding: reveal });
       const row = await heldRow();
 
       expect(within(row).getByRole('checkbox')).toHaveAccessibleDescription(

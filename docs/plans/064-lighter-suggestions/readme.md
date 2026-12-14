@@ -1,10 +1,10 @@
 # 064 — A lighter Suggestions: tabs, the largest first, the small folded
 
-**Status:** ✅ approved · **Version:** 0.5.0 · **Date:** 2026-12-13 · **Modules:** core, engine, app/tauri, app/ui,
+**Status:** 🔨 in progress · **Version:** 0.5.0 · **Date:** 2026-12-13 · **Modules:** core, engine, app/tauri, app/ui,
 sandbox, e2e, docs
 
 A one-file draft from a tester's feedback on 0.4.0. Approved by the user on 2026-12-13. The recommended decisions are taken and listed under "Agent's
-calls"; `00-design.md` and the steps come once the mockups are approved.
+calls"; the details are in [`00-design.md`](./00-design.md).
 
 ## Intent
 
@@ -61,25 +61,25 @@ the same weight: a step that frees nothing takes as large a tile as one that fre
 - A threshold on Clean up: everything there can be ticked and is worth its bytes.
 - New kinds of suggestions.
 
-## Steps (rough)
+## Plans
 
-1. **Mockups first**, shown to the user before any code: the screen with tabs, a tab folded and unfolded, a tab whose
-   every line is under the threshold, one section only, the narrow window. Beside it one alternative, the same page
-   without tabs and with folded sections, to compare the two.
-2. `00-design.md` and the steps from the approved mockup.
-3. Core and engine: the zero lines out, the setting, the two sides of the threshold in the section totals.
-4. The UI: the tabs, the fold, the summary's legend as links, the setting's row in Settings.
-5. `fixtures/sandboxes/suggestions.toml` with a zero line, small lines and more than five large ones; e2e, the visual
-   baselines, the test cases SU-01..06 and the architecture's "Suggestions"; the walk.
+| #   | Plan                               | Status         | Depends on | What                                                     |
+| --- | ---------------------------------- | -------------- | ---------- | -------------------------------------------------------- |
+| 01  | [The numbers](./01-core/readme.md) | ✔️ done        | —          | the threshold's setting, zero lines, notable lines       |
+| 02  | [The screen](./02-ui/readme.md)    | ✔️ done        | 01         | the tabs, the legend, the counts, the fold               |
+| 03  | [Finish](./03-finish/readme.md)    | ✔️ done        | 02         | the sandbox, the end-to-end tests, the docs, the walk    |
 
 ## Open questions
 
-None yet: the mockups decide between tabs and folded sections.
+None.
 
 ## Decisions
 
 - 2026-12-13, the user: the plan is approved and starts with the mockups; it goes into 0.5.0 before
   [010 History](../010-history/readme.md).
+
+- 2026-12-14, the user: build it autonomously, taking the recommended decisions: tabs, with no separate round of mockups. The
+  built screen is judged in the walk.
 
 ## Agent's calls (to check)
 
@@ -90,3 +90,26 @@ None yet: the mockups decide between tabs and folded sections.
 3. One fold for both reasons (small, or beyond the fifth), so there is one thing to open, not two.
 4. Folded lines stay in the total, so the sizes still add up.
 5. Tabs rather than folded sections as the first choice; the mockups show both.
+
+## Conclusions
+
+**Built on 2026-12-14** on the branch `feat/064-lighter-suggestions`, with subagents, each task reviewed. **Merged into
+`main` before the walk** on the same day, at the user's word ("merge it, I will check several at once later"): the plan
+stays in progress until the user has walked it.
+
+- The core drops the lines that free nothing, counts the lines worth a look (`notable`) and carries the threshold
+  (`Overview.suggestionsMinSize`); the setting is "Smallest suggestion to show", 100 MB by default, and applies at once.
+- Suggestions has a tab per section, a legend that opens them, one count of what is worth a look everywhere, and a fold
+  of Needs a step and Held back: the five largest lines, the rest under "Show 12 more · 340 MB".
+- The sandbox, the end-to-end tests, the baselines, the architecture, the testing guide and the test cases follow it
+  (details in the sub-plans' conclusions). All suites were green on the last commit; one WebKit test that is flaky
+  also on the base commit is a [known issue](../../known-issues/ui-keyboard-e2e-hint-filter-webkit-flaky.md).
+- The agent's calls 1 to 5 above, and 6 to 14 of [`00-design.md`](./00-design.md), are still to check in the walk.
+
+### The walk
+
+1. `rm -rf sandbox/suggestions && npm run dev:sandbox -- suggestions`, with `EXPECTED.md`.
+2. [SU-01 to SU-07](../../test-cases/suggestions.md).
+3. A real scan, to judge the 100 MB default.
+
+Then the plan is done.

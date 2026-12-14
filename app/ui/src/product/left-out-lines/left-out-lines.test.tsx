@@ -135,6 +135,17 @@ describe('LeftOutLines', () => {
       warn.mockRestore();
     });
 
+    it('shows two categories left out for one reason on two lines', () => {
+      const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const other = recentCount('demo.logs', 'demo.left-out.open', sized(2 * MB), [], 4);
+      render(<LeftOutLines counts={[recentCount('demo.caches', 'demo.left-out.open', sized(5 * MB), [], 3), other]} />);
+
+      expect(toggle(/^3 items left out \(5 MB\)/u)).toBeInTheDocument();
+      expect(toggle(/^4 items left out \(2 MB\)/u)).toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
     it('shows one line per reason with its count and size, the ones kept for good last', () => {
       render(<LeftOutLines counts={[KEPT, DEMO_LEFT_OUT]} />);
 

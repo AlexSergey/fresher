@@ -24,6 +24,9 @@ mod largest;
 #[path = "sandboxes/left_out.rs"]
 mod left_out;
 #[cfg(test)]
+#[path = "sandboxes/lines.rs"]
+mod lines;
+#[cfg(test)]
 #[path = "sandboxes/map.rs"]
 mod map;
 #[cfg(test)]
@@ -179,6 +182,18 @@ mod negative {
         let failure = run("differs", &demo_file(&demo_left_out("demo.left-out.open", 2))).unwrap_err();
 
         assert!(failure.problem.contains("expected 2 items, got 1"), "{failure}");
+    }
+
+    #[test]
+    fn a_suggestion_line_shown_another_way_fails_with_its_case_name() {
+        let path = crate::harness::fixtures().join("sandboxes/suggestions.toml");
+        let text = std::fs::read_to_string(path).unwrap();
+
+        let hidden = run("hidden", &text.replace("line = \"hidden\"", "line = \"in-view\"")).unwrap_err();
+        let folded = run("folded", &text.replace("line = \"folded\"", "line = \"in-view\"")).unwrap_err();
+
+        assert!(hidden.problem.contains("expected InView, got [Hidden]"), "{hidden}");
+        assert!(folded.problem.contains("expected InView, got [Folded]"), "{folded}");
     }
 
     #[test]
