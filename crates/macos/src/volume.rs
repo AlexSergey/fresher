@@ -341,49 +341,12 @@ mod tests {
         stats
     }
 
-    fn apfs(from: &str, on: &str) -> libc::statfs {
+    pub(super) fn apfs(from: &str, on: &str) -> libc::statfs {
         let mut stats = mount(from, on, 1000);
         for (slot, byte) in stats.f_fstypename.iter_mut().zip(b"apfs") {
             *slot = byte.cast_signed();
         }
         stats
-    }
-
-    #[test]
-    fn a_snapshot_and_its_backing_volume_count_once_in_either_order() {
-        let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
-        let system = apfs("/dev/disk3s1", "/System/Volumes/Update/mnt1");
-        let snapshot = apfs("/dev/disk3s1s1", "/");
-        for mounts in [[system, snapshot], [snapshot, system]] {
-            assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 1);
-            assert_eq!(super::neighbour_mounts(&snapshot, &mounts).count(), 0);
-            assert_eq!(super::neighbour_mounts(&system, &mounts).count(), 0);
-        }
-    }
-
-    #[test]
-    fn a_lone_snapshot_and_distinct_slices_still_count() {
-        let data = apfs("/dev/disk12s5", "/System/Volumes/Data");
-        let mounts = [
-            apfs("/dev/disk12s1s10", "/"),
-            apfs("/dev/disk12s11", "/Volumes/Work"),
-            apfs("/dev/disk12s6", "/System/Volumes/VM"),
-        ];
-        assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 3);
-    }
-
-    #[test]
-    fn only_recognised_apfs_devices_are_grouped() {
-        let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
-        let mounts = [
-            apfs("/dev/disk3s1", "/"),
-            apfs("/dev/disk3s1s4", "/Volumes/Snapshot"),
-            apfs("/dev/disk3s1s9", "/Volumes/Another"),
-            apfs("/dev/disk3s1s", "/Volumes/Unknown"),
-            apfs("/dev/disk3s1s2s3", "/Volumes/Nested"),
-            mount("/dev/disk3s1s3", "/Volumes/Other", 1000),
-        ];
-        assert_eq!(super::neighbour_mounts(&data, &mounts).count(), 4);
     }
 
     mod negative {
@@ -392,8 +355,10 @@ mod tests {
         use fresher_core::{ByteSize, MountKind, ReadError, VolumeId, Volumes};
 
         use crate::MacVolumes;
-        use crate::volume::tests::mount;
-        use crate::volume::{VolumeAttributes, c_string, disk_of, is_derived, kind_of, purgeable_of, shares_the_disk};
+        use crate::volume::tests::{apfs, mount};
+        use crate::volume::{
+            VolumeAttributes, c_string, disk_of, is_derived, kind_of, neighbour_mounts, purgeable_of, shares_the_disk,
+        };
 
         #[test]
         fn a_path_that_does_not_exist_is_an_error() {
@@ -478,6 +443,20 @@ mod tests {
         fn a_name_without_its_nul_is_not_a_string() {
             assert_eq!(c_string(&[0x61, 0x62]), None);
         }
+
+        #[test]
+        fn only_recognised_apfs_devices_are_grouped() {
+            let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
+            let mounts = [
+                apfs("/dev/disk3s1", "/"),
+                apfs("/dev/disk3s1s4", "/Volumes/Snapshot"),
+                apfs("/dev/disk3s1s9", "/Volumes/Another"),
+                apfs("/dev/disk3s1s", "/Volumes/Unknown"),
+                apfs("/dev/disk3s1s2s3", "/Volumes/Nested"),
+                mount("/dev/disk3s1s3", "/Volumes/Other", 1000),
+            ];
+            assert_eq!(neighbour_mounts(&data, &mounts).count(), 4);
+        }
     }
 
     mod positive {
@@ -488,9 +467,10 @@ mod tests {
 
         use crate::MacVolumes;
         use crate::disk_image::{DiskImage, Format};
-        use crate::volume::tests::mount;
+        use crate::volume::tests::{apfs, mount};
         use crate::volume::{
-            VolumeAttributes, derived_id, disk_of, is_derived, kind_of, name_of, purgeable_of, role_of, shares_the_disk,
+            VolumeAttributes, derived_id, disk_of, is_derived, kind_of, name_of, neighbour_mounts, purgeable_of,
+            role_of, shares_the_disk,
         };
 
         const MIB: u64 = 1024 * 1024;
@@ -703,6 +683,29 @@ mod tests {
                 VolumeAttributes::parse(&buffer),
                 VolumeAttributes { name: None, uuid: Some(7), case_sensitive: true, space_used: None }
             );
+        }
+
+        #[test]
+        fn a_snapshot_and_its_backing_volume_count_once_in_either_order() {
+            let data = apfs("/dev/disk3s5", "/System/Volumes/Data");
+            let system = apfs("/dev/disk3s1", "/System/Volumes/Update/mnt1");
+            let snapshot = apfs("/dev/disk3s1s1", "/");
+            for mounts in [[system, snapshot], [snapshot, system]] {
+                assert_eq!(neighbour_mounts(&data, &mounts).count(), 1);
+                assert_eq!(neighbour_mounts(&snapshot, &mounts).count(), 0);
+                assert_eq!(neighbour_mounts(&system, &mounts).count(), 0);
+            }
+        }
+
+        #[test]
+        fn a_lone_snapshot_and_distinct_slices_still_count() {
+            let data = apfs("/dev/disk12s5", "/System/Volumes/Data");
+            let mounts = [
+                apfs("/dev/disk12s1s10", "/"),
+                apfs("/dev/disk12s11", "/Volumes/Work"),
+                apfs("/dev/disk12s6", "/System/Volumes/VM"),
+            ];
+            assert_eq!(neighbour_mounts(&data, &mounts).count(), 3);
         }
     }
 }
