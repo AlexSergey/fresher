@@ -1,6 +1,6 @@
 # 014 — Onboarding and the first scan
 
-**Status:** 📝 draft · **Version:** 0.5.0 · **Date:** 2026-11-15 · **Modules:** engine, store, app/ui
+**Status:** 📝 draft · **Version:** later · **Date:** 2026-11-15 · **Modules:** engine, store, app/ui
 
 A one-file draft: the design in short, with the recommended decisions taken as agent's calls. Plans, steps and
 `00-design.md` are written when the draft is approved.
@@ -86,7 +86,7 @@ The "trust contract" and the demo mode of [best practices](../../ideas/best-prac
 
 ## Decisions
 
-None yet.
+- 2026-12-14, the user: not in 0.5.0; plan 047 already built the screen about access, the rest waits.
 
 ## Agent's calls (to check)
 

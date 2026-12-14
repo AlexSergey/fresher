@@ -74,7 +74,7 @@ two dates.
 | #   | Plan              | What                                                            |
 | --- | ----------------- | --------------------------------------------------------------- |
 | 01  | Growth            | growth since the last point and "cleaned by you", on the badges (the points: plan 056) |
-| 02  | States and thinning | the retention policy inside the budget                        |
+| 02  | States and thinning | not in 0.5.0: the retention policy inside the budget          |
 | 03  | Comparing         | the merge pass, roll-up, attribution, "what came back"          |
 | 04  | History screen    | the timeline charts, the comparison                             |
 | 05  | Analyzers         | steady growth and "came back after a cleanup", with their rates |
@@ -94,6 +94,11 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
 - 2026-12-04, the user: 0.5.0, with charts and analyzers; the points are written from 0.3.0 by plan 056.
 - 2026-12-04, the user: every growth is labelled in plain words by what grows (an app such as Claude, caches, a
   category), never by a bare path.
+- 2026-12-14, the user: the scope of 0.5.0. Growth, the charts, the comparison of two dates and the analyzers read the
+  **points** only: categories, modules, apps and top-level folders. **States (folder trees) and the comparison down to
+  folders are out of 0.5.0**: a state of the user's home takes 6 MB, so the about 18 states of "Two kinds of memory" would take
+  about 108 MB against the 50 MB budget of the app's data. The sections above that need states wait for a later plan.
+- 2026-12-14, the user: each point also keeps the **macOS version**, so growth across a system update can be named.
 
 ## Agent's calls (to check)
 
