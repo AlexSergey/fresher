@@ -31,6 +31,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Nothing that frees nothing**: a line that would free no space, such as a download that has not written anything
   yet, is no longer shown or counted.
 
+### Fixed
+
+- **macOS is counted once**: when the Mac had both the system's volume and its snapshot mounted, their space was added
+  twice.
+
 ## [0.4.0] - 2026-12-12
 
 The fourth release for testers: one screen, Suggestions, for everything Fresher finds but does not tick, a page that
