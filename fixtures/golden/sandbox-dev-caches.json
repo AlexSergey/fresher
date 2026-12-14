@@ -13,6 +13,16 @@
       },
       {
         "action": "remove",
+        "category": "dev-caches.uv",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/.cache/uv",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.cargo",
         "danger": "low",
         "outcome": {
@@ -142,6 +152,14 @@
       "logical": 4096,
       "module": "dev-caches",
       "subject": "home/.cache/puppeteer"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.uv",
+      "danger": "low",
+      "logical": 4165,
+      "module": "dev-caches",
+      "subject": "home/.cache/uv"
     },
     {
       "app": null,
@@ -376,7 +394,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 126976,
+            "allocated": 135168,
             "part": {
               "kind": "explained"
             }
@@ -388,7 +406,7 @@
             }
           },
           {
-            "allocated": 67183341,
+            "allocated": 67179314,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -415,7 +433,7 @@
             }
           },
           {
-            "allocated": 737987859,
+            "allocated": 737983694,
             "part": {
               "kind": "disk-own"
             }
@@ -433,11 +451,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 122880,
+        "fromCleanups": 131072,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 122880
+        "waiting": 131072
       }
     ],
     "before": []
@@ -848,6 +866,31 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/uv"
+      },
+      {
+        "kind": "file",
+        "logical_size": 69,
+        "path": "home/.Trash/uv/CACHEDIR.TAG"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/uv/sdists-v9"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/uv/sdists-v9/example"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/uv/sdists-v9/example/package.tar.gz"
       },
       {
         "kind": "dir",
@@ -1300,6 +1343,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 209645
+    "totalLogicalSize": 213810
   }
 }

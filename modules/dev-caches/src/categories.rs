@@ -5,7 +5,7 @@ use fresher_core::DangerLevel;
 
 /// Every category, in the order the module lists them: the downloads (Low: offline, the next install fails) first,
 /// then what a tool builds again with no download (Safe).
-pub(crate) const CATEGORIES: [(&str, DangerLevel); 12] = [
+pub(crate) const CATEGORIES: [(&str, DangerLevel); 13] = [
     ("dev-caches.npm", DangerLevel::Low),
     ("dev-caches.yarn", DangerLevel::Low),
     ("dev-caches.homebrew", DangerLevel::Low),
@@ -13,6 +13,7 @@ pub(crate) const CATEGORIES: [(&str, DangerLevel); 12] = [
     ("dev-caches.cocoapods", DangerLevel::Low),
     ("dev-caches.gradle", DangerLevel::Low),
     ("dev-caches.pip", DangerLevel::Low),
+    ("dev-caches.uv", DangerLevel::Low),
     ("dev-caches.test-browsers", DangerLevel::Low),
     ("dev-caches.node-gyp", DangerLevel::Low),
     ("dev-caches.typescript", DangerLevel::Low),

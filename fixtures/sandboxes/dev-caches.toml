@@ -403,3 +403,19 @@ item = "home/Library/Caches/typescript/6.0"
 category = "dev-caches.typescript"
 danger = "low"
 after-cleanup = "in-trash"
+
+[[case]]
+name = "uv's tagged package cache goes"
+kind = "positive"
+[[case.file]]
+path = "home/.cache/uv/CACHEDIR.TAG"
+fill = "cachedir-tag"
+[[case.file]]
+path = "home/.cache/uv/sdists-v9/example/package.tar.gz"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/.cache/uv"
+category = "dev-caches.uv"
+danger = "low"
+after-cleanup = "in-trash"

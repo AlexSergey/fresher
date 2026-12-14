@@ -128,3 +128,11 @@ size = 512
 [[file]]
 path = "Library/Caches/typescript/6.0/node_modules/x/index.d.ts"
 size = 1024
+
+[[file]]
+path = ".cache/uv/CACHEDIR.TAG"
+fill = "cachedir-tag"
+
+[[file]]
+path = ".cache/uv/sdists-v9/example/package.tar.gz"
+size = 4096

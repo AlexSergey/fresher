@@ -92,6 +92,15 @@ comes-back = "download"
 # Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder
 # per browser and version (`chromium-1255`, `webkit-2388`). Offered whole: every browser version in one finding.
 [[cache]]
+id = "uv"
+category = "dev-caches.uv"
+tool = "uv"
+folder = "home"
+path = ".cache/uv"
+sign = ["CACHEDIR.TAG", "sdists-v9"]
+comes-back = "download"
+
+[[cache]]
 id = "playwright"
 category = "dev-caches.test-browsers"
 tool = "Playwright"

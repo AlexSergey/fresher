@@ -269,6 +269,7 @@ fn icon(category: &str) -> CategoryIcon {
         | "dev-caches.cargo"
         | "dev-caches.cocoapods"
         | "dev-caches.pip"
+        | "dev-caches.uv"
         | "dev-caches.test-browsers"
         | "dev-caches.node-gyp"
         | "dev-caches.typescript" => CategoryIcon::Download,

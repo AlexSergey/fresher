@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67166483,
+            "allocated": 67170579,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738139885,
+            "allocated": 738135789,
             "part": {
               "kind": "disk-own"
             }
@@ -126,6 +126,21 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.cache/puppeteer/chrome-headless-shell/u"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/uv"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.cache/uv/sdists-v9"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.cache/uv/sdists-v9/notes.txt"
       },
       {
         "kind": "dir",
@@ -408,6 +423,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 57619
+    "totalLogicalSize": 61715
   }
 }

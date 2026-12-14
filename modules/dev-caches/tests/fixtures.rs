@@ -112,7 +112,7 @@ mod positive {
     use crate::{DEMO, MY_APP, identities, left_out};
 
     /// Per finding: its identity, its category, its danger, the tool its reason names, how the tool makes it again (download, build or install), and its folder in the home.
-    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 13] = [
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 14] = [
         ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/cache"),
         ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/src"),
         (
@@ -143,6 +143,7 @@ mod positive {
         ),
         ("npm/_cacache", "dev-caches.npm", DangerLevel::Low, "npm", "download", ".npm/_cacache"),
         ("pip/pip", "dev-caches.pip", DangerLevel::Low, "pip", "download", "Library/Caches/pip"),
+        ("uv/uv", "dev-caches.uv", DangerLevel::Low, "uv", "download", ".cache/uv"),
         (
             "playwright/ms-playwright",
             "dev-caches.test-browsers",

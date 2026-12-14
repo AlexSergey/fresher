@@ -432,6 +432,41 @@
         }
       },
       {
+        "category": "dev-caches.uv",
+        "danger": "low",
+        "key": {
+          "identity": "uv/uv",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "uv"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": ".cache/uv"
+        },
+        "sizes": {
+          "allocated": 4096,
+          "completeness": "complete",
+          "logical": 4165,
+          "reclaimable": 4096
+        },
+        "subject": {
+          "kind": "path",
+          "value": ".cache/uv"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.uv"
+        }
+      },
+      {
         "app": "com.apple.dt.Xcode",
         "category": "dev-caches.xcode-derived-data",
         "danger": "safe",
