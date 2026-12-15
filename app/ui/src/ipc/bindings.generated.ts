@@ -584,7 +584,7 @@ export type TextKey = string;
 /**
  * The value of a placeholder; the UI formats counts, sizes and dates for the user's locale.
  */
-export type TextArg = { "kind": "text", "value": string } | { "kind": "count", "value": number } | { "kind": "size", "value": ByteSize } | { "kind": "date", "value": Timestamp } | { "kind": "path", "value": string };
+export type TextArg = { "kind": "text", "value": string } | { "kind": "count", "value": number } | { "kind": "size", "value": ByteSize } | { "kind": "date", "value": Timestamp } | { "kind": "moment", "value": Timestamp } | { "kind": "path", "value": string };
 
 /**
  * What the app may see and do: every capability this system has, with its state.
@@ -1461,6 +1461,157 @@ export type CategoryGrowth = { category: CategoryId, by: ByteSize, cleaned: Byte
  * How much something grew, and since when.
  */
 export type GrownSince = { by: ByteSize, since: Timestamp, };
+
+/**
+ * The answer of `get_history`.
+ */
+export type History = { problem: HistoryProblem | null, 
+/**
+ * Every scan kept, oldest first.
+ */
+scans: Array<HistoryScan>, 
+/**
+ * The used space of the disk at each scan, in the order of `scans`.
+ */
+used: Array<SeriesValue>, 
+/**
+ * The capacity of the newest scan with a volume.
+ */
+capacity: ByteSize | null, 
+/**
+ * At most `tiles`, the largest at its newest value first, then by id.
+ */
+categories: Array<CategorySeries>, 
+/**
+ * The pair the comparison starts with; `None` with fewer than two scans.
+ */
+pair: ScanPair | null, };
+
+/**
+ * Why the history could not be read.
+ */
+export type HistoryProblem = "newer" | "unreadable";
+
+/**
+ * One scan kept.
+ */
+export type HistoryScan = { at: Timestamp, partial: boolean, 
+/**
+ * macOS's version, `27.2`, when it differs from that of the last earlier scan whose version is known.
+ */
+macos: string | null, };
+
+/**
+ * A value of a series at one scan.
+ */
+export type SeriesValue = { 
+/**
+ * `None`: not known at that scan.
+ */
+bytes: ByteSize | null, 
+/**
+ * A lower bound; never linked.
+ */
+partial: boolean, 
+/**
+ * The line to the value of the scan just before.
+ */
+link: Link, };
+
+/**
+ * How a value is joined to the value of the scan just before.
+ */
+export type Link = "none" | "joined" | "gap";
+
+/**
+ * A category over time, a tile.
+ */
+export type CategorySeries = { category: CategoryId, icon: CategoryIcon, danger: DangerLevel, 
+/**
+ * One per scan, in the order of the scans.
+ */
+values: Array<SeriesValue>, 
+/**
+ * The newest known value.
+ */
+latest: ByteSize, 
+/**
+ * How the newest unbroken run moved.
+ */
+change: SeriesChange | null, };
+
+/**
+ * How a series moved over its newest unbroken run, and since when.
+ */
+export type SeriesChange = { direction: Direction, by: ByteSize, since: Timestamp, };
+
+/**
+ * Which way a size moved.
+ */
+export type Direction = "grew" | "shrank";
+
+/**
+ * How much a size moved, and which way.
+ */
+export type Moved = { direction: Direction, by: ByteSize, };
+
+/**
+ * Two scans by their times; also the input of `compare_scans`.
+ */
+export type ScanPair = { from: Timestamp, to: Timestamp, };
+
+/**
+ * The answer of `compare_scans`.
+ */
+export type ScanComparison = { from: Timestamp, to: Timestamp, 
+/**
+ * `None` when the two scans may not be compared by their disk.
+ */
+disk: DiskChange | null, 
+/**
+ * Apps and folders, the largest move first, then by name.
+ */
+places: Array<PlaceChange>, morePlaces: number, 
+/**
+ * The largest move first, then by id.
+ */
+categories: Array<CategoryChange>, moreCategories: number, 
+/**
+ * What the user cleaned with Fresher between the two scans.
+ */
+cleaned: ByteSize, 
+/**
+ * The smallest move told: "Nothing … changed by {min} or more".
+ */
+min: ByteSize, 
+/**
+ * The version of `to` when `from` ran another one, both known.
+ */
+macos: string | null, notes: Array<ComparisonNote>, };
+
+/**
+ * The used space of the disk at both scans.
+ */
+export type DiskChange = { from: ByteSize, to: ByteSize, 
+/**
+ * `None`: about the same.
+ */
+moved: Moved | null, };
+
+/**
+ * An app whose data moved, or a top-level folder of the home that moved.
+ */
+export type PlaceChange = { kind: GrownKind, name: string, moved: Moved, };
+
+/**
+ * A category whose space moved.
+ */
+export type CategoryChange = { category: CategoryId, icon: CategoryIcon, moved: Moved, };
+
+/**
+ * Why a comparison says less than it might.
+ */
+export type ComparisonNote = "older-scan" | "partial-scan" | "other-disk";
 
 /**
  * What the shell answers the UI in demo mode: the scenario, and the texts the picture must never show (the real

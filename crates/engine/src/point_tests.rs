@@ -7,8 +7,8 @@ use fresher_core::growth::{self, GrowthRules};
 use fresher_core::{
     Access, ByteSize, Capability, CategoryDescriptor, CategoryIcon, Claim, DangerLevel, Event, FindingSink,
     GuardedFolder, InstallRecords, InstalledApp, Interest, KnownFolder, LeftOutItem, ModuleGroup, NodeKind,
-    PastCategory, PastPoint, Pattern, PlaceSeen, PointApp, PointCategory, PointFolder, PointModule, PointSize,
-    ScanOutcome, ScanPoint, Sizes, StateId, SystemPorts, TextKey, Timestamp,
+    PastCategory, PastPoint, Pattern, PlaceSeen, PointApp, PointCategory, PointFolder, PointModule, PointOutcome,
+    PointSize, ScanOutcome, ScanPoint, Sizes, StateId, SystemPorts, TextKey, Timestamp,
 };
 use fresher_testing::{FakeAccess, FakeInstallRecords, FakeInstalledApps, FakeVolumes, FixedDiskState, installed_app};
 
@@ -339,6 +339,8 @@ fn grown_categories(now: &ScanPoint, then: &ScanPoint) -> Vec<(&'static str, u64
     let then = PastPoint {
         at: then.at,
         macos: then.macos,
+        outcome: PointOutcome::Completed,
+        volume: None,
         categories: categories.collect(),
         empty: Vec::new(),
         apps: Vec::new(),

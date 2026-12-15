@@ -27,6 +27,7 @@ mod fingerprint;
 mod growth;
 #[cfg(test)]
 mod held_tests;
+mod history;
 mod holders;
 mod ignore;
 #[cfg(test)]

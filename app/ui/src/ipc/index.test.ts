@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { DemoOutcome, DemoPlay, Event, FindingsQuery, Refusal, Sizes, TrashView } from './bindings.generated';
+import type {
+  DemoOutcome,
+  DemoPlay,
+  Event,
+  FindingsQuery,
+  Refusal,
+  ScanPair,
+  Sizes,
+  TrashView,
+} from './bindings.generated';
 
 import {
   acceptAgreement,
@@ -11,6 +20,7 @@ import {
   clearScanCache,
   CommandFailed,
   COMMANDS,
+  compareScans,
   confirmCleanup,
   demoFinished,
   demoPlay,
@@ -25,6 +35,7 @@ import {
   getDiagnostics,
   getDictionary,
   getFindings,
+  getHistory,
   getLargest,
   getLargestFolders,
   getLargestPlace,
@@ -65,7 +76,7 @@ import { DEMO_PLAN, HISTORY, MOVED_DETAIL } from '../test/cleanup-plan';
 import { allFiles, BUSY, DEMO_SCAN, IDLE } from '../test/demo-scan';
 import { FOLDERS } from '../test/largest-scan';
 import { SAMPLE_STORAGE_MAP } from '../test/storage-map';
-import { mockCore, pushEvents, refuse, sampleStorageAnswers } from './mock';
+import { mockCore, pushEvents, refuse, sampleHistoryAnswers, sampleStorageAnswers } from './mock';
 
 const SIZES: Sizes = { allocated: 4096, completeness: 'complete', logical: 100, reclaimable: 4096 };
 
@@ -271,6 +282,31 @@ describe('the IPC module', () => {
 
       expect(seen).toStrictEqual([{ query: { unused: 'a-year' } }, { app }, { app }]);
       expect([COMMANDS.getApps, COMMANDS.getApp, COMMANDS.revealApp]).toEqual(['get_apps', 'get_app', 'reveal_app']);
+    });
+
+    it('answers the History commands like the engine: a pair not kept has no comparison', async () => {
+      mockCore(sampleHistoryAnswers);
+
+      const history = await getHistory();
+
+      expect(history.scans).toHaveLength(6);
+      await expect(compareScans(history.pair as ScanPair)).resolves.toMatchObject(history.pair as ScanPair);
+      await expect(compareScans({ from: 1, to: 2 })).resolves.toBeNull();
+      const { from, to } = history.pair as ScanPair;
+      await expect(compareScans({ from: to, to: from })).resolves.toMatchObject({ from, to });
+      await expect(compareScans({ from, to: from })).resolves.toBeNull();
+    });
+
+    it('passes the History commands their names and arguments', async () => {
+      const { answer, seen } = recorder();
+      const pair = { from: 1_735_732_800, to: 1_739_000_000 };
+      mockCore({ compareScans: answer(null), getHistory: answer(null) });
+
+      await getHistory();
+      await expect(compareScans(pair)).resolves.toBeNull();
+
+      expect(seen).toStrictEqual([{}, { pair }]);
+      expect([COMMANDS.getHistory, COMMANDS.compareScans]).toEqual(['get_history', 'compare_scans']);
     });
 
     it('passes the diagnostics commands their arguments by name', async () => {

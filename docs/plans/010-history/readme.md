@@ -37,10 +37,10 @@ plan ships; 0.4.0 is Suggestions.
 
 ### Two kinds of memory
 
-| Kept              | What                                                                       | Size             | How long                         |
-| ----------------- | -------------------------------------------------------------------------- | ---------------- | -------------------------------- |
-| A **point**       | per scan: totals by category, module, app and top-level folder; the volume's used and free space | a few KB | every scan, for years |
-| A **state**       | the folder tree of a scan (the cache file of plan 004)                     | a few MB         | thinned: the last two, then one a week for a month, one a month for a year — inside the footprint budget |
+| Kept        | What                                                                                             | Size     | How long                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------- |
+| A **point** | per scan: totals by category, module, app and top-level folder; the volume's used and free space | a few KB | every scan, for years                                                                                    |
+| A **state** | the folder tree of a scan (the cache file of plan 004)                                           | a few MB | thinned: the last two, then one a week for a month, one a month for a year — inside the footprint budget |
 
 Timelines and "who grew" need only points, so they work for the whole history. Folder-level comparison needs two
 states, so it works for the dates where a state is still kept; elsewhere the comparison stops at categories and says so.
@@ -72,12 +72,12 @@ two dates.
 
 ## Plans
 
-| #   | Plan                            | Status         | What                                                                                        |
-| --- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------- |
-| 01  | [Growth](./01-growth/readme.md) | 🔨 in progress | what grew since an earlier scan, and what the user cleaned, on Clean up and Apps; not walked |
-| 02  | Charts and two dates            | 📝 draft       | the History charts and the comparison of two dates, from the points; mockups first          |
-| 03  | Analyzers                       | 📝 draft       | "keeps growing" and "came back after a cleanup", with their rates; three points at least    |
-| 04  | States and folder comparison    | ⏸ hold         | not in 0.5.0: folder trees, their retention, the merge pass, the comparison down to folders |
+| #   | Plan                                          | Status         | What                                                                                         |
+| --- | --------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| 01  | [Growth](./01-growth/readme.md)               | 🔨 in progress | what grew since an earlier scan, and what the user cleaned, on Clean up and Apps; not walked |
+| 02  | [Charts and two dates](./02-charts/readme.md) | 🔨 in progress | the disk and the categories over time on History, and two scans compared; built, not walked  |
+| 03  | Analyzers                                     | 📝 draft       | "keeps growing" and "came back after a cleanup", with their rates; three points at least     |
+| 04  | States and folder comparison                  | ⏸ hold         | not in 0.5.0: folder trees, their retention, the merge pass, the comparison down to folders  |
 
 Depends on plans 002, 003, 004 and, for "what came back", 008.
 
@@ -100,6 +100,9 @@ Depends on plans 002, 003, 004 and, for "what came back", 008.
   about 108 MB against the 50 MB budget of the app's data. The sections above that need states wait for a later plan.
 - 2026-12-14, the user: each point also keeps the **macOS version**, so growth across a system update can be named.
 - 2026-12-14, the user (translated): "start the implementation, work autonomously, take the recommended decisions".
+- 2026-12-15, the user (translated): "start the implementation, work autonomously, take the recommended decisions":
+  part 02 is designed in [`02-charts/readme.md`](./02-charts/readme.md) without a mockup round, its variant chosen by
+  the agent (its call 1).
 
 ## Agent's calls (to check)
 
@@ -116,8 +119,11 @@ Those of part 01 are in [`00-design.md`](./00-design.md). Of the draft:
 
 Part 01, growth, is built (2026-12-14, on `feat/010-history`); its conclusions are in
 [`01-growth/readme.md`](./01-growth/readme.md#conclusions). It was merged into `main` before the user's walk, at the
-user's word (2026-12-14); the walk is below. The charts and the analyzers (parts 02 and 03) are not designed yet, so the
-plan stays in progress and goes on in a new branch.
+user's word (2026-12-14); the walk is below. Part 02, the charts and two dates, is built
+(2026-12-15, on `feat/010-charts`, conclusions in [`02-charts/readme.md`](./02-charts/readme.md#conclusions)) and was
+merged into `main` before the user's walk, at the user's word (2026-12-15). Both walks are deferred to one sitting
+before the 0.5.0 release ([deferred](../../deferred/walks-before-0.5.0.md)). The analyzers (part 03) are not designed
+yet, so the plan stays in progress.
 
 ### The walk of growth
 
@@ -125,3 +131,12 @@ plan stays in progress and goes on in a new branch.
    [GR-01 to GR-04](../../test-cases/growth.md).
 2. A real scan, and another a day later: GR-05. Is each line true? Is 100 MB the right threshold?
 3. The agent's calls of [`00-design.md`](./00-design.md#agents-calls-to-check), to confirm or overrule.
+
+### The walk of the charts
+
+1. `rm -rf sandbox/history && npm run dev:sandbox -- history`, with `EXPECTED.md`:
+   [HI-01 to HI-04](../../test-cases/history.md).
+2. A real scan on a home with older points: HI-05. Is each dot and line true? Is 14 days the right gap, are 12 tiles
+   enough?
+3. The agent's calls of [`02-charts/readme.md`](./02-charts/readme.md#agents-calls-to-check), to confirm or overrule; the
+   ones made while building (18 to 21) are new.

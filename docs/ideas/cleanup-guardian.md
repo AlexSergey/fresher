@@ -3,8 +3,9 @@
 **Since:** 2026-11-15 · **Plan:** [010](../plans/010-history/readme.md), for 0.5.0 (the user, 2026-12-04)
 
 **Built** (plan 010, growth): how much the user cleaned since an earlier scan, in all and per category, beside what grew
-("even after you cleaned 4 GB"). **Still the idea**: everything below; "came back after a cleanup" is the analyzers' part of
-plan 010, not designed yet.
+("even after you cleaned 4 GB"). What was cleaned between two chosen scans is told on History's comparison (plan 010,
+charts). **Still the idea**: everything below; "came back after a cleanup" is the analyzers' part of plan 010, not
+designed yet.
 
 ## Problem
 

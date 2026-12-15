@@ -9,6 +9,8 @@ impl From<StoredPoint> for PastPoint {
         Self {
             at: point.at(),
             macos: point.macos(),
+            outcome: point.outcome(),
+            volume: point.volume(),
             categories: point.categories.into_iter().map(category).collect(),
             empty: point.empty.into_iter().map(|StoredEmpty { id, revision }| PastEmpty { id, revision }).collect(),
             apps: point.apps.into_iter().map(app).collect(),
@@ -30,6 +32,7 @@ fn category(stored: StoredCategory) -> PastCategory {
 fn app(stored: StoredApp) -> PastApp {
     PastApp {
         id: stored.id,
+        name: stored.name,
         installed: stored.installed,
         size: stored.size.size(),
         data: stored.data.map(SizeForm::size),

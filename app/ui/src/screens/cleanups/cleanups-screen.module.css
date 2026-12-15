@@ -6,6 +6,17 @@
     gap: var(--space-5);
   }
 
+  /* The cleanups panel under the History tabs, which carry the column's padding. */
+  .panel {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  /* The tab row and its panel stand on the content column. */
+  .tabs {
+    padding: 0 var(--content-inset, var(--size-gutter)) var(--space-10);
+  }
+
   .waiting {
     display: grid;
     gap: var(--space-1);

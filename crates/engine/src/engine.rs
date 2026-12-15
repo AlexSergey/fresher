@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use fresher_core::history::{History, ScanComparison, ScanPair};
 use fresher_core::{
     AGREEMENT_VERSION, Access, AccessProbe, AccessStatus, AgreementView, AppDetail, AppId, AppsQuery, AppsView,
     CancelToken, Capability, CategoryDescriptor, Cleaner, CleanupDetail, CleanupId, CleanupJournal, CleanupPlanView,
@@ -22,6 +23,7 @@ use crate::cleanup::{self, Pending};
 use crate::coverage;
 use crate::error::{EngineError, lock, lock_anyway};
 use crate::growth;
+use crate::history;
 use crate::places::walked_places;
 use crate::problems::Problems;
 use crate::results::{Filter, Results};
@@ -575,6 +577,19 @@ impl Engine {
     /// cannot be read answers an empty page.
     pub fn cleanups(&self, offset: u32, limit: u32) -> CleanupsPage {
         cleanup::page(&self.shared, offset, limit)
+    }
+
+    /// Every scan kept, the used space and the categories over time, and the pair to compare first. Reads the points
+    /// file now: called only when the user opens History's tab Disk over time, never at start. A history that cannot
+    /// be read answers its problem, logged without a path.
+    pub fn history(&self) -> History {
+        history::history(&self.shared)
+    }
+
+    /// The two scans of `pair` compared, with what the user cleaned between them. Reads the points file and the journal
+    /// now. `None` when a scan of the pair is no longer kept, or both are the same.
+    pub fn compare_scans(&self, pair: ScanPair) -> Option<ScanComparison> {
+        history::compare(&self.shared, pair)
     }
 
     /// Why the walk of `scan` read every folder although a rescan was asked; `None` when it did not, or when `scan` is

@@ -554,6 +554,35 @@ test.describe('positive cases', () => {
     await expect(heading(page, 'Apps')).toBeFocused();
   });
 
+  test("History's tabs are one tab stop the arrows move, and Tab goes on to From and To", async ({ page }) => {
+    await mockCore(page, SCRIPTS.history);
+    await page.goto('/');
+    await page.getByRole('navigation').getByRole('button', { name: 'History' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'History')).toBeFocused();
+    const disk = page.getByRole('tab', { name: 'Disk over time' });
+    const cleanups = page.getByRole('tab', { name: 'Cleanups' });
+    const from = page.getByRole('combobox', { name: 'From' });
+    await expect(from).toBeVisible();
+    await expect(cleanups).toHaveAttribute('tabindex', '-1');
+
+    await disk.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(cleanups).toBeFocused();
+    await expect(cleanups).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(disk).toBeFocused();
+    await expect(disk).toHaveAttribute('aria-selected', 'true');
+
+    for (let stop = 0; stop < 40 && !(await from.evaluate((element) => element === document.activeElement)); stop++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(from).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('combobox', { name: 'To' })).toBeFocused();
+  });
+
   test("Tab reaches a row's Uninstall… after its open action, and Cancel gives the focus back to it", async ({
     page,
   }) => {

@@ -9,6 +9,7 @@ import {
   type Navigation,
   NavigationContext,
   screenToShow,
+  useHistoryTab,
   useNavigation,
   useScreen,
 } from './navigation';
@@ -40,6 +41,8 @@ const renderScreen = (navigation: Navigation, categories: null | readonly Catego
     </NavigationContext>,
   );
 };
+
+const Tab = (): JSX.Element => <p>{`tab ${useHistoryTab()}`}</p>;
 
 describe('navigation', () => {
   describe('negative cases', () => {
@@ -131,6 +134,23 @@ describe('navigation', () => {
         page: { kind: 'module', module: 'demo' },
         tab: 'items',
       });
+    });
+
+    it('a History screen without a tab is the Disk tab', () => {
+      const navigation = createNavigation();
+      navigation.navigate({ kind: 'cleanups' });
+
+      render(
+        <NavigationContext value={navigation}>
+          <Tab />
+        </NavigationContext>,
+      );
+      expect(screen.getByText('tab disk')).toBeInTheDocument();
+
+      act(() => {
+        navigation.navigate({ kind: 'cleanups', tab: 'cleanups' });
+      });
+      expect(screen.getByText('tab cleanups')).toBeInTheDocument();
     });
 
     it('navigate changes the screen', () => {

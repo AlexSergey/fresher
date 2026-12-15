@@ -1,5 +1,5 @@
-//! An earlier scan of a sandbox: the `[earlier]` header of a case file, written as one scan point before the app
-//! starts, and what the first overview after the scan must say grew since it (`[[case.grew]]`).
+//! The earlier scans of a sandbox: the `[earlier]` header of a case file, or its `[[earlier]]` list, written as scan
+//! points before the app starts, and what the first overview after the scan must say grew since then (`[[case.grew]]`).
 
 use std::fs;
 use std::io::ErrorKind;
@@ -7,7 +7,7 @@ use std::time::SystemTime;
 
 use fresher_core::{
     BundleId, ByteSize, CategoryDescriptor, CategoryIcon, PointApp, PointCategory, PointFolder, PointOutcome,
-    PointRest, PointSize, ScanPoint, ScanPoints as _, SystemVersion, Timestamp, data_names,
+    PointRest, PointSize, PointVolume, ScanPoint, ScanPoints as _, SystemVersion, Timestamp, Volumes, data_names,
 };
 use fresher_store::{DataFolder, FileScanPoints};
 use fresher_testing::time_at_age;
@@ -21,12 +21,16 @@ const POINTS: &str = "points.jsonl";
 /// The version of the app that made the earlier scan.
 const APP_VERSION: &str = "0.4.0";
 
-/// The scan a case file's sandbox already has in its history.
+/// A scan a case file's sandbox already has in its history.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Earlier {
     /// Before the sandbox's moment, in the words of a file's `age`.
     age: String,
     macos: Option<SystemVersion>,
+    /// The disk then held this many bytes fewer than the sandbox's volume does; `None`: the point has no volume.
+    used_less: Option<u64>,
+    /// The scan's outcome was partial.
+    partial: bool,
     apps: Vec<PointApp>,
     folders: Vec<PointFolder>,
     categories: Vec<EarlierCategory>,
@@ -45,6 +49,9 @@ struct EarlierCategory {
 pub(crate) struct RawEarlier {
     age: String,
     macos: Option<String>,
+    used_less: Option<u64>,
+    #[serde(default)]
+    partial: bool,
     #[serde(default, rename = "app")]
     apps: Vec<RawApp>,
     #[serde(default, rename = "folder")]
@@ -93,10 +100,32 @@ const fn size(bytes: u64, partial: bool) -> PointSize {
     PointSize { bytes: ByteSize::new(bytes), partial }
 }
 
+/// The moment the ages of a file's earlier scans are checked and ordered at.
+fn moment() -> SystemTime {
+    SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 40)
+}
+
+/// Reads a case file's `[earlier]` (one table) or `[[earlier]]` (a list), each checked, oldest first; two of the same
+/// age are refused.
+pub(crate) fn earlier_scans(raw: Option<toml::Value>) -> Result<Vec<Earlier>, CaseError> {
+    let parse = |source| CaseError::Parse { source: Box::new(source) };
+    let raw: Vec<RawEarlier> = match raw {
+        None => Vec::new(),
+        Some(table @ toml::Value::Table(_)) => vec![table.try_into().map_err(parse)?],
+        Some(list) => list.try_into().map_err(parse)?,
+    };
+    let mut scans = raw.into_iter().map(Earlier::from_raw).collect::<Result<Vec<_>, _>>()?;
+    scans.sort_by_key(|scan| scan.at(moment()));
+    if let Some(twice) = scans.windows(2).find(|pair| pair[0].at(moment()) == pair[1].at(moment())) {
+        return Err(CaseError::EarlierAgeTwice { age: twice[1].age.clone() });
+    }
+    Ok(scans)
+}
+
 impl Earlier {
     /// Checks the header: an age before the sandbox's moment, a version, ids the core takes, plain single names.
     pub(crate) fn from_raw(raw: RawEarlier) -> Result<Self, CaseError> {
-        let moment = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 40);
+        let moment = moment();
         if time_at_age(&raw.age, moment).is_none_or(|at| at >= moment) {
             return Err(CaseError::EarlierAge { age: raw.age });
         }
@@ -121,7 +150,7 @@ impl Earlier {
                 Ok(EarlierCategory { id: category.id, revision: category.revision, size })
             })
             .collect::<Result<_, CaseError>>()?;
-        Ok(Self { age: raw.age, macos, apps, folders, categories })
+        Ok(Self { age: raw.age, macos, used_less: raw.used_less, partial: raw.partial, apps, folders, categories })
     }
 
     /// Checks the categories against the modules': each exists and has the revision the header gives it.
@@ -141,12 +170,22 @@ impl Earlier {
     }
 
     /// macOS's version at the earlier scan, when the header states one.
-    pub(crate) const fn macos(&self) -> Option<SystemVersion> {
+    pub const fn macos(&self) -> Option<SystemVersion> {
         self.macos
     }
 
-    /// The earlier scan as a point: completed, nothing ignored, no volume and no module.
-    fn point(&self, now: SystemTime) -> Result<ScanPoint, CaseError> {
+    /// How many bytes fewer the disk held then than the sandbox's volume does; `None`: the scan kept no volume.
+    pub const fn used_less(&self) -> Option<u64> {
+        self.used_less
+    }
+
+    /// Whether the scan's outcome was partial.
+    pub const fn partial(&self) -> bool {
+        self.partial
+    }
+
+    /// The earlier scan as a point on `volume`: completed unless it says partial, nothing ignored and no module.
+    fn point(&self, now: SystemTime, volume: Option<PointVolume>) -> Result<ScanPoint, CaseError> {
         let categories = self
             .categories
             .iter()
@@ -169,8 +208,8 @@ impl Earlier {
             at: self.at(now),
             app_version: APP_VERSION.to_owned(),
             macos: self.macos,
-            outcome: PointOutcome::Completed,
-            volume: None,
+            outcome: if self.partial { PointOutcome::Partial } else { PointOutcome::Completed },
+            volume,
             categories,
             empty: Vec::new(),
             modules: Vec::new(),
@@ -180,19 +219,45 @@ impl Earlier {
         })
     }
 
-    /// Writes the point as the history of `sandbox`, unless it has one: a sandbox opened again keeps its own.
-    pub(crate) fn write(&self, sandbox: &Sandbox, now: SystemTime) -> Result<(), SandboxError> {
-        let path = sandbox.data_folder().join(POINTS);
-        match fs::symlink_metadata(&path) {
-            Ok(_) => return Ok(()),
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
-            Err(source) => return Err(SandboxError::Io { path, source }),
-        }
-        let point = self.point(now).map_err(|source| SandboxError::Case { source })?;
-        let refused = |reason: String| SandboxError::History { reason };
-        let folder = DataFolder::open(sandbox.data_folder()).map_err(|error| refused(error.to_string()))?;
-        FileScanPoints::new(&folder).append(&point).map_err(|error| refused(error.to_string()))
+    /// The volume of the point: the sandbox's, `volume`, holding `used_less` bytes fewer, so the line joins it.
+    fn volume(&self, volume: Option<&PointVolume>) -> Result<Option<PointVolume>, CaseError> {
+        let (Some(less), Some(volume)) = (self.used_less, volume) else { return Ok(None) };
+        let used = volume.used.bytes().checked_sub(less).ok_or(CaseError::EarlierUsedLess { used_less: less })?;
+        let free = volume.free.bytes().saturating_add(less);
+        Ok(Some(PointVolume { used: ByteSize::new(used), free: ByteSize::new(free), capacity: volume.capacity }))
     }
+}
+
+/// Writes `scans` (oldest first) as the history of `sandbox`, in one go, unless it has one: a sandbox opened again keeps
+/// its own. A scan with `used_less` takes its volume from the one `volumes` answers for the sandbox's home, as the app
+/// reads it.
+pub(crate) fn write_history(
+    scans: &[Earlier],
+    sandbox: &Sandbox,
+    now: SystemTime,
+    volumes: &dyn Volumes,
+) -> Result<(), SandboxError> {
+    let path = sandbox.data_folder().join(POINTS);
+    match fs::symlink_metadata(&path) {
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(source) => return Err(SandboxError::Io { path, source }),
+    }
+    let refused = |reason: String| SandboxError::History { reason };
+    let volume = if scans.iter().any(|scan| scan.used_less.is_some()) {
+        let space = volumes.space(&sandbox.home()).map_err(|error| refused(format!("the volume: {error}")))?;
+        Some(PointVolume { used: space.used, free: space.free, capacity: space.capacity })
+    } else {
+        None
+    };
+    let points = scans
+        .iter()
+        .map(|scan| scan.point(now, scan.volume(volume.as_ref())?))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|source| SandboxError::Case { source })?;
+    let folder = DataFolder::open(sandbox.data_folder()).map_err(|error| refused(error.to_string()))?;
+    let history = FileScanPoints::new(&folder);
+    points.iter().try_for_each(|point| history.append(point).map_err(|error| refused(error.to_string())))
 }
 
 fn app(raw: RawApp) -> Result<PointApp, CaseError> {
@@ -282,11 +347,11 @@ mod tests {
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
-    use fresher_core::{PastPoint, Protection, ScanPoints as _};
+    use fresher_core::{ByteSize, PastPoint, Protection, ScanPoints as _};
     use fresher_store::{DataFolder, FileScanPoints};
-    use fresher_testing::FIXTURE_NOW;
+    use fresher_testing::{FIXTURE_NOW, FakeVolumes};
 
-    use crate::{CaseError, CaseFile, generate};
+    use crate::{CaseError, CaseFile, SandboxError, generate};
 
     const EARLIER: &str = r#"
 feature = "growth"
@@ -321,6 +386,49 @@ name = "Recordings"
 shown = false
 "#;
 
+    /// Four earlier scans, listed out of order, three with a volume, one partial.
+    const HISTORY: &str = r#"
+feature = "history"
+
+[[earlier]]
+age = "12d"
+used_less = 3000000000
+partial = true
+
+[[earlier]]
+age = "40d"
+macos = "15.3"
+used_less = 6000000000
+
+[[earlier]]
+age = "3d"
+
+[[earlier]]
+age = "24d"
+macos = "15.4"
+used_less = 4000000000
+"#;
+
+    /// The sandbox's volume: 500 GB, 200 GB used.
+    const CAPACITY: u64 = 500_000_000_000;
+    const USED: u64 = 200_000_000_000;
+
+    /// The volumes the app reads the sandbox on.
+    fn volumes() -> FakeVolumes {
+        let disk = FakeVolumes::disk(
+            "Macintosh HD",
+            ByteSize::new(CAPACITY),
+            ByteSize::new(USED),
+            ByteSize::new(CAPACITY - USED),
+        );
+        FakeVolumes::default().with_space("/", disk)
+    }
+
+    fn generated(text: &str, into: &Path) -> Result<(), SandboxError> {
+        let user = fs::metadata(std::env::temp_dir()).unwrap().uid();
+        generate(&[CaseFile::parse(text).unwrap()], into, now(), &Protection::default(), user, &volumes()).map(|_| ())
+    }
+
     fn refused(from: &str, to: &str) -> CaseError {
         assert!(EARLIER.contains(from), "{from}");
         CaseFile::parse(&EARLIER.replacen(from, to, 1)).unwrap_err()
@@ -332,7 +440,7 @@ shown = false
 
     fn run(text: &str, into: &Path, now: SystemTime) {
         let user = fs::metadata(std::env::temp_dir()).unwrap().uid();
-        generate(&[CaseFile::parse(text).unwrap()], into, now, &Protection::default(), user).unwrap();
+        generate(&[CaseFile::parse(text).unwrap()], into, now, &Protection::default(), user, &volumes()).unwrap();
     }
 
     fn past(sandbox: &Path) -> Vec<PastPoint> {
@@ -344,8 +452,32 @@ shown = false
 
         use fresher_core::{CategoryDescriptor, CategoryId, DangerLevel, ModuleId};
 
-        use super::{EARLIER, now, past, refused, run};
-        use crate::{CaseError, CaseFile};
+        use super::{EARLIER, HISTORY, USED, generated, now, past, refused, run};
+        use crate::{CaseError, CaseFile, SandboxError};
+
+        #[test]
+        fn two_earlier_scans_of_the_same_age_are_refused() {
+            for twice in ["\"3d\"", "\"72h\""] {
+                let error = CaseFile::parse(&HISTORY.replacen("\"12d\"", twice, 1)).unwrap_err();
+
+                assert!(matches!(error, CaseError::EarlierAgeTwice { .. }), "{twice}: {error}");
+            }
+        }
+
+        #[test]
+        fn used_less_than_nothing_is_refused() {
+            let folder = tempfile::tempdir().unwrap();
+            let more = (USED + 1).to_string();
+
+            let error = generated(&HISTORY.replacen("6000000000", &more, 1), folder.path()).unwrap_err();
+
+            assert!(
+                matches!(&error, SandboxError::Case { source: CaseError::EarlierUsedLess { used_less } } if used_less.to_string() == more),
+                "{error}"
+            );
+            assert!(error.to_string().contains(&more), "{error}");
+            assert!(!folder.path().join(".fresher-data/points.jsonl").exists());
+        }
 
         #[test]
         fn an_earlier_scan_with_an_unknown_key_is_refused() {
@@ -360,6 +492,8 @@ shown = false
 
                 assert!(matches!(error, CaseError::Parse { .. } | CaseError::Files { .. }), "{to}: {error}");
             }
+            let listed = CaseFile::parse(&HISTORY.replacen("partial = true", "partly = true", 1)).unwrap_err();
+            assert!(matches!(listed, CaseError::Parse { .. }), "{listed}");
         }
 
         #[test]
@@ -443,10 +577,59 @@ shown = false
     }
 
     mod positive {
-        use fresher_core::{ByteSize, PointSize, data_names};
+        use fresher_core::{ByteSize, PointOutcome, PointSize, data_names};
         use fresher_testing::FIXTURE_NOW;
 
-        use super::{EARLIER, now, past, run};
+        use super::{CAPACITY, EARLIER, HISTORY, USED, generated, now, past, run};
+        use crate::CaseFile;
+
+        const DAY: u64 = 86_400;
+
+        #[test]
+        fn a_list_of_earlier_scans_is_written_oldest_first() {
+            let folder = tempfile::tempdir().unwrap();
+
+            generated(HISTORY, folder.path()).unwrap();
+
+            let points = past(folder.path());
+            let ages: Vec<u64> = points.iter().map(|point| (FIXTURE_NOW - point.at.secs()) / DAY).collect();
+            assert_eq!(ages, [40, 24, 12, 3]);
+            let outcomes: Vec<PointOutcome> = points.iter().map(|point| point.outcome).collect();
+            let (done, partial) = (PointOutcome::Completed, PointOutcome::Partial);
+            assert_eq!(outcomes, [done, done, partial, done]);
+            let versions: Vec<Option<String>> =
+                points.iter().map(|point| point.macos.map(|version| version.to_string())).collect();
+            assert_eq!(versions, [Some("15.3".to_owned()), Some("15.4".to_owned()), None, None]);
+        }
+
+        #[test]
+        fn a_single_earlier_table_is_still_read() {
+            let file = CaseFile::parse(EARLIER).unwrap();
+
+            assert_eq!(file.earlier().len(), 1);
+            assert_eq!(file.earlier()[0].used_less(), None);
+            assert!(!file.earlier()[0].partial());
+            let folder = tempfile::tempdir().unwrap();
+            run(EARLIER, folder.path(), now());
+            assert_eq!(past(folder.path())[0].volume, None);
+        }
+
+        #[test]
+        fn the_volume_of_an_earlier_scan_is_the_sandboxs_less_what_it_did_not_hold() {
+            let folder = tempfile::tempdir().unwrap();
+
+            generated(HISTORY, folder.path()).unwrap();
+
+            let volumes: Vec<Option<(u64, u64, u64)>> = past(folder.path())
+                .iter()
+                .map(|point| {
+                    point.volume.map(|volume| (volume.used.bytes(), volume.free.bytes(), volume.capacity.bytes()))
+                })
+                .collect();
+            let free = CAPACITY - USED;
+            let less = |bytes: u64| Some((USED - bytes, free + bytes, CAPACITY));
+            assert_eq!(volumes, [less(6_000_000_000), less(4_000_000_000), less(3_000_000_000), None]);
+        }
 
         #[test]
         fn the_earlier_scan_is_dated_before_the_sandboxs_moment() {

@@ -40,6 +40,20 @@ describe('Select', () => {
   });
 
   describe('positive cases', () => {
+    it('shows two options that share a value without a duplicate key', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const twins = [
+        { label: 'Dec 3, 2026, 10:00', value: '1' },
+        { label: 'Dec 3, 2026, 10:00', value: '1' },
+      ];
+
+      render(<Select label="From" onChange={vi.fn()} options={twins} value="1" />);
+
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
     it('the select has a description when one is given', () => {
       render(
         <Select

@@ -4,8 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CleanupDetail, CleanupId, CleanupsPage, CleanupsQuery } from '../../ipc/bindings.generated';
 
-import { type CoreAnswers, mockCore, refuse, sampleAgreementAnswers, sampleStorageAnswers } from '../../ipc/mock';
-import { createNavigation, type Navigation, useNavigation } from '../../state/navigation';
+import {
+  type CoreAnswers,
+  mockCore,
+  refuse,
+  sampleAgreementAnswers,
+  sampleHistoryAnswers,
+  sampleStorageAnswers,
+} from '../../ipc/mock';
+import { createNavigation, type HistoryTab, type Navigation, useNavigation } from '../../state/navigation';
 import { createCoreStore } from '../../state/store';
 import { setMotion } from '../../test/animation';
 import {
@@ -31,7 +38,7 @@ const EMPTY: CleanupsPage = { blocked: null, cleanups: [], offset: 0, total: 0, 
 type Rendered = { readonly navigation: Navigation; readonly seen: readonly (readonly [string, unknown])[] };
 
 // A screen of the history on the mocked core; every cleanup command is recorded with its arguments.
-const renderScreen = (content: React.JSX.Element, answers: Partial<CoreAnswers>): Rendered => {
+const renderScreen = (content: React.JSX.Element, answers: Partial<CoreAnswers>, tab?: HistoryTab): Rendered => {
   const seen: (readonly [string, unknown])[] = [];
   const recorded = Object.fromEntries(
     Object.entries(answers).map(([key, answer]) => [
@@ -52,6 +59,9 @@ const renderScreen = (content: React.JSX.Element, answers: Partial<CoreAnswers>)
     ...recorded,
   });
   const navigation = createNavigation();
+  if (tab !== undefined) {
+    navigation.navigate({ kind: 'cleanups', tab });
+  }
   render(
     <AppProviders navigation={navigation} store={createCoreStore()}>
       {content}
@@ -103,15 +113,36 @@ afterEach(async () => {
 
 describe('CleanupsScreen', () => {
   describe('negative cases', () => {
+    it('opens on Disk over time and asks for no cleanup', async () => {
+      const { seen } = renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY, ...sampleHistoryAnswers });
+
+      expect(await screen.findByRole('tab', { name: 'Disk over time', selected: true })).toBeInTheDocument();
+      expect(await screen.findByRole('region', { name: 'Your disk over time' })).toBeInTheDocument();
+      expect(seen.map(([key]) => key)).not.toContain('getCleanups');
+    });
+
+    it('asks for no history on the Cleanups tab', async () => {
+      const { seen } = renderScreen(
+        <CleanupsScreen />,
+        { getCleanups: () => HISTORY, ...sampleHistoryAnswers },
+        'cleanups',
+      );
+
+      expect(await screen.findByRole('tab', { name: 'Cleanups', selected: true })).toBeInTheDocument();
+      await screen.findByRole('list', { name: 'History, newest first' });
+      expect(seen.map(([key]) => key)).not.toContain('getHistory');
+      expect(seen.map(([key]) => key)).not.toContain('compareScans');
+    });
+
     it('an empty history says nothing cleaned yet', async () => {
-      renderScreen(<CleanupsScreen />, { getCleanups: () => EMPTY });
+      renderScreen(<CleanupsScreen />, { getCleanups: () => EMPTY }, 'cleanups');
 
       expect(await screen.findByText('Nothing cleaned yet')).toBeInTheDocument();
       expect(screen.queryByText(/^Waiting in the Trash/u)).toBeNull();
     });
 
     it('a read only journal shows its reason', async () => {
-      renderScreen(<CleanupsScreen />, { getCleanups: () => ({ ...HISTORY, blocked: 'journal' }) });
+      renderScreen(<CleanupsScreen />, { getCleanups: () => ({ ...HISTORY, blocked: 'journal' }) }, 'cleanups');
 
       expect(await screen.findByText('New cleanups cannot be recorded now')).toBeInTheDocument();
       expect(screen.getByText(CLEANUP_DICTIONARY['core.cleanup.blocked.journal'] ?? '')).toBeInTheDocument();
@@ -121,14 +152,35 @@ describe('CleanupsScreen', () => {
   });
 
   describe('positive cases', () => {
+    it('the Cleanups tab shows the cleanups as before', async () => {
+      renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY }, 'cleanups');
+
+      expect(await screen.findByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Cleanup of / })).toHaveLength(3);
+    });
+
+    it('choosing a tab keeps it in the navigation', async () => {
+      const { navigation } = renderScreen(<CleanupsScreen />, {
+        getCleanups: () => HISTORY,
+        ...sampleHistoryAnswers,
+      });
+      await screen.findByRole('region', { name: 'Your disk over time' });
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Cleanups' }));
+
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups', tab: 'cleanups' });
+      expect(await screen.findByRole('list', { name: 'History, newest first' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Your disk over time' })).toBeNull();
+    });
+
     it('shows the help button', async () => {
-      renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY });
+      renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY }, 'cleanups');
 
       expect(await screen.findByRole('button', { name: 'Removed something you need?' })).toBeInTheDocument();
     });
 
     it('the list pages newest first', async () => {
-      const { seen } = renderScreen(<CleanupsScreen />, { getCleanups: pagesOf(120) });
+      const { seen } = renderScreen(<CleanupsScreen />, { getCleanups: pagesOf(120) }, 'cleanups');
       const list = await screen.findByRole('list', { name: 'History, newest first' });
 
       expect(within(list).getAllByRole('button')).toHaveLength(50);
@@ -151,7 +203,7 @@ describe('CleanupsScreen', () => {
     });
 
     it('shows what waits in the Trash and opens a cleanup', async () => {
-      const { navigation } = renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY });
+      const { navigation } = renderScreen(<CleanupsScreen />, { getCleanups: () => HISTORY }, 'cleanups');
 
       expect(await screen.findByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeInTheDocument();
       expect(screen.getByText('This is what Fresher moved. The Trash may hold more of your own.')).toBeInTheDocument();
@@ -298,7 +350,7 @@ describe('CleanupScreen', () => {
 
       const toasts = await screen.findByRole('region', { name: 'Notifications' });
       expect(await within(toasts).findByText('1 item is back where it was.')).toBeInTheDocument();
-      expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups' });
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups', tab: 'cleanups' });
       expect(
         await screen.findByRole('button', { name: /^Cleanup of Jan 2, 2025.*Put back: 1 of 3 · In the Trash: 2/u }),
       ).toBeInTheDocument();
@@ -352,13 +404,13 @@ describe('CleanupScreen', () => {
       expect(within(list).getAllByRole('listitem')[0]).toHaveAttribute('aria-setsize', '200');
     });
 
-    it('All cleanups goes back to the list', async () => {
+    it('going back opens the Cleanups tab', async () => {
       const { navigation } = open(3, { getCleanup: detailOf(MOVED_DETAIL) });
       expect(await screen.findByRole('heading', { level: 1, name: 'Cleanup of Jan 2, 2025' })).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'All cleanups' }));
 
-      expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups' });
+      expect(navigation.getScreen()).toStrictEqual({ kind: 'cleanups', tab: 'cleanups' });
     });
   });
 });

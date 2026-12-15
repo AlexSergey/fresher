@@ -1,0 +1,210 @@
+# The history of scans (plan 010), with every module: the sandbox already has four scans in its history
+# (`[[earlier]]`), so History's tab Disk over time draws five dots once you scan, and Compare two scans has something to
+# compare. The first two scans lie sixteen days apart, more than the two weeks the timeline joins with a solid line: a
+# dashed line joins them. macOS was updated between them. The third scan could not read everything; that breaks
+# nothing of the comparison of the oldest scan and yours, and the default comparison, of the newest earlier scan and
+# yours, has no note.
+#
+# Each earlier scan states how many bytes fewer the disk then held than it does now (`used_less`), so its volume is the
+# sandbox's own and the line joins it. The comparison of the oldest scan and yours says a folder that grew grew and a
+# folder that shrank shrank; a folder that scan did not have, and one it could not read in full, are not compared. The
+# app's cache is a category whose tile shows it over time. Clean up says what grew since the newest earlier scan, which
+# held every folder in full (`[[case.grew]]`).
+#
+# A change under 100 MB is not told, so the files that grew are real and large: about 320 MB on the disk in all. Sandbox
+# mode keeps out of `Movies`, `Music` and `Pictures`, so the folders have names of their own. The folders that change are
+# cases of the kind negative: nothing of them is offered, and they stay untouched. The Debug group (the demo module's
+# made-up items) is hidden, so only the sandbox's files show. The macOS version is the one `downloads.toml` states: the
+# files of `npm run sandbox -- all` share one.
+feature = "history"
+
+[settings]
+"core.ignore.groups" = ["debug"]
+
+[[earlier]]
+age = "40d"
+macos = "15.3"
+used_less = 6000000000
+
+[[earlier.folder]]
+name = "Recordings"
+bytes = 1000000
+
+[[earlier.folder]]
+name = "Archive"
+bytes = 5000000000
+
+[[earlier.folder]]
+name = "Drafts"
+bytes = 1000000
+partial = true
+
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000
+
+[[earlier]]
+age = "24d"
+macos = "15.4"
+used_less = 4000000000
+
+[[earlier.folder]]
+name = "Recordings"
+bytes = 1000000
+
+[[earlier.folder]]
+name = "Archive"
+bytes = 5000000000
+
+[[earlier.folder]]
+name = "Drafts"
+bytes = 1000000
+
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000
+
+[[earlier]]
+age = "12d"
+macos = "15.4"
+used_less = 3000000000
+partial = true
+
+[[earlier.folder]]
+name = "Recordings"
+bytes = 1000000
+partial = true
+
+[[earlier.folder]]
+name = "Archive"
+bytes = 5000000000
+
+[[earlier.folder]]
+name = "Drafts"
+bytes = 1000000
+
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000
+
+[[earlier]]
+age = "3d"
+macos = "15.4"
+used_less = 1000000000
+
+[[earlier.folder]]
+name = "Recordings"
+bytes = 1000000
+
+[[earlier.folder]]
+name = "Archive"
+bytes = 5000000000
+
+[[earlier.folder]]
+name = "Drafts"
+bytes = 1000000
+
+[[earlier.folder]]
+name = "Interviews"
+bytes = 1000000
+
+[[earlier.category]]
+id = "app-caches.library-caches"
+bytes = 1000000
+
+# Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "a folder new since the oldest scan is not compared"
+kind = "negative"
+macos = "15.4"
+[[case.file]]
+path = "home/Interviews/take.bin"
+size = 104857600
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Interviews"
+shown = true
+[[case.changed]]
+kind = "folder"
+name = "Interviews"
+direction = "grew"
+shown = false
+
+[[case]]
+name = "a folder the oldest scan could not read in full is not compared"
+kind = "negative"
+[[case.file]]
+path = "home/Drafts/draft.bin"
+size = 104857600
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Drafts"
+shown = true
+[[case.changed]]
+kind = "folder"
+name = "Drafts"
+direction = "grew"
+shown = false
+
+[[case]]
+name = "a folder that shrank is told as shrank"
+kind = "negative"
+[[case.file]]
+path = "home/Archive/old.bin"
+size = 4194304
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Archive"
+shown = false
+[[case.changed]]
+kind = "folder"
+name = "Archive"
+direction = "shrank"
+shown = true
+
+[[case]]
+name = "a folder that grew is told as grew"
+kind = "negative"
+[[case.file]]
+path = "home/Recordings/session.bin"
+size = 104857600
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Recordings"
+shown = true
+[[case.changed]]
+kind = "folder"
+name = "Recordings"
+direction = "grew"
+shown = true
+
+[[case]]
+name = "a category that took more space is told, and has its tile"
+kind = "positive"
+[[case.app]]
+path = "Applications/Recorder.app"
+bundle-id = "com.example.Recorder"
+name = "Recorder"
+[[case.file]]
+path = "home/Library/Caches/com.example.Recorder/Cache.db"
+size = 104857600
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/com.example.Recorder"
+category = "app-caches.library-caches"
+danger = "low"
+after-cleanup = "emptied"
+[[case.grew]]
+kind = "category"
+name = "app-caches.library-caches"
+shown = true
+[[case.changed]]
+kind = "category"
+name = "app-caches.library-caches"
+direction = "grew"
+shown = true

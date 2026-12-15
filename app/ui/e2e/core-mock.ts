@@ -16,6 +16,8 @@ import type {
   ModuleInfo,
   Overview,
   Refusal,
+  ScanComparison,
+  ScanPair,
   SettingUpdate,
   Sizes,
   StorageMap,
@@ -137,6 +139,16 @@ import {
   DOWNLOADS_UNAVAILABLE_SCAN,
 } from '../src/test/downloads-scan';
 import { GROWN_OVERVIEW, GROWTH } from '../src/test/growth';
+import {
+  compareHistoryScans,
+  COMPARISON_NOTHING,
+  HISTORY_DICTIONARY,
+  HISTORY_EMPTY,
+  HISTORY_NEWER,
+  HISTORY_ONE_SCAN,
+  HISTORY_SCANS,
+  HISTORY as SCAN_HISTORY,
+} from '../src/test/history';
 import {
   JETBRAINS_DICTIONARY,
   JETBRAINS_FINDINGS,
@@ -279,6 +291,8 @@ export type CoreScript = {
   };
   // The cleanup commands over the scan's findings (support/cleanup-mock.ts); without it they are not answered.
   readonly cleanup?: CleanupScript;
+  // `compare_scans` answers two scans of `src/test/history.ts` compared (`compareInHistory`), in place of its answer.
+  readonly comparing?: boolean;
   // The build's flags the app info answers; by default `{ high: 'offered', largest: 'shown' }`, what the core can produce.
   readonly flags?: Partial<BuildFlags>;
   readonly folders?: FoldersPage;
@@ -347,6 +361,9 @@ type ByCommand = {
   readonly busy: Refusal;
   readonly cancelScan: string;
   readonly checkInsights: string;
+  readonly compareOf: string;
+  readonly compareScans: string;
+  readonly comparing: boolean;
   readonly eventAt: string;
   readonly getDiagnostics: string;
   readonly getFindings: string;
@@ -396,6 +413,25 @@ const isIgnored = ({ subject }: Finding, ignored: readonly string[]): boolean =>
   const { value } = subject;
 
   return ignored.some((path) => value === path || value.startsWith(`${path}/`));
+};
+
+// The page's name of the function that answers `compare_scans` from the history's data, in Node.
+const COMPARE_OF = '__fresherCompareOf';
+
+// Two scans of the history compared: from its first scan the used space grew as the series says and no place or
+// category moved by the core's threshold, any other pair as
+// `COMPARISON` says; nothing for a pair the engine would not compare.
+const compareInHistory = (pair: ScanPair): null | ScanComparison => {
+  const comparison = compareHistoryScans(pair);
+
+  return comparison !== null && comparison.from === HISTORY_SCANS[0]?.at
+    ? {
+        ...COMPARISON_NOTHING,
+        disk: { from: 212_000_000_000, moved: { by: 14_000_000_000, direction: 'grew' }, to: 226_000_000_000 },
+        from: comparison.from,
+        to: comparison.to,
+      }
+    : comparison;
 };
 
 // The page's name of the function that answers `get_overview` from the findings streamed so far, in Node.
@@ -468,6 +504,9 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     busy: BUSY,
     cancelScan: COMMANDS.cancelScan,
     checkInsights: COMMANDS.checkInsights,
+    compareOf: COMPARE_OF,
+    compareScans: COMMANDS.compareScans,
+    comparing: script.comparing ?? false,
     eventAt: EVENT_AT,
     getDiagnostics: COMMANDS.getDiagnostics,
     getFindings: COMMANDS.getFindings,
@@ -512,6 +551,9 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
     ),
   );
   await page.exposeFunction(EVENT_AT, (at: number) => JSON.stringify(script.scan?.[at] ?? null));
+  if (script.comparing === true) {
+    await page.exposeFunction(COMPARE_OF, compareInHistory);
+  }
   await page.exposeFunction(OVERVIEW_OF, (streamed: number) => scanningOverviewOf(findings.slice(0, streamed)));
   await page.addInitScript((core: ByCommand) => {
     const callbacks = new Map<number, (message: unknown) => void>();
@@ -676,6 +718,19 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
       return Promise.resolve(null);
     };
 
+    // `compare_scans` of a script that compares: the history's data answers it.
+    const comparisonOf = (command: string, args: Readonly<Record<string, unknown>>): Promise<unknown> | undefined => {
+      if (command !== core.compareScans || !core.comparing) {
+        return undefined;
+      }
+      // Exposed by Playwright: it calls `compareInHistory` in Node and resolves with its answer.
+      const compareOf = (globalThis as unknown as Record<string, ((pair: unknown) => Promise<unknown>) | undefined>)[
+        core.compareOf
+      ];
+
+      return compareOf === undefined ? Promise.resolve(null) : compareOf(args.pair);
+    };
+
     const invoke = (command: string, args: Readonly<Record<string, unknown>>): Promise<unknown> => {
       const cleanup = (
         globalThis as unknown as Record<
@@ -724,7 +779,8 @@ export const mockCore = async (page: Page, script: CoreScript = {}): Promise<voi
             largest?.(command, args) ??
             apps?.(command, args) ??
             diagnosticsOf(command, args) ??
-            trashOf(command, args));
+            trashOf(command, args) ??
+            comparisonOf(command, args));
 
       if (answered !== undefined) {
         return answered;
@@ -865,6 +921,7 @@ const ANSWERS = {
   },
   cancelScan: null,
   clearScanCache: { budget: 50_000_000, total: 1_000_000 },
+  compareScans: null,
   getAccessStatus: GRANTED,
   getDiagnostics: {
     access: GRANTED,
@@ -876,6 +933,7 @@ const ANSWERS = {
     problems: { dropped: 0, problems: [] },
   },
   getDictionary: { ...SCRIPTS_DICTIONARY, ...STORAGE_DICTIONARY },
+  getHistory: HISTORY_EMPTY,
   getModules: DEMO_MODULES,
   getOverview: IDLE,
   getPreviousExit: { kind: 'clean' },
@@ -1034,6 +1092,13 @@ const CLEANED: Overview = {
   found: { allocated: 0, completeness: 'complete', logical: 0, reclaimable: 0 },
   lastScan: DEMO_OVERVIEW.lastScan === null ? null : { ...DEMO_OVERVIEW.lastScan, changedSince: 3 },
   totals: [],
+};
+
+// The history of scans and its categories' names, with the cleanup's texts.
+const HISTORY_ANSWERS = {
+  ...CLEANING_ANSWERS,
+  getDictionary: { ...CLEANING_ANSWERS.getDictionary, ...HISTORY_DICTIONARY },
+  getHistory: SCAN_HISTORY,
 };
 
 // The history of three cleanups, the newest the demo plan moved to the Trash.
@@ -1799,6 +1864,17 @@ export const SCRIPTS = {
     scan: DEMO_SCAN,
     scanned: GROWN_OVERVIEW,
   },
+  // History's Disk over time: six scans with a long gap, a macOS update and a partial scan, three category tiles, and
+  // two scans compared; from the first scan nothing moved. The Cleanups tab lists three cleanups.
+  history: {
+    answers: HISTORY_ANSWERS,
+    cleanup: { details: CLEANUP.details, history: CLEANUP.history },
+    comparing: true,
+  },
+  // The history was written by a newer version of Fresher: the notice alone.
+  historyNewer: { answers: { ...HISTORY_ANSWERS, getHistory: HISTORY_NEWER }, cleanup: {}, comparing: true },
+  // One scan remembered: its dot, a line on what to do, nothing to compare.
+  historyOneScan: { answers: { ...HISTORY_ANSWERS, getHistory: HISTORY_ONE_SCAN }, cleanup: {}, comparing: true },
   // The demo scan, streamed at once, with modules and groups that can be ignored and restored.
   ignoring: {
     answers: {

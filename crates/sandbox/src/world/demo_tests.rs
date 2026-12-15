@@ -183,7 +183,8 @@ fn generated(file: CaseFile) -> (tempfile::TempDir, Sandbox) {
     let folder = tempfile::tempdir().unwrap();
     let user = std::fs::metadata(folder.path()).unwrap().uid();
     let now = file.demo().unwrap().now();
-    generate(&[file], folder.path(), now, &Protection::default(), user).unwrap();
+    generate(&[file], folder.path(), now, &Protection::default(), user, &fresher_testing::FakeVolumes::default())
+        .unwrap();
     let sandbox = Sandbox::open(folder.path(), user).unwrap();
     (folder, sandbox)
 }

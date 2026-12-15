@@ -10,7 +10,11 @@
 mod support {
     use std::path::PathBuf;
 
-    use fresher_core::growth::{CategoryGrowth, GrownItem, GrownKind, GrownSince, Growth};
+    use fresher_core::growth::{CategoryGrowth, Direction, GrownItem, GrownKind, GrownSince, Growth, Moved};
+    use fresher_core::history::{
+        CategoryChange, CategorySeries, ComparisonNote, DiskChange, History, HistoryProblem, HistoryScan, Link,
+        PlaceChange, ScanComparison, ScanPair, SeriesChange, SeriesValue,
+    };
     use fresher_core::{Acceptance, AgreementView, OnboardingView};
     use fresher_core::{
         Access, AccessStatus, ActionKind, AppInfo, Availability, BlockedReason, Build, BuildFlags, ByteSize,
@@ -329,7 +333,7 @@ mod support {
         ]
     }
 
-    /// What grew since an earlier scan, in the overview and on an app's row.
+    /// What grew since an earlier scan, in the overview and on an app's row; then the History tab's types.
     fn growth_declarations(config: &Config) -> Vec<Declaration> {
         vec![
             declaration::<Growth>(config),
@@ -337,6 +341,30 @@ mod support {
             declaration::<GrownKind>(config),
             declaration::<CategoryGrowth>(config),
             declaration::<GrownSince>(config),
+        ]
+        .into_iter()
+        .chain(history_declarations(config))
+        .collect()
+    }
+
+    /// The History tab's timeline and two scans compared.
+    fn history_declarations(config: &Config) -> Vec<Declaration> {
+        vec![
+            declaration::<History>(config),
+            declaration::<HistoryProblem>(config),
+            declaration::<HistoryScan>(config),
+            declaration::<SeriesValue>(config),
+            declaration::<Link>(config),
+            declaration::<CategorySeries>(config),
+            declaration::<SeriesChange>(config),
+            declaration::<Direction>(config),
+            declaration::<Moved>(config),
+            declaration::<ScanPair>(config),
+            declaration::<ScanComparison>(config),
+            declaration::<DiskChange>(config),
+            declaration::<PlaceChange>(config),
+            declaration::<CategoryChange>(config),
+            declaration::<ComparisonNote>(config),
         ]
     }
 

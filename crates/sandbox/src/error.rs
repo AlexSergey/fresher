@@ -248,6 +248,12 @@ pub enum CaseError {
     /// The `age` of `[earlier]` is no age, or not before the sandbox's moment.
     #[error("`[earlier]`: the age {age:?} is not one before the sandbox's moment, such as \"8d\"")]
     EarlierAge { age: String },
+    /// Two earlier scans of one age: the history would hold two scans of one moment.
+    #[error("`[[earlier]]`: two scans have the age {age:?}; each needs its own")]
+    EarlierAgeTwice { age: String },
+    /// An earlier scan's `used_less` is more than the sandbox's volume uses: the disk cannot have held less than nothing.
+    #[error("`[earlier]`: `used_less = {used_less}` is more than the sandbox's volume uses")]
+    EarlierUsedLess { used_less: u64 },
     /// The `macos` of `[earlier]` is no version.
     #[error("`[earlier]`: {value:?} is not a macOS version, such as \"27.1\"")]
     EarlierMacos { value: String },
@@ -269,6 +275,12 @@ pub enum CaseError {
     /// A `[[case.grew]]` in a file without `[earlier]`: nothing grew since no scan.
     #[error("case \"{case}\": `grew` needs the file's `[earlier]`")]
     GrewWithoutEarlier { case: String },
+    /// A `[[case.changed]]` whose name is no folder's plain name, no category id or empty.
+    #[error("case \"{case}\": `changed` names {name:?}, which is not what its kind says")]
+    ChangedName { case: String, name: String },
+    /// A `[[case.changed]]` in a file without earlier scans: there is nothing to compare with.
+    #[error("case \"{case}\": `changed` needs the file's `[[earlier]]`")]
+    ChangedWithoutEarlier { case: String },
     /// Two case files set one setting to different values: a sandbox has one value.
     #[error("the setting `{key}` is set to different values by two case files; a sandbox has one")]
     SettingTwice { key: String },
@@ -282,10 +294,10 @@ pub enum CaseError {
     #[error("case \"{case}\": a scenery case belongs to a demo world; its case file needs a `[demo]` header")]
     SceneryOutsideDemo { case: String },
     /// A scenery case with `[case.expect]`, `[case.map]`, `[case.uninstall]`, `[[case.left-out]]`, `[[case.held]]`,
-    /// `[[case.insight]]` or `[[case.grew]]`: nothing it shows is checked.
+    /// `[[case.insight]]`, `[[case.grew]]` or `[[case.changed]]`: nothing it shows is checked.
     #[error(
         "case \"{case}\": a scenery case is not checked; remove its `expect`, `map`, `uninstall`, `left-out`, \
-         `held`, `insight` and `grew`"
+         `held`, `insight`, `grew` and `changed`"
     )]
     SceneryWithExpectation { case: String },
     /// The `[demo]` header breaks a check; the reason names the field.

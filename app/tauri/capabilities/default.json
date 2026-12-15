@@ -9,6 +9,8 @@
     "allow-start-scan",
     "allow-cancel-scan",
     "allow-get-overview",
+    "allow-get-history",
+    "allow-compare-scans",
     "allow-get-modules",
     "allow-get-findings",
     "allow-get-settings",

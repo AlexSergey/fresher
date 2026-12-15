@@ -1,0 +1,7 @@
+/* The disk over time: a column of the content's width. */
+@layer components {
+  .content {
+    display: grid;
+    gap: var(--space-5);
+  }
+}

@@ -29,6 +29,7 @@ mod folder;
 mod group;
 pub mod growth;
 mod hash;
+pub mod history;
 mod ids;
 mod inside;
 mod insight;

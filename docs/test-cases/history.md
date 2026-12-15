@@ -1,0 +1,63 @@
+# The disk over time and two scans compared
+
+What only a person can see of History (plan 010, part 02): the chart of the used space, the dots, the lines and the
+dashed line, the tiles of the categories, two scans compared, and whether all of it is true on a real home. The
+autotests hold the timeline, the comparison and the screens with a mocked core, and the end-to-end tests hold them with
+the real scanner and a real points file; these cases run them in the real window.
+
+## Setup
+
+From the repository's root, the development build in sandbox mode, for HI-01 to HI-04:
+
+```sh
+rm -rf sandbox/history && npm run dev:sandbox -- history
+```
+
+The sandbox already has four earlier scans in its history. `EXPECTED.md` names their dates, the scan that was not read
+in full, the mark of macOS 15.4 and the folders each case must tell about. It needs no switch of **Settings →
+Permissions**: leave them as they are. HI-05 runs on the real home with `npm run dev`, where every cleanup is a dry run.
+
+Run HI-01 to HI-04 in this order, in one window.
+
+## Cases
+
+### HI-01 The disk over time in a sandbox
+
+Open **History** before scanning. It opens on **Disk over time**: the card "Your disk over time" holds four dots, a
+dashed line between the first two (sixteen days apart), then a solid line through the rest. The mark "macOS 15.4" is
+where the system changed, and the legend says Used space, macOS updated and No scan for more than two weeks. Scan. Open
+History again: five dots, and under the card the tile of **App caches**, which says how much more it takes since the
+oldest scan. No dot is hollow: the scan that was not read in full still read the used space and App caches in full; only
+its choice under Compare two scans says "not read in full". Make the window as narrow as it goes: no size or date is
+cut.
+
+### HI-02 Two scans compared
+
+Under **Compare two scans**, the default pair is the newest scan (**To**) and the scan Clean up counts "since" (**From**).
+Choose the oldest scan as **From**: **Recordings** grew, **Archive** shrank, **App caches** grew. **Drafts** and
+**Interviews** are not there. A note says that macOS was updated in between. Choose the scan that was not read in full
+as **To**: a note says that one of the two scans could not read everything. **From** offers only scans earlier than
+**To**, and **To** only scans later than **From**.
+
+### HI-03 The cleanups tab
+
+On **Clean up**, clean **App caches** first, so History has a cleanup. On History switch to **Cleanups**, open the
+cleanup, and go back with the link: the **Cleanups** tab is shown, not Disk over time. Switch tabs with the arrow keys:
+the focus stays on the tabs.
+
+### HI-04 Ignore and restore
+
+Ignore the folder **Archive** (**Largest**, or **Settings**). Open **History**: Archive is not in the comparison. Restore
+it, and open History again: it is back.
+
+### HI-05 A real Mac
+
+A real home with scans of 0.4.0 and 0.5.0 in its history (the development build has a data folder of its own, so its
+own history must hold such scans). Open **History**.
+
+1. Judge each dot and each line: is the used space at that date what you remember, and does a solid line join only scans
+   that you would compare? A line that is not true is a defect.
+2. The comparison of a week ago: does it say what you remember doing, and what you cleaned in between?
+3. Is 14 days the right gap for a dashed line, and are 12 tiles enough?
+4. A scan of 0.4.0 gives the used space and the folders only: does the note say so?
+5. Note the time to open History and to choose another pair: you must not see a wait.

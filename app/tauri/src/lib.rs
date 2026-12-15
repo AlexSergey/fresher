@@ -97,6 +97,8 @@ fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send
         commands::start_scan,
         commands::cancel_scan,
         commands::get_overview,
+        commands::get_history,
+        commands::compare_scans,
         commands::get_modules,
         commands::get_findings,
         commands::get_settings,

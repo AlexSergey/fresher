@@ -20,7 +20,7 @@ use fresher_core::{
 use fresher_engine::{Engine, ScanMode};
 use fresher_macos::{current_user, protection, user_temp_dir};
 use fresher_sandbox::{
-    AfterCleanup, Case, CaseFile, CaseKind, Expectation, Sandbox, StatedSpace, WorldCommands, generate,
+    AfterCleanup, Case, CaseFile, CaseKind, Earlier, Expectation, Sandbox, StatedSpace, WorldCommands, generate,
 };
 use fresher_store::{DataFolder, FileScanPoints};
 use fresher_testing::{
@@ -174,6 +174,7 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     }
     let map = check_map(name, &file, &engine, &sandbox, &findings)?;
     let growth = crate::growth::check_growth(name, &file, &engine)?;
+    let history = crate::history::check_history(name, &file, &engine)?;
     crate::withheld::check_withheld(name, &file, &engine, &findings)?;
     let trash_before = engine.trash();
     crate::trash::check_before(name, &trash_before)?;
@@ -224,6 +225,9 @@ pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
     }
     if let Some(growth) = growth {
         report["growth"] = growth;
+    }
+    if let Some(history) = history {
+        report["history"] = history;
     }
     if let Some((apps, uninstalls)) = uninstalls {
         report["apps"] = apps;
@@ -284,7 +288,11 @@ impl World {
         let user_temp = user_temp_dir().ok();
         let real = protection(&self.real_home(), &self.real_data(), None, user_temp.as_deref())
             .map_err(|error| failure(name, error))?;
-        let generated = generate(files, &self.folder.path().join(SANDBOX), now, &real, current_user())
+        let filled = files.iter().filter_map(|file| file.tree().ok()).map(|tree| tree.filled_bytes()).sum();
+        let held_less = files.iter().flat_map(CaseFile::earlier).filter_map(Earlier::used_less).max().unwrap_or(0);
+        // The earlier scans' volume is the scan's, before the sandbox's files take any of it.
+        let before = FakeVolumes::default().with_space("/", sandbox_disk(0, filled, held_less));
+        let generated = generate(files, &self.folder.path().join(SANDBOX), now, &real, current_user(), &before)
             .map_err(|error| failure(name, format!("the sandbox cannot be generated: {error}")))?;
         // The autotest offers High, so a file's High positives are checked, unless a file says `high = "withheld"`:
         // it runs as a build that withholds High and proves that such a build offers nothing High.
@@ -306,8 +314,7 @@ impl World {
         let tree_size = sandbox_entries(&tree).iter().map(|entry| entry.logical_size).sum();
         let world = fresher_sandbox::World::read(&generated.sandbox).map_err(|error| failure(name, error))?;
         let commands = Arc::new(world.commands(generated.sandbox.path()));
-        let filled = files.iter().filter_map(|file| file.tree().ok()).map(|tree| tree.filled_bytes()).sum();
-        let ports = fakes((tree_size, filled), &world, &generated.sandbox, Arc::clone(&commands))
+        let ports = fakes((tree_size, filled, held_less), &world, &generated.sandbox, Arc::clone(&commands))
             .ok_or_else(|| failure(name, "the sandbox's world.toml holds no `now`"))?;
         let engine = sandbox_engine(&mode, &self.real_home(), &self.real_data(), ports)
             .map_err(|error| failure(name, format!("sandbox mode does not start: {error}")))?;
@@ -351,16 +358,18 @@ fn leak(id: &str) -> &'static str {
 /// Fakes for every port sandbox mode keeps real: no clock, volume, open file, tool or permission of the machine, and
 /// the running apps, the moment, the access, the installs and the stated facts of the sandbox's `world` (at `sandbox`),
 /// as sandbox mode takes them: the clock stands at the moment the sandbox was generated. The volume holds `tree_size`
-/// bytes of the sandbox's files (`filled` of them real data, which the volume's capacity grows to hold); the programs are the world's `commands`. `None` when the world holds no moment.
+/// bytes of the sandbox's files (`filled` of them real data, which the volume's capacity grows to hold) and `held_less`
+/// more, what the earlier scans held less; the programs are the world's `commands`. `None` when the world holds no
+/// moment.
 fn fakes(
-    (tree_size, filled): (u64, u64),
+    (tree_size, filled, held_less): (u64, u64, u64),
     world: &fresher_sandbox::World,
     sandbox: &Sandbox,
     commands: Arc<WorldCommands>,
 ) -> Option<SandboxPorts> {
     let facts = VolumeFacts { id: VolumeId::new(1), device: 1, case_sensitive: false, used: ByteSize::new(1) };
     let now = world.now()?.duration_since(SystemTime::UNIX_EPOCH).ok()?;
-    let volumes = FakeVolumes::default().with("/", facts).with_space("/", sandbox_disk(tree_size, filled));
+    let volumes = FakeVolumes::default().with("/", facts).with_space("/", sandbox_disk(tree_size, filled, held_less));
     // A demo world's volume is the one the app answers, as in sandbox mode.
     let volumes: Arc<dyn Volumes> = match world.volume() {
         Some(volume) => Arc::new(StatedSpace::new(Arc::new(volumes), volume)),

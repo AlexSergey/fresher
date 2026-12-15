@@ -67,11 +67,8 @@ const ScreenLayer = ({ children, layer, onGone }: ScreenLayerProps): JSX.Element
     }
   }, [mounted]);
 
-  useEffect(() => {
-    if (!layer.open || !layer.arrived) {
-      return;
-    }
-
+  // Where the focus lands, read when the screen arrives or changes.
+  const land = useEffectEvent(() => {
     const from = layer.screen.kind === 'scan' ? layer.screen.from : undefined;
     const fromInsight = layer.screen.kind === 'suggestions' ? layer.screen.fromInsight : undefined;
     const returned =
@@ -81,7 +78,15 @@ const ScreenLayer = ({ children, layer, onGone }: ScreenLayerProps): JSX.Element
     if (!returned) {
       focusHeading(ref.current);
     }
-  }, [layer.open, layer.arrived, layer.screen, ref]);
+  });
+  // A change of History's tab is no new screen: the focus stays on the tab the arrows moved to.
+  const arrival = layer.screen.kind === 'cleanups' ? layer.key : layer.screen;
+
+  useEffect(() => {
+    if (layer.open && layer.arrived) {
+      land();
+    }
+  }, [layer.open, layer.arrived, arrival]);
 
   if (!mounted) {
     return null;

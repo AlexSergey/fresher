@@ -77,7 +77,7 @@ export const CleanupScreen = ({ cleanup: id }: { readonly cleanup: CleanupId }):
   const { show } = useToasts();
   const cleanup = useCleanup(id, (count) => {
     show({ text: t('ui.screen.cleanups.put-back-done', { count: { kind: 'count', value: count } }), tone: 'success' });
-    navigate({ kind: 'cleanups' });
+    navigate({ kind: 'cleanups', tab: 'cleanups' });
   });
   const { detail } = cleanup;
   const summary = detail?.summary;
@@ -91,7 +91,7 @@ export const CleanupScreen = ({ cleanup: id }: { readonly cleanup: CleanupId }):
             <RecoveryHelp />
             <Button
               onClick={() => {
-                navigate({ kind: 'cleanups' });
+                navigate({ kind: 'cleanups', tab: 'cleanups' });
               }}
               variant="ghost"
             >

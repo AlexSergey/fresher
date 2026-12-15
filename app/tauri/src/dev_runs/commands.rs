@@ -43,10 +43,12 @@ pub(crate) const ACTIONS: [&str; 32] = [
 
 /// The commands that only read: never recorded. A test checks every command is in one of the two lists.
 #[cfg_attr(not(test), expect(dead_code, reason = "only the classification test reads it"))]
-pub(crate) const READS: [&str; 25] = [
+pub(crate) const READS: [&str; 27] = [
     "app_info",
     "subscribe",
     "get_overview",
+    "get_history",
+    "compare_scans",
     "get_modules",
     "get_findings",
     "get_settings",

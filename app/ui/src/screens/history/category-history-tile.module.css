@@ -1,0 +1,42 @@
+/* A category over time: the icon badge, the name over the newest value and its change; the small chart under them. */
+@layer components {
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+  }
+
+  .latest,
+  .change {
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .latest {
+    color: var(--text-secondary);
+  }
+
+  .change[data-direction='grew'] {
+    color: var(--accent-text);
+  }
+
+  .change[data-direction='shrank'] {
+    color: var(--level-safe-fg);
+  }
+}

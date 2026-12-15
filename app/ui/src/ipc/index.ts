@@ -28,6 +28,7 @@ import type {
   FindingsQuery,
   FoldersPage,
   FoldersQuery,
+  History,
   IgnoredEntry,
   IgnoreTarget,
   LargestPage,
@@ -48,7 +49,9 @@ import type {
   ReportPaths,
   ReportPreview,
   ReportSaved,
+  ScanComparison,
   ScanId,
+  ScanPair,
   SessionLogState,
   SettingsView,
   SettingUpdate,
@@ -70,6 +73,7 @@ export const COMMANDS = {
   cancelScan: 'cancel_scan',
   checkInsights: 'check_insights',
   clearScanCache: 'clear_scan_cache',
+  compareScans: 'compare_scans',
   confirmCleanup: 'confirm_cleanup',
   demoFinished: 'demo_finished',
   demoPlay: 'demo_play',
@@ -83,6 +87,7 @@ export const COMMANDS = {
   getDiagnostics: 'get_diagnostics',
   getDictionary: 'get_dictionary',
   getFindings: 'get_findings',
+  getHistory: 'get_history',
   getLargest: 'get_largest',
   getLargestFolders: 'get_largest_folders',
   getLargestPlace: 'get_largest_place',
@@ -186,6 +191,10 @@ export const startScan = (): Promise<ScanId> => call('startScan');
 export const cancelScan = (): Promise<void> => call('cancelScan');
 
 export const getOverview = (): Promise<Overview> => call('getOverview');
+
+export const getHistory = (): Promise<History> => call('getHistory', {});
+
+export const compareScans = (pair: ScanPair): Promise<null | ScanComparison> => call('compareScans', { pair });
 
 export const getModules = (): Promise<readonly ModuleInfo[]> => call('getModules');
 

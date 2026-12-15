@@ -7,8 +7,7 @@ use std::sync::Arc;
 use fresher_core::growth::{GrownItem, GrownKind, GrownSince, Growth};
 use fresher_core::{
     Access, AppSummary, AppsQuery, Capability, CleanupId, DangerLevel, Event, GuardedFolder, InstalledApp, LeftOutItem,
-    NodeKind, PastApp, PastCategory, PastEmpty, PastFolder, PastPoint, ScanPoint, Sizes, StateId, SystemPorts,
-    SystemVersion, TextKey, Timestamp,
+    NodeKind, PastPoint, ScanPoint, Sizes, StateId, SystemPorts, SystemVersion, TextKey, Timestamp,
 };
 use fresher_testing::{FakeAccess, FakeCleaner, FakeInstallRecords, FakeInstalledApps, FixedDiskState};
 use serde_json::{Value, json};
@@ -205,35 +204,7 @@ fn left_out(of: &'static str, path: &str, sizes: Sizes) -> LeftOutItem {
 
 /// `point` as the history gives it back, made at `at`.
 fn past(point: &ScanPoint, at: u64) -> PastPoint {
-    let categories = point.categories.iter().map(|category| PastCategory {
-        id: category.id.as_str().into(),
-        revision: category.revision,
-        size: category.size,
-        whole: Some(category.whole),
-        without: category.without,
-    });
-    let empty = point.empty.iter().map(|empty| PastEmpty { id: empty.id.as_str().into(), revision: empty.revision });
-    let apps = point.apps.iter().map(|app| PastApp {
-        id: app.id.as_str().into(),
-        installed: app.installed,
-        size: app.size,
-        data: Some(app.data),
-        without: app.without,
-        names: app.names,
-    });
-    let folders = point.folders.iter().map(|folder| PastFolder {
-        name: folder.name.clone(),
-        size: folder.size,
-        without: folder.without,
-    });
-    PastPoint {
-        at: Timestamp::from_secs(at),
-        macos: point.macos,
-        categories: categories.collect(),
-        empty: empty.collect(),
-        apps: apps.collect(),
-        folders: folders.collect(),
-    }
+    PastPoint { at: Timestamp::from_secs(at), ..PastPoint::from(point) }
 }
 
 /// The history of one scan of [`Home::then`].

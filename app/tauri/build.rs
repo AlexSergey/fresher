@@ -15,6 +15,8 @@ const COMMANDS: &[&str] = &[
     "start_scan",
     "cancel_scan",
     "get_overview",
+    "get_history",
+    "compare_scans",
     "get_modules",
     "get_findings",
     "get_settings",

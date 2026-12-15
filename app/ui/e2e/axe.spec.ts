@@ -732,6 +732,30 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
+    test('History, Disk over time, with a history', async ({ page }) => {
+      await open(page, SCRIPTS.history);
+      await go(page, 'History', 'History');
+      await expect(page.getByRole('region', { name: 'Compare two scans' })).toContainText('Video Studio');
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('History, Disk over time, with one scan', async ({ page }) => {
+      await open(page, SCRIPTS.historyOneScan);
+      await go(page, 'History', 'History');
+      await expect(page.getByText(/^One scan so far\./u)).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('History, Disk over time, with a history that cannot be read', async ({ page }) => {
+      await open(page, SCRIPTS.historyNewer);
+      await go(page, 'History', 'History');
+      await expect(page.getByText('The history of your scans cannot be read')).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
     test('the apps and an app’s page', async ({ page }) => {
       await open(page, SCRIPTS.apps);
       await scan(page, '1.1 GB');
@@ -803,6 +827,7 @@ test.describe('positive cases', () => {
     test('the cleanups and one cleanup', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
       await go(page, 'History', 'History');
+      await page.getByRole('tab', { name: 'Cleanups' }).click();
       await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);

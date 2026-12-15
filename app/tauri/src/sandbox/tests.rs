@@ -64,7 +64,8 @@ impl World {
         fs::create_dir(real.path().join("home")).unwrap();
         let now = SystemTime::UNIX_EPOCH + Duration::from_secs(FIXTURE_NOW);
         let files = [CaseFile::parse(TRIAL).unwrap()];
-        generate(&files, folder.path(), now, &Protection::default(), user(folder.path())).unwrap();
+        generate(&files, folder.path(), now, &Protection::default(), user(folder.path()), &FakeVolumes::default())
+            .unwrap();
         Self { folder, real }
     }
 
@@ -132,8 +133,16 @@ fn installs_sandbox() -> (TempDir, Sandbox) {
 fn sandbox_of(cases: &str) -> (TempDir, Sandbox) {
     let folder = tempfile::tempdir().unwrap();
     let now = SystemTime::UNIX_EPOCH + Duration::from_secs(FIXTURE_NOW);
-    generate(&[CaseFile::parse(cases).unwrap()], folder.path(), now, &Protection::default(), user(folder.path()))
-        .unwrap();
+    let volumes = FakeVolumes::default();
+    generate(
+        &[CaseFile::parse(cases).unwrap()],
+        folder.path(),
+        now,
+        &Protection::default(),
+        user(folder.path()),
+        &volumes,
+    )
+    .unwrap();
     let sandbox = Sandbox::open(folder.path(), user(folder.path())).unwrap();
     (folder, sandbox)
 }

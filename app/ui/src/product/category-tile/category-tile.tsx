@@ -43,7 +43,7 @@ export type CategoryTileProps = {
 const textOf = (key: string): string => tText({ args: {}, key });
 
 // A size stays whole where the line wraps: its number and its unit are held together.
-const wholeSizes = (text: string): string => text.replaceAll(/(\d) (?=(?:[kMGTP]?B|bytes?)\b)/gu, '$1\u00A0');
+export const wholeSizes = (text: string): string => text.replaceAll(/(\d) (?=(?:[kMGTP]?B|bytes?)\b)/gu, '$1\u00A0');
 
 // What the growth says in one line; nothing when neither number has anything to tell.
 const growthLine = ({ by, cleaned, since }: CardGrowth): null | string => {

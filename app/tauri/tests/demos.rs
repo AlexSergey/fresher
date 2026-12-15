@@ -21,6 +21,10 @@ mod harness;
 #[path = "sandboxes/held.rs"]
 mod held;
 #[cfg(test)]
+#[expect(dead_code, reason = "the world scan uses a part of the autotest's helpers")]
+#[path = "sandboxes/history.rs"]
+mod history;
+#[cfg(test)]
 #[path = "sandboxes/insight.rs"]
 mod insight;
 #[cfg(test)]

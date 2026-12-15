@@ -14,7 +14,7 @@ pub fn english(dictionary: &Dictionary, text: &Text) -> Option<String> {
             TextArg::Text(value) => value.clone(),
             TextArg::Count(count) => count.to_string(),
             TextArg::Size(size) => format!("{} bytes", size.bytes()),
-            TextArg::Date(date) => day(*date),
+            TextArg::Date(date) | TextArg::Moment(date) => day(*date),
             TextArg::Path(path) => path.display().to_string(),
         };
         written = written.replace(&format!("{{{name}}}"), &value);

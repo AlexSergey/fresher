@@ -1,0 +1,106 @@
+/* A list of moves in a surface: the heading, then a line each with a thin bar; grew is the accent, shrank is green. */
+@layer components {
+  .list {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-3);
+  }
+
+  .heading {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+  }
+
+  .lines {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .icon {
+    display: flex;
+    width: 24px;
+    flex: none;
+    justify-content: center;
+    color: var(--text-secondary);
+  }
+
+  .what {
+    display: flex;
+    min-width: 0;
+    flex: 2 1 0;
+    flex-direction: column;
+  }
+
+  .name {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kind {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .track {
+    overflow: hidden;
+    height: 6px;
+    flex: 1 1 0;
+    border-radius: var(--radius-full);
+    background-color: var(--border-subtle);
+  }
+
+  .bar {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+  }
+
+  .line[data-direction='grew'] .bar {
+    background: var(--accent-fill);
+  }
+
+  .line[data-direction='shrank'] .bar {
+    background: var(--level-safe-fg);
+  }
+
+  /* A number never wraps and never gets cut: the line takes the room it needs. */
+  .by {
+    min-width: 72px;
+    flex: none;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .line[data-direction='grew'] .by {
+    color: var(--accent-text);
+  }
+
+  .line[data-direction='shrank'] .by {
+    color: var(--level-safe-fg);
+  }
+
+  .more {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+}

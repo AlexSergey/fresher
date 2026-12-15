@@ -110,6 +110,8 @@ pub enum TextArg {
     Count(#[ts(type = "number")] u64),
     Size(ByteSize),
     Date(Timestamp),
+    /// A date with its time, for a scan named by when it ran.
+    Moment(Timestamp),
     Path(PathBuf),
 }
 
@@ -174,6 +176,13 @@ mod tests {
                     r#""size":{"kind":"size","value":5}}}"#,
                 )
             );
+        }
+
+        #[test]
+        fn a_moment_is_serialised_with_its_kind() {
+            let arg = TextArg::Moment(crate::Timestamp::from_secs(1_700_000_000));
+
+            assert_eq!(serde_json::to_string(&arg).unwrap(), r#"{"kind":"moment","value":1700000000}"#);
         }
     }
 }

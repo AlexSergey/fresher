@@ -375,11 +375,12 @@ impl TextForm {
 
 impl ArgForm {
     fn new(arg: &TextArg) -> Self {
+        // A moment is stored with its seconds, as a date is; only its kind is not kept, so it reads back as a date.
         match arg {
             TextArg::Text(text) => Self::Text(text.clone()),
             TextArg::Count(count) => Self::Count(*count),
             TextArg::Size(size) => Self::Size(size.bytes()),
-            TextArg::Date(date) => Self::Date(date.secs()),
+            TextArg::Date(date) | TextArg::Moment(date) => Self::Date(date.secs()),
             TextArg::Path(path) => Self::Path(StoredPath::from(path.as_path())),
         }
     }

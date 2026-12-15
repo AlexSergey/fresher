@@ -65,5 +65,13 @@ describe('translate', () => {
         'Cleaned on Jan 15, 2026',
       );
     });
+
+    it('formats a moment with its date and time', () => {
+      const noon = Date.UTC(2026, 0, 15, 12) / 1000;
+
+      expect(translate(dictionary, text('demo.cleaned', { date: { kind: 'moment', value: noon } }))).toMatch(
+        /^Cleaned on Jan 1[456], 2026.*\d:\d{2}/,
+      );
+    });
   });
 });

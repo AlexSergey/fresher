@@ -2,10 +2,11 @@ import type { Channel } from '@tauri-apps/api/core';
 
 import { mockIPC } from '@tauri-apps/api/mocks';
 
-import type { Event, Refusal } from './bindings.generated';
+import type { Event, Refusal, ScanPair } from './bindings.generated';
 
 import { type CommandKey, COMMANDS } from '.';
 import { AGREEMENT_ACCEPTED } from '../test/agreement';
+import { compareHistoryScans, HISTORY } from '../test/history';
 import { SAMPLE_MEANING, SAMPLE_STORAGE_MAP } from '../test/storage-map';
 
 // What the Rust core answers in a test, by the command keys of src/ipc/index.ts; an answer gets the command's args.
@@ -20,6 +21,12 @@ export const sampleStorageAnswers: Pick<CoreAnswers, 'getStorageMap' | 'getStora
 // `getAgreement` answering an accepted agreement, as the core builds it; spread into `mockCore`.
 export const sampleAgreementAnswers: Pick<CoreAnswers, 'getAgreement'> = {
   getAgreement: () => AGREEMENT_ACCEPTED,
+};
+
+// `getHistory` and `compareScans` answered with the sample history; a pair that is not two of its scans has no answer.
+export const sampleHistoryAnswers: Pick<CoreAnswers, 'compareScans' | 'getHistory'> = {
+  compareScans: (args) => compareHistoryScans((args as { readonly pair: ScanPair }).pair),
+  getHistory: () => HISTORY,
 };
 
 const keyOf = (command: string): CommandKey | undefined =>

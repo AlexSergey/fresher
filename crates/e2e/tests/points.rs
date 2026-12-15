@@ -14,6 +14,7 @@ mod app;
 
 #[cfg(test)]
 #[path = "growth_home/mod.rs"]
+#[expect(dead_code, reason = "the growth flows' home is shared; the points flows scan no home on a disk")]
 mod growth_home;
 
 #[cfg(test)]

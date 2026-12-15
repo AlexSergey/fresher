@@ -6,6 +6,7 @@ export {
   Archive,
   ArrowDownWideNarrow,
   ArrowRight,
+  ChartLine,
   Check,
   ChevronDown,
   ChevronLeft,

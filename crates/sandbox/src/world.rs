@@ -1020,7 +1020,15 @@ mod tests {
     /// `files` generated into a temporary folder, opened.
     fn generated(files: &[CaseFile]) -> (tempfile::TempDir, Sandbox) {
         let folder = tempfile::tempdir().unwrap();
-        generate(files, folder.path(), now(), &Protection::default(), user(folder.path())).unwrap();
+        generate(
+            files,
+            folder.path(),
+            now(),
+            &Protection::default(),
+            user(folder.path()),
+            &fresher_testing::FakeVolumes::default(),
+        )
+        .unwrap();
         let sandbox = Sandbox::open(folder.path(), user(folder.path())).unwrap();
         (folder, sandbox)
     }
@@ -1031,7 +1039,8 @@ mod tests {
 
     /// Generates `files` again into the sandbox at `folder`.
     fn generate_into(folder: &Path, files: &[CaseFile]) {
-        generate(files, folder, now(), &Protection::default(), user(folder)).unwrap();
+        generate(files, folder, now(), &Protection::default(), user(folder), &fresher_testing::FakeVolumes::default())
+            .unwrap();
     }
 
     mod negative {

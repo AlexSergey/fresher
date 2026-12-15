@@ -63,7 +63,13 @@ eight modules that holds each kind of thing a comparison could take for growth, 
 it unchanged, a rescan and a scan eight days later grow by no byte; a broken or newer history changes no scan; a path
 restored since is not told; a real large file is, in its folder, its app and its category, and so is a category proven
 empty before; an app that cannot be read does not silence the caches of the others, and another item that could not be
-judged does, once; a point of 0.4.0 serves folders only). `footprint.rs` also writes a hundred
+judged does, once; a point of 0.4.0 serves folders only) and `history.rs` (History's timeline and two scans compared,
+on the same home on a disk whose space is read, with points written by hand 30 and 8 days before the clock from a first
+real scan: an unchanged home compares to nothing; a file that cannot be read or is newer is a problem and lists no
+scan, one that is not a points file lists none; a folder ignored now leaves the comparison; a real large file is in
+the comparison of its folder, its app and its category; every scan of the file is on the timeline, oldest first,
+dashed across the 22 days and solid across the 8; a point of 0.4.0 gives the used space only). `footprint.rs` also
+writes a hundred
 cleanups of a hundred items through the real journal.
 
 ## Where things live
@@ -395,6 +401,13 @@ cleanups of a hundred items through the real journal.
   the line of an app's row; a put back from History after which the overview is asked again and less counts as cleaned.
   The card's one stop is reached by Tab (`e2e/keyboard.spec.ts`); the card, a tile and an app's row are photographed
   alone.
+- **History's flows** (plan 010, `e2e/history.spec.ts`, the scripts `history`, `historyOneScan` and `historyNewer` over
+  the data of `src/test/history.ts`; `compare_scans` answers from it, nothing moved from its first scan): History opens
+  on Disk over time with the chart, its mark and its gap, a category's tile and the comparison; another From asks for
+  its comparison; Cleanups and back. Nothing remembered, one scan and a newer file each show their state. The tabs are
+  one stop the arrows move, and Tab goes on to From and To (`e2e/keyboard.spec.ts`); axe checks the tab with a
+  history, one scan and a problem; the baselines are `history-disk.png`, `history-one-scan.png`, `history-problem.png`
+  and `history-narrow.png` (900 px).
 - **Suggestions' flows** (plans 061 and 064, `e2e/suggestions.spec.ts`, locators in `e2e/support/suggestions.ts`; the
   helper `openSection` opens a section by its tab and waits for it): no count
   and the scan hint before a scan; the calm card, no count and no tile on Clean up when nothing is suggested; one
@@ -899,6 +912,12 @@ The case files:
   tile of the app's cache says it grew. Growth under 100 MB is never told, so the files are real: about 315 MB on the
   disk. No case states an access, so nothing is passed over and an app's data is known in full
   (`npm run dev:sandbox -- growth`).
+- `history.toml`: History's Disk over time (plan 010), with every module (the Debug group ignored): the sandbox already
+  has four scans in its history (`[[earlier]]`), 40, 24, 12 and 3 days old, each on the sandbox's volume less what it
+  did not hold then (`used_less`), the third partial, macOS updated between the first two. Once you scan, the chart has
+  five dots, a dashed line between the first two (16 days) and the mark macOS 15.4. The comparison of the oldest scan
+  and yours says a folder grew and one shrank and that the app's cache took more space; a folder new since then and one
+  it read in part are not compared. About 320 MB on the disk (`npm run dev:sandbox -- history`).
 
 A case file's paths are its own across every case file, so `npm run sandbox -- all` can write them into one sandbox;
 a file that writes a path an earlier file wrote is left out of `all` whole, named on stderr and in `EXPECTED.md`, and is
@@ -988,6 +1007,15 @@ the file's `[[case.grew]]` say with `shown = true`; one that says `shown = false
 the cleanup each cleaned category tells no growth any more, and its `cleaned` is the size of its items. The report holds
 `growth` only for such a file; for every other one the overview must tell no growth.
 
+A case file with earlier scans is checked for its history too (plan 010, `app/tauri/tests/sandboxes/history.rs`): after
+the scan `get_history` has one scan per earlier scan and one for the sandbox's, the used space linked to the scan before
+when both have a volume (dashed further apart than 14 days), macOS marked where it changed, and a tile for each category
+a `[[case.changed]]` shows; `compare_scans` of the oldest scan and the sandbox's lists every `[[case.changed]]` that is
+shown, in its direction, and none that is not. The autotest's volume holds the largest `used_less` beside the 64 MiB, so
+an earlier volume uses no less than nothing. The report holds `history` (the count of scans, their links, marks and
+partial ones, the tiles and their changes, the comparison's lines and notes, the notes of the pair History starts with;
+no byte of the volume) only for a file with several earlier scans.
+
 ### The case file
 
 ```toml
@@ -999,9 +1027,11 @@ module = "trial"    # the module the autotest registers (absent: every module of
 swap = 2147483648   # optional: the swap in use
 update = 3221225472 # optional: a macOS update waiting in the start-up disk's `Update` volume
 
-[earlier]           # optional: a scan the sandbox already has in its history (absent: none)
-age = "8d"          # before the sandbox's moment, in the words of a file's `age`
+[earlier]           # optional: a scan the sandbox already has in its history (absent: none); `[[earlier]]` lists several
+age = "8d"          # before the sandbox's moment, in the words of a file's `age`; two scans of one age are refused
 macos = "15.3"      # optional: the macOS version it ran on
+used_less = 6000000000   # optional: the disk then held this many bytes fewer than the sandbox's volume now (absent: no volume)
+partial = false     # optional: the scan's outcome was partial
 [[earlier.app]]     # an installed app it saw
 id = "com.example.Recorder"
 name = "Recorder"
@@ -1053,6 +1083,11 @@ line = "folded"              # optional: in-view | folded, how Suggestions shows
 kind = "folder"              # app | folder | category
 name = "Recordings"          # the app's or the folder's name, or the category's id
 shown = true                 # whether the first overview after the scan says it grew
+[[case.changed]]             # optional, on any case of a file with earlier scans
+kind = "folder"              # app | folder | category
+name = "Recordings"          # the app's or the folder's name, or the category's id
+direction = "grew"           # grew | shrank
+shown = true                 # whether the comparison of the oldest earlier scan and the sandbox's lists it
 [case.map]                   # optional, on any case
 part = "explained"           # explained (a positive) | your-folders (a negative)
 at = "home/work/Sample app cache"   # optional: by default the folder of the case's first file
@@ -1212,9 +1247,13 @@ scan keeps out. The exception is a folder the world states `access` for: the sta
 place in `home/` to the engine's coverage, which decides it as on a Mac (walked when granted, tried once its switch is
 on when not asked, skipped when denied); the real home's places stay avoided whatever the world says.
 
-A case file's `[earlier]` header is one scan point, written by the generator into the history of the sandbox's data
-folder (`points.jsonl`, through the app's own store) before the app starts: a completed scan of 0.4.0, `age` before the
-sandbox's `now`, with nothing ignored, no volume and no module. It is written only when there is no history yet, so a
+A case file's `[earlier]` header is one scan point, and each table of its `[[earlier]]` list one more, written by the
+generator into the history of the sandbox's data folder (`points.jsonl`, through the app's own store) before the app
+starts, oldest first, in one go: a scan of 0.4.0, `age` before the sandbox's `now`, completed unless it says `partial`,
+with nothing ignored and no module. Without `used_less` it has no volume; with it, its volume is the one the generator
+is given for the sandbox's home (the Mac's for `npm run sandbox`, a fake one in the autotest), less `used_less` in used
+and more in free, so its capacity is that of the sandbox's own scan and the line joins it; a `used_less` larger than
+the volume's used space is refused, naming it. It is written only when there is no history yet, so a
 sandbox opened or generated again keeps its own; in `npm run sandbox -- all` the first file's is taken. The rules of the
 comparison are the app's and never bent for it: an app is compared only while its data folders have the names the
 header gives (the engine and the generator make the number of the names with one function, `fresher_core::data_names`),
@@ -1222,8 +1261,9 @@ a category only with its module's own revision (checked when the file is), and t
 ignored or passed over for lack of access. So a file that expects a growth ignores nothing in it and states no `access`,
 and writes nothing in `Library/Containers` or `Library/Group Containers`, which sandbox mode keeps out of: every app's
 data would be partial. Refused when read: an unknown key, an age that is not in the past, an id the core refuses, a
-folder that is not one plain name, a `[[case.grew]]` in a file without the header. `EXPECTED.md` names the day of the
-earlier scan in its header and has one line per `[[case.grew]]`.
+folder that is not one plain name, a `[[case.grew]]` or `[[case.changed]]` in a file without the header. `EXPECTED.md`
+names the day of the earlier scan in its header (with several, their days and what the chart draws once you scan: the
+dots, the dashed lines and the marks of macOS) and has one line per `[[case.grew]]` and per `[[case.changed]]`.
 
 A case file may say `high = "withheld"` beside `feature` and `module` (any other value is refused with the file's parse
 error): the autotest then runs it with High withheld, as a build that withholds High does, instead of offered.

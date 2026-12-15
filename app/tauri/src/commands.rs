@@ -3,6 +3,7 @@
 //! returns a `Refusal`: the engine's error with the text the UI shows for it.
 #![expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state and inputs by value")]
 
+use fresher_core::history::{History, ScanComparison, ScanPair};
 use fresher_core::{
     AccessStatus, AgreementView, AppInfo, Build, BuildFlags, Capability, CleanupDetail, CleanupId, CleanupItemRef,
     CleanupPlanView, CleanupSelection, CleanupsPage, CleanupsQuery, Confirmation, Dictionary, Event, FindingId,
@@ -52,6 +53,18 @@ pub(crate) fn cancel_scan(engine: State<'_, Engine>) -> Result<(), Refusal> {
 #[tauri::command(async)]
 pub(crate) fn get_overview(engine: State<'_, Engine>) -> Result<Overview, Refusal> {
     engine.overview().map_err(Refusal::from)
+}
+
+/// Every scan kept, the disk and the categories over time; read now, when History's tab opens.
+#[tauri::command(async)]
+pub(crate) fn get_history(engine: State<'_, Engine>) -> History {
+    engine.history()
+}
+
+/// Two scans compared; `None` when the history no longer has one of them.
+#[tauri::command(async)]
+pub(crate) fn compare_scans(engine: State<'_, Engine>, pair: ScanPair) -> Option<ScanComparison> {
+    engine.compare_scans(pair)
 }
 
 #[tauri::command(async)]
@@ -618,6 +631,26 @@ mod tests {
                 Err(Refusal::from(CommandError::UnknownLocale { locale: "fr".into() }))
             );
         }
+
+        #[test]
+        fn get_history_without_a_points_file_has_no_scan_and_no_problem() {
+            let shell = Shell::new();
+
+            let history = crate::commands::get_history(shell.engine());
+
+            assert_eq!((history.problem, history.scans.len(), history.pair), (None, 0, None));
+        }
+
+        #[test]
+        fn compare_scans_of_times_not_kept_answers_null() {
+            let shell = Shell::new();
+            let pair = fresher_core::history::ScanPair {
+                from: fresher_core::Timestamp::from_secs(1),
+                to: fresher_core::Timestamp::from_secs(2),
+            };
+
+            assert_eq!(crate::commands::compare_scans(shell.engine(), pair), None);
+        }
     }
 
     mod positive {
@@ -955,6 +988,35 @@ mod tests {
             let shell = Shell::with_access(Arc::new(FakeAccess::with(&[])));
 
             assert_eq!(open_website(shell.engine()), Ok(()));
+        }
+
+        #[test]
+        fn get_history_lists_the_scans_of_the_points_file() {
+            use fresher_core::{ByteSize, PointOutcome, PointRest, ScanPoint, ScanPoints, Timestamp};
+
+            let shell = Shell::new();
+            let points = fresher_store::FileScanPoints::new(&shell.data_folder());
+            for at in [1_000, 2_000] {
+                let point = ScanPoint {
+                    at: Timestamp::from_secs(at),
+                    app_version: "0.5.0".into(),
+                    macos: None,
+                    outcome: PointOutcome::Completed,
+                    volume: None,
+                    categories: Vec::new(),
+                    empty: Vec::new(),
+                    modules: Vec::new(),
+                    apps: Vec::new(),
+                    folders: Vec::new(),
+                    rest: PointRest { apps: ByteSize::new(0), folders: ByteSize::new(0) },
+                };
+                points.append(&point).unwrap();
+            }
+
+            let history = crate::commands::get_history(shell.engine());
+
+            let times: Vec<u64> = history.scans.iter().map(|scan| scan.at.secs()).collect();
+            assert_eq!((history.problem, times), (None, vec![1_000, 2_000]));
         }
     }
 }

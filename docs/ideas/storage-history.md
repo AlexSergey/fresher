@@ -7,10 +7,10 @@ Apple's backup.
 [010](../plans/010-history/readme.md), for 0.5.0, reads them.
 
 **Built** (plan 010, growth): after a scan, Clean up and Apps say which apps, folders and categories grew since an earlier
-scan, by how much and since when; a macOS update in between is named; each point keeps the macOS version. **Next in plan
-010, not designed yet**: the charts and the comparison of two dates. **Still the idea**: everything below that needs whole
-states kept, the comparison down to folders first, which is not in 0.5.0, and what grew across a macOS update, part by
-part.
+scan, by how much and since when; a macOS update in between is named; each point keeps the macOS version. **Built**
+(plan 010, charts): History shows the used space and each category over time, and compares any two scans. **Still the
+idea**: everything below that needs whole states kept, the comparison down to folders first, which is not in 0.5.0,
+and what grew across a macOS update, part by part.
 
 ## Problem
 

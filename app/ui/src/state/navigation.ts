@@ -2,6 +2,9 @@ import { createContext, use, useSyncExternalStore } from 'react';
 
 import type { AppId, CategoryId, CleanupId, LargestScreen, ModuleId, SettingKey } from '../ipc/bindings.generated';
 
+// The tabs of History: the disk over time (without a tab, the one History opens on) and the cleanups.
+export type HistoryTab = 'cleanups' | 'disk';
+
 // The tabs of Settings' Ignored section.
 export type IgnoredTab = 'groups' | 'items' | 'modules';
 
@@ -13,9 +16,9 @@ export type Navigation = {
 
 // The screen the app shows; no router: the app frame renders the one that is current. `category` is a category's
 // details, opened from its card on Scan; Scan's `from` is the category whose details the user comes back from, so the
-// focus returns to that card. `cleanups` is the history of cleanups, `cleanup` one of them, `largest` the largest files
-// and folders, `suggestions` what Fresher suggests (`fromInsight`: the tool's card to return the focus to,
-// `module/identity`), `apps` the installed apps and `app` one of them.
+// focus returns to that card. `cleanups` is History, on a `tab` (the disk over time without one), `cleanup` one of
+// them, `largest` the largest files and folders, `suggestions` what Fresher suggests (`fromInsight`: the tool's card
+// to return the focus to, `module/identity`), `apps` the installed apps and `app` one of them.
 // Settings opens on a page (General without one); `tab` opens its Ignored page on that tab; `focus` is the setting
 // whose control takes the focus.
 export type Screen =
@@ -27,7 +30,7 @@ export type Screen =
   | { readonly fromInsight?: string; readonly kind: 'suggestions' }
   | { readonly identity: string; readonly kind: 'insight'; readonly module: ModuleId }
   | { readonly kind: 'apps' }
-  | { readonly kind: 'cleanups' }
+  | { readonly kind: 'cleanups'; readonly tab?: HistoryTab }
   | { readonly kind: 'largest' }
   | { readonly kind: 'review' };
 
@@ -115,4 +118,12 @@ export const useScreen = (
   const navigation = useNavigation();
 
   return screenToShow(useSyncExternalStore(navigation.subscribe, navigation.getScreen), categories, insights, largest);
+};
+
+// The tab History shows: the disk over time unless a tab is asked for. History is open only on `cleanups`.
+export const useHistoryTab = (): HistoryTab => {
+  const navigation = useNavigation();
+  const screen = useSyncExternalStore(navigation.subscribe, navigation.getScreen);
+
+  return screen.kind === 'cleanups' ? (screen.tab ?? 'disk') : 'disk';
 };

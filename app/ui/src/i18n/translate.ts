@@ -8,12 +8,16 @@ const pluralRules = new Intl.PluralRules('en');
 const countFormat = new Intl.NumberFormat('en');
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
+const momentFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+
 const formatArg = (arg: TextArg): string => {
   switch (arg.kind) {
     case 'count':
       return countFormat.format(arg.value);
     case 'date':
       return dateFormat.format(new Date(arg.value * 1000));
+    case 'moment':
+      return momentFormat.format(new Date(arg.value * 1000));
     case 'path':
     case 'text':
       return arg.value;

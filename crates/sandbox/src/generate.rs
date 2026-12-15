@@ -5,10 +5,13 @@ use std::os::unix::fs::MetadataExt as _;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
-use fresher_core::{Protection, SANDBOX_MARKER, SANDBOX_SIGNATURE, SettingsStore as _, StoredSettings, expand_home};
+use fresher_core::{
+    Protection, SANDBOX_MARKER, SANDBOX_SIGNATURE, SettingsStore as _, StoredSettings, Volumes, expand_home,
+};
 use fresher_store::{DataFolder, FileSettingsStore};
 use fresher_testing::{FixtureError, TreeDescription, laid_out};
 
+use crate::earlier::write_history;
 use crate::expected::checklist;
 use crate::layout::{CHECKLIST, DATA_FOLDER, PARTS, WORLD, canonical_folder, holds_marker};
 use crate::{CaseFile, DemoAgreement, DemoOnboarding, Sandbox, SandboxError, World, merged_settings};
@@ -25,7 +28,8 @@ pub struct Generated {
 /// Writes the case files `files` into the sandbox folder `into`: the marker (the signature, then a line naming the
 /// case files), the layout, every case's tree (its ages counted back from `now`), `EXPECTED.md` and `world.toml` (`now`,
 /// the running apps the cases declare and the facts their files state). A demo world is generated at its own `now`
-/// (`Demo::now`), which the caller passes.
+/// (`Demo::now`), which the caller passes. The earlier scans of the history take their volume from the one `volumes`
+/// answers for the sandbox, as the app will read it: the Mac's, or a test's fake.
 ///
 /// Refuses a folder that `real_protection` (the real Mac's list) refuses, that is a link or reached through one inside
 /// the sandbox, or that is not empty and holds no valid marker of `user`. On a sandbox it made before it tops up:
@@ -38,8 +42,9 @@ pub fn generate(
     now: SystemTime,
     real_protection: &Protection,
     user: u32,
+    volumes: &dyn Volumes,
 ) -> Result<Generated, SandboxError> {
-    generate_leaving_out(files, &[], into, now, real_protection, user)
+    generate_leaving_out(files, &[], into, now, real_protection, user, volumes)
 }
 
 /// A case file `all` leaves out whole, because it writes a path an earlier file wrote.
@@ -87,6 +92,7 @@ pub fn generate_leaving_out(
     now: SystemTime,
     real_protection: &Protection,
     user: u32,
+    volumes: &dyn Volumes,
 ) -> Result<Generated, SandboxError> {
     let tree = merged_tree(files)?;
     let mut settings = merged_settings(files).map_err(|source| SandboxError::Case { source })?;
@@ -107,8 +113,8 @@ pub fn generate_leaving_out(
     write_plain(&sandbox.world(), &World::of(files, now)?.text()?)?;
     write_settings(&sandbox, settings)?;
     // One history per sandbox: the first file's that states one.
-    if let Some(earlier) = files.iter().find_map(CaseFile::earlier) {
-        earlier.write(&sandbox, now)?;
+    if let Some(earlier) = files.iter().map(CaseFile::earlier).find(|earlier| !earlier.is_empty()) {
+        write_history(earlier, &sandbox, now, volumes)?;
     }
     let strangers = strangers(sandbox.path(), &own)?;
     Ok(Generated { sandbox, strangers })
@@ -395,8 +401,15 @@ name = "Mine"
 
     /// Generates `files` into `into` with no protection.
     fn run(files: &[CaseFile], into: &Path) -> Result<Vec<PathBuf>, SandboxError> {
-        generate(files, into, now(), &Protection::default(), user(std::env::temp_dir().as_path()))
-            .map(|generated| generated.strangers)
+        generate(
+            files,
+            into,
+            now(),
+            &Protection::default(),
+            user(std::env::temp_dir().as_path()),
+            &fresher_testing::FakeVolumes::default(),
+        )
+        .map(|generated| generated.strangers)
     }
 
     mod negative {
@@ -453,7 +466,9 @@ name = "Mine"
             let whole = Protection::new(vec![], vec![target.clone()], vec![]).unwrap();
 
             for into in [target.clone(), target.parent().unwrap().to_path_buf()] {
-                let error = generate(&[trial()], &into, now(), &whole, user(&target)).unwrap_err();
+                let error =
+                    generate(&[trial()], &into, now(), &whole, user(&target), &fresher_testing::FakeVolumes::default())
+                        .unwrap_err();
 
                 assert!(matches!(error, SandboxError::Protected { .. }), "{}", into.display());
             }
@@ -468,7 +483,9 @@ name = "Mine"
             let never = Protection::new(vec![documents.clone()], vec![], vec![]).unwrap();
 
             let into = documents.join("x");
-            let error = generate(&[trial()], &into, now(), &never, user(home.path())).unwrap_err();
+            let error =
+                generate(&[trial()], &into, now(), &never, user(home.path()), &fresher_testing::FakeVolumes::default())
+                    .unwrap_err();
 
             assert!(matches!(error, SandboxError::Protected { .. }));
             assert!(!into.exists());
@@ -559,6 +576,7 @@ name = "Mine"
                 now(),
                 &Protection::default(),
                 user(std::env::temp_dir().as_path()),
+                &fresher_testing::FakeVolumes::default(),
             )
             .unwrap()
             .strangers;
@@ -841,7 +859,15 @@ age = "3d"
             let folder = tempfile::tempdir().unwrap();
             let now = world.demo().unwrap().now();
 
-            generate(&[world], folder.path(), now, &Protection::default(), user(folder.path())).unwrap();
+            generate(
+                &[world],
+                folder.path(),
+                now,
+                &Protection::default(),
+                user(folder.path()),
+                &fresher_testing::FakeVolumes::default(),
+            )
+            .unwrap();
 
             let day = std::time::Duration::from_hours(24);
             for (path, age) in [

@@ -865,6 +865,7 @@ test.describe('positive cases', () => {
     test('the cleanups', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
       await go(page, 'History', 'History');
+      await page.getByRole('tab', { name: 'Cleanups' }).click();
       await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
       await looksTheSame(page, 'cleanups.png');
@@ -873,14 +874,53 @@ test.describe('positive cases', () => {
     test('no cleanup yet', async ({ page }) => {
       await open(page, SCRIPTS.cleanupsEmpty);
       await go(page, 'History', 'History');
+      await page.getByRole('tab', { name: 'Cleanups' }).click();
       await expect(page.getByText('Nothing cleaned yet')).toBeVisible();
 
       await looksTheSame(page, 'cleanups-empty.png');
     });
 
+    test('the disk over time', async ({ page }) => {
+      await open(page, SCRIPTS.history);
+      await go(page, 'History', 'History');
+      await expect(page.getByRole('region', { name: 'Compare two scans' })).toContainText('Video Studio');
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'history-disk.png');
+    });
+
+    test('the disk over time with one scan', async ({ page }) => {
+      await open(page, SCRIPTS.historyOneScan);
+      await go(page, 'History', 'History');
+      await expect(page.getByText(/^One scan so far\./u)).toBeVisible();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'history-one-scan.png');
+    });
+
+    test('a history that cannot be read', async ({ page }) => {
+      await open(page, SCRIPTS.historyNewer);
+      await go(page, 'History', 'History');
+      await expect(page.getByText('The history of your scans cannot be read')).toBeVisible();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'history-problem.png');
+    });
+
+    test('the disk over time in a narrow window', async ({ page }) => {
+      await page.setViewportSize({ height: 800, width: 900 });
+      await open(page, SCRIPTS.history);
+      await go(page, 'History', 'History');
+      await expect(page.getByRole('region', { name: 'Compare two scans' })).toContainText('Video Studio');
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'history-narrow.png');
+    });
+
     test('one cleanup', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
       await go(page, 'History', 'History');
+      await page.getByRole('tab', { name: 'Cleanups' }).click();
       await page.getByRole('button', { name: /^Cleanup of Jan 2, 2025/ }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Cleanup of Jan 2, 2025' })).toBeFocused();
       await expect(page.getByRole('list', { name: 'The items of this cleanup' })).toContainText('editor-cache');
@@ -891,6 +931,7 @@ test.describe('positive cases', () => {
     test('a cleanup Fresher quit during', async ({ page }) => {
       await open(page, SCRIPTS.cleaning);
       await go(page, 'History', 'History');
+      await page.getByRole('tab', { name: 'Cleanups' }).click();
       await page.getByRole('button', { name: /^Cleanup of Dec 31, 2024/ }).click();
       await expect(page.getByText(/Items marked Unknown may be in the Trash/)).toBeVisible();
 

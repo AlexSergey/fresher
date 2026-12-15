@@ -126,7 +126,7 @@ fn without_paths(text: &Text) -> Text {
                 && match arg {
                     TextArg::Path(_) => false,
                     TextArg::Text(value) => !value.contains('/'),
-                    TextArg::Count(_) | TextArg::Size(_) | TextArg::Date(_) => true,
+                    TextArg::Count(_) | TextArg::Size(_) | TextArg::Date(_) | TextArg::Moment(_) => true,
                 }
         })
         .fold(Text::new(text.key().clone()), |kept, (name, arg)| kept.with(name.clone(), arg.clone()))

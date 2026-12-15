@@ -1,4 +1,5 @@
 import type { Segment } from './segment';
+import type { TimelinePoint } from './timeline-chart/geometry';
 
 // Segments for the charts' stories: what a scan of a developer's Mac might find, largest first.
 export const STORY_SEGMENTS: readonly Segment[] = [
@@ -18,3 +19,41 @@ export const STORY_SEGMENTS: readonly Segment[] = [
 
 // The sum of the story segments.
 export const STORY_TOTAL = STORY_SEGMENTS.reduce((sum, { value }) => sum + value, 0);
+
+const DAY = 86_400;
+const STORY_START = 1_764_000_000;
+const GB = 1_000_000_000;
+
+const scan = (
+  day: number,
+  gigabytes: null | number,
+  link: TimelinePoint['link'] = 'joined',
+  hollow = false,
+): TimelinePoint => ({
+  at: STORY_START + day * DAY,
+  bytes: gigabytes === null ? null : gigabytes * GB,
+  hollow,
+  link,
+});
+
+// Ten scans over 60 days of a disk that fills: one gap (dashed), one break (not joined), one partial (hollow) value.
+export const STORY_TIMELINE: readonly TimelinePoint[] = [
+  scan(0, 300, 'none'),
+  scan(4, 306),
+  scan(9, 318),
+  scan(15, 322),
+  scan(24, 340, 'gap'),
+  scan(31, 336),
+  scan(38, 388, 'none'),
+  scan(45, 350, 'joined', true),
+  scan(52, 396, 'none'),
+  scan(60, 412),
+];
+
+// The mark on the story timeline: the day macOS was updated.
+export const STORY_TIMELINE_MARKS = [{ at: STORY_START + 38 * DAY, label: 'macOS 27.2' }] as const;
+
+export const STORY_TIMELINE_SPAN = { first: STORY_START, last: STORY_START + 60 * DAY } as const;
+
+// A single scan: one dot, in the middle.
+export const STORY_TIMELINE_ONE: readonly TimelinePoint[] = [scan(30, 350, 'none')];

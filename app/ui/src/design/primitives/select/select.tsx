@@ -53,8 +53,9 @@ export const Select = <T extends string>({
         }}
         value={value}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
+        {options.map((option, index) => (
+          // Two options may share a value (two scans in one second), so the place keeps the keys apart.
+          <option key={`${option.value}-${String(index)}`} value={option.value}>
             {option.label}
           </option>
         ))}

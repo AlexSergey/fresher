@@ -47,7 +47,9 @@ pub(crate) fn demo(
         .map(Demo::now)
         .ok_or_else(|| format!("{}: not a demo world: it has no [demo] header", world_path.display()))?;
     let into = claim(into, root, scenario, user)?;
-    let generated = generate(&[world], &into, now, protection, user).map_err(|error| error.to_string())?;
+    // A demo world states no earlier scan: the Mac's volume is never read for it.
+    let generated = generate(&[world], &into, now, protection, user, &fresher_macos::MacVolumes::new())
+        .map_err(|error| error.to_string())?;
     Ok(DemoWritten { world: played.world, folder: generated.sandbox.path().to_path_buf() })
 }
 

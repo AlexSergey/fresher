@@ -189,6 +189,16 @@ mod negative {
     }
 
     #[test]
+    fn a_line_without_a_volume_is_a_past_point_without_one() {
+        let folder = Folder::new();
+        folder.write(&[HEADER, &line(&point(1, 5))].concat());
+
+        let past = folder.points().past().unwrap();
+
+        assert_eq!(past[0].volume, None);
+    }
+
+    #[test]
     fn a_broken_line_is_in_no_past() {
         let folder = Folder::new();
         folder.write(&[HEADER, &line(&point(1, 5)), b"{\"at\":2,\n", &line(&point(3, 5))].concat());
@@ -479,7 +489,7 @@ mod negative {
 mod positive {
     use fresher_core::{
         BundleId, ByteSize, CategoryId, ModuleId, PastApp, PastCategory, PastEmpty, PastFolder, PastPoint, PointFolder,
-        PointSize, ScanPoint, ScanPoints, SystemVersion, TOP_APPS, TOP_FOLDERS, Timestamp,
+        PointOutcome, PointSize, PointVolume, ScanPoint, ScanPoints, SystemVersion, TOP_APPS, TOP_FOLDERS, Timestamp,
     };
 
     use super::{Folder, HEADER, full_point, line, point, size, times};
@@ -607,6 +617,12 @@ mod positive {
             PastPoint {
                 at: Timestamp::from_secs(1_700_000_000),
                 macos: Some(version),
+                outcome: PointOutcome::Partial,
+                volume: Some(PointVolume {
+                    used: ByteSize::new(300),
+                    free: ByteSize::new(700),
+                    capacity: ByteSize::new(1_000),
+                }),
                 categories: vec![PastCategory {
                     id: caches,
                     revision: 2,
@@ -617,6 +633,7 @@ mod positive {
                 empty: vec![PastEmpty { id: logs, revision: 3 }],
                 apps: vec![PastApp {
                     id: "com.example.Editor".into(),
+                    name: "Editor \"Pro\"\nTwo".into(),
                     installed: false,
                     size: size(25, false),
                     data: Some(size(20, true)),
@@ -626,6 +643,29 @@ mod positive {
                 folders: vec![PastFolder { name: "Library".into(), size: size(90, false), without: Some(8) }],
             }
         );
+    }
+
+    #[test]
+    fn past_gives_the_volume_the_outcome_and_the_apps_names() {
+        let folder = Folder::new();
+        folder.points().append(&full_point()).unwrap();
+
+        let past = folder.points().past().unwrap();
+
+        let volume = PointVolume { used: ByteSize::new(300), free: ByteSize::new(700), capacity: ByteSize::new(1_000) };
+        assert_eq!((past[0].outcome, past[0].volume), (PointOutcome::Partial, Some(volume)));
+        assert_eq!(past[0].apps[0].name, "Editor \"Pro\"\nTwo");
+    }
+
+    #[test]
+    fn a_line_of_the_older_form_is_of_the_older_form_once_read() {
+        let folder = Folder::new();
+        let old = b"{\"at\":7,\"app\":\"0.4.0\",\"outcome\":\"completed\",\"volume\":null,\"categories\":[{\"id\":\"demo.caches\",\"revision\":1,\"name\":\"Caches\",\"kind\":\"cache\",\"module\":\"demo\",\"size\":{\"bytes\":40,\"partial\":false}}],\"modules\":[],\"apps\":[],\"folders\":[],\"rest\":{\"apps\":0,\"folders\":0}}\n";
+        folder.write(&[HEADER, old.as_slice()].concat());
+
+        let past = folder.points().past().unwrap();
+
+        assert!(past[0].is_older_form());
     }
 
     #[test]

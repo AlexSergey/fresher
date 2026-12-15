@@ -2,9 +2,10 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::SystemTime;
 
+use fresher_core::history::HistoryRules;
 use fresher_core::{
     Access, Capability, ChoiceView, DangerLevel, Dictionary, HighLevel, InsightSection, LeftOutKind, ModuleId, Sizes,
-    SkipCode, Timestamp, UninstallChoice, core_dictionary, step_key,
+    SkipCode, SystemVersion, Timestamp, UninstallChoice, core_dictionary, step_key,
 };
 use fresher_diagnostics::utc_date;
 use fresher_testing::{AppBundle, Stated, StatedFlag, StatedKind, StatedOwner};
@@ -14,9 +15,9 @@ use crate::stated_process::StatedProcess;
 use crate::stated_system::StatedSystem;
 use crate::world::folder_name;
 use crate::{
-    AfterCleanup, Case, CaseFile, CaseKind, Earlier, Expectation, GrewExpectation, GrewKind, HeldExpectation,
-    InsightExpectation, LargestExpectation, LeftOutExpectation, MapExpectation, MapPartName, Shown, SuggestionLine,
-    Uninstall, UninstallExpectation,
+    AfterCleanup, Case, CaseFile, CaseKind, ChangedDirection, ChangedExpectation, Earlier, Expectation,
+    GrewExpectation, GrewKind, HeldExpectation, InsightExpectation, LargestExpectation, LeftOutExpectation,
+    MapExpectation, MapPartName, Shown, SuggestionLine, Uninstall, UninstallExpectation,
 };
 
 /// The header's sentence on the agreement every fresh sandbox asks for before its first cleanup.
@@ -59,9 +60,8 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
     if let Some(system) = files.iter().find_map(CaseFile::system) {
         let _ = write!(text, "{}", system_sentence(system));
     }
-    let earlier = files.iter().find_map(CaseFile::earlier);
-    let since = earlier.map(|earlier| day(earlier.at(now))).unwrap_or_default();
-    text.extend(earlier.map(|earlier| earlier_sentence(earlier, &since)));
+    let (header, since, oldest) = earlier_header(files, now);
+    text.push_str(&header);
     if files.len() > 1 {
         let named: Vec<String> =
             files.iter().filter(|file| sets_the_world(file)).map(|file| format!("`{}`", file.feature())).collect();
@@ -132,7 +132,7 @@ pub(crate) fn checklist(files: &[CaseFile], left_out: &[LeftOutFile], sandbox: &
                 }
                 let _ = writeln!(text, "  - {}", uninstall_sentence(uninstall, case, texts.as_ref()));
             }
-            write_insights_and_grown(&mut text, case, &since);
+            write_insights_and_changes(&mut text, case, &since, &oldest);
         }
     }
     if !left_out.is_empty() {
@@ -171,13 +171,17 @@ fn write_left_out_and_held(text: &mut String, case: &Case) {
     }
 }
 
-/// One line for each insight the case expects, and for each thing it expects to have grown, or not, since `since`.
-fn write_insights_and_grown(text: &mut String, case: &Case, since: &str) {
+/// One line for each insight the case expects, for each thing it expects to have grown, or not, since `since`, and for
+/// each it expects the comparison from the oldest scan, of the day `oldest`, to tell, or not.
+fn write_insights_and_changes(text: &mut String, case: &Case, since: &str, oldest: &str) {
     for insight in case.insights() {
         let _ = writeln!(text, "  - {}", insight_sentence(insight));
     }
     for grew in case.grew() {
         let _ = writeln!(text, "  - {}", grew_sentence(grew, since));
+    }
+    for changed in case.changed() {
+        let _ = writeln!(text, "  - {}", changed_sentence(changed, oldest, case.name()));
     }
 }
 
@@ -268,6 +272,93 @@ fn earlier_sentence(earlier: &Earlier, since: &str) -> String {
         "\nThe sandbox already has a scan of {since}{macos} in its history: after your scan, Clean up says what grew \
          since then.\n"
     )
+}
+
+/// The header's sentences on the earlier scans of the first file that states any, and the days what grew is told
+/// since (the newest's) and a comparison is made from (the oldest's).
+fn earlier_header(files: &[CaseFile], now: SystemTime) -> (String, String, String) {
+    let earlier = files.iter().map(CaseFile::earlier).find(|earlier| !earlier.is_empty()).unwrap_or_default();
+    let since = earlier.last().map(|newest| day(newest.at(now))).unwrap_or_default();
+    let oldest = earlier.first().map(|oldest| day(oldest.at(now))).unwrap_or_default();
+    let header = match earlier {
+        [] => String::new(),
+        [one] => earlier_sentence(one, &since),
+        several => {
+            let macos = files.iter().flat_map(CaseFile::cases).find_map(Case::macos);
+            history_sentence(several, macos, now)
+        }
+    };
+    (header, since, oldest)
+}
+
+/// The header's sentences on the scans the sandbox already has in its history, oldest first, and on what the chart of
+/// Disk over time draws once the user scans on macOS `macos` (the cases' own, when one states it): a dot per scan, a
+/// dashed line between two scans with a volume further apart than the timeline's gap, a mark where macOS changed.
+fn history_sentence(earlier: &[Earlier], macos: Option<SystemVersion>, now: SystemTime) -> String {
+    let dates: Vec<String> = earlier
+        .iter()
+        .map(|scan| {
+            let partial = if scan.partial() { " (not read in full)" } else { "" };
+            format!("{}{partial}", day(scan.at(now)))
+        })
+        .collect();
+    let at = |index: usize| earlier.get(index).map(|scan| scan.at(now).secs());
+    let dashed: Vec<String> = (1..earlier.len())
+        .filter(|&index| {
+            let measured = earlier[index - 1].used_less().is_some() && earlier[index].used_less().is_some();
+            let apart = at(index).zip(at(index - 1)).map(|(later, before)| later.saturating_sub(before));
+            measured && apart.is_some_and(|apart| apart > HistoryRules::DEFAULT.gap)
+        })
+        .map(|index| {
+            if index == 1 {
+                "a dashed line between the first two".to_owned()
+            } else {
+                format!("a dashed line between the scans of {} and {}", dates[index - 1], dates[index])
+            }
+        })
+        .collect();
+    let mut known: Option<SystemVersion> = None;
+    let marks: Vec<String> = earlier
+        .iter()
+        .map(Earlier::macos)
+        .chain([macos])
+        .filter_map(|version| {
+            let mark = version.filter(|version| known.is_some_and(|before| before != *version));
+            known = version.or(known);
+            mark.map(|version| format!("the mark macOS {version}"))
+        })
+        .collect();
+    let mut chart = vec![format!("{} dots", earlier.len() + 1)];
+    chart.extend(dashed);
+    chart.extend(marks);
+    format!(
+        "\nThe sandbox already has {} scans in its history, of {}: History, Disk over time shows them with the scan you \
+         make. Disk over time shows {}.\n",
+        earlier.len(),
+        joined(&dates),
+        joined(&chart)
+    )
+}
+
+/// `items` in a sentence: `a`, `a and b`, `a, b and c`.
+fn joined(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// What the comparison of the oldest earlier scan, of the day `oldest`, and the user's scan says of something; one not
+/// listed gives its case's name as the reason.
+fn changed_sentence(changed: &ChangedExpectation, oldest: &str, case: &str) -> String {
+    let name = changed.name();
+    let moved = match changed.direction() {
+        ChangedDirection::Grew => "grew",
+        ChangedDirection::Shrank => "shrank",
+    };
+    let said = if changed.shown() { format!("{name} {moved}.") } else { format!("{name} is not listed: {case}.") };
+    format!("History, Compare two scans, from {oldest} to the scan you make: {said}")
 }
 
 /// What the first overview after the scan says of something's growth since the earlier scan of the day `since`.
@@ -795,6 +886,38 @@ reason = "in-use"
             ] {
                 assert!(text.contains(line), "{line}\n{text}");
             }
+        }
+
+        #[test]
+        fn the_checklist_names_what_changed() {
+            const EARLIER: &str = "[[earlier]]\nage = \"40d\"\nmacos = \"15.3\"\nused_less = 6000000000\n\
+                [[earlier]]\nage = \"24d\"\nmacos = \"15.4\"\nused_less = 4000000000\n\
+                [[earlier]]\nage = \"12d\"\nused_less = 3000000000\npartial = true\n\
+                [[earlier]]\nage = \"3d\"\nused_less = 1000000000\n\n[[case]]\nname = \"a look-alike";
+            const CHANGED: &str = "path = \"home/other.bin\"\n\
+                [[case.changed]]\nkind = \"folder\"\nname = \"Recordings\"\ndirection = \"grew\"\nshown = true\n\
+                [[case.changed]]\nkind = \"folder\"\nname = \"Archive\"\ndirection = \"shrank\"\nshown = true\n\
+                [[case.changed]]\nkind = \"folder\"\nname = \"Drafts\"\ndirection = \"grew\"\nshown = false\n";
+            let cases = CASES
+                .replace("[[case]]\nname = \"a look-alike", EARLIER)
+                .replace("path = \"home/other.bin\"\n", CHANGED);
+            let file = CaseFile::parse(&cases).unwrap();
+            let case = file.cases().iter().find(|case| !case.changed().is_empty()).unwrap().name().to_owned();
+
+            let text = checklist(&[file], &[], Path::new("/box"), super::now());
+
+            let from = "  - History, Compare two scans, from Nov 22, 2025 to the scan you make:";
+            for line in [
+                "The sandbox already has 4 scans in its history, of Nov 22, 2025, Dec 8, 2025, Dec 20, 2025 (not read \
+                 in full) and Dec 29, 2025",
+                "Disk over time shows 5 dots, a dashed line between the first two and the mark macOS 15.4.\n",
+                &format!("{from} Recordings grew.\n"),
+                &format!("{from} Archive shrank.\n"),
+                &format!("{from} Drafts is not listed: {case}.\n"),
+            ] {
+                assert!(text.contains(line), "{line}\n{text}");
+            }
+            assert!(!text.contains("Clean up says what grew"), "{text}");
         }
 
         #[test]

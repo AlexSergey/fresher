@@ -108,6 +108,7 @@ for (const zoom of [125, 150]) {
         await mockCore(page, SCRIPTS.cleaning);
         await page.goto('/');
         await page.getByRole('button', { name: 'History' }).click();
+        await page.getByRole('tab', { name: 'Cleanups' }).click();
         await expect(page.getByText('Waiting in the Trash from cleanups: 4.1 GB')).toBeVisible();
 
         expect(await cutText(page)).toStrictEqual([]);

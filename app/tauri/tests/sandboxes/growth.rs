@@ -41,7 +41,7 @@ fn told(growth: &Growth) -> BTreeSet<Named> {
 /// `[earlier]`, whose overview must tell no growth.
 pub(crate) fn check_growth(name: &str, file: &CaseFile, engine: &Engine) -> Result<Option<Value>, Failure> {
     let growth = growth_of(name, engine)?;
-    if file.earlier().is_none() {
+    if file.earlier().is_empty() {
         return match growth {
             None => Ok(None),
             Some(growth) => Err(failure(name, format!("a growth is told with no earlier scan: {growth:?}"))),
@@ -72,7 +72,7 @@ pub(crate) fn check_after(
     engine: &Engine,
     detail: Option<&CleanupDetail>,
 ) -> Result<(), Failure> {
-    let (Some(_), Some(detail)) = (file.earlier(), detail) else { return Ok(()) };
+    let (false, Some(detail)) = (file.earlier().is_empty(), detail) else { return Ok(()) };
     let growth = growth_of(name, engine)?.ok_or_else(|| failure(name, "the cleanup is not in the growth"))?;
     let went = |outcome: &RecordedOutcome| {
         matches!(outcome, RecordedOutcome::Moved | RecordedOutcome::Deleted | RecordedOutcome::Emptied { .. })

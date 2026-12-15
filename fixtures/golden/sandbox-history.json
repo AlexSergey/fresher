@@ -1,0 +1,333 @@
+{
+  "cleanup": {
+    "items": [
+      {
+        "action": "empty",
+        "category": "app-caches.library-caches",
+        "danger": "low",
+        "outcome": {
+          "kind": "emptied",
+          "moved": 1,
+          "skipped": 0
+        },
+        "path": "home/Library/Caches/com.example.Recorder",
+        "trash": "in-trash"
+      }
+    ],
+    "leftOut": []
+  },
+  "findings": [
+    {
+      "app": "com.example.Recorder",
+      "category": "app-caches.library-caches",
+      "danger": "low",
+      "logical": 104857600,
+      "module": "app-caches",
+      "subject": "home/Library/Caches/com.example.Recorder"
+    }
+  ],
+  "growth": {
+    "categories": [
+      {
+        "by": 103857600,
+        "category": "app-caches.library-caches",
+        "cleaned": 0
+      }
+    ],
+    "cleaned": 0,
+    "largest": [
+      {
+        "by": 103857600,
+        "kind": "folder",
+        "listed": false,
+        "name": "Drafts"
+      },
+      {
+        "by": 103857600,
+        "kind": "folder",
+        "listed": false,
+        "name": "Interviews"
+      },
+      {
+        "by": 103857600,
+        "kind": "folder",
+        "listed": false,
+        "name": "Recordings"
+      }
+    ],
+    "macos": null,
+    "since": 1766966400
+  },
+  "history": {
+    "compared": {
+      "categories": [
+        {
+          "category": "app-caches.library-caches",
+          "moved": {
+            "by": 103857600,
+            "direction": "grew"
+          }
+        }
+      ],
+      "cleaned": 0,
+      "from": 1763769600,
+      "macos": "15.4",
+      "notes": [],
+      "places": [
+        {
+          "kind": "folder",
+          "moved": {
+            "by": 4995805696,
+            "direction": "shrank"
+          },
+          "name": "Archive"
+        },
+        {
+          "kind": "folder",
+          "moved": {
+            "by": 103857600,
+            "direction": "grew"
+          },
+          "name": "Recordings"
+        }
+      ],
+      "to": 1767225600
+    },
+    "marks": [
+      null,
+      "15.4",
+      null,
+      null,
+      null
+    ],
+    "pair": {
+      "from": 1766966400,
+      "to": 1767225600
+    },
+    "pairNotes": [],
+    "partial": [
+      false,
+      false,
+      true,
+      false,
+      false
+    ],
+    "scans": 5,
+    "tiles": [
+      {
+        "category": "app-caches.library-caches",
+        "change": {
+          "by": 103857600,
+          "direction": "grew",
+          "since": 1763769600
+        }
+      }
+    ],
+    "used": [
+      "none",
+      "gap",
+      "joined",
+      "joined",
+      "joined"
+    ]
+  },
+  "map": {
+    "places": [],
+    "volumes": [
+      {
+        "capacity": 7073741824,
+        "name": "Sandbox",
+        "parts": [
+          {
+            "allocated": 104857600,
+            "part": {
+              "kind": "explained"
+            }
+          },
+          {
+            "allocated": 318767104,
+            "part": {
+              "kind": "your-folders"
+            }
+          },
+          {
+            "allocated": 6067109615,
+            "part": {
+              "kind": "remainder",
+              "outsideScan": true,
+              "reasons": [
+                {
+                  "kind": "snapshots-and-bookkeeping"
+                },
+                {
+                  "kind": "changed-during-scan"
+                }
+              ]
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "mac-os"
+            }
+          },
+          {
+            "allocated": 0,
+            "part": {
+              "kind": "swap-and-sleep"
+            }
+          },
+          {
+            "allocated": 314572049,
+            "part": {
+              "kind": "disk-own"
+            }
+          },
+          {
+            "allocated": 268435456,
+            "part": {
+              "kind": "free"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "trash": {
+    "after": [
+      {
+        "fromCleanups": 104857600,
+        "goneBy": null,
+        "index": 0,
+        "volume": "Sandbox",
+        "waiting": 104857600
+      }
+    ],
+    "before": []
+  },
+  "treeAfter": {
+    "entries": [
+      {
+        "kind": "file",
+        "logical_size": 108,
+        "path": ".fresher-sandbox"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Recorder.app"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Recorder.app/Contents"
+      },
+      {
+        "kind": "file",
+        "logical_size": 365,
+        "path": "Applications/Recorder.app/Contents/Info.plist"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "Applications/Recorder.app/Contents/MacOS"
+      },
+      {
+        "kind": "file",
+        "logical_size": 0,
+        "path": "EXPECTED.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "System/Applications"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash"
+      },
+      {
+        "kind": "file",
+        "logical_size": 104857600,
+        "path": "home/.Trash/Cache.db"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Archive"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4194304,
+        "path": "home/Archive/old.bin"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Drafts"
+      },
+      {
+        "kind": "file",
+        "logical_size": 104857600,
+        "path": "home/Drafts/draft.bin"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Interviews"
+      },
+      {
+        "kind": "file",
+        "logical_size": 104857600,
+        "path": "home/Interviews/take.bin"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/com.example.Recorder"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Recordings"
+      },
+      {
+        "kind": "file",
+        "logical_size": 104857600,
+        "path": "home/Recordings/session.bin"
+      },
+      {
+        "kind": "file",
+        "logical_size": 278,
+        "path": "world.toml"
+      }
+    ],
+    "totalLogicalSize": 423625455
+  }
+}

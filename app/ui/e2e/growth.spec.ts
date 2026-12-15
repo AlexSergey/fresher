@@ -74,6 +74,7 @@ test.describe('positive cases', () => {
   test('a put back from History asks for the overview again: less counts as cleaned', async ({ page }) => {
     await scanned(page, SCRIPTS.grown);
     await page.getByRole('navigation').getByRole('button', { name: 'History' }).click();
+    await page.getByRole('tab', { name: 'Cleanups' }).click();
     await page
       .getByRole('list', { name: 'History, newest first' })
       .getByRole('button', { name: /Jan 2, 2025/u })

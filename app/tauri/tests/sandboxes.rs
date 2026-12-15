@@ -18,6 +18,9 @@ mod harness;
 #[path = "sandboxes/held.rs"]
 mod held;
 #[cfg(test)]
+#[path = "sandboxes/history.rs"]
+mod history;
+#[cfg(test)]
 #[path = "sandboxes/insight.rs"]
 mod insight;
 #[cfg(test)]
@@ -555,6 +558,7 @@ mod positive {
         downloads_denied => "downloads-denied",
         growth => "growth",
         high_withheld => "high-withheld",
+        history => "history",
         jetbrains => "jetbrains",
         jetbrains_unknown_app_installed => "jetbrains-unknown-app-installed",
         jetbrains_unknown_app_open => "jetbrains-unknown-app-open",

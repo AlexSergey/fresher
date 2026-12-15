@@ -1,0 +1,76 @@
+/*
+ * The timeline chart: dots and straight lines in the tone's colour; grid lines and labels recede, the marks are
+ * violet and dashed. The data fades in once, on mount; the motion tokens shorten it when motion is reduced.
+ */
+@layer components {
+  .frame {
+    width: 100%;
+  }
+
+  .chart {
+    display: block;
+    max-width: 100%;
+    color: var(--part-files-and-apps);
+    overflow: visible;
+  }
+
+  .chart[data-tone='safe'] {
+    color: var(--level-safe-fg);
+  }
+
+  .chart[data-tone='low'] {
+    color: var(--level-low-fg);
+  }
+
+  .chart[data-tone='medium'] {
+    color: var(--level-medium-fg);
+  }
+
+  .chart[data-tone='high'] {
+    color: var(--level-high-fg);
+  }
+
+  .grid {
+    stroke: var(--border-subtle);
+    stroke-width: 1;
+  }
+
+  .label {
+    fill: var(--text-secondary);
+    font-size: var(--type-caption-size);
+  }
+
+  .mark {
+    stroke: var(--part-mac-os);
+    stroke-dasharray: 4 4;
+    stroke-width: 1;
+  }
+
+  .markLabel {
+    fill: var(--part-mac-os);
+    font-size: var(--type-caption-size);
+  }
+
+  .data {
+    animation: timeline-chart-in var(--duration-slow) var(--ease-enter) backwards;
+  }
+
+  .line {
+    stroke: currentcolor;
+  }
+
+  .dot {
+    fill: currentcolor;
+    stroke: currentcolor;
+  }
+
+  .dot[data-hollow] {
+    fill: var(--surface-raised);
+  }
+
+  @keyframes timeline-chart-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

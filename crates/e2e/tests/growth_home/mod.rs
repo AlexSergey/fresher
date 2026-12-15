@@ -23,7 +23,8 @@ use std::time::{Duration, Instant};
 
 use fresher_core::growth::{Grew, GrowthRules, compare};
 use fresher_core::{
-    ByteSize, IgnoreTarget, InstalledApp, PastPoint, PointsError, ScanPoint, ScanPoints, SettingUpdate, SettingValue,
+    ByteSize, DiskSpace, IgnoreTarget, InstalledApp, PastPoint, PointsError, ScanPoint, ScanPoints, SettingUpdate,
+    SettingValue,
 };
 use fresher_module_app_caches::AppCachesModule;
 use fresher_module_app_leftovers::AppLeftoversModule;
@@ -35,7 +36,9 @@ use fresher_module_stale_projects::StaleProjectsModule;
 use fresher_module_temp::TempModule;
 use fresher_sandbox::Sandbox;
 use fresher_store::{DataFolder, FileScanPoints};
-use fresher_testing::{FIXTURE_NOW, FakeClock, FakeInstalledApps, FakeRunningApps, FixtureTree, installed_app};
+use fresher_testing::{
+    FIXTURE_NOW, FakeClock, FakeInstalledApps, FakeRunningApps, FakeVolumes, FixtureTree, installed_app,
+};
 use serde_json::Value;
 
 use crate::support::fixtures;
@@ -80,15 +83,21 @@ impl Home {
     /// The sandbox with its engine, what is ignored from the start ignored, nothing scanned. The change journal
     /// answers one rescan, that nothing changed.
     pub(crate) fn new() -> Self {
-        Self::over(FakeInstalledApps::new)
+        Self::over(FakeInstalledApps::new, None)
     }
 
     /// [`Home::new`] on a Mac with one more app, whose bundle cannot be read: the list of apps is not complete.
     pub(crate) fn with_an_unreadable_app() -> Self {
-        Self::over(|apps| FakeInstalledApps::partial(apps, &["/Applications/Broken.app"]))
+        Self::over(|apps| FakeInstalledApps::partial(apps, &["/Applications/Broken.app"]), None)
     }
 
-    fn over(installed: impl Fn(Vec<InstalledApp>) -> FakeInstalledApps) -> Self {
+    /// [`Home::new`] on a disk whose space is read: each point keeps its volume, 500 GB, 200 GB of it used.
+    pub(crate) fn on_a_disk() -> Self {
+        let gb = |count: u64| ByteSize::new(count * 1_000_000_000);
+        Self::over(FakeInstalledApps::new, Some(FakeVolumes::disk("Macintosh HD", gb(500), gb(200), gb(300))))
+    }
+
+    fn over(installed: impl Fn(Vec<InstalledApp>) -> FakeInstalledApps, space: Option<DiskSpace>) -> Self {
         let parts = |sandbox: &Sandbox, clock: &Arc<FakeClock>| parts(sandbox, clock, &installed);
         let homes = ["stale-projects-flow", "app-caches-flow", "temp-flow", "growth-flow"]
             .map(|home| fs::read_to_string(fixtures().join("homes").join(format!("{home}.toml"))).unwrap());
@@ -97,7 +106,7 @@ impl Home {
         let mut flow = Flow::open(tree, |sandbox| parts(sandbox, &clock));
         let folder = DataFolder::open(flow.sandbox.data_folder()).unwrap();
         let points = Arc::new(Recorded { file: FileScanPoints::new(&folder), made: Mutex::default() });
-        let extras = Extras { points: Some(Arc::clone(&points) as _), ..Extras::default() };
+        let extras = Extras { points: Some(Arc::clone(&points) as _), space, ..Extras::default() };
         flow.engine = engine_with(&flow.sandbox, &flow.stated, &flow.open_files, parts(&flow.sandbox, &clock), extras);
         let home = Self { flow, clock, points };
         home.ignore_paths(&[KEEP, "home/Library/Application Support/com.example.Editor/old"]);

@@ -384,7 +384,11 @@ Everything)`. `AppInfo.flags.high` reports it to the UI. The rule:
   it holds, reads the history (`ScanPoints::past`, the points as `PastPoint`, oldest first), compares, reads the cleanup
   journal when there is a point to compare with, publishes `ScanFinished`, then appends the point, so it is never
   compared with itself. A history that is missing, newer, broken or unreadable means no growth, and a failed append is
-  logged; neither changes the scan. `past` is called nowhere else, and nothing is read or written at the app's start.
+  logged; neither changes the scan. `past` is read at a scan's end (above) and when History's tab Disk over time opens or
+  a pair of scans is chosen ([History](#history)), and nowhere else; nothing is read or written at the app's start. A
+  `PastPoint` carries what both need: the outcome (`Completed` or `Partial`), the home volume's used, free and capacity,
+  the apps' names and the folders. A file that is not a points file reads as no scans yet, and the next scan moves it
+  aside.
 - **The Trash view** (plan [037](../plans/037-trash/readme.md); `TrashView`, one `TrashLine` per Trash folder that
   holds something, built by `Engine::trash`, read by the `get_trash` command). A line is `index`, `volume` (a name,
   none for the home's own), `waiting` (what is there, in bytes on disk, or none when it is not known),
@@ -816,7 +820,7 @@ Plan 064 makes the figure lighter:
 
 What grew since an earlier scan, and what the user cleaned since then (plan
 [010](../plans/010-history/00-design.md), which argues every rule). **Whatever cannot be compared is silent**: a growth
-missed once is better than a wrong one. The comparison is pure logic in the core (`crates/core/src/growth.rs`), the
+missed once is better than a wrong one. The comparison is pure logic in the core (`crates/core/src/growth/`), the
 engine joins it with the journal (`crates/engine/src/growth.rs`), the UI draws it. The numbers are one value,
 `GrowthRules::DEFAULT`.
 
@@ -847,6 +851,32 @@ engine joins it with the journal (`crates/engine/src/growth.rs`), the UI draws i
   and folders, each with whether Apps has a row of it, how many more, the categories with their growth and cleaned size,
   the cleaned total; null when there is nothing to tell) and `AppSummary.grew` (`by`, `since`), on the copy of an app
   macOS opens. No path, no new command; `get_overview` reads no file for it.
+
+### History
+
+The disk over time and two scans compared (plan [010](../plans/010-history/02-charts/readme.md)). Pure logic in the core
+(`crates/core/src/history/`), read by the engine (`crates/engine/src/history.rs`) only when asked, drawn by the UI. The
+numbers are `HistoryRules::DEFAULT` (12 tiles, 8 lines a list, 14 days for a dashed line) and `GrowthRules::DEFAULT`
+(100 MB). **Nothing is drawn that was not measured**: a link between two scans exists only where they may be compared.
+
+- **`growth::change`** is the change of a value between any two points, and the shared predicates (same revision, same
+  `without`, nothing partial, unbroken in every point between, same capacity) are the ones part 01's growth uses;
+  neither weakens the other.
+- **The timeline** (`timeline.rs`): one `HistoryScan` per point; the used space and each category as a series, one
+  `SeriesValue` per scan with its `Link` to the scan just before: `none` (no line), `joined` (a solid line) or `gap`
+  (dashed, more than 14 days). The tiles are the categories the registry has now, not hidden now, not `by_status`, the
+  largest first, at most 12; a tile's change is over the newest unbroken run of its series, from 100 MB.
+- **The pair**: the newest scan and its Clean up reference by default, so History and the Clean up card say the same
+  "since"; when two scans share one second, the nearest earlier scan with another time is taken.
+- **The comparison** (`compare.rs`): the disk, the apps and top-level folders (places), the categories, each more or
+  less by at least 100 MB, what was cleaned between the two scans (the journal), and notes (`older-scan`,
+  `partial-scan`, `other-disk`) where a part cannot be compared. A reversed pair is put in order.
+- **What is hidden now**: a category, module or folder ignored now, a category the registry no longer has and a
+  `by_status` category are not shown. The High switch does not hide High categories: History describes the disk and
+  offers nothing to remove.
+- **Commands**: `get_history` (the `History` with the timeline and the default pair, or a `problem`: `newer` or
+  `unreadable`) and `compare_scans(pair)` (a `ScanComparison`, or null when the file no longer has a scan of the pair).
+  Neither is refused during a scan or a cleanup; each reads the files anew. No path crosses the IPC.
 
 ### A failed start
 
@@ -1120,6 +1150,13 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   "Items" (plan 005's categories and paths), each with its count; the tabs are the design system's `Tabs`
   (`design/layout/tabs/`: an ARIA tab list, arrow keys, one tab stop). Scan's "N ignored" link opens the first tab
   that has an entry (`Screen.settings.tab`).
+- **History** (`screens/history/`, plan [010](../plans/010-history/02-charts/readme.md)) has two tabs, "Disk over time"
+  and "Cleanups" (`Screen.cleanups.tab`; History opens on the first, a cleanup's back link on the second). The first
+  reads `get_history` each time it opens (`use-history.ts`): the disk card with the chart, the category tiles, and the
+  comparison of two scans chosen in two selects (`compare-scans.tsx`; each choice calls `compare_scans`). The
+  `TimelineChart` (`design/data/timeline-chart/`) is hand-made SVG with no chart library: dots at the scans, solid or
+  dashed straight lines where the core says `joined` or `gap`, no fill and no curve; it computes only geometry
+  (positions, range, round ticks). A scan in the choices is named by the `moment` text argument, a date with its time.
 - **The High switch in the UI**: `AppInfo.flags.high` says whether the core offers High. Everything else that
   High would show (the groups, Review's tiles, an app page's choices) comes from the core, which leaves it out.
 - **The design pieces** of plan 042: the mockups' colours as tokens (`design/tokens/`), the primary button's sheen and

@@ -82,7 +82,10 @@ fn run_generate(repository: &Path, target: &str, into: Option<PathBuf>, protecti
     let into = into.unwrap_or_else(|| repository.join("sandbox").join(folder_name(target)));
     // A demo world has its own clock; any other case file is generated now.
     let now = files.iter().find_map(CaseFile::demo).map_or_else(SystemTime::now, Demo::now);
-    let generated = generate_leaving_out(&files, &left_out, &into, now, protection, fresher_macos::current_user())
+    // The earlier scans of a history are on the volume the app will read: the Mac's.
+    let volumes = fresher_macos::MacVolumes::new();
+    let user = fresher_macos::current_user();
+    let generated = generate_leaving_out(&files, &left_out, &into, now, protection, user, &volumes)
         .map_err(|error| error.to_string())?;
     report(&files, generated.sandbox.path(), &generated.strangers);
     Ok(())

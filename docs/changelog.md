@@ -6,6 +6,23 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### Your disk over time
+
+- **A new tab on History, "Disk over time"**: a chart of the space your disk used at each scan. Each scan is a dot. A
+  solid line joins two scans that Fresher can compare, a dashed line joins two that lie more than two weeks apart, and
+  where two scans cannot be compared there is no line at all. A mark shows where macOS was updated.
+- **A tile for each category**: how much room it took at each scan, and how much more or less it takes since then. The
+  twelve largest are shown.
+- **Compare any two scans**: choose a scan to start from and one to end at, and see what took more room and what took
+  less: the disk's used space, apps, folders and categories, and what you cleaned with Fresher in between. Changes under
+  100 MB are not shown. The newest scan and the one Clean up counts "since" are chosen for you.
+- **Your older scans still count**: scans made with 0.4.0 and older give the used space and the folders only; the
+  categories and apps start with the first scan of this version, and a note says so.
+- **Never a guess**: Fresher draws only what it measured. A category's value that was not read in full, a folder or
+  category that was ignored in between, or another size of disk is not joined to its neighbours and not compared. What
+  you ignore now is not shown.
+- **History opens on the new tab**; your cleanups are on the second tab, "Cleanups".
+
 ### What grew
 
 - **See what takes more room than before**: after a scan, Clean up shows "What grew since" an earlier scan, with the

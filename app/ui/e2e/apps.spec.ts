@@ -474,6 +474,7 @@ test.describe('positive cases', () => {
   test('an uninstall comes back by put back from History', async ({ page }) => {
     await openApps(page);
     await page.getByRole('navigation').getByRole('button', { name: 'History' }).click();
+    await page.getByRole('tab', { name: 'Cleanups' }).click();
     await page
       .getByRole('list', { name: 'History, newest first' })
       .getByRole('button', { name: /Jan 2, 2025/ })

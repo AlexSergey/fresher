@@ -2,8 +2,10 @@
 
 **Since:** 2026-11-15 · **Plan:** [010](../plans/010-history/readme.md), for 0.5.0 (the user, 2026-12-04)
 
-**Built** (plan 010, growth): what grew between two scans, with the rules that keep a false growth out. **Still the idea**:
-everything below, the rate over several scans first; "keeps growing" is the analyzers' part of plan 010, not designed yet.
+**Built** (plan 010, growth): what grew between two scans, with the rules that keep a false growth out. The
+category's line over time and the comparison of two scans are on History (plan 010, charts), without a verdict.
+**Still the idea**: everything below, the rate over several scans first; "keeps growing" is the analyzers' part of plan
+010, not designed yet.
 
 ## Problem
 

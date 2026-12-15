@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 
 mod case;
+mod changed;
 mod demo;
 mod earlier;
 mod error;
@@ -34,6 +35,7 @@ pub use case::{
     AfterCleanup, Case, CaseFile, CaseKind, Expectation, HeldExpectation, InsightExpectation, LeftOutExpectation,
     MapExpectation, MapPartName, SuggestionLine, merged_settings,
 };
+pub use changed::{ChangedDirection, ChangedExpectation};
 pub use demo::{Demo, DemoAgreement, DemoOnboarding, DemoSizes, DemoVolume};
 pub use earlier::{Earlier, GrewExpectation, GrewKind};
 pub use error::{CaseError, SandboxError};

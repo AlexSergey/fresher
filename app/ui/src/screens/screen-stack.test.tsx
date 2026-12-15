@@ -45,6 +45,29 @@ describe('ScreenStack', () => {
 
       expect(mounts.get('cleanups')).toBe(1);
     });
+
+    it("a change of History's tab leaves the focus on the tab", async () => {
+      await setMotion('off');
+      const stack = (shown: Screen): JSX.Element => (
+        <ScreenStack
+          render={() => (
+            <>
+              <h1>History</h1>
+              <button type="button">Cleanups</button>
+            </>
+          )}
+          screen={shown}
+        />
+      );
+      const { rerender } = render(stack(ONE_CLEANUP));
+      rerender(stack(CLEANUPS));
+      expect(view.getByRole('heading', { name: 'History' })).toHaveFocus();
+      view.getByRole('button', { name: 'Cleanups' }).focus();
+
+      rerender(stack({ kind: 'cleanups', tab: 'cleanups' }));
+
+      expect(view.getByRole('button', { name: 'Cleanups' })).toHaveFocus();
+    });
   });
 
   describe('positive cases', () => {

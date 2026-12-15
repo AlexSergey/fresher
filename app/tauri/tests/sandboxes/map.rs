@@ -23,14 +23,16 @@ const CAPACITY: u64 = 1024 * MIB;
 /// remainder and Free are the same on every machine. The tree's size is capped to what the volume can hold: a sparse
 /// file of a case file (2 GB) counts its logical size but takes no block. A tree that writes more real data than the
 /// volume holds (`filled`: `largest-folders` fills about 2.6 GB) gets a volume as large as it needs, with the same
-/// 64 MiB and 256 MiB beside it.
-pub(crate) fn sandbox_disk(tree_size: u64, filled: u64) -> DiskSpace {
-    let capacity = CAPACITY.max(filled + 64 * MIB + 256 * MIB);
-    let room = capacity - 64 * MIB - 256 * MIB;
+/// 64 MiB and 256 MiB beside it. A file whose earlier scans held less than the sandbox's volume (`used_less`) has that
+/// much more used beside the 64 MiB, and as much more capacity: each of their volumes uses no less than nothing.
+pub(crate) fn sandbox_disk(tree_size: u64, filled: u64, held_less: u64) -> DiskSpace {
+    let beside = 64 * MIB + held_less;
+    let capacity = (CAPACITY + held_less).max(filled + beside + 256 * MIB);
+    let room = capacity - beside - 256 * MIB;
     FakeVolumes::disk(
         "Sandbox",
         ByteSize::new(capacity),
-        ByteSize::new(tree_size.min(room) + 64 * MIB),
+        ByteSize::new(tree_size.min(room) + beside),
         ByteSize::new(256 * MIB),
     )
 }

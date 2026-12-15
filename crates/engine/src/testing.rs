@@ -1211,7 +1211,7 @@ mod tests {
     mod positive {
         use std::path::PathBuf;
 
-        use fresher_core::{PastPoint, Pattern, ScanPoints, Timestamp};
+        use fresher_core::{PastPoint, Pattern, PointOutcome, ScanPoints, Timestamp};
 
         use super::{ScriptedWalk, delivered};
         use crate::testing::{RecordingPoints, bytes};
@@ -1237,6 +1237,8 @@ mod tests {
             let past = vec![PastPoint {
                 at: Timestamp::from_secs(7),
                 macos: None,
+                outcome: PointOutcome::Completed,
+                volume: None,
                 categories: Vec::new(),
                 empty: Vec::new(),
                 apps: Vec::new(),
