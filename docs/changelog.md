@@ -54,6 +54,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ### Fixed
 
+- **An uninstalled app's items leave your picks**: an item you had ticked that lay in an app you then uninstalled was
+  still counted before you cleaned up. It is dropped from your picks now.
 - **macOS is counted once**: when the Mac had both the system's volume and its snapshot mounted, their space was added
   twice.
 - **A long list does not freeze the window**: a list of many thousands of items shown before its styles were ready

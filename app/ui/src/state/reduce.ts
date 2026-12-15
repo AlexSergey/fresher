@@ -22,7 +22,7 @@ import { NO_SIZES } from '../product/sum-sizes';
 import { type AgreementAction, type AgreementState, NO_AGREEMENT, reduceAgreement } from './agreement';
 import { type CleanupAction, type CleanupState, NO_CLEANUP, reduceCleanup } from './cleanup';
 import { type OnboardingAction, type OnboardingState, reduceOnboarding } from './onboarding';
-import { NOTHING_SELECTED, reduceSelection, type Selection, type SelectionAction } from './selection';
+import { NOTHING_SELECTED, reduceSelection, type Selection, type SelectionAction, withoutRemoved } from './selection';
 
 // What happened to the UI itself: answers of commands and what the user picked, next to the core's events.
 export type CoreAction =
@@ -231,8 +231,12 @@ const reduceEvent = (state: CoreState, event: Event): CoreState => {
     case 'findings-added':
       return follows(event.scan) ? markStale(state) : state;
     case 'findings-removed':
-      // The removed findings leave the lists and the totals: the overview is asked for again.
-      return { ...markStale(state), removed: event.findings };
+      // The removed findings leave the lists, the totals and the selection: the overview is asked for again.
+      return {
+        ...markStale(state),
+        removed: event.findings,
+        selection: withoutRemoved(state.selection, event.findings),
+      };
     case 'insights-changed':
       return follows(event.scan) ? markStale(changeInsights(state, event)) : state;
     case 'module-finished':

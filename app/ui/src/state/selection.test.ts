@@ -67,10 +67,33 @@ const tickAll = (id: string): CoreAction => ({ category: id, type: 'tick-all' })
 
 const untickAll = (id: string): CoreAction => ({ category: id, type: 'untick-all' });
 
+// The engine's word that findings went with an uninstall.
+const removed = (...ids: readonly number[]): CoreAction => ({ findings: [...ids], scan: 1, type: 'findings-removed' });
+
 const NOTHING_GOES = { categories: [], findings: [] };
 
 describe('the selection', () => {
   describe('negative cases', () => {
+    it('findings removed that are not in the selection change nothing', () => {
+      const before = run([finding(EDITOR_CACHE), category('demo.downloads')]);
+
+      expect(reduce(before, removed(999)).selection).toEqual(before.selection);
+    });
+
+    it('findings removed keep every unrelated pick', () => {
+      const state = run([
+        finding(EDITOR_CACHE),
+        finding(PHOTO),
+        category('demo.caches'),
+        tickAll('demo.downloads'),
+        removed(PHOTO.id),
+      ]);
+
+      expect([...state.selection.findings.keys()]).toEqual([EDITOR_CACHE.id]);
+      expect([...state.selection.toCheck]).toEqual(['demo.caches']);
+      expect([...state.selection.categories.keys()]).toEqual(['demo.downloads']);
+    });
+
     it('nothing is selected after a scan starts', () => {
       const state = run([...DEMO_SCAN, finding(INSTALLER), category('demo.caches'), SCAN_STARTED]);
 
@@ -203,6 +226,34 @@ describe('the selection', () => {
   });
 
   describe('positive cases', () => {
+    it('a removed ticked finding leaves the selection', () => {
+      const state = run([finding(EDITOR_CACHE), finding(PHOTO), removed(EDITOR_CACHE.id)]);
+
+      expect([...state.selection.findings.keys()]).toEqual([PHOTO.id]);
+    });
+
+    it('a removed brought finding leaves the selection', () => {
+      const state = run([finding(EDITOR_CACHE), finding(PHOTO), tick(PHOTO), removed(PHOTO.id)]);
+
+      expect(state.selection.brought.size).toBe(0);
+      expect([...state.selection.findings.keys()]).toEqual([EDITOR_CACHE.id]);
+    });
+
+    it('a removed exclusion inside a category ticked whole leaves it, and the category stays ticked', () => {
+      const state = run([
+        tickAll('demo.caches'),
+        finding(EDITOR_CACHE),
+        finding(BROWSER_CACHE),
+        removed(EDITOR_CACHE.id),
+      ]);
+
+      expect([...(state.selection.categories.get('demo.caches')?.keys() ?? [])]).toEqual([BROWSER_CACHE.id]);
+      expect(cleanupSelectionOf(state.selection)).toEqual({
+        categories: [{ category: 'demo.caches', except: [BROWSER_CACHE.id] }],
+        findings: [],
+      });
+    });
+
     it('a held-back pick stays through its category ticked whole, unticked, toggled and chosen', () => {
       const state = run([
         finding(HELD_CACHE),

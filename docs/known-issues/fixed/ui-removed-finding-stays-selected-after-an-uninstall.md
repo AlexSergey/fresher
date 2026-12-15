@@ -1,6 +1,6 @@
 # An item an uninstall removed can still be counted in Review
 
-**Status:** open · **Updated:** 2026-12-14
+**Status:** fixed (fix(ui): an item an uninstall removed leaves the selection) · **Updated:** 2026-12-15
 
 ## Symptom
 
@@ -21,7 +21,13 @@ emptied (`cleanupEnded`); an uninstall picked nothing from the selection, so it 
 Nothing. Found by reading the code in the final review of plan 064, not seen in the app. The guard is the core's: a plan
 naming an id the results no longer hold is refused (`UnknownFinding`), so a removed item is never acted on.
 
-## Options left
+## How it was fixed
+
+The reducer takes the ids of `findings-removed` out of every part of the selection (`withoutRemoved` in
+`state/selection.ts`): the ticked and brought findings, and the exclusions inside a category ticked whole, which stays
+ticked. The other option, clearing the selection, was not taken.
+
+## Options that were weighed
 
 - Take the ids of `findings-removed` out of every part of the selection in the reducer: the ticked and brought findings,
   and the findings ticked off inside a whole category.

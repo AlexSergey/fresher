@@ -65,7 +65,6 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [Quitting during Check again waits for the runtime's CLI](./core-check-again-not-cancelled-at-quit.md) | core | open | Check again's cancel token is its own, so the quit cannot stop a CLI that does not answer; the runner kills it after 60 s |
 | [The keyboard e2e test of a hint on Largest's filter fails at times in WebKit](./ui-keyboard-e2e-hint-filter-webkit-flaky.md) | ui | open | "a hint shows on keyboard focus: a filter of Largest" fails in WebKit only, on the base commit too; a rerun passes |
 | [A restore by hand from the Trash can be told as "came back"](./core-came-back-misses-a-restore-by-hand.md) | core | open | History sees a return only in the journal: Finder's Put Back, or a put back of a cleanup older than the oldest scan kept, counts as growth again |
-| [An item an uninstall removed can still be counted in Review](./ui-removed-finding-stays-selected-after-an-uninstall.md) | ui | open | `findings-removed` does not take ids out of the selection, and an uninstall keeps the selection; the core refuses the id, so nothing is removed wrongly |
 
 ## Fixed
 
@@ -73,6 +72,7 @@ Kept for the record: what the cause was and how it was fixed.
 
 | Issue                                                                                     | Part    | Status | What                                                                                              |
 | ----------------------------------------------------------------------------------------- | ------- | ------ | ------------------------------------------------------------------------------------------------- |
+| [An item an uninstall removed can still be counted in Review](./fixed/ui-removed-finding-stays-selected-after-an-uninstall.md) | ui | fixed | the reducer takes the ids of `findings-removed` out of the whole selection; a category ticked whole stays ticked |
 | [A category whose items are all left out shows "0 bytes / 0 items"](./fixed/ui-category-all-left-out-shows-zero.md) | ui | fixed | nothing offered and something left out: the header shows the name and the group, no size or count |
 | [The `all` sandbox's checklist is wrong where worlds interact](./fixed/repo-sandbox-all-worlds-interact.md) | repo    | fixed | the `all` checklist opens with a warning naming the files whose worlds join; the interaction stays by design |
 | [A compose test sets the real I/O policy of the test process](./fixed/app-compose-test-sets-the-io-policy.md) | app | fixed | the compose tests pass a no-op I/O policy; every `start` test applies the real one and needs a process of its own |

@@ -193,6 +193,21 @@ const choose = (selection: Selection, categories: readonly CategoryId[], within:
   toCheck: new Set([...[...selection.toCheck].filter((category) => !within.includes(category)), ...categories]),
 });
 
+// Findings that went with an uninstall leave every part of the selection: the ticked, the brought and the exclusions
+// inside a category ticked whole (that category stays ticked). Ids the selection does not hold change nothing.
+export const withoutRemoved = (selection: Selection, removed: readonly FindingId[]): Selection => {
+  const gone = new Set(removed);
+  const kept = (map: ReadonlyMap<FindingId, Picked>): ReadonlyMap<FindingId, Picked> =>
+    [...map.keys()].some((id) => gone.has(id)) ? new Map([...map].filter(([id]) => !gone.has(id))) : map;
+
+  return {
+    ...selection,
+    brought: kept(selection.brought),
+    categories: new Map([...selection.categories].map(([category, except]) => [category, kept(except)])),
+    findings: kept(selection.findings),
+  };
+};
+
 export const reduceSelection = (selection: Selection, action: SelectionAction): Selection => {
   switch (action.type) {
     case 'choose':
