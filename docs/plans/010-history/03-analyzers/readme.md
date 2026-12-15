@@ -109,9 +109,10 @@ For each category of the newest scan `n` that is shown:
 - **What was cleaned** is the sum of that category over every cleanup made after the scan just before the base
   (`past[b - 1]`) and before the base; `cleanedAt` is the time of the newest of them. Less than `rules.least`: no
   finding.
-- **A put back**: an item of the category, of any cleanup the journal read, put back after `past[b - 1]`: no finding,
+- **A put back**: an item of the category, of any cleanup in the journal, put back after `past[b - 1]`: no finding,
   since what came back may be the user's own put back. The engine passes, with each cleanup, when an item of each of
-  its categories was last put back (a part of an item counts; ignored or not).
+  its categories was last put back (a part of an item counts; ignored or not); a cleanup begun before the oldest scan
+  kept passes only its put backs, never what it removed.
 - **It came back** when the category may be compared from `b` to `n` (`comparable_category(id, past[n], past[b],
   &past[b + 1..n])`), every scan from `b` to `n` is later than the one before, the span from `at[b]` to `at[n]` is at
   least `rules.span`, and `whole` grew from `b` to `n` by at least `rules.least`.
@@ -385,8 +386,9 @@ the walk:
     need. (Made while building.)
 21. **The TypeScript type is `HistoryFinding`**, not `Finding`. (Made while building.)
 22. **A put back silences a came-back, not a run that keeps growing**: an item of the category put back after the scan
-    before the base makes the came-back silent; a put back inside a keeps-growing run counts as a step that grew, since
-    the bytes did appear on the disk. A restore by hand from Finder cannot be seen: a
+    before the base makes the came-back silent, whichever cleanup of the journal it belongs to, one begun before the
+    oldest scan kept included; a put back inside a keeps-growing run counts as a step that grew, since the bytes did
+    appear on the disk. A restore by hand from Finder cannot be seen: a
     [known issue](../../../known-issues/core-came-back-misses-a-restore-by-hand.md). (Made at the final review.)
 
 ## Conclusions

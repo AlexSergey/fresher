@@ -47,12 +47,12 @@ pub(crate) fn cleaned_since(ports: &CleanupPorts, since: Timestamp, now: Timesta
     sums
 }
 
-/// Each cleanup begun at or after `since`, oldest first, with what it removed of each category: the items that went
-/// and were not put back, less what `ignored` hides now; and when an item of each category was last put back, a part
-/// of it included, hidden or not. A cleanup with neither is left out. The journal unreadable: none, logged without a
-/// path.
+/// Each cleanup of the journal, oldest first, with what it removed of each category if begun at or after `since`: the
+/// items that went and were not put back, less what `ignored` hides now; and when an item of each category was last
+/// put back, a part of it included, hidden or not, whenever the cleanup began. A cleanup with neither is left out. The
+/// journal unreadable: none, logged without a path.
 pub(crate) fn cleanups_since(ports: &CleanupPorts, since: Timestamp, ignored: &Ignored) -> Vec<PastCleanup> {
-    let cleanups = match ports.journal.since(since) {
+    let cleanups = match ports.journal.since(Timestamp::from_secs(0)) {
         Ok(cleanups) => cleanups,
         Err(error) => {
             tracing::warn!(%error, "the cleanups for the history could not be read");
@@ -63,7 +63,7 @@ pub(crate) fn cleanups_since(ports: &CleanupPorts, since: Timestamp, ignored: &I
         .iter()
         .filter_map(|cleanup| {
             let mut categories: Vec<(String, ByteSize)> = Vec::new();
-            for item in cleaned_items(cleanup, ignored) {
+            for item in cleaned_items(cleanup, ignored).filter(|_| cleanup.begin.at >= since) {
                 let size = item.sizes.allocated.bytes();
                 match categories.iter_mut().find(|(id, _)| *id == item.category) {
                     Some((_, sum)) => *sum = ByteSize::new(sum.bytes().saturating_add(size)),
@@ -376,6 +376,23 @@ mod tests {
             ];
             assert_eq!((got.len(), got[0].categories.len()), (1, 0));
             assert_eq!(got[0].put_back, expected);
+        }
+
+        #[test]
+        fn a_cleanup_begun_before_the_time_lists_only_its_put_backs() {
+            let journal = MemoryCleanupJournal::default();
+            let items = vec![item(0, "demo.caches", "/home/a", 10), item(1, "demo.logs", "/home/b", 5)];
+            let id = record(&journal, 99, items);
+            let at = Timestamp::from_secs(160);
+            journal
+                .put_back(&PutBackRecord { cleanup: id, index: 0, at, outcome: PutBackOutcome::PutBack, back: vec![] })
+                .unwrap();
+
+            let got = cleanups(journal, &Ignored::default());
+
+            assert_eq!(got.len(), 1);
+            assert_eq!(got[0].categories, []);
+            assert_eq!(got[0].put_back, [("demo.caches".to_string(), at)]);
         }
 
         #[test]

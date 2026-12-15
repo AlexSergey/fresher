@@ -354,6 +354,20 @@ mod negative {
     }
 
     #[test]
+    fn a_put_back_of_a_cleanup_before_the_oldest_scan_does_not_come_back() {
+        let journal = cleaned_journal();
+        let older = record(&journal, THEN - DAY, vec![item(0, "alpha.caches", "/home/older", 500 * MB)]);
+        let at = Timestamp::from_secs(MID + DAY);
+        journal
+            .put_back(&PutBackRecord { cleanup: older, index: 0, at, outcome: PutBackOutcome::PutBack, back: vec![] })
+            .unwrap();
+        let points = RecordingPoints::with_past(cleaned_and_grown());
+        let engine = fixture(ScriptedWalk::new(), points, &[]).journal(journal).engine();
+
+        assert_eq!(engine.history().findings, vec![]);
+    }
+
+    #[test]
     fn an_unreadable_journal_still_finds_what_keeps_growing() {
         let points = RecordingPoints::with_past(growing());
         let fixture = fixture(ScriptedWalk::new(), points, &[]).journal(MemoryCleanupJournal::unreadable());

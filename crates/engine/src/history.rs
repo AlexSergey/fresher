@@ -1,6 +1,7 @@
-//! The History tab's timeline, its findings and two scans compared: the points file, and the journal's cleanups (since
-//! the oldest scan kept, for what came back; between the two scans, for a comparison), read only when the user asks,
-//! and what may be shown decided by the registry and the ignore lists at that moment.
+//! The History tab's timeline, its findings and two scans compared: the points file, and the journal's cleanups (what
+//! they removed since the oldest scan kept and the put backs of any, for what came back; between the two scans, for a
+//! comparison), read only when the user asks, and what may be shown decided by the registry and the ignore lists at
+//! that moment.
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
