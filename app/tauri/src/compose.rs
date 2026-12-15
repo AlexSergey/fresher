@@ -567,8 +567,13 @@ pub(crate) enum ModuleSet {
     /// Every module of the build, the dev-only ones of a debug build included.
     Every,
     /// The modules a release ships: a debug build's dev-only ones (the `Debug` group) left out, as a demo plays.
+    #[cfg_attr(
+        all(not(debug_assertions), not(test)),
+        expect(dead_code, reason = "only the sandbox, a debug build, picks it")
+    )]
     Shipped,
     /// Only the one with this id (none when the app has no such module), as the autotest of a case file runs.
+    #[cfg_attr(not(debug_assertions), expect(dead_code, reason = "only the sandbox, a debug build, picks it"))]
     Only(ModuleId),
 }
 
