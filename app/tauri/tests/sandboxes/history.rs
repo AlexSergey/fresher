@@ -1,13 +1,16 @@
 //! The history check of a case file with earlier scans: History's timeline has a scan for each of them and one for the
 //! sandbox's, the used space linked as their volumes and dates allow, macOS marked where it changed, a tile for each
-//! category a case expects to have changed; and the comparison of the oldest scan and the sandbox's holds exactly what
-//! the cases' `[[case.changed]]` say, each in its direction.
+//! category a case expects to have changed; the comparison of the oldest scan and the sandbox's holds exactly what
+//! the cases' `[[case.changed]]` say, each in its direction; and History's findings hold what their `[[case.found]]`
+//! say, each with its pattern.
 
 use fresher_core::growth::{Direction, GrownKind};
-use fresher_core::history::{History, HistoryRules, Link, ScanComparison, ScanPair};
+use fresher_core::history::{Finding, FindingSubject, History, HistoryRules, Link, Pattern, ScanComparison, ScanPair};
 use fresher_core::{SystemVersion, Timestamp};
 use fresher_engine::Engine;
-use fresher_sandbox::{Case, CaseFile, ChangedDirection, ChangedExpectation, Earlier, GrewKind};
+use fresher_sandbox::{
+    Case, CaseFile, ChangedDirection, ChangedExpectation, Earlier, FoundExpectation, FoundPattern, GrewKind,
+};
 use serde_json::{Value, json};
 
 use crate::harness::{Failure, failure};
@@ -34,6 +37,9 @@ pub(crate) fn check_history(name: &str, file: &CaseFile, engine: &Engine) -> Res
     for case in file.cases() {
         for changed in case.changed() {
             check_changed(case, changed, &history, &comparison)?;
+        }
+        for found in case.found() {
+            check_found(case, found, &history)?;
         }
     }
     let default = history.pair.and_then(|pair| engine.compare_scans(pair));
@@ -114,8 +120,51 @@ fn check_changed(
     }
 }
 
-/// The scans, their links and marks, the tiles, the comparison and the notes of the one History starts with; no byte of
-/// the volume, which is the machine's.
+/// A shown finding is in History's findings with its subject (a category by id, an app or a folder by name) and its
+/// pattern; one not shown is in no finding of that subject and pattern.
+fn check_found(case: &Case, found: &FoundExpectation, history: &History) -> Result<(), Failure> {
+    let name = found.name();
+    let listed = history.findings.iter().any(|finding| {
+        let subject = match (&finding.subject, found.kind()) {
+            (FindingSubject::Category { category, .. }, GrewKind::Category) => category.as_str() == name,
+            (FindingSubject::App { name: app }, GrewKind::App) => app == name,
+            (FindingSubject::Folder { name: folder }, GrewKind::Folder) => folder == name,
+            _ => false,
+        };
+        let pattern = match (&finding.pattern, found.pattern()) {
+            (Pattern::KeepsGrowing, FoundPattern::KeepsGrowing)
+            | (Pattern::CameBack { .. }, FoundPattern::CameBack) => true,
+            (Pattern::KeepsGrowing, FoundPattern::CameBack)
+            | (Pattern::CameBack { .. }, FoundPattern::KeepsGrowing) => false,
+        };
+        subject && pattern
+    });
+    if listed == found.shown() {
+        return Ok(());
+    }
+    let problem = format!(
+        "{name} is found {listed} as {:?}, expected {}: {:?}",
+        found.pattern(),
+        found.shown(),
+        history.findings
+    );
+    Err(failure(case.name(), problem))
+}
+
+/// A finding as the report keeps it: its subject, pattern and measure; never a byte of the volume.
+fn finding_report(finding: &Finding) -> Value {
+    json!({
+        "subject": finding.subject,
+        "pattern": finding.pattern,
+        "by": finding.by,
+        "since": finding.since.secs(),
+        "scans": finding.scans,
+        "perDay": finding.per_day,
+    })
+}
+
+/// The scans, their links and marks, the tiles, the findings, the comparison and the notes of the one History starts
+/// with; no byte of the volume, which is the machine's.
 fn report(history: &History, comparison: &ScanComparison, default: Option<&ScanComparison>) -> Value {
     let at = |time: Timestamp| time.secs();
     json!({
@@ -129,6 +178,7 @@ fn report(history: &History, comparison: &ScanComparison, default: Option<&ScanC
         })).collect::<Vec<_>>(),
         "pair": history.pair.map(|pair| json!({ "from": at(pair.from), "to": at(pair.to) })),
         "pairNotes": default.map(|comparison| &comparison.notes),
+        "findings": history.findings.iter().map(finding_report).collect::<Vec<_>>(),
         "compared": {
             "from": at(comparison.from),
             "to": at(comparison.to),

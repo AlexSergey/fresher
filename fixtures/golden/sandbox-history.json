@@ -37,6 +37,12 @@
     "cleaned": 0,
     "largest": [
       {
+        "by": 154286400,
+        "kind": "folder",
+        "listed": false,
+        "name": "Renders"
+      },
+      {
         "by": 103857600,
         "kind": "folder",
         "listed": false,
@@ -69,7 +75,7 @@
           }
         }
       ],
-      "cleaned": 0,
+      "cleaned": 2000000000,
       "from": 1763769600,
       "macos": "15.4",
       "notes": [],
@@ -93,6 +99,38 @@
       ],
       "to": 1767225600
     },
+    "findings": [
+      {
+        "by": 156286400,
+        "pattern": {
+          "kind": "keeps-growing"
+        },
+        "perDay": 6511933,
+        "scans": 4,
+        "since": 1765152000,
+        "subject": {
+          "kind": "folder",
+          "name": "Renders"
+        }
+      },
+      {
+        "by": 103857600,
+        "pattern": {
+          "cleaned": 2000000000,
+          "cleanedAt": 1765497600,
+          "kind": "came-back"
+        },
+        "perDay": 8654800,
+        "scans": 3,
+        "since": 1766188800,
+        "subject": {
+          "category": "app-caches.library-caches",
+          "danger": "low",
+          "icon": "cache",
+          "kind": "category"
+        }
+      }
+    ],
     "marks": [
       null,
       "15.4",
@@ -145,7 +183,7 @@
             }
           },
           {
-            "allocated": 318767104,
+            "allocated": 476053504,
             "part": {
               "kind": "your-folders"
             }
@@ -178,7 +216,7 @@
             }
           },
           {
-            "allocated": 314572049,
+            "allocated": 157285649,
             "part": {
               "kind": "disk-own"
             }
@@ -323,11 +361,21 @@
         "path": "home/Recordings/session.bin"
       },
       {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Renders"
+      },
+      {
+        "kind": "file",
+        "logical_size": 157286400,
+        "path": "home/Renders/frame.bin"
+      },
+      {
         "kind": "file",
         "logical_size": 278,
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 423625455
+    "totalLogicalSize": 580911855
   }
 }

@@ -157,7 +157,9 @@
   Never a deeper path, a file's content, an item's name or another account's name: no string in a point contains `/`.
   What the user ignored is in no entry and no total; only the disk's used space still counts it. The history is read
   only at the end of a scan the user pressed, to say what grew, when the user opens History's tab Disk over time and
-  when the user chooses a pair of scans to compare, never at the app's start. What History sends to the interface holds
+  when the user chooses a pair of scans to compare, never at the app's start. The tab Disk over time also reads the
+  cleanup journal, for what came back after a cleanup; only the times, the category ids and the sizes of its cleanups
+  leave it for the history, never a path or an item's name. What History sends to the interface holds
   no path: an app's name, a top-level folder's own name and a category's id.
 - **Enforced by:** the point builder's and the growth's tests (`fresher-engine`: no slash in a point or in what the
   interface gets, when the history is read) and the store's tests (`fresher-store`, `points/`).

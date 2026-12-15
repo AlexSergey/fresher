@@ -11,7 +11,8 @@ use crate::growth::rules::comparable_category;
 use crate::past::PastPoint;
 use crate::{ByteSize, PointOutcome};
 
-/// The timeline of `past` (oldest first, as the file orders them).
+/// The timeline of `past` (oldest first, as the file orders them), with no finding: the engine adds them, from the
+/// journal too.
 pub fn timeline(
     past: &[PastPoint],
     rules: &HistoryRules,
@@ -25,7 +26,7 @@ pub fn timeline(
         ids(past).into_iter().filter_map(|id| series(past, id, shown(id)?, rules, growth)).collect();
     categories.sort_by(|a, b| b.latest.cmp(&a.latest).then_with(|| a.category.cmp(&b.category)));
     categories.truncate(rules.tiles);
-    History { problem: None, scans, used, capacity, categories, pair: pair(past, growth) }
+    History { problem: None, scans, used, capacity, categories, pair: pair(past, growth), findings: Vec::new() }
 }
 
 /// One scan per point; macOS's version where it changed since the last known one.

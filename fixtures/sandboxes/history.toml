@@ -11,11 +11,20 @@
 # app's cache is a category whose tile shows it over time. Clean up says what grew since the newest earlier scan, which
 # held every folder in full (`[[case.grew]]`).
 #
-# A change under 100 MB is not told, so the files that grew are real and large: about 320 MB on the disk in all. Sandbox
+# A change under 100 MB is not told, so the files that grew are real and large: about 580 MB on the disk in all. Sandbox
 # mode keeps out of `Movies`, `Music` and `Pictures`, so the folders have names of their own. The folders that change are
 # cases of the kind negative: nothing of them is offered, and they stay untouched. The Debug group (the demo module's
 # made-up items) is hidden, so only the sandbox's files show. The macOS version is the one `downloads.toml` states: the
 # files of `npm run sandbox -- all` share one.
+#
+# History's findings, Look at what keeps growing (`[[case.found]]`): the folder `Renders` grew at 24 days, 12 days, 3 days
+# and now, four scans over 24 days, about 156 MB (more than App caches, so it comes first): it keeps growing. Recordings and Interviews grew only since the newest
+# earlier scan (two scans), Drafts did not grow from 12 days to 3 days, and Archive shrank: none is found. App caches
+# took 2 GB at 24 days, and the journal holds a cleanup of 2 GB of it at 20 days (`[[cleaned]]`, an item that is not in
+# the Trash, so it cannot be put back); from the first scan after it (12 days, 1 MB) to the new scan it grew by about
+# 104 MB over 12 days: it came back, and is not told as keeps growing too. Before the user's scan nothing is found
+# (Renders grew 2 MB only). The timeline, the tiles and the default comparison do not change; the comparison of the
+# oldest scan and yours says what was cleaned between them.
 feature = "history"
 
 [settings]
@@ -60,9 +69,13 @@ bytes = 5000000000
 name = "Drafts"
 bytes = 1000000
 
+[[earlier.folder]]
+name = "Renders"
+bytes = 1000000
+
 [[earlier.category]]
 id = "app-caches.library-caches"
-bytes = 1000000
+bytes = 2000000000
 
 [[earlier]]
 age = "12d"
@@ -82,6 +95,10 @@ bytes = 5000000000
 [[earlier.folder]]
 name = "Drafts"
 bytes = 1000000
+
+[[earlier.folder]]
+name = "Renders"
+bytes = 2000000
 
 [[earlier.category]]
 id = "app-caches.library-caches"
@@ -108,11 +125,42 @@ bytes = 1000000
 name = "Interviews"
 bytes = 1000000
 
+[[earlier.folder]]
+name = "Renders"
+bytes = 3000000
+
 [[earlier.category]]
 id = "app-caches.library-caches"
 bytes = 1000000
 
+[[cleaned]]
+age = "20d"
+category = "app-caches.library-caches"
+bytes = 2000000000
+
 # Negative cases first, as in every test of the repository.
+
+[[case]]
+name = "a folder that grew at each scan keeps growing"
+kind = "negative"
+[[case.file]]
+path = "home/Renders/frame.bin"
+size = 157286400
+fill = "data"
+[[case.grew]]
+kind = "folder"
+name = "Renders"
+shown = true
+[[case.changed]]
+kind = "folder"
+name = "Renders"
+direction = "grew"
+shown = false
+[[case.found]]
+kind = "folder"
+name = "Renders"
+pattern = "keeps-growing"
+shown = true
 
 [[case]]
 name = "a folder new since the oldest scan is not compared"
@@ -131,6 +179,11 @@ kind = "folder"
 name = "Interviews"
 direction = "grew"
 shown = false
+[[case.found]]
+kind = "folder"
+name = "Interviews"
+pattern = "keeps-growing"
+shown = false
 
 [[case]]
 name = "a folder the oldest scan could not read in full is not compared"
@@ -147,6 +200,11 @@ shown = true
 kind = "folder"
 name = "Drafts"
 direction = "grew"
+shown = false
+[[case.found]]
+kind = "folder"
+name = "Drafts"
+pattern = "keeps-growing"
 shown = false
 
 [[case]]
@@ -165,6 +223,11 @@ kind = "folder"
 name = "Archive"
 direction = "shrank"
 shown = true
+[[case.found]]
+kind = "folder"
+name = "Archive"
+pattern = "keeps-growing"
+shown = false
 
 [[case]]
 name = "a folder that grew is told as grew"
@@ -182,6 +245,11 @@ kind = "folder"
 name = "Recordings"
 direction = "grew"
 shown = true
+[[case.found]]
+kind = "folder"
+name = "Recordings"
+pattern = "keeps-growing"
+shown = false
 
 [[case]]
 name = "a category that took more space is told, and has its tile"
@@ -208,3 +276,13 @@ kind = "category"
 name = "app-caches.library-caches"
 direction = "grew"
 shown = true
+[[case.found]]
+kind = "category"
+name = "app-caches.library-caches"
+pattern = "came-back"
+shown = true
+[[case.found]]
+kind = "category"
+name = "app-caches.library-caches"
+pattern = "keeps-growing"
+shown = false

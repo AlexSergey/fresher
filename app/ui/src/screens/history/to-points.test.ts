@@ -22,7 +22,7 @@ describe('to-points', () => {
 
   describe('positive cases', () => {
     it('gives each scan its time and the core value, link and partial flag as they are', () => {
-      const points = pointsOf(HISTORY.scans, HISTORY.categories[2]?.values ?? []);
+      const points = pointsOf(HISTORY.scans, HISTORY.categories[3]?.values ?? []);
 
       expect(points).toHaveLength(6);
       expect(points[3]).toEqual({ at: HISTORY.scans[3]?.at, bytes: 780_000_000, hollow: false, link: 'gap' });

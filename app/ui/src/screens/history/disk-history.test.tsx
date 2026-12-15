@@ -129,6 +129,19 @@ describe('DiskHistory', () => {
       expect(within(disk).getByText('No scan for more than two weeks')).toBeInTheDocument();
     });
 
+    it('shows the findings between the disk card and the categories', async () => {
+      show(HISTORY);
+      const disk = await card();
+      const findings = screen.getByRole('region', { name: 'Look at what keeps growing' });
+      const categories = screen.getByRole('region', { name: 'Categories over time' });
+
+      const regions = screen.getAllByRole('region');
+
+      expect(regions.indexOf(disk)).toBeLessThan(regions.indexOf(findings));
+      expect(regions.indexOf(findings)).toBeLessThan(regions.indexOf(categories));
+      expect(within(findings).getAllByRole('article')).toHaveLength(HISTORY.findings.length);
+    });
+
     it('shows the categories and the comparison below the disk', async () => {
       show(HISTORY);
 

@@ -4,8 +4,9 @@
 
 **Built** (plan 010, growth): how much the user cleaned since an earlier scan, in all and per category, beside what grew
 ("even after you cleaned 4 GB"). What was cleaned between two chosen scans is told on History's comparison (plan 010,
-charts). **Still the idea**: everything below; "came back after a cleanup" is the analyzers' part of plan 010, not
-designed yet.
+charts). **Built** (plan 010, analyzers): History names a category that was cleaned with Fresher and takes more room again, with
+what was cleaned and when and how fast it grows; it only tells. **Still the idea**: everything below that acts on it, a
+maintenance list, a suggestion on the next visit.
 
 ## Problem
 

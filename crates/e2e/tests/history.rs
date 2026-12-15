@@ -40,6 +40,43 @@ mod history {
         dates
     }
 
+    /// The size of the `Recordings` folder in each point of the file after its header, in the order of the points.
+    pub(super) fn recordings_sized(home: &Home, bytes: &[u64]) {
+        let text = fs::read_to_string(home.history()).unwrap();
+        let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+        assert_eq!(lines.len(), bytes.len() + 1, "one size per point");
+        for (line, bytes) in lines.iter_mut().skip(1).zip(bytes) {
+            let mut point: Value = serde_json::from_str(line).unwrap();
+            let folders = point["folders"].as_array_mut().unwrap();
+            let folder = folders.iter_mut().find(|folder| folder["name"] == "Recordings").unwrap();
+            folder["size"]["bytes"] = (*bytes).into();
+            *line = point.to_string();
+        }
+        fs::write(home.history(), lines.join("\n") + "\n").unwrap();
+    }
+
+    /// The findings of the history, as the subject's name and the pattern's kind.
+    pub(super) fn found(home: &Home) -> Vec<(String, String)> {
+        use fresher_core::history::{FindingSubject, Pattern};
+        home.flow
+            .engine
+            .history()
+            .findings
+            .iter()
+            .map(|finding| {
+                let name = match &finding.subject {
+                    FindingSubject::Category { category, .. } => category.as_str().to_owned(),
+                    FindingSubject::App { name } | FindingSubject::Folder { name } => name.clone(),
+                };
+                let pattern = match finding.pattern {
+                    Pattern::KeepsGrowing => "keeps-growing",
+                    Pattern::CameBack { .. } => "came-back",
+                };
+                (name, pattern.to_owned())
+            })
+            .collect()
+    }
+
     /// The comparison of the scans of `from` and `to`, which both must be kept.
     pub(super) fn compared(home: &Home, from: u64, to: u64) -> ScanComparison {
         let pair = ScanPair { from: Timestamp::from_secs(from), to: Timestamp::from_secs(to) };
@@ -58,8 +95,13 @@ mod negative {
     use fresher_core::Timestamp;
     use fresher_core::history::HistoryProblem;
 
-    use super::history::{compared, places, rewritten};
+    use super::history::{compared, found, places, recordings_sized, rewritten};
     use crate::growth_home::{Home, KEEP};
+
+    /// Whether the comparison from `from` to the newest scan tells `Recordings` grew: the data was compared.
+    fn recordings_compared(home: &Home, from: u64, to: u64) -> bool {
+        places(&compared(home, from, to)).contains(&("folder".to_owned(), "Recordings".to_owned()))
+    }
 
     /// Every difference between the scans of an unchanged home would be a false change.
     #[test]
@@ -111,6 +153,49 @@ mod negative {
     }
 
     #[test]
+    fn two_scans_of_a_growing_folder_are_not_a_trend() {
+        let home = Home::on_a_disk();
+        home.scanned();
+        let from = rewritten(&home, &[8], |_| {})[0];
+        recordings_sized(&home, &[1_000]);
+        home.add_large("home/Recordings/new.bin");
+
+        let now = home.scanned();
+
+        assert!(recordings_compared(&home, from, now.at.secs()), "the scans were compared");
+        assert_eq!(found(&home), []);
+    }
+
+    #[test]
+    fn a_folder_that_stayed_the_same_at_one_scan_does_not_keep_growing() {
+        let home = Home::on_a_disk();
+        home.scanned();
+        let from = rewritten(&home, &[30, 8], |_| {})[0];
+        recordings_sized(&home, &[1_000, 1_000]);
+        home.add_large("home/Recordings/new.bin");
+
+        let now = home.scanned();
+
+        assert!(recordings_compared(&home, from, now.at.secs()), "the scans were compared");
+        assert_eq!(found(&home), []);
+    }
+
+    #[test]
+    fn a_folder_ignored_now_has_no_finding() {
+        let home = Home::on_a_disk();
+        home.scanned();
+        rewritten(&home, &[30, 8], |_| {});
+        recordings_sized(&home, &[1_000, 2_000]);
+        home.add_large("home/Recordings/new.bin");
+        home.scanned();
+        assert_eq!(found(&home), [("Recordings".to_owned(), "keeps-growing".to_owned())], "found before it is ignored");
+
+        home.ignore_paths(&[KEEP, "home/Library/Application Support/com.example.Editor/old", "home/Recordings"]);
+
+        assert_eq!(found(&home), []);
+    }
+
+    #[test]
     fn a_folder_ignored_now_is_not_in_the_comparison() {
         let home = Home::on_a_disk();
         home.scanned();
@@ -132,7 +217,7 @@ mod positive {
     use fresher_core::growth::Direction;
     use fresher_core::history::Link;
 
-    use super::history::{compared, places, rewritten};
+    use super::history::{compared, found, places, recordings_sized, rewritten};
     use crate::growth_home::{DAY, Home, LARGE};
 
     /// The files of the fixture are small: what each moved by is the new file and nothing else.
@@ -163,6 +248,29 @@ mod positive {
         let disk = comparison.disk.unwrap();
         assert_eq!((disk.to, disk.moved), (disk.from, None), "the fake disk does not move");
         assert!(comparison.notes.is_empty(), "{comparison:?}");
+    }
+
+    /// 1 000 and 2 000 bytes at 30 and 8 days, then the new file: at least 100 MB over 30 days at the third scan.
+    #[test]
+    fn a_folder_grown_at_each_of_three_scans_keeps_growing() {
+        let home = Home::on_a_disk();
+        home.scanned();
+        let dates = rewritten(&home, &[30, 8], |_| {});
+        recordings_sized(&home, &[1_000, 2_000]);
+        home.add_large("home/Recordings/new.bin");
+
+        let now = home.scanned();
+
+        let findings = home.flow.engine.history().findings;
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        let finding = &findings[0];
+        assert_eq!(found(&home), [("Recordings".to_owned(), "keeps-growing".to_owned())]);
+        let large = LARGE as u64;
+        assert!((large - 1_000..large + 65_536).contains(&finding.by.bytes()), "{finding:?}");
+        assert_eq!((finding.scans, finding.since.secs()), (3, dates[0]));
+        let elapsed = now.at.secs() - dates[0];
+        assert_eq!(elapsed, 30 * DAY);
+        assert_eq!(finding.per_day.bytes(), finding.by.bytes() * DAY / elapsed);
     }
 
     #[test]

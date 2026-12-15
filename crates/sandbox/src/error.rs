@@ -281,6 +281,27 @@ pub enum CaseError {
     /// A `[[case.changed]]` in a file without earlier scans: there is nothing to compare with.
     #[error("case \"{case}\": `changed` needs the file's `[[earlier]]`")]
     ChangedWithoutEarlier { case: String },
+    /// A `[[case.found]]` whose name is no folder's plain name, no category id or empty.
+    #[error("case \"{case}\": `found` names {name:?}, which is not what its kind says")]
+    FoundName { case: String, name: String },
+    /// A `[[case.found]]` in a file without earlier scans: a history of one scan shows no finding.
+    #[error("case \"{case}\": `found` needs the file's `[[earlier]]`")]
+    FoundWithoutEarlier { case: String },
+    /// The `age` of a `[[cleaned]]` is no age, or not before the sandbox's moment.
+    #[error("`[[cleaned]]`: the age {age:?} is not one before the sandbox's moment, such as \"20d\"")]
+    CleanedAge { age: String },
+    /// Two `[[cleaned]]` of one age: the journal would hold two cleanups begun at one moment.
+    #[error("`[[cleaned]]`: two cleanups have the age {age:?}; each needs its own")]
+    CleanedAgeTwice { age: String },
+    /// A `[[cleaned]]` whose category id the core refuses.
+    #[error("`[[cleaned]]`: the category {category:?} is refused: {source}")]
+    CleanedCategory { category: String, source: IdError },
+    /// A `[[cleaned]]` whose category no module has, or has at another danger than the one its journal item takes.
+    #[error("`[[cleaned]]`: no module has the category `{category}` at the danger low its journal item takes")]
+    CleanedUnknownCategory { category: String },
+    /// A `[[cleaned]]` in a file without earlier scans: nothing could come back after it.
+    #[error("`[[cleaned]]` needs the file's `[[earlier]]`")]
+    CleanedWithoutEarlier,
     /// Two case files set one setting to different values: a sandbox has one value.
     #[error("the setting `{key}` is set to different values by two case files; a sandbox has one")]
     SettingTwice { key: String },
@@ -365,6 +386,9 @@ pub enum SandboxError {
     /// The case files' earlier scan could not be written into the data folder's history.
     #[error("cannot write the earlier scan of the cases: {reason}")]
     History { reason: String },
+    /// The case files' cleanups could not be written into the data folder's cleanup journal.
+    #[error("cannot write the cleanups of the cases: {reason}")]
+    Journal { reason: String },
     /// The sandbox's `world.toml` is not of the world's format or names an app the app would not read.
     #[error("{path} is not a valid world: {reason}")]
     World { path: PathBuf, reason: String },

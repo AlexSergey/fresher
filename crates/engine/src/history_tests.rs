@@ -1,9 +1,9 @@
-//! Tests of the history in the engine: the points file and the journal read only when asked, and what may be shown
-//! decided by the registry and the ignore lists at the moment of the ask.
+//! Tests of the history in the engine: the points file and the journal read only when asked, what may be shown
+//! decided by the registry and the ignore lists at the moment of the ask, and the findings read from both.
 
 use std::sync::Arc;
 
-use fresher_core::history::{ScanComparison, ScanPair};
+use fresher_core::history::{FindingSubject, History, ScanComparison, ScanPair};
 use fresher_core::{
     ByteSize, DangerLevel, PastApp, PastCategory, PastFolder, PastPoint, PointOutcome, PointSize, PointVolume,
     Timestamp,
@@ -12,6 +12,7 @@ use fresher_testing::MemoryCleanupJournal;
 use serde_json::json;
 
 use crate::Engine;
+use crate::cleanup::testing::{item, record};
 use crate::testing::{Fixture, MemorySettings, RecordingPoints, START, ScriptedWalk, TestModule, category};
 
 const MB: u64 = 1_000_000;
@@ -20,6 +21,10 @@ const DAY: u64 = 86_400;
 const THEN: u64 = START - 10 * DAY;
 /// When the newer scan ended.
 const NOW: u64 = START - DAY;
+/// When the middle one of three scans ended.
+const MID: u64 = THEN + 4 * DAY;
+/// When `alpha.caches` was cleaned, between the oldest and the middle scan.
+const CLEANED: u64 = THEN + DAY;
 
 fn mb(size: u64) -> PointSize {
     PointSize { bytes: ByteSize::new(size * MB), partial: false }
@@ -83,6 +88,44 @@ fn kept() -> Vec<PastPoint> {
     ]
 }
 
+/// Three scans: every category and `Projects` grew at each, `Recordings` shrank at the newest, the app did not move.
+fn growing() -> Vec<PastPoint> {
+    let all = |caches, logs, deps| [("alpha.caches", caches), ("alpha.logs", logs), ("beta.deps", deps)];
+    vec![
+        point(THEN, 10_000, &all(100, 100, 100), &[("Projects", 100), ("Recordings", 100)], 100),
+        point(MID, 10_500, &all(300, 400, 200), &[("Projects", 300), ("Recordings", 900)], 100),
+        point(NOW, 11_000, &all(600, 700, 400), &[("Projects", 600), ("Recordings", 500)], 100),
+    ]
+}
+
+/// Three scans: `alpha.caches` lost the 700 MB cleaned at [`CLEANED`], then grew by 500 MB; nothing else moved.
+fn cleaned_and_grown() -> Vec<PastPoint> {
+    vec![
+        point(THEN, 10_000, &[("alpha.caches", 800)], &[], 100),
+        point(MID, 9_300, &[("alpha.caches", 100)], &[], 100),
+        point(NOW, 9_800, &[("alpha.caches", 600)], &[], 100),
+    ]
+}
+
+/// A journal holding the cleanup of 700 MB of `alpha.caches` at [`CLEANED`].
+fn cleaned_journal() -> MemoryCleanupJournal {
+    let journal = MemoryCleanupJournal::default();
+    record(&journal, CLEANED, vec![item(0, "alpha.caches", "/home/cache", 700 * MB)]);
+    journal
+}
+
+/// The findings by their subject's id or name, with the MB each grew by, the largest first.
+fn found(history: &History) -> Vec<(&str, u64)> {
+    history.findings.iter().map(|finding| (subject(&finding.subject), finding.by.bytes() / MB)).collect()
+}
+
+fn subject(subject: &FindingSubject) -> &str {
+    match subject {
+        FindingSubject::Category { category, .. } => category.as_str(),
+        FindingSubject::App { name } | FindingSubject::Folder { name } => name,
+    }
+}
+
 /// `alpha` finds caches and logs, the logs counted by status; `beta` finds dependencies.
 fn fixture(walk: ScriptedWalk, points: RecordingPoints, settings: &[(&str, serde_json::Value)]) -> Fixture {
     let alpha = TestModule::builder("alpha")
@@ -127,7 +170,6 @@ mod negative {
     use fresher_core::{CleanupJournal as _, PointsError, PutBackOutcome, PutBackRecord};
 
     use super::*;
-    use crate::cleanup::testing::{item, record};
 
     #[test]
     fn nothing_reads_the_history_until_it_is_asked() {
@@ -235,14 +277,101 @@ mod negative {
 
         assert_eq!(cleaned(journal), 50);
     }
+    #[test]
+    fn a_history_that_cannot_be_read_reads_no_journal_and_finds_nothing() {
+        let points = RecordingPoints::failing_past(PointsError::Unreadable);
+        let fixture = fixture(ScriptedWalk::new(), points, &[]).journal(cleaned_journal());
+        let journal = Arc::clone(&fixture.journal);
+
+        let history = fixture.engine().history();
+
+        assert_eq!((history.findings, journal.reads()), (vec![], 0));
+    }
+
+    #[test]
+    fn a_history_of_two_scans_finds_nothing() {
+        let journal = MemoryCleanupJournal::default();
+        record(&journal, THEN + DAY, vec![item(0, "alpha.caches", "/home/a", 700 * MB)]);
+        let fixture = fixture(ScriptedWalk::new(), RecordingPoints::with_past(kept()), &[]).journal(journal);
+        let journal = Arc::clone(&fixture.journal);
+
+        let history = fixture.engine().history();
+
+        assert_eq!((history.findings, journal.reads()), (vec![], 0));
+    }
+
+    #[test]
+    fn a_category_ignored_now_has_no_finding() {
+        let settings = [("core.ignore.categories", json!(["alpha.caches"]))];
+        let engine = fixture(ScriptedWalk::new(), RecordingPoints::with_past(growing()), &settings).engine();
+
+        assert_eq!(found(&engine.history()), [("Projects", 500), ("beta.deps", 300)]);
+    }
+
+    #[test]
+    fn a_folder_ignored_now_has_no_finding() {
+        let settings = [("core.ignore.paths", json!(["/home/Projects"]))];
+        let engine = fixture(ScriptedWalk::new(), RecordingPoints::with_past(growing()), &settings).engine();
+
+        assert_eq!(found(&engine.history()), [("alpha.caches", 500), ("beta.deps", 300)]);
+    }
+
+    #[test]
+    fn a_category_counted_by_status_has_no_finding() {
+        let engine = fixture(ScriptedWalk::new(), RecordingPoints::with_past(growing()), &[]).engine();
+
+        assert!(!found(&engine.history()).iter().any(|(id, _)| *id == "alpha.logs"));
+    }
+
+    #[test]
+    fn a_cleanup_put_back_before_the_next_scan_does_not_come_back() {
+        let journal = cleaned_journal();
+        let id = journal.recorded()[0].cleanup;
+        let at = Timestamp::from_secs(CLEANED + 1);
+        journal
+            .put_back(&PutBackRecord { cleanup: id, index: 0, at, outcome: PutBackOutcome::PutBack, back: vec![] })
+            .unwrap();
+        let points = RecordingPoints::with_past(cleaned_and_grown());
+        let engine = fixture(ScriptedWalk::new(), points, &[]).journal(journal).engine();
+
+        assert_eq!(engine.history().findings, vec![]);
+    }
+
+    #[test]
+    fn a_cleanup_put_back_does_not_come_back() {
+        let journal = MemoryCleanupJournal::default();
+        let items =
+            vec![item(0, "alpha.caches", "/home/old", 200 * MB), item(1, "alpha.caches", "/home/new", 500 * MB)];
+        let id = record(&journal, CLEANED, items);
+        let at = Timestamp::from_secs(MID + DAY);
+        journal
+            .put_back(&PutBackRecord { cleanup: id, index: 1, at, outcome: PutBackOutcome::PutBack, back: vec![] })
+            .unwrap();
+        let points = RecordingPoints::with_past(cleaned_and_grown());
+        let engine = fixture(ScriptedWalk::new(), points, &[]).journal(journal).engine();
+
+        assert_eq!(engine.history().findings, vec![]);
+    }
+
+    #[test]
+    fn an_unreadable_journal_still_finds_what_keeps_growing() {
+        let points = RecordingPoints::with_past(growing());
+        let fixture = fixture(ScriptedWalk::new(), points, &[]).journal(MemoryCleanupJournal::unreadable());
+        let journal = Arc::clone(&fixture.journal);
+
+        let history = fixture.engine().history();
+
+        assert_eq!(found(&history), [("Projects", 500), ("alpha.caches", 500), ("beta.deps", 300)]);
+        assert_eq!(journal.reads(), 1);
+    }
 }
 
 mod positive {
     use fresher_core::Event;
     use fresher_core::growth::Direction;
+    use fresher_core::history::Pattern;
 
     use super::*;
-    use crate::cleanup::testing::{item, record};
     use crate::testing::wait_for_finish;
 
     #[test]
@@ -311,5 +440,50 @@ mod positive {
         assert!(comparison.is_some());
         gate.release();
         wait_for_finish(&events);
+    }
+
+    #[test]
+    fn a_folder_that_grew_at_three_scans_keeps_growing() {
+        let engine = fixture(ScriptedWalk::new(), RecordingPoints::with_past(growing()), &[]).engine();
+
+        let history = engine.history();
+
+        assert_eq!(found(&history), [("Projects", 500), ("alpha.caches", 500), ("beta.deps", 300)]);
+        let folder = &history.findings[0];
+        assert_eq!(folder.subject, FindingSubject::Folder { name: "Projects".into() });
+        assert_eq!(folder.pattern, Pattern::KeepsGrowing);
+        assert_eq!((folder.since, folder.scans), (Timestamp::from_secs(THEN), 3));
+        assert_eq!(folder.per_day, ByteSize::new(500 * MB / 9));
+    }
+
+    #[test]
+    fn a_category_cleaned_and_grown_again_came_back_with_its_cleanup() {
+        let points = RecordingPoints::with_past(cleaned_and_grown());
+        let engine = fixture(ScriptedWalk::new(), points, &[]).journal(cleaned_journal()).engine();
+
+        let history = engine.history();
+
+        assert_eq!(found(&history), [("alpha.caches", 500)]);
+        let finding = &history.findings[0];
+        let cleaned_at = Timestamp::from_secs(CLEANED);
+        assert_eq!(finding.pattern, Pattern::CameBack { cleaned: ByteSize::new(700 * MB), cleaned_at });
+        assert_eq!((finding.since, finding.scans), (Timestamp::from_secs(MID), 2));
+        assert_eq!(finding.per_day, ByteSize::new(100 * MB));
+    }
+
+    #[test]
+    fn the_journal_is_read_anew_at_each_ask() {
+        let points = RecordingPoints::with_past(cleaned_and_grown());
+        let fixture = fixture(ScriptedWalk::new(), points, &[]);
+        let journal = Arc::clone(&fixture.journal);
+        let engine = fixture.engine();
+
+        let before = engine.history();
+        record(&journal, CLEANED, vec![item(0, "alpha.caches", "/home/cache", 700 * MB)]);
+        let after = engine.history();
+
+        assert_eq!(before.findings, vec![]);
+        assert_eq!(found(&after), [("alpha.caches", 500)]);
+        assert_eq!(journal.reads(), 2);
     }
 }

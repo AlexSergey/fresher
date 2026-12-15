@@ -225,6 +225,23 @@ mod negative {
     }
 
     #[test]
+    fn a_found_expectation_that_does_not_hold_fails_with_its_case_name() {
+        let path = crate::harness::fixtures().join("sandboxes/history.toml");
+        let text = std::fs::read_to_string(path).unwrap();
+        let found = |pattern: &str, shown: bool| format!("pattern = \"{pattern}\"\nshown = {shown}\n");
+
+        let untold = text.replacen(&found("keeps-growing", true), &found("keeps-growing", false), 1);
+        let untold = run("untold", &untold).unwrap_err();
+        let told =
+            run("told", &text.replacen(&found("came-back", true), &found("keeps-growing", true), 1)).unwrap_err();
+
+        assert_eq!(untold.case, "a folder that grew at each scan keeps growing", "{untold}");
+        assert!(untold.problem.contains("Renders is found true as KeepsGrowing, expected false"), "{untold}");
+        assert_eq!(told.case, "a category that took more space is told, and has its tile", "{told}");
+        assert!(told.problem.contains("is found false as KeepsGrowing, expected true"), "{told}");
+    }
+
+    #[test]
     fn a_left_out_reason_the_module_does_not_declare_is_refused() {
         let failure = run("undeclared", &demo_file(&demo_left_out("demo.left-out.closed", 1))).unwrap_err();
 

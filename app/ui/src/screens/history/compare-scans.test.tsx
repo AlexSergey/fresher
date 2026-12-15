@@ -162,7 +162,7 @@ describe('CompareScans', () => {
 
       expect(row('+1.7 GB')).toHaveAttribute('data-direction', 'grew');
       expect(row('−3.1 GB')).toHaveAttribute('data-direction', 'shrank');
-      expect(places.getAllByText('App data')).toHaveLength(2);
+      expect(places.getAllByText('App data')).toHaveLength(3);
       expect(within(list('Categories')).getByText('Example downloads')).toBeInTheDocument();
     });
 
@@ -191,7 +191,7 @@ describe('CompareScans', () => {
     it('shows what was cleaned between the scans', async () => {
       show();
 
-      expect(await screen.findByText('You cleaned 2 GB with Fresher between these scans.')).toBeInTheDocument();
+      expect(await screen.findByText('You cleaned 2.5 GB with Fresher between these scans.')).toBeInTheDocument();
     });
 
     it('shows how the used space moved', async () => {

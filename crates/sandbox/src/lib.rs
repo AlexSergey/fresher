@@ -14,10 +14,12 @@
 
 mod case;
 mod changed;
+mod cleaned;
 mod demo;
 mod earlier;
 mod error;
 mod expected;
+mod found;
 mod generate;
 mod largest;
 mod layout;
@@ -36,9 +38,11 @@ pub use case::{
     MapExpectation, MapPartName, SuggestionLine, merged_settings,
 };
 pub use changed::{ChangedDirection, ChangedExpectation};
+pub use cleaned::Cleaned;
 pub use demo::{Demo, DemoAgreement, DemoOnboarding, DemoSizes, DemoVolume};
 pub use earlier::{Earlier, GrewExpectation, GrewKind};
 pub use error::{CaseError, SandboxError};
+pub use found::{FoundExpectation, FoundPattern};
 pub use generate::{Generated, LeftOutFile, generate, generate_leaving_out, without_clashes};
 pub use largest::{LargestExpectation, Shown};
 pub use layout::Sandbox;

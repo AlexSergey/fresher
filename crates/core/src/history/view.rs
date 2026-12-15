@@ -1,4 +1,4 @@
-//! What the History tab gets: the timeline of the disk and its categories, and two scans compared.
+//! What the History tab gets: the timeline of the disk and its categories, two scans compared, and the findings.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -21,6 +21,8 @@ pub struct History {
     pub categories: Vec<CategorySeries>,
     /// The pair the comparison starts with; `None` with fewer than two scans.
     pub pair: Option<ScanPair>,
+    /// What keeps growing and what came back after a cleanup: at most `findings`, the largest growth first.
+    pub findings: Vec<Finding>,
 }
 
 impl History {
@@ -33,6 +35,7 @@ impl History {
             capacity: None,
             categories: Vec::new(),
             pair: None,
+            findings: Vec::new(),
         }
     }
 }
@@ -173,4 +176,51 @@ pub enum ComparisonNote {
     PartialScan,
     /// Either scan has no volume, or their capacities differ.
     OtherDisk,
+}
+
+/// A pattern History reads in the scans: what, how much and how fast. It never acts. `HistoryFinding` in TypeScript,
+/// where `Finding` is a scan's finding.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "HistoryFinding")]
+pub struct Finding {
+    pub subject: FindingSubject,
+    pub pattern: Pattern,
+    /// How much it grew, from the first scan of the measure to the newest.
+    pub by: ByteSize,
+    /// The first scan of the measure.
+    pub since: Timestamp,
+    /// How many scans the measure spans, both ends counted.
+    pub scans: u32,
+    /// `by` over the days from `since` to the newest scan, rounded down.
+    pub per_day: ByteSize,
+}
+
+/// What a finding is about.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+pub enum FindingSubject {
+    Category {
+        category: CategoryId,
+        icon: CategoryIcon,
+        danger: DangerLevel,
+    },
+    /// Its display name at the newest scan.
+    App {
+        name: String,
+    },
+    /// The home's top-level folder, by its own single name.
+    Folder {
+        name: String,
+    },
+}
+
+/// Which pattern was found.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+pub enum Pattern {
+    /// It grew at every scan of the run.
+    KeepsGrowing,
+    /// It grew again after the user cleaned it with Fresher: `cleaned` bytes, the newest cleanup at `cleaned_at`.
+    CameBack { cleaned: ByteSize, cleaned_at: Timestamp },
 }

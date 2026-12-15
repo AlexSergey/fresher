@@ -24,6 +24,6 @@ const tile = (series: CategorySeries | undefined): { readonly render: () => JSX.
 // A category over time: grew in the accent, shrank in green, and one with a partial scan and no change line.
 export const stories = storiesOf('CategoryHistoryTile', {
   grew: tile(HISTORY.categories[0]),
-  partialNoChange: tile(HISTORY.categories[2]),
+  partialNoChange: tile(HISTORY.categories[3]),
   shrank: tile(HISTORY.categories[1]),
 });

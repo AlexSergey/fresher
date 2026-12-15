@@ -583,6 +583,26 @@ test.describe('positive cases', () => {
     await expect(page.getByRole('combobox', { name: 'To' })).toBeFocused();
   });
 
+  test('Tab from the disk card reaches the comparison without stopping on a finding', async ({ page }) => {
+    await mockCore(page, SCRIPTS.history);
+    await page.goto('/');
+    await page.getByRole('navigation').getByRole('button', { name: 'History' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'History')).toBeFocused();
+    const section = page.getByRole('region', { name: 'Look at what keeps growing' });
+    await expect(section.getByRole('article')).toHaveCount(3);
+    const from = page.getByRole('combobox', { name: 'From' });
+    await expect(from).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Disk over time' }).focus();
+    for (let stop = 0; stop < 40 && !(await from.evaluate((element) => element === document.activeElement)); stop++) {
+      await page.keyboard.press('Tab');
+      expect(await section.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+    }
+
+    await expect(from).toBeFocused();
+  });
+
   test("Tab reaches a row's Uninstall… after its open action, and Cancel gives the focus back to it", async ({
     page,
   }) => {

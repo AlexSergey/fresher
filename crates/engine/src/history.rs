@@ -1,5 +1,6 @@
-//! The History tab's timeline and two scans compared: the points file, and for a comparison the journal, read only
-//! when the user asks, and what may be shown decided by the registry and the ignore lists at that moment.
+//! The History tab's timeline, its findings and two scans compared: the points file, and the journal's cleanups (since
+//! the oldest scan kept, for what came back; between the two scans, for a comparison), read only when the user asks,
+//! and what may be shown decided by the registry and the ignore lists at that moment.
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
@@ -8,19 +9,30 @@ use fresher_core::growth::GrowthRules;
 use fresher_core::history::{self, History, HistoryProblem, HistoryRules, ScanComparison, ScanPair, ShownCategory};
 use fresher_core::{ByteSize, CategoryDescriptor, PastPoint, PointsError};
 
-use crate::cleanup::cleaned_since;
+use crate::cleanup::{cleaned_since, cleanups_since};
 use crate::engine::Shared;
 use crate::error::lock_anyway;
 use crate::settings::Ignored;
 
-/// Every scan kept, as the history file holds it now.
+/// A cleanup comes back only with a scan before it, one after it and a later one (see
+/// `fresher_core::history::findings`, whose `came_back` is silent without them): with fewer, the journal is not read.
+const CAME_BACK_SCANS: usize = 3;
+
+/// Every scan kept, as the history file holds it now, and what keeps growing or came back after a cleanup.
 pub(crate) fn history(shared: &Shared) -> History {
     let past = match read(shared) {
         Ok(past) => past,
         Err(problem) => return History::failed(problem),
     };
     let now = Now::of(shared);
-    history::timeline(&past, &HistoryRules::DEFAULT, &GrowthRules::DEFAULT, |id| now.shown(id))
+    let history = history::timeline(&past, &HistoryRules::DEFAULT, &GrowthRules::DEFAULT, |id| now.shown(id));
+    let cleanups = match (shared.cleanup.as_ref(), past.first()) {
+        (Some(ports), Some(oldest)) if past.len() >= CAME_BACK_SCANS => cleanups_since(ports, oldest.at, &now.ignored),
+        _ => Vec::new(),
+    };
+    let findings =
+        history::findings(&past, &cleanups, &HistoryRules::DEFAULT, |id| now.shown(id), |name| now.folder_shown(name));
+    History { findings, ..history }
 }
 
 /// The two scans of `pair` compared, with what was cleaned between them; `None` when the history cannot be read, a

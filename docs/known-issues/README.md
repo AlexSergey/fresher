@@ -64,6 +64,7 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [A disk image named after an installed app is offered as its installer by its name alone](./rules-downloads-installer-proven-by-name.md) | rules | open | a user's own `.dmg` named like an app is offered at Low, to the Trash; nothing in the file is read |
 | [Quitting during Check again waits for the runtime's CLI](./core-check-again-not-cancelled-at-quit.md) | core | open | Check again's cancel token is its own, so the quit cannot stop a CLI that does not answer; the runner kills it after 60 s |
 | [The keyboard e2e test of a hint on Largest's filter fails at times in WebKit](./ui-keyboard-e2e-hint-filter-webkit-flaky.md) | ui | open | "a hint shows on keyboard focus: a filter of Largest" fails in WebKit only, on the base commit too; a rerun passes |
+| [A restore by hand from the Trash can be told as "came back"](./core-came-back-misses-a-restore-by-hand.md) | core | open | History sees a return only in the journal: Finder's Put Back, or a put back of a cleanup older than the oldest scan kept, counts as growth again |
 | [An item an uninstall removed can still be counted in Review](./ui-removed-finding-stays-selected-after-an-uninstall.md) | ui | open | `findings-removed` does not take ids out of the selection, and an uninstall keeps the selection; the core refuses the id, so nothing is removed wrongly |
 
 ## Fixed

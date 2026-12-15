@@ -101,7 +101,7 @@ const fn size(bytes: u64, partial: bool) -> PointSize {
 }
 
 /// The moment the ages of a file's earlier scans are checked and ordered at.
-fn moment() -> SystemTime {
+pub(crate) fn moment() -> SystemTime {
     SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 40)
 }
 

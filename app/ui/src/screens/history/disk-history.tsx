@@ -8,6 +8,7 @@ import { CategoryTiles } from './category-tiles';
 import { CompareScans } from './compare-scans';
 import { DiskCard } from './disk-card';
 import styles from './disk-history.module.css';
+import { Findings } from './findings';
 import { useHistory } from './use-history';
 
 // The tab "Disk over time": the history of scans as the core tells it. A history that cannot be read shows only the
@@ -40,6 +41,7 @@ export const DiskHistory = (): JSX.Element | null => {
   return (
     <div className={styles.content}>
       <DiskCard history={history} />
+      <Findings findings={history.findings} />
       <CategoryTiles history={history} />
       {pair === null ? null : (
         <CompareScans busy={comparing} comparison={comparison} onChoose={choose} pair={pair} scans={history.scans} />

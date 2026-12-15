@@ -15,9 +15,9 @@ use crate::stated_process::StatedProcess;
 use crate::stated_system::StatedSystem;
 use crate::world::folder_name;
 use crate::{
-    AfterCleanup, Case, CaseFile, CaseKind, ChangedDirection, ChangedExpectation, Earlier, Expectation,
-    GrewExpectation, GrewKind, HeldExpectation, InsightExpectation, LargestExpectation, LeftOutExpectation,
-    MapExpectation, MapPartName, Shown, SuggestionLine, Uninstall, UninstallExpectation,
+    AfterCleanup, Case, CaseFile, CaseKind, ChangedDirection, ChangedExpectation, Cleaned, Earlier, Expectation,
+    FoundExpectation, FoundPattern, GrewExpectation, GrewKind, HeldExpectation, InsightExpectation, LargestExpectation,
+    LeftOutExpectation, MapExpectation, MapPartName, Shown, SuggestionLine, Uninstall, UninstallExpectation,
 };
 
 /// The header's sentence on the agreement every fresh sandbox asks for before its first cleanup.
@@ -171,8 +171,9 @@ fn write_left_out_and_held(text: &mut String, case: &Case) {
     }
 }
 
-/// One line for each insight the case expects, for each thing it expects to have grown, or not, since `since`, and for
-/// each it expects the comparison from the oldest scan, of the day `oldest`, to tell, or not.
+/// One line for each insight the case expects, for each thing it expects to have grown, or not, since `since`, for
+/// each it expects the comparison from the oldest scan, of the day `oldest`, to tell, or not, and for each it expects
+/// History's findings to tell, or not.
 fn write_insights_and_changes(text: &mut String, case: &Case, since: &str, oldest: &str) {
     for insight in case.insights() {
         let _ = writeln!(text, "  - {}", insight_sentence(insight));
@@ -182,6 +183,9 @@ fn write_insights_and_changes(text: &mut String, case: &Case, since: &str, oldes
     }
     for changed in case.changed() {
         let _ = writeln!(text, "  - {}", changed_sentence(changed, oldest, case.name()));
+    }
+    for found in case.found() {
+        let _ = writeln!(text, "  - {}", found_sentence(found, case.name()));
     }
 }
 
@@ -280,7 +284,7 @@ fn earlier_header(files: &[CaseFile], now: SystemTime) -> (String, String, Strin
     let earlier = files.iter().map(CaseFile::earlier).find(|earlier| !earlier.is_empty()).unwrap_or_default();
     let since = earlier.last().map(|newest| day(newest.at(now))).unwrap_or_default();
     let oldest = earlier.first().map(|oldest| day(oldest.at(now))).unwrap_or_default();
-    let header = match earlier {
+    let mut header = match earlier {
         [] => String::new(),
         [one] => earlier_sentence(one, &since),
         several => {
@@ -288,7 +292,28 @@ fn earlier_header(files: &[CaseFile], now: SystemTime) -> (String, String, Strin
             history_sentence(several, macos, now)
         }
     };
+    let cleaned = files.iter().find(|file| !file.earlier().is_empty()).map(CaseFile::cleaned).unwrap_or_default();
+    header.push_str(&cleaned_sentence(cleaned, now));
     (header, since, oldest)
+}
+
+/// The header's sentence on the cleanups the sandbox's journal already holds, oldest first; none when it holds none.
+fn cleaned_sentence(cleaned: &[Cleaned], now: SystemTime) -> String {
+    let dates: Vec<String> = cleaned.iter().map(|cleanup| day(cleanup.at(now))).collect();
+    match cleaned {
+        [] => String::new(),
+        [_] => format!(
+            "\nIts cleanup journal already holds 1 cleanup, of {}: History, Cleanups lists it; its item is not in the \
+             Trash, so it cannot be put back.\n",
+            joined(&dates)
+        ),
+        several => format!(
+            "\nIts cleanup journal already holds {} cleanups, of {}: History, Cleanups lists them; their item is not \
+             in the Trash, so it cannot be put back.\n",
+            several.len(),
+            joined(&dates)
+        ),
+    }
 }
 
 /// The header's sentences on the scans the sandbox already has in its history, oldest first, and on what the chart of
@@ -359,6 +384,19 @@ fn changed_sentence(changed: &ChangedExpectation, oldest: &str, case: &str) -> S
     };
     let said = if changed.shown() { format!("{name} {moved}.") } else { format!("{name} is not listed: {case}.") };
     format!("History, Compare two scans, from {oldest} to the scan you make: {said}")
+}
+
+/// What History's findings, Look at what keeps growing, say of something; one not listed gives its case's name as the
+/// reason.
+fn found_sentence(found: &FoundExpectation, case: &str) -> String {
+    let name = found.name();
+    let said = match (found.pattern(), found.shown()) {
+        (FoundPattern::KeepsGrowing, true) => format!("{name} keeps growing."),
+        (FoundPattern::CameBack, true) => format!("{name}: growing again after a cleanup."),
+        (FoundPattern::KeepsGrowing, false) => format!("{name} is not listed as growing at each scan: {case}."),
+        (FoundPattern::CameBack, false) => format!("{name} is not listed as growing again after a cleanup: {case}."),
+    };
+    format!("History, Look at what keeps growing: {said}")
 }
 
 /// What the first overview after the scan says of something's growth since the earlier scan of the day `since`.
@@ -918,6 +956,61 @@ reason = "in-use"
                 assert!(text.contains(line), "{line}\n{text}");
             }
             assert!(!text.contains("Clean up says what grew"), "{text}");
+        }
+
+        #[test]
+        fn the_checklist_names_what_must_be_found() {
+            const EARLIER: &str = "[[earlier]]\nage = \"40d\"\n[[earlier]]\nage = \"24d\"\n\
+                [[earlier]]\nage = \"12d\"\n[[earlier]]\nage = \"3d\"\n\
+                [[cleaned]]\nage = \"20d\"\ncategory = \"trial.caches\"\nbytes = 2000000000\n\
+                [[cleaned]]\nage = \"6d\"\ncategory = \"trial.caches\"\nbytes = 1000000\n\n\
+                [[case]]\nname = \"a look-alike";
+            const FOUND: &str = "path = \"home/other.bin\"\n\
+                [[case.found]]\nkind = \"folder\"\nname = \"Renders\"\npattern = \"keeps-growing\"\nshown = true\n\
+                [[case.found]]\nkind = \"category\"\nname = \"trial.caches\"\npattern = \"came-back\"\nshown = true\n\
+                [[case.found]]\nkind = \"folder\"\nname = \"Drafts\"\npattern = \"keeps-growing\"\nshown = false\n\
+                [[case.found]]\nkind = \"app\"\nname = \"Recorder\"\npattern = \"came-back\"\nshown = false\n";
+            let cases =
+                CASES.replace("[[case]]\nname = \"a look-alike", EARLIER).replace("path = \"home/other.bin\"\n", FOUND);
+            let file = CaseFile::parse(&cases).unwrap();
+            let case = file.cases().iter().find(|case| !case.found().is_empty()).unwrap().name().to_owned();
+
+            let text = checklist(&[file], &[], Path::new("/box"), super::now());
+
+            let found = "  - History, Look at what keeps growing:";
+            for line in [
+                "The sandbox already has 4 scans in its history",
+                "Its cleanup journal already holds 2 cleanups, of Dec 12, 2025 and Dec 26, 2025: History, Cleanups \
+                 lists them; their item is not in the Trash, so it cannot be put back.\n",
+                &format!("{found} Renders keeps growing.\n"),
+                &format!("{found} trial.caches: growing again after a cleanup.\n"),
+                &format!("{found} Drafts is not listed as growing at each scan: {case}.\n"),
+                &format!("{found} Recorder is not listed as growing again after a cleanup: {case}.\n"),
+            ] {
+                assert!(text.contains(line), "{line}\n{text}");
+            }
+        }
+
+        #[test]
+        fn one_cleanup_is_named_alone_and_none_is_not_named() {
+            const EARLIER: &str = "[[earlier]]\nage = \"40d\"\n[[earlier]]\nage = \"3d\"\n\
+                [[cleaned]]\nage = \"20d\"\ncategory = \"trial.caches\"\nbytes = 2000000000\n\n[[case]]\n\
+                name = \"a look-alike";
+            let one = CASES.replace("[[case]]\nname = \"a look-alike", EARLIER);
+            let none = CASES.replace("[[case]]\nname = \"a look-alike", &EARLIER.replace("[[cleaned]]", "[[x]]"));
+            let none = none.replace("[[x]]\nage = \"20d\"\ncategory = \"trial.caches\"\nbytes = 2000000000\n", "");
+
+            let one = checklist(&[CaseFile::parse(&one).unwrap()], &[], Path::new("/box"), super::now());
+            let none = checklist(&[CaseFile::parse(&none).unwrap()], &[], Path::new("/box"), super::now());
+
+            assert!(
+                one.contains(
+                    "Its cleanup journal already holds 1 cleanup, of Dec 12, 2025: History, Cleanups lists it; its \
+                     item is not in the Trash, so it cannot be put back.\n"
+                ),
+                "{one}"
+            );
+            assert!(!none.contains("cleanup journal"), "{none}");
         }
 
         #[test]

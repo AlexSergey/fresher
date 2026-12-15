@@ -70,7 +70,8 @@ The app keeps its own state in small versioned files in its own folder, with not
 when — so an app that keeps accumulating junk is named, not guessed. Clean up and Apps show what grew since an earlier
 scan, and say nothing where Fresher cannot tell.
 History shows the used space and the categories over time, and compares any two scans, joining only scans it can
-compare.
+compare. It names what keeps growing scan after scan and what came back after a cleanup, with how fast, and acts on
+neither.
 
 ### 6. A simple, premium interface
 

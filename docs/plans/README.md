@@ -54,7 +54,7 @@ release is 0.1.0, for testers (the user, 2026-11-25); how a release is cut: [`..
 | 1     | [064](./064-lighter-suggestions/readme.md): a lighter Suggestions                                       | 12-14 to 12-19  |
 | 2     | [010](./010-history/readme.md), growth: what grew since the last scan, and what Fresher cleaned         | 12-20 to 12-24  |
 | 3     | 010, the History charts and the comparison of two dates (the mockup round was skipped in autonomous mode) | 12-26 to 12-31  |
-| 4     | 010, the analyzers: "keeps growing" and "came back after a cleanup"                                     | early January   |
+| 4     | [010](./010-history/03-analyzers/readme.md), the analyzers: "keeps growing" and "came back after a cleanup" (built 12-15, autonomous mode, not walked) | early January   |
 | 5     | the walk, the test cases and the release                                                                | about 01-09     |
 
 Not in 0.5.0: folder-level comparison (010), plan [014](./014-onboarding/readme.md) and new names for the danger levels

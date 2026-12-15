@@ -76,7 +76,7 @@ two dates.
 | --- | --------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
 | 01  | [Growth](./01-growth/readme.md)               | 🔨 in progress | what grew since an earlier scan, and what the user cleaned, on Clean up and Apps; not walked |
 | 02  | [Charts and two dates](./02-charts/readme.md) | 🔨 in progress | the disk and the categories over time on History, and two scans compared; built, not walked  |
-| 03  | Analyzers                                     | 📝 draft       | "keeps growing" and "came back after a cleanup", with their rates; three points at least     |
+| 03  | [Analyzers](./03-analyzers/readme.md)         | 🔨 in progress | "keeps growing" and "came back after a cleanup", with their rates; built, not walked         |
 | 04  | States and folder comparison                  | ⏸ hold         | not in 0.5.0: folder trees, their retention, the merge pass, the comparison down to folders  |
 
 Depends on plans 002, 003, 004 and, for "what came back", 008.
@@ -122,8 +122,10 @@ Part 01, growth, is built (2026-12-14, on `feat/010-history`); its conclusions a
 user's word (2026-12-14); the walk is below. Part 02, the charts and two dates, is built
 (2026-12-15, on `feat/010-charts`, conclusions in [`02-charts/readme.md`](./02-charts/readme.md#conclusions)) and was
 merged into `main` before the user's walk, at the user's word (2026-12-15). Both walks are deferred to one sitting
-before the 0.5.0 release ([deferred](../../deferred/walks-before-0.5.0.md)). The analyzers (part 03) are not designed
-yet, so the plan stays in progress.
+before the 0.5.0 release ([deferred](../../deferred/walks-before-0.5.0.md)). The analyzers (part 03) are built
+(2026-12-15, on `feat/010-analyzers`, conclusions in [`03-analyzers/readme.md`](./03-analyzers/readme.md#conclusions))
+and were merged into `main` before the user's walk, at the user's word (2026-12-15); their walk joins the others, so the
+plan stays in progress.
 
 ### The walk of growth
 
@@ -140,3 +142,12 @@ yet, so the plan stays in progress.
    enough?
 3. The agent's calls of [`02-charts/readme.md`](./02-charts/readme.md#agents-calls-to-check), to confirm or overrule; the
    ones made while building (18 to 21) are new.
+
+### The walk of the analyzers
+
+1. `rm -rf sandbox/history && npm run dev:sandbox -- history`, with `EXPECTED.md`:
+   [HI-06 and HI-07](../../test-cases/history.md); HI-02 and HI-03 now also say what the sandbox's own cleanup adds.
+2. A real Mac with three scans a few days apart: HI-08. Is each finding true? Are 3 scans, 3 days, 100 MB and 6
+   findings right?
+3. The agent's calls of [`03-analyzers/readme.md`](./03-analyzers/readme.md#agents-calls-to-check), to confirm or
+   overrule; 19 to 21 were made while building.

@@ -1,0 +1,75 @@
+/* A finding: the icon and the name (an app's or a folder's kind under it), then how it grew, in the accent, and the
+   measure; no hover state of its own. */
+@layer components {
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  /* An app's or a folder's icon: a neutral round chip the size of a category's badge. */
+  .chip {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background: var(--border-default);
+    color: var(--text-secondary);
+  }
+
+  .what {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .name {
+    overflow: hidden;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--type-callout-size);
+    font-weight: 600;
+    line-height: var(--type-callout-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kind {
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .lines {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pattern,
+  .measure {
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  /* The icon stays by the first line when the words wrap. */
+  .pattern {
+    display: flex;
+    align-items: flex-start;
+    color: var(--accent-text);
+    gap: var(--space-1);
+  }
+
+  .mark {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  .measure {
+    color: var(--text-secondary);
+  }
+}

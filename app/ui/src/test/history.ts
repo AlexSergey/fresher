@@ -2,6 +2,7 @@ import type {
   CategorySeries,
   Dictionary,
   History,
+  HistoryFinding,
   HistoryScan,
   Link,
   ScanComparison,
@@ -10,13 +11,15 @@ import type {
 } from '../ipc/bindings.generated';
 
 // The History tab's answers as the core tells them, in plain data: six scans over 45 days with one long gap, one
-// macOS update and one partial scan, and two scans compared. Shared by the unit tests, the gallery and the e2e mock.
+// macOS update and one partial scan, what keeps growing, and two scans compared. Shared by the unit tests, the
+// gallery and the e2e mock.
 
 // The names of the categories the history tells about, as the core's dictionary has them.
 export const HISTORY_DICTIONARY: Dictionary = {
   'demo.caches.name': 'Example caches',
   'demo.downloads.name': 'Example downloads',
   'demo.logs.name': 'Example logs',
+  'demo.mail.name': 'Example mail',
 };
 
 const MB = 1_000_000;
@@ -67,6 +70,16 @@ const downloads: CategorySeries = {
   values: series(JOINED, [5_000 * MB, 5_000 * MB, 4_200 * MB, 3_100 * MB, 2_400 * MB, 2_000 * MB], null),
 };
 
+// Cleaned on day 39 and growing again since the partial scan after it.
+const mail: CategorySeries = {
+  category: 'demo.mail',
+  change: { by: 1_100 * MB, direction: 'shrank', since: at(0) },
+  danger: 'low',
+  icon: 'generic',
+  latest: 900 * MB,
+  values: series(JOINED, [2_000 * MB, 2_100 * MB, 2_300 * MB, 2_600 * MB, 150 * MB, 900 * MB], null),
+};
+
 // Its partial value is never linked, so neither is the one after it, and no run is told.
 const logs: CategorySeries = {
   category: 'demo.logs',
@@ -81,9 +94,40 @@ const logs: CategorySeries = {
   ),
 };
 
+// What the core finds in these scans, the largest growth first: caches grew at each of the six scans; an app the
+// History does not draw grew at the last three; mail, cleaned of 2.5 GB on day 39, grew again from the scan after it.
+// Each `perDay` is `by` over the days from `since` to the newest scan, rounded down.
+const FINDINGS: readonly HistoryFinding[] = [
+  {
+    by: 4_200 * MB,
+    pattern: { kind: 'keeps-growing' },
+    perDay: 93_333_333,
+    scans: 6,
+    since: at(0),
+    subject: { category: 'demo.caches', danger: 'safe', icon: 'cache', kind: 'category' },
+  },
+  {
+    by: 1_200 * MB,
+    pattern: { kind: 'keeps-growing' },
+    perDay: 171_428_571,
+    scans: 3,
+    since: at(38),
+    subject: { kind: 'app', name: 'Recorder' },
+  },
+  {
+    by: 750 * MB,
+    pattern: { cleaned: 2_500 * MB, cleanedAt: at(39), kind: 'came-back' },
+    perDay: 187_500_000,
+    scans: 2,
+    since: at(41),
+    subject: { category: 'demo.mail', danger: 'low', icon: 'generic', kind: 'category' },
+  },
+];
+
 export const HISTORY: History = {
   capacity: 500 * GB,
-  categories: [caches, downloads, logs],
+  categories: [caches, downloads, mail, logs],
+  findings: [...FINDINGS],
   pair: { from: at(38), to: at(45) },
   problem: null,
   scans: [...HISTORY_SCANS],
@@ -94,6 +138,7 @@ export const HISTORY: History = {
 export const HISTORY_ONE_SCAN: History = {
   capacity: 500 * GB,
   categories: [],
+  findings: [],
   pair: null,
   problem: null,
   scans: [{ at: at(0), macos: null, partial: false }],
@@ -104,6 +149,7 @@ export const HISTORY_ONE_SCAN: History = {
 export const HISTORY_EMPTY: History = {
   capacity: null,
   categories: [],
+  findings: [],
   pair: null,
   problem: null,
   scans: [],
@@ -113,16 +159,17 @@ export const HISTORY_EMPTY: History = {
 // The file was written by a newer version: no scan is read.
 export const HISTORY_NEWER: History = { ...HISTORY_EMPTY, problem: 'newer' };
 
-// Two scans of the same disk, both of the newest form and read in full, compared: the disk, three places and three
-// categories in both directions (every move at the core's 100 MB threshold or more) and a cleaned sum. No note and no
-// macOS line: both scans are on one version. Its times are those of the pair asked for.
+// Two scans of the same disk, both of the newest form and read in full, compared: the disk, four places and three
+// categories in both directions (every move at the core's 100 MB threshold or more, the largest first; the logs moved
+// 20 MB, so they are not listed) and a cleaned sum, as the core gives them for the pair of day 38 and day 45. No note
+// and no macOS line: the newer scan names no version. Its times are those of the pair asked for.
 export const COMPARISON: ScanComparison = {
   categories: [
+    { category: 'demo.mail', icon: 'generic', moved: { by: 1_700 * MB, direction: 'shrank' } },
+    { category: 'demo.downloads', icon: 'download', moved: { by: 1_100 * MB, direction: 'shrank' } },
     { category: 'demo.caches', icon: 'cache', moved: { by: 600 * MB, direction: 'grew' } },
-    { category: 'demo.downloads', icon: 'download', moved: { by: 700 * MB, direction: 'shrank' } },
-    { category: 'demo.logs', icon: 'log', moved: { by: 150 * MB, direction: 'grew' } },
   ],
-  cleaned: 2 * GB,
+  cleaned: 2_500 * MB,
   disk: { from: 231 * GB, moved: { by: 5 * GB, direction: 'shrank' }, to: 226 * GB },
   from: at(38),
   macos: null,
@@ -133,6 +180,7 @@ export const COMPARISON: ScanComparison = {
   places: [
     { kind: 'app', moved: { by: 3_100 * MB, direction: 'shrank' }, name: 'Video Studio' },
     { kind: 'folder', moved: { by: 1_700 * MB, direction: 'grew' }, name: 'Recordings' },
+    { kind: 'app', moved: { by: 1_200 * MB, direction: 'grew' }, name: 'Recorder' },
     { kind: 'app', moved: { by: 120 * MB, direction: 'grew' }, name: 'Chat' },
   ],
   to: at(45),

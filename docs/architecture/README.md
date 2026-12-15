@@ -877,6 +877,21 @@ numbers are `HistoryRules::DEFAULT` (12 tiles, 8 lines a list, 14 days for a das
 - **Commands**: `get_history` (the `History` with the timeline and the default pair, or a `problem`: `newer` or
   `unreadable`) and `compare_scans(pair)` (a `ScanComparison`, or null when the file no longer has a scan of the pair).
   Neither is refused during a scan or a cleanup; each reads the files anew. No path crosses the IPC.
+- **The findings** (plan [010](../plans/010-history/03-analyzers/readme.md), `findings.rs`; the numbers are the
+  four fields `run`, `span`, `least` and `findings` of `HistoryRules::DEFAULT`): `history::findings` names what keeps
+  growing and what came back after a cleanup, with how much and about how much a day, and acts on neither. **Keeps
+  growing**: an app, a top-level folder or a category that grew at every step of a run of at least 3 scans, ending at
+  the newest scan, over at least 3 days and by at least 100 MB; every step must be comparable under the predicates
+  above and strictly larger. **Came back**: a category that was cleaned with Fresher (at least 100 MB) and holds at
+  least 100 MB more at the newest scan than at the first scan after the cleanup, over at least 3 days. One finding a
+  subject (a category found both ways is told as came back), the largest growth first, at most 6. The finding
+  carries only a category id, an app's display name or a folder's single name, times and sizes. The engine adds
+  `cleanups_since` (`cleanup/`): each cleanup of the journal since the oldest kept scan, summed by category with the
+  ignore lists of the moment, items put back left out; only times, category ids and sizes reach the core.
+  `get_history` fills `History.findings` and reads the journal only when the history holds at least 3 scans
+  (`CAME_BACK_SCANS`, what a came-back needs), so opening the tab Disk over time reads the journal too; nothing reads
+  it at the app's start, at a scan's end or in the background. Measured in release: 14.7 ms for a 1 MiB points file
+  and a 4 MiB journal (limit 100 ms). In TypeScript the type is `HistoryFinding`, since `Finding` is a scan's.
 
 ### A failed start
 

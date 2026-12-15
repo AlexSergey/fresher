@@ -2,7 +2,7 @@
 
 use super::{HistoryRules, ShownCategory};
 use crate::growth::GrowthRules;
-use crate::growth::test_points::{CACHES, MB, past};
+use crate::growth::test_points::{CACHES, MB, past, past_app, past_folder};
 use crate::{
     ByteSize, CategoryIcon, CategoryId, DangerLevel, ModuleId, PastCategory, PastPoint, PointSize, PointVolume,
     SystemVersion,
@@ -50,4 +50,14 @@ pub(crate) fn on_disk(ago: u64, used: u64) -> PastPoint {
 
 pub(crate) fn version(major: u16, minor: u16) -> SystemVersion {
     SystemVersion { major, minor }
+}
+
+/// A point made `ago` seconds before `NOW` holding the top-level folder `name` of `size`.
+pub(crate) fn folder_at(ago: u64, name: &str, size: PointSize) -> PastPoint {
+    PastPoint { folders: vec![past_folder(name, size)], ..past(ago) }
+}
+
+/// A point made `ago` seconds before `NOW` holding growth's installed app, its data `data`.
+pub(crate) fn app_at(ago: u64, data: PointSize) -> PastPoint {
+    PastPoint { apps: vec![past_app(data)], ..past(ago) }
 }

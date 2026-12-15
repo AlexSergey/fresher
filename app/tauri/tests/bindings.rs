@@ -12,8 +12,8 @@ mod support {
 
     use fresher_core::growth::{CategoryGrowth, Direction, GrownItem, GrownKind, GrownSince, Growth, Moved};
     use fresher_core::history::{
-        CategoryChange, CategorySeries, ComparisonNote, DiskChange, History, HistoryProblem, HistoryScan, Link,
-        PlaceChange, ScanComparison, ScanPair, SeriesChange, SeriesValue,
+        CategoryChange, CategorySeries, ComparisonNote, DiskChange, Finding as HistoryFinding, FindingSubject, History,
+        HistoryProblem, HistoryScan, Link, Pattern, PlaceChange, ScanComparison, ScanPair, SeriesChange, SeriesValue,
     };
     use fresher_core::{Acceptance, AgreementView, OnboardingView};
     use fresher_core::{
@@ -347,10 +347,13 @@ mod support {
         .collect()
     }
 
-    /// The History tab's timeline and two scans compared.
+    /// The History tab's timeline, its findings and two scans compared.
     fn history_declarations(config: &Config) -> Vec<Declaration> {
         vec![
             declaration::<History>(config),
+            declaration::<HistoryFinding>(config),
+            declaration::<FindingSubject>(config),
+            declaration::<Pattern>(config),
             declaration::<HistoryProblem>(config),
             declaration::<HistoryScan>(config),
             declaration::<SeriesValue>(config),

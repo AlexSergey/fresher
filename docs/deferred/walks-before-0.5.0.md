@@ -3,14 +3,15 @@
 **Agreed:** 2026-12-15, the user (translated): "merge into main, mark the check as deferred, I will look at everything
 later". **Due at:** before the 0.5.0 release, in one sitting.
 
-Three parts of 0.5.0 were merged into `main` before the user walked them. Each stays 🔨 in progress until it is walked:
+Four parts of 0.5.0 were merged into `main` before the user walked them. Each stays 🔨 in progress until it is walked:
 
 | Plan                                                                   | Merged     | The walk                                                                          |
 | ---------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
 | [064, a lighter Suggestions](../plans/064-lighter-suggestions/readme.md#the-walk) | 2026-12-14 | SU-01, 02, 03, 07; the agent's calls 1 to 14                                      |
 | [010 part 01, growth](../plans/010-history/readme.md#the-walk-of-growth)          | 2026-12-14 | GR-01 to GR-05; the 100 MB threshold; the agent's calls of `00-design.md`         |
 | [010 part 02, the charts](../plans/010-history/readme.md#the-walk-of-the-charts)  | 2026-12-15 | HI-01 to HI-05; the gap of 14 days, 12 tiles; the agent's calls 1 to 21           |
+| [010 part 03, the analyzers](../plans/010-history/readme.md#the-walk-of-the-analyzers) | 2026-12-15 | HI-06 to HI-08; 3 scans, 3 days, 100 MB, 6 findings; the agent's calls 1 to 21    |
 
 **What it needs:** each sandbox from `main` (`rm -rf sandbox/<name> && npm run dev:sandbox -- <name>`), and real scans a
-day or more apart for GR-05 and HI-05. A finding becomes a fix on `main`; then the plan's conclusions get the walk's
-results and the plan is closed. When all three are walked, this file and its row are removed.
+day or more apart for GR-05, HI-05 and HI-08. A finding becomes a fix on `main`; then the plan's conclusions get the walk's
+results and the plan is closed. When all four are walked, this file and its row are removed.

@@ -736,6 +736,7 @@ test.describe('positive cases', () => {
       await open(page, SCRIPTS.history);
       await go(page, 'History', 'History');
       await expect(page.getByRole('region', { name: 'Compare two scans' })).toContainText('Video Studio');
+      await expect(page.getByRole('region', { name: 'Look at what keeps growing' })).toBeVisible();
 
       expect(await violations(page)).toStrictEqual([]);
     });

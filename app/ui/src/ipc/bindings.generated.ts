@@ -1485,7 +1485,43 @@ categories: Array<CategorySeries>,
 /**
  * The pair the comparison starts with; `None` with fewer than two scans.
  */
-pair: ScanPair | null, };
+pair: ScanPair | null, 
+/**
+ * What keeps growing and what came back after a cleanup: at most `findings`, the largest growth first.
+ */
+findings: Array<HistoryFinding>, };
+
+/**
+ * A pattern History reads in the scans: what, how much and how fast. It never acts. `HistoryFinding` in TypeScript,
+ * where `Finding` is a scan's finding.
+ */
+export type HistoryFinding = { subject: FindingSubject, pattern: Pattern, 
+/**
+ * How much it grew, from the first scan of the measure to the newest.
+ */
+by: ByteSize, 
+/**
+ * The first scan of the measure.
+ */
+since: Timestamp, 
+/**
+ * How many scans the measure spans, both ends counted.
+ */
+scans: number, 
+/**
+ * `by` over the days from `since` to the newest scan, rounded down.
+ */
+perDay: ByteSize, };
+
+/**
+ * What a finding is about.
+ */
+export type FindingSubject = { "kind": "category", category: CategoryId, icon: CategoryIcon, danger: DangerLevel, } | { "kind": "app", name: string, } | { "kind": "folder", name: string, };
+
+/**
+ * Which pattern was found.
+ */
+export type Pattern = { "kind": "keeps-growing" } | { "kind": "came-back", cleaned: ByteSize, cleanedAt: Timestamp, };
 
 /**
  * Why the history could not be read.

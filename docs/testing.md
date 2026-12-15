@@ -917,7 +917,11 @@ The case files:
   did not hold then (`used_less`), the third partial, macOS updated between the first two. Once you scan, the chart has
   five dots, a dashed line between the first two (16 days) and the mark macOS 15.4. The comparison of the oldest scan
   and yours says a folder grew and one shrank and that the app's cache took more space; a folder new since then and one
-  it read in part are not compared. About 320 MB on the disk (`npm run dev:sandbox -- history`).
+  it read in part are not compared. Its journal holds one cleanup (`[[cleaned]]`): 2 GB of App caches, 20 days old, an
+  item that is not in the Trash, so it cannot be put back. History's findings say the folder `Renders`, larger at each
+  of four scans over 24 days, keeps growing, and App caches, cleaned and grown again since the first scan after the
+  cleanup, came back; the folders that grew at two scans only, did not grow at each scan or shrank are not found. About
+  580 MB on the disk (`npm run dev:sandbox -- history`).
 
 A case file's paths are its own across every case file, so `npm run sandbox -- all` can write them into one sandbox;
 a file that writes a path an earlier file wrote is left out of `all` whole, named on stderr and in `EXPECTED.md`, and is
@@ -1011,10 +1015,12 @@ A case file with earlier scans is checked for its history too (plan 010, `app/ta
 the scan `get_history` has one scan per earlier scan and one for the sandbox's, the used space linked to the scan before
 when both have a volume (dashed further apart than 14 days), macOS marked where it changed, and a tile for each category
 a `[[case.changed]]` shows; `compare_scans` of the oldest scan and the sandbox's lists every `[[case.changed]]` that is
-shown, in its direction, and none that is not. The autotest's volume holds the largest `used_less` beside the 64 MiB, so
+shown, in its direction, and none that is not; History's findings hold every `[[case.found]]` that is shown, with its
+subject (a category by id, an app or a folder by name) and its pattern, and none that is not. The autotest's volume holds the largest `used_less` beside the 64 MiB, so
 an earlier volume uses no less than nothing. The report holds `history` (the count of scans, their links, marks and
-partial ones, the tiles and their changes, the comparison's lines and notes, the notes of the pair History starts with;
-no byte of the volume) only for a file with several earlier scans.
+partial ones, the tiles and their changes, the findings with their subject, pattern, growth, first scan, count of scans
+and rate a day, the comparison's lines and notes, the notes of the pair History starts with; no byte of the volume) only
+for a file with several earlier scans.
 
 ### The case file
 
@@ -1045,6 +1051,10 @@ bytes = 1000000
 id = "app-caches.library-caches"
 bytes = 1000000     # both what was offered and the whole
 revision = 1        # optional (1 when absent): the module's own, checked
+[[cleaned]]         # optional, in a file with earlier scans: a cleanup the sandbox's journal already holds
+age = "20d"         # when it began, in the words of a file's `age`; two cleanups of one age are refused
+category = "app-caches.library-caches"   # a category of the modules, checked like an earlier scan's
+bytes = 2000000000  # what it removed of it
 
 # Negative cases first, then positive ones; names are unique; paths are relative to the sandbox folder, whose fake
 # home is `home/`.
@@ -1088,6 +1098,11 @@ kind = "folder"              # app | folder | category
 name = "Recordings"          # the app's or the folder's name, or the category's id
 direction = "grew"           # grew | shrank
 shown = true                 # whether the comparison of the oldest earlier scan and the sandbox's lists it
+[[case.found]]               # optional, on any case of a file with earlier scans
+kind = "folder"              # app | folder | category
+name = "Renders"             # the app's or the folder's name, or the category's id
+pattern = "keeps-growing"    # keeps-growing | came-back
+shown = true                 # whether History's findings tell it with that pattern
 [case.map]                   # optional, on any case
 part = "explained"           # explained (a positive) | your-folders (a negative)
 at = "home/work/Sample app cache"   # optional: by default the folder of the case's first file
@@ -1261,9 +1276,19 @@ a category only with its module's own revision (checked when the file is), and t
 ignored or passed over for lack of access. So a file that expects a growth ignores nothing in it and states no `access`,
 and writes nothing in `Library/Containers` or `Library/Group Containers`, which sandbox mode keeps out of: every app's
 data would be partial. Refused when read: an unknown key, an age that is not in the past, an id the core refuses, a
-folder that is not one plain name, a `[[case.grew]]` or `[[case.changed]]` in a file without the header. `EXPECTED.md`
-names the day of the earlier scan in its header (with several, their days and what the chart draws once you scan: the
-dots, the dashed lines and the marks of macOS) and has one line per `[[case.grew]]` and per `[[case.changed]]`.
+folder that is not one plain name, a `[[case.grew]]`, `[[case.changed]]` or `[[case.found]]` in a file without the
+header. `EXPECTED.md` names the day of the earlier scan in its header (with several, their days and what the chart draws
+once you scan: the dots, the dashed lines and the marks of macOS; and the days of the journal's cleanups) and has one
+line per `[[case.grew]]`, per `[[case.changed]]` and per `[[case.found]]`.
+
+Each table of a file's `[[cleaned]]` list is a cleanup written by the generator into the sandbox's own cleanup journal
+(`cleanups.jsonl`, through the app's own store) right after the history, oldest first, as the app records one: begun at
+its `age`, to the Trash, of one item of its category and `bytes` at `~/Library/Caches/com.example.Cleaned` in the
+sandbox's home (a path that is not there), moved, completed. The item never reached the Trash, so the Cleanups tab
+lists it and it cannot be put back. It is written only when there is no `cleanups.jsonl` yet, so a sandbox that already has one keeps it: remove the
+sandbox's folder to seed it again. Refused: an unknown key, an age
+not in the past, two of one age, a category id the core refuses, `[[cleaned]]` without earlier scans; and, when the
+file is checked, a category no module has at the danger low the item takes.
 
 A case file may say `high = "withheld"` beside `feature` and `module` (any other value is refused with the file's parse
 error): the autotest then runs it with High withheld, as a build that withholds High does, instead of offered.

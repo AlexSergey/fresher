@@ -11,8 +11,10 @@ use fresher_testing::{AppBundle, TreeDescription, time_at_age};
 use serde::{Deserialize, Serialize};
 
 use crate::changed::{ChangedExpectation, take_changed};
+use crate::cleaned::{Cleaned, RawCleaned, cleanups};
 use crate::demo::RawDemo;
 use crate::earlier::{Earlier, GrewExpectation, GrewKind, earlier_scans, take_grew};
+use crate::found::{FoundExpectation, take_found};
 use crate::largest::{LargestExpectation, RawLargest};
 use crate::stated_process::StatedProcess;
 use crate::stated_system::StatedSystem;
@@ -37,6 +39,8 @@ pub struct CaseFile {
     system: Option<StatedSystem>,
     /// The file's `[earlier]` or `[[earlier]]`: the scans its sandbox already has in its history, oldest first.
     earlier: Vec<Earlier>,
+    /// The file's `[[cleaned]]`: the cleanups its sandbox's journal already holds, oldest first.
+    cleaned: Vec<Cleaned>,
     cases: Vec<Case>,
 }
 
@@ -82,6 +86,7 @@ pub struct Case {
     insights: Vec<InsightExpectation>,
     grew: Vec<GrewExpectation>,
     changed: Vec<ChangedExpectation>,
+    found: Vec<FoundExpectation>,
 }
 
 /// A negative case is never offered and stays untouched; a positive case is offered and cleaned as it expects.
@@ -187,13 +192,15 @@ struct RawCaseFile {
     system: Option<StatedSystem>,
     /// `[earlier]`, one table, or `[[earlier]]`, a list.
     earlier: Option<toml::Value>,
+    #[serde(default)]
+    cleaned: Vec<RawCleaned>,
     #[serde(default, rename = "case")]
     cases: Vec<RawCase>,
 }
 
 // Its files are every key but `name`, `kind`, `spotlight`, `access`, `macos`, `expect`, `map`, `largest`, `uninstall`,
-// `left-out`, `held`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool`, `insight`, `grew` and `changed`
-// (`[[case.grew]]`, `[[case.changed]]`, `[[case.running]]`, `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
+// `left-out`, `held`, `running`, `process`, `elsewhere`, `receipt`, `account`, `tool`, `insight`, `grew`, `changed` and
+// `found` (`[[case.grew]]`, `[[case.changed]]`, `[[case.found]]`, `[[case.running]]`, `[[case.process]]`, `[[case.elsewhere]]`, `[[case.receipt]]`, `[[case.account]]`, `[[case.tool]]` and
 // `[[case.insight]]`, taken out first), read as a `TreeDescription`, which refuses an unknown one; each `[[case.app]]` loses its `running` first.
 #[derive(Deserialize)]
 struct RawCase {
@@ -468,6 +475,10 @@ impl CaseFile {
         }
         check_settings(&raw.settings)?;
         let earlier = earlier_scans(raw.earlier)?;
+        let cleaned = cleanups(raw.cleaned)?;
+        if earlier.is_empty() && !cleaned.is_empty() {
+            return Err(CaseError::CleanedWithoutEarlier);
+        }
         let mut names = HashSet::new();
         let mut written: HashMap<PathBuf, String> = HashMap::new();
         let mut seen_positive = false;
@@ -498,6 +509,9 @@ impl CaseFile {
             }
             if earlier.is_empty() && !case.changed.is_empty() {
                 return Err(CaseError::ChangedWithoutEarlier { case: case.name });
+            }
+            if earlier.is_empty() && !case.found.is_empty() {
+                return Err(CaseError::FoundWithoutEarlier { case: case.name });
             }
             for insight in &case.insights {
                 if let Some(other) = insights.insert(insight.identity.clone(), case.name.clone()) {
@@ -543,21 +557,25 @@ impl CaseFile {
             None => HighLevel::Offered,
         };
         let system = raw.system.filter(|system| !system.is_empty());
-        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, system, earlier, cases })
+        Ok(Self { feature: raw.feature, module, demo, high, settings: raw.settings, system, earlier, cleaned, cases })
     }
 
     /// Checks every expectation against the categories and the declared problems of the modules: the category
     /// exists and the danger is not below its level; a left-out's category exists and its reason is a problem of
-    /// that category's module; a held, a grown or a changed expectation's category exists, and so does each of the
-    /// earlier scans', with its revision.
+    /// that category's module; a held, a grown, a changed or a found expectation's category exists, and so does each of
+    /// the earlier scans', with its revision, and each cleanup's, at the danger its journal item takes.
     pub fn check(&self, categories: &[CategoryDescriptor], problems: &[TextKey]) -> Result<(), CaseError> {
         for earlier in &self.earlier {
             earlier.check(categories)?;
         }
+        for cleaned in &self.cleaned {
+            cleaned.check(categories)?;
+        }
         for case in &self.cases {
             let grew = case.grew.iter().map(|grew| (grew.kind(), grew.name()));
             let changed = case.changed.iter().map(|changed| (changed.kind(), changed.name()));
-            for (_, name) in grew.chain(changed).filter(|(kind, _)| *kind == GrewKind::Category) {
+            let found = case.found.iter().map(|found| (found.kind(), found.name()));
+            for (_, name) in grew.chain(changed).chain(found).filter(|(kind, _)| *kind == GrewKind::Category) {
                 if !categories.iter().any(|descriptor| descriptor.id().as_str() == name) {
                     let (case, category) = (case.name.clone(), name.to_owned());
                     return Err(CaseError::UnknownCategory { case, category });
@@ -667,6 +685,12 @@ impl CaseFile {
         &self.earlier
     }
 
+    /// The `[[cleaned]]` list: the cleanups its sandbox's journal already holds, oldest first; none when it states
+    /// none.
+    pub fn cleaned(&self) -> &[Cleaned] {
+        &self.cleaned
+    }
+
     /// The cases, negatives first.
     pub fn cases(&self) -> &[Case] {
         &self.cases
@@ -745,6 +769,7 @@ impl Case {
         let insights = take_insights(&name, &mut raw.files)?;
         let grew = take_grew(&name, &mut raw.files)?;
         let changed = take_changed(&name, &mut raw.files)?;
+        let found = take_found(&name, &mut raw.files)?;
         check_changed(&name, &raw.files)?;
         let tree: TreeDescription = toml::Value::Table(raw.files)
             .try_into()
@@ -767,7 +792,8 @@ impl Case {
                 || !raw.held.is_empty()
                 || !insights.is_empty()
                 || !grew.is_empty()
-                || !changed.is_empty())
+                || !changed.is_empty()
+                || !found.is_empty())
         {
             return Err(CaseError::SceneryWithExpectation { case: name });
         }
@@ -829,6 +855,7 @@ impl Case {
             insights,
             grew,
             changed,
+            found,
         };
         Ok((case, Pending { expect, left_out, held }))
     }
@@ -937,6 +964,11 @@ impl Case {
     /// What the case expects the comparison of the oldest earlier scan and the sandbox's scan to say of something.
     pub fn changed(&self) -> &[ChangedExpectation] {
         &self.changed
+    }
+
+    /// What the case expects History's findings, Look at what keeps growing, to say of something.
+    pub fn found(&self) -> &[FoundExpectation] {
+        &self.found
     }
 
     /// The insights the case expects its file's module to describe.

@@ -22,6 +22,10 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   category that was ignored in between, or another size of disk is not joined to its neighbours and not compared. What
   you ignore now is not shown.
 - **History opens on the new tab**; your cleanups are on the second tab, "Cleanups".
+- **What keeps growing**: an app, a folder or a category that grew at each of your last scans (three at least, over
+  three days at least) is named, with how much more and about how much a day. A category you cleaned with Fresher that
+  takes more room again is named, with what you cleaned and when. Fresher only tells; it removes nothing. A change it
+  cannot compare is never a finding.
 
 ### What grew
 

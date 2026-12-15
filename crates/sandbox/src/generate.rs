@@ -11,6 +11,7 @@ use fresher_core::{
 use fresher_store::{DataFolder, FileSettingsStore};
 use fresher_testing::{FixtureError, TreeDescription, laid_out};
 
+use crate::cleaned::write_journal;
 use crate::earlier::write_history;
 use crate::expected::checklist;
 use crate::layout::{CHECKLIST, DATA_FOLDER, PARTS, WORLD, canonical_folder, holds_marker};
@@ -112,9 +113,10 @@ pub fn generate_leaving_out(
     write_plain(&sandbox.checklist(), &checklist(files, left_out, sandbox.path(), now))?;
     write_plain(&sandbox.world(), &World::of(files, now)?.text()?)?;
     write_settings(&sandbox, settings)?;
-    // One history per sandbox: the first file's that states one.
-    if let Some(earlier) = files.iter().map(CaseFile::earlier).find(|earlier| !earlier.is_empty()) {
-        write_history(earlier, &sandbox, now, volumes)?;
+    // One history per sandbox, with its journal's cleanups: the first file's that states one.
+    if let Some(file) = files.iter().find(|file| !file.earlier().is_empty()) {
+        write_history(file.earlier(), &sandbox, now, volumes)?;
+        write_journal(file.cleaned(), &sandbox, now)?;
     }
     let strangers = strangers(sandbox.path(), &own)?;
     Ok(Generated { sandbox, strangers })
