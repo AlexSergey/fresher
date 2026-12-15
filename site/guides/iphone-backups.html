@@ -1,0 +1,144 @@
+<!doctype html>
+<!--
+  A guide of getfresher.app: `npm run site:build` fills the counter slot and writes it to /guides/iphone-backups/.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I delete old iPhone backups on my Mac? - Fresher</title>
+    <meta
+      name="description"
+      content="Where a Mac keeps iPhone and iPad backups, how to see their size and delete the old ones in Finder, and how not to lose the only copy of your photos and messages."
+    />
+    <meta property="og:title" content="How do I delete old iPhone backups on my Mac?" />
+    <meta
+      property="og:description"
+      content="Where a Mac keeps iPhone and iPad backups, how to delete old ones, and how not to lose the only copy."
+    />
+    <meta property="og:image" content="https://getfresher.app/social-preview.png" />
+    <meta property="og:url" content="https://getfresher.app/guides/iphone-backups/" />
+    <link rel="canonical" href="https://getfresher.app/guides/iphone-backups/" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- site:counter -->
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to the content</a>
+
+    <header class="site-header">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/">
+          <img src="/logo.png" alt="" width="22" height="22" />
+          Fresher
+        </a>
+        <div class="nav-end quiet">
+          <a href="https://github.com/AlexSergey/fresher">GitHub</a>
+          <a
+            class="btn-primary btn-small"
+            href="/download/"
+            data-goatcounter-click="download-guide-iphone-backups-nav"
+            data-goatcounter-title="Download (iPhone backups guide, navigation)"
+            >Download</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="wrap guide">
+      <article class="stack guide-body">
+        <p class="label">Guide · iPhone and iPad</p>
+        <h1>How do I delete old iPhone backups on my Mac?</h1>
+
+        <p class="guide-answer">
+          When you back up an iPhone or iPad to your Mac, Finder keeps a full copy of it on your disk, often tens of
+          gigabytes, and an old device's backup stays there for years. Delete old backups in Finder. Before you do, make
+          sure the device has another backup: a backup on the Mac may be the only copy of its photos and messages.
+        </p>
+
+        <section class="stack guide-section" aria-labelledby="steps">
+          <h2 id="steps">What you can do by hand</h2>
+          <h3>1. See the backups in Finder</h3>
+          <p>
+            Connect the iPhone or iPad, select it in Finder's sidebar, and on the General tab click Manage Backups. The
+            list shows the backups of every device this Mac has backed up, with their dates. On macOS before Catalina,
+            the same list is in iTunes → Preferences → Devices.
+          </p>
+          <h3>2. Check that the device has another copy</h3>
+          <p>
+            On the iPhone or iPad, open Settings → your name → iCloud → iCloud Backup: it shows when the last iCloud
+            backup was made. A device you no longer have can only be restored from the backups you keep, so look twice
+            before you delete its last one.
+          </p>
+          <h3>3. Delete the old ones</h3>
+          <p>
+            In Manage Backups, select a backup and click Delete Backup. Finder removes it at once, not to the Trash.
+          </p>
+          <h3>4. See their size in Terminal</h3>
+          <p>
+            The backups live in one folder of your Library, one folder per device. Terminal sees it only with Full Disk
+            Access (System Settings → Privacy &amp; Security → Full Disk Access):
+          </p>
+          <code class="command">du -sh ~/Library/Application\ Support/MobileSync/Backup/* 2&gt;/dev/null</code>
+          <p>The folder names are device ids, not names, which is why Finder is the safer place to delete them.</p>
+        </section>
+
+        <section class="stack guide-section guide-warning" aria-labelledby="never">
+          <h2 id="never">What not to delete</h2>
+          <ul class="guide-list">
+            <li>
+              The last backup of a device you no longer have, unless you are sure you will never need its photos,
+              messages or app data.
+            </li>
+            <li>
+              An archived backup you made on purpose, for example before an update. Finder keeps it apart from the newer
+              ones, and it is your way back to that state.
+            </li>
+            <li>
+              The <span class="mono">MobileSync</span> or <span class="mono">Backup</span> folder itself. Finder writes
+              its backups there.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-tool" aria-labelledby="fresher">
+          <h2 id="fresher">If you would rather see them all at once</h2>
+          <p>
+            I made Fresher, a free, open-source disk cleaner for macOS. It names each backup by its device, with the
+            model, the date of the backup and its size, and marks every one "Only if you are sure": nothing is ticked
+            for you. What you confirm goes to the Trash, so you can still put it back before you empty the Trash. It
+            needs Full Disk Access to see the backups.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="/download/"
+              data-goatcounter-click="download-guide-iphone-backups"
+              data-goatcounter-title="Download (iPhone backups guide)"
+              >Download Fresher</a
+            >
+            <a class="btn" href="/">What Fresher finds</a>
+          </div>
+        </section>
+
+        <p class="caption">
+          Other guides: <a href="/guides/system-data/">System Data</a> · <a href="/guides/docker-raw/">Docker.raw</a> ·
+          <a href="/guides/xcode/">Xcode</a> · <a href="/guides/node-modules/">node_modules</a> ·
+          <a href="/guides/local-ai-models/">Local AI models</a> ·
+          <a href="/guides/library-caches/">Library caches</a> · <a href="/guides/homebrew/">Homebrew</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row quiet">
+        <span>Fresher - disk cleaner for Mac</span>
+        <span class="spacer"></span>
+        <a href="https://github.com/AlexSergey/fresher">Source</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  A guide of getfresher.app: `npm run site:build` fills the counter slot and writes it to /guides/node-modules/.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I find and delete old node_modules folders on my Mac? - Fresher</title>
+    <meta
+      name="description"
+      content="How to find every node_modules folder on a Mac, see how much each takes, remove the ones of old projects safely, and what to keep."
+    />
+    <meta property="og:title" content="How do I find and delete old node_modules folders on my Mac?" />
+    <meta
+      property="og:description"
+      content="Find every node_modules folder, see what each takes, and remove the old ones safely."
+    />
+    <meta property="og:image" content="https://getfresher.app/social-preview.png" />
+    <meta property="og:url" content="https://getfresher.app/guides/node-modules/" />
+    <link rel="canonical" href="https://getfresher.app/guides/node-modules/" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- site:counter -->
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to the content</a>
+
+    <header class="site-header">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/">
+          <img src="/logo.png" alt="" width="22" height="22" />
+          Fresher
+        </a>
+        <div class="nav-end quiet">
+          <a href="https://github.com/AlexSergey/fresher">GitHub</a>
+          <a
+            class="btn-primary btn-small"
+            href="/download/"
+            data-goatcounter-click="download-guide-node-modules-nav"
+            data-goatcounter-title="Download (node_modules guide, navigation)"
+            >Download</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="wrap guide">
+      <article class="stack guide-body">
+        <p class="label">Guide · JavaScript projects</p>
+        <h1>How do I find and delete old node_modules folders on my Mac?</h1>
+
+        <p class="guide-answer">
+          Every JavaScript project keeps its packages in its own node_modules folder, often hundreds of megabytes each,
+          and they stay after you stop working on the project. Removing node_modules is safe: your code stays, and npm
+          install brings the packages back. Find them, look at their sizes, and remove those of projects you no longer
+          touch.
+        </p>
+
+        <section class="stack guide-section" aria-labelledby="steps">
+          <h2 id="steps">What you can do by hand</h2>
+          <h3>1. Find them, with their sizes</h3>
+          <p>
+            This lists every node_modules folder under your projects folder, the largest last. Use the folder where you
+            keep your code in place of ~/Projects:
+          </p>
+          <code class="command"
+            >find ~/Projects -name node_modules -type d -prune -exec du -sh {} + 2&gt;/dev/null | sort -h</code
+          >
+          <p>
+            <span class="mono">-prune</span> keeps the search from going into the packages themselves, so it stays fast
+            and lists each project once.
+          </p>
+          <h3>2. Remove those of old projects</h3>
+          <p>Move a project's node_modules to the Trash in Finder, or remove it in Terminal:</p>
+          <code class="command">rm -rf ~/Projects/old-project/node_modules</code>
+          <p>
+            When you come back to the project, run npm install (or yarn, or pnpm install) in it, and the packages come
+            back as the lock file says.
+          </p>
+          <h3>3. Clear the package managers' caches</h3>
+          <p>
+            Besides node_modules, each package manager keeps a cache of every package it downloaded. npm's lives in
+            <span class="mono">~/.npm</span>; <span class="mono">npm cache verify</span> tidies it and
+            <span class="mono">npm cache clean --force</span> removes it. pnpm keeps one shared store of packages:
+            <span class="mono">pnpm store prune</span> removes those no project uses. Everything comes back by download.
+          </p>
+        </section>
+
+        <section class="stack guide-section guide-warning" aria-labelledby="never">
+          <h2 id="never">What not to delete</h2>
+          <ul class="guide-list">
+            <li>
+              <span class="mono">package.json</span> and the lock file (<span class="mono">package-lock.json</span>,
+              <span class="mono">yarn.lock</span>, <span class="mono">pnpm-lock.yaml</span>). Without the lock file, npm
+              install may bring back other versions than the project was built with.
+            </li>
+            <li>node_modules of a project you are working on now, while its dev server or tests run.</li>
+            <li>
+              Changes you made by hand inside node_modules: they are lost. A tool that applies patches on install, such
+              as patch-package, brings its patches back.
+            </li>
+            <li>
+              node_modules folders inside <span class="mono">~/Library</span> or inside apps: they belong to the apps,
+              not to your projects.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-tool" aria-labelledby="fresher">
+          <h2 id="fresher">If you would rather not do it by hand</h2>
+          <p>
+            I made Fresher for this: a free, open-source disk cleaner for macOS. It finds the node_modules of projects
+            you have not changed for a year (you choose how long in Settings), and holds back those of projects you work
+            on. It does the same for vendor of PHP projects, deps of Elixir projects and .tox and .nox of Python
+            projects. It shows each with its project and size, and moves to the Trash only what you confirm.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="/download/"
+              data-goatcounter-click="download-guide-node-modules"
+              data-goatcounter-title="Download (node_modules guide)"
+              >Download Fresher</a
+            >
+            <a class="btn" href="/">What Fresher finds</a>
+          </div>
+        </section>
+
+        <p class="caption">
+          Other guides: <a href="/guides/system-data/">System Data</a> · <a href="/guides/docker-raw/">Docker.raw</a> ·
+          <a href="/guides/xcode/">Xcode</a> · <a href="/guides/local-ai-models/">Local AI models</a> ·
+          <a href="/guides/iphone-backups/">iPhone backups</a> · <a href="/guides/library-caches/">Library caches</a> ·
+          <a href="/guides/homebrew/">Homebrew</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row quiet">
+        <span>Fresher - disk cleaner for Mac</span>
+        <span class="spacer"></span>
+        <a href="https://github.com/AlexSergey/fresher">Source</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>
