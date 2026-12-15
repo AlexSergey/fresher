@@ -47,6 +47,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
       - run: '"$RUNNER_TEMP/actionlint" -color'
       - run: npm run lint
+      # Clippy again on the release build: code behind `debug_assertions` is only dead there.
+      - run: npm run lint:release
       - run: npm run check:readme
       # The licence notices are read offline from the local registry (`cargo about --frozen`), so the crates are fetched
       # first.

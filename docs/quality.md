@@ -146,6 +146,9 @@ The e2e suites (`npm run test:e2e`) are run by hand and in CI, not in the hook: 
 performance spec (`npm run test:perf --workspace app/ui`) is run by hand only, on a quiet Mac: frame times on a shared
 runner are noise.
 
+Clippy on the release build (`npm run lint:release`) runs in CI only, not in the hook: it builds the whole workspace
+again in release, and it only catches code that is dead without `debug_assertions`.
+
 The scan benches (`npm run bench`, criterion, a release build) are run by hand only, neither in the hook nor in CI:
 their timings depend on the machine and its load. The deterministic bars of the scan (folders read, bytes per node,
 the cache's cap, the data folder's footprint) are tests and run in the hook; see
@@ -160,7 +163,7 @@ macOS runner's own, which only checks the cask's text (plan 049).
 
 | Workflow     | Job     | Runs                                                                                           |
 | ------------ | ------- | ---------------------------------------------------------------------------------------------- |
-| `ci.yml`     | `lint`  | actionlint, `npm run lint`, `npm run check:readme`, `npm run check:notices` (after `cargo fetch --locked`), the crate dependency guard, the lock check, the version check, the text check, the flags check, knip, cargo-machete, cargo-deny, typos, `npm audit` |
+| `ci.yml`     | `lint`  | actionlint, `npm run lint`, `npm run lint:release`, `npm run check:readme`, `npm run check:notices` (after `cargo fetch --locked`), the crate dependency guard, the lock check, the version check, the text check, the flags check, knip, cargo-machete, cargo-deny, typos, `npm audit` |
 |              | `test`  | `npm run test:scripts`, `npm run test:cov`; the coverage and JUnit reports kept as an artifact |
 |              | `e2e`   | the UI e2e split by browser into two parallel jobs (gallery + WebKit, Chromium; two workers each; the core e2e in the WebKit job); the report kept on failure or cancel |
 |              | `build` | `npm run build`: the app bundle, signed ad hoc with the hardened runtime, and its check (`npm run check:bundle`) |

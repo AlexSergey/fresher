@@ -44,6 +44,7 @@
     "lint": "npm run lint:rust && npm run lint:ts && npm run lint:code",
     "lint:code": "eslint . --cache --cache-location node_modules/.cache/eslint/",
     "lint:commit": "commitlint --config .commitlintrc.cjs --edit",
+    "lint:release": "cargo clippy --workspace --all-targets --release --locked -- -D warnings",
     "lint:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
     "lint:ts": "tsc --noEmit -p . && tsc --noEmit -p app/ui",
     "notices:generate": "node scripts/notices.ts generate",

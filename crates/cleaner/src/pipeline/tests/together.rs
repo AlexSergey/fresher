@@ -56,7 +56,7 @@ mod negative {
     use super::{PARTS, item, refused_whole, rig};
     use crate::guard::Purpose;
     use crate::pipeline::act_on;
-    use crate::test_support::{FixedWalk, Rig, confirmed, confirmed_over, listing, plan_item_unchanged_since};
+    use crate::test_support::{FixedWalk, confirmed, confirmed_over, listing, plan_item_unchanged_since};
 
     const MIB: u64 = 1024 * 1024;
 
@@ -228,7 +228,7 @@ mod negative {
     #[test]
     #[cfg(debug_assertions)]
     fn a_dry_run_moves_no_part_after_every_check() {
-        let mut rig = Rig::dry_run(super::TREE);
+        let mut rig = super::Rig::dry_run(super::TREE);
         let actions = vec![rig.together(&PARTS), rig.together(&["home/a.bin", "home/c.bin"])];
         let items = rig.items(actions);
         rig.setup.protection = Protection::new(vec![rig.at("home/c.bin")], vec![], vec![]).unwrap();
