@@ -811,6 +811,66 @@ h1 {
   padding-bottom: 88px;
 }
 
+/* A guide: one article, read top to bottom */
+
+.guide {
+  padding-top: 56px;
+  padding-bottom: 88px;
+}
+
+.guide-body {
+  max-width: 720px;
+  gap: 16px;
+}
+
+.guide-body h1 {
+  font-size: 38px;
+  line-height: 44px;
+}
+
+.guide-answer {
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--text-soft);
+}
+
+.guide-section {
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.guide-section h3 {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+.guide-section p,
+.guide-list {
+  color: var(--text-soft);
+}
+
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 20px;
+}
+
+.guide-section .mono {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.guide-warning h2 {
+  color: var(--medium);
+}
+
+.guide-tool .actions {
+  margin-top: 6px;
+}
+
 @media (max-width: 760px) {
   .wrap {
     padding-left: 20px;
@@ -825,7 +885,8 @@ h1 {
     padding-top: 32px;
   }
 
-  h1 {
+  h1,
+  .guide-body h1 {
     font-size: 36px;
     line-height: 42px;
   }

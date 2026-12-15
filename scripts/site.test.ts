@@ -45,6 +45,8 @@ const ARCHIVES = ['# Xcode archives', '', '**Danger level:** High · **Rule:** n
 const TEMPLATE =
   '<!-- site:counter --><h2>{{kind-count}}</h2><!-- site:danger-bar --><!-- site:kinds -->{{released}} {{version}}';
 
+const GUIDE = '<head><!-- site:counter --></head><h1>Why is System Data so big?</h1>';
+
 const temporary = mkdtempSync(path.join(tmpdir(), 'fresher-site-'));
 after(() => {
   rmSync(temporary, { force: true, recursive: true });
@@ -52,8 +54,8 @@ after(() => {
 
 let count = 0;
 
-// A small repository: site/, the catalogue with one category, and the copied images as text stand-ins.
-const fixtureRoot = ({ code = 'getfresher', template = TEMPLATE } = {}): string => {
+// A small repository: site/ with one guide, the catalogue with one category, and the copied images as text stand-ins.
+const fixtureRoot = ({ code = 'getfresher', guide = GUIDE, template = TEMPLATE } = {}): string => {
   count += 1;
   const root = path.join(temporary, `root-${String(count)}`);
   const files: Readonly<Record<string, string>> = {
@@ -64,6 +66,7 @@ const fixtureRoot = ({ code = 'getfresher', template = TEMPLATE } = {}): string 
     'docs/categories/xcode-archives.md': ARCHIVES,
     'site/cleanup-still.png': 'still',
     'site/config.json': JSON.stringify({ goatcounter: code }),
+    'site/guides/system-data.html': guide,
     'site/index.html': template,
     'site/styles.css': 'body {}',
   };
@@ -133,9 +136,38 @@ describe('build', () => {
         1,
       );
     });
+
+    it('writes nothing when a guide has no counter slot', () => {
+      const root = fixtureRoot({ guide: '<h1>A guide</h1>' });
+      const out = path.join(root, 'dist', 'site');
+
+      assert.deepEqual(build({ counterOverride: undefined, out, release: RELEASE, root }), [
+        'site/guides/system-data.html holds <!-- site:counter --> 0 times, not once',
+      ]);
+      assert.ok(!existsSync(out));
+    });
+
+    it('writes nothing when a guide holds a value the build does not fill', () => {
+      const root = fixtureRoot({ guide: `${GUIDE}{{version}}` });
+
+      assert.deepEqual(build({ counterOverride: undefined, out: path.join(root, 'dist'), release: RELEASE, root }), [
+        'site/guides/system-data.html holds a slot or value the build does not know',
+      ]);
+    });
   });
 
   describe('positive cases', () => {
+    it('writes each guide at /guides/<name>/ with the counter', () => {
+      const root = fixtureRoot();
+      const out = path.join(root, 'dist', 'site');
+
+      assert.deepEqual(build({ counterOverride: undefined, out, release: RELEASE, root }), []);
+
+      const guide = readFileSync(path.join(out, 'guides', 'system-data', 'index.html'), 'utf8');
+      assert.match(guide, /getfresher\.goatcounter\.com/u);
+      assert.match(guide, /<h1>Why is System Data so big\?<\/h1>/u);
+    });
+
     it('writes the page, /download, the style sheet and the images', () => {
       const root = fixtureRoot();
       const out = path.join(root, 'dist', 'site');

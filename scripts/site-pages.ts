@@ -261,6 +261,28 @@ export const renderIndex = (
 };
 
 // How long the page waits for the counter before it leaves anyway, and after the count before it leaves.
+// A guide (site/guides/<name>.html) holds the counter's slot once and nothing else the build fills.
+export const renderGuide = (
+  name: string,
+  template: string,
+  counterCode: string | undefined,
+): { readonly page: string } | { readonly problem: SiteProblem } => {
+  const where = `site/guides/${name}.html`;
+  const count = template.split('<!-- site:counter -->').length - 1;
+  if (count !== 1) {
+    return {
+      problem: { kind: 'slot', message: `${where} holds <!-- site:counter --> ${String(count)} times, not once` },
+    };
+  }
+
+  const page = template.replace('<!-- site:counter -->', () => counterTag(counterCode));
+  if (/\{\{[^}]*\}\}|<!-- site:/u.test(page)) {
+    return { problem: { kind: 'slot', message: `${where} holds a slot or value the build does not know` } };
+  }
+
+  return { page };
+};
+
 export const COUNTER_WAIT_MS = 1500;
 export const AFTER_COUNT_MS = 300;
 

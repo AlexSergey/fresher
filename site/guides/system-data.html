@@ -1,0 +1,200 @@
+<!doctype html>
+<!--
+  A guide of getfresher.app: `npm run site:build` fills the counter slot and writes it to /guides/system-data/.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why is System Data so big on my Mac? - Fresher</title>
+    <meta
+      name="description"
+      content="What macOS counts as System Data, what of it you can clear by hand, the commands for each part, and what never to delete."
+    />
+    <meta property="og:title" content="Why is System Data so big on my Mac?" />
+    <meta
+      property="og:description"
+      content="What macOS counts as System Data, what you can clear by hand, and what never to delete."
+    />
+    <meta property="og:image" content="https://getfresher.app/social-preview.png" />
+    <meta property="og:url" content="https://getfresher.app/guides/system-data/" />
+    <link rel="canonical" href="https://getfresher.app/guides/system-data/" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- site:counter -->
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to the content</a>
+
+    <header class="site-header">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/">
+          <img src="/logo.png" alt="" width="22" height="22" />
+          Fresher
+        </a>
+        <div class="nav-end quiet">
+          <a href="https://github.com/AlexSergey/fresher">GitHub</a>
+          <a
+            class="btn-primary btn-small"
+            href="/download/"
+            data-goatcounter-click="download-guide-system-data-nav"
+            data-goatcounter-title="Download (System Data guide, navigation)"
+            >Download</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="wrap guide">
+      <article class="stack guide-body">
+        <p class="label">Guide · macOS storage</p>
+        <h1>Why is System Data so big on my Mac?</h1>
+
+        <p class="guide-answer">
+          System Data is everything macOS cannot put into another group of the Storage settings: caches, logs, local
+          Time Machine snapshots, memory kept on the disk, and the data of apps that store large files in their own
+          folders, such as virtual machines, Docker and Xcode's simulators. A part of it shrinks by itself. A part you
+          can clear by hand, if you know what it is.
+        </p>
+
+        <section class="stack guide-section" aria-labelledby="where">
+          <h2 id="where">Where you see it</h2>
+          <p>
+            Open System Settings → General → Storage. The bar at the top shows System Data, and unlike the other groups
+            it has no list of its own: macOS does not say what is inside. Older versions of macOS called it Other.
+          </p>
+          <p>
+            The number is measured in the background and is often late. If you just freed space, give it a few minutes
+            before you trust it.
+          </p>
+        </section>
+
+        <section class="stack guide-section" aria-labelledby="steps">
+          <h2 id="steps">What you can do by hand</h2>
+
+          <h3>1. Restart the Mac</h3>
+          <p>
+            When memory runs low, macOS moves part of it to the disk, and when the Mac sleeps, it keeps a copy of memory
+            there too. A restart lets macOS start these files over, and some temporary files go with it. It is the
+            safest step, so do it first and look at the number again.
+          </p>
+
+          <h3>2. Remove the local Time Machine snapshots</h3>
+          <p>
+            If Time Machine backs up this Mac, macOS also keeps snapshots on the Mac itself, for the hours when the
+            backup disk is not connected. They can take many gigabytes. List them in Terminal:
+          </p>
+          <code class="command">tmutil listlocalsnapshots /</code>
+          <p>Each line ends with a date. To remove one snapshot, give its date:</p>
+          <code class="command">sudo tmutil deletelocalsnapshots 2026-12-01-101500</code>
+          <p>
+            This removes only the copy on the Mac, not your backups on the backup disk. macOS removes these snapshots on
+            its own when it needs the space, so this step matters most when an app refuses to start for lack of room.
+          </p>
+
+          <h3>3. Find what is big in your Library</h3>
+          <p>
+            Much of System Data lives in the Library folder of your home. This lists its largest folders, the largest
+            last:
+          </p>
+          <code class="command">du -hd1 ~/Library 2&gt;/dev/null | sort -h | tail -15</code>
+          <p>
+            Run the same command on a folder that looks big, such as <span class="mono">~/Library/Containers</span>, to
+            go one level deeper. Terminal sees every folder only if it has Full Disk Access (System Settings → Privacy
+            &amp; Security → Full Disk Access); without it, some folders are skipped.
+          </p>
+
+          <h3>4. Clear the caches you recognize</h3>
+          <p>
+            <span class="mono">~/Library/Caches</span> holds the caches of your apps. A cache comes back when the app
+            needs it, so removing the folder of an app you know is safe: quit the app first, then move its folder to the
+            Trash in Finder (Go → Go to Folder, then type the path). The app may start slower once, while it builds the
+            cache again. <span class="mono">~/Library/Logs</span> holds old logs and can be cleared the same way.
+          </p>
+
+          <h3>5. Check the developer tools</h3>
+          <p>On a developer's Mac, these are often the largest part of System Data:</p>
+          <ul class="guide-list">
+            <li>
+              <span class="mono">~/Library/Developer/Xcode/DerivedData</span>: Xcode's build data. Safe to remove, Xcode
+              builds it again.
+            </li>
+            <li>
+              More of what Xcode keeps, and what of it is safe to remove, is in
+              <a href="/guides/xcode/">the Xcode guide</a>.
+            </li>
+            <li>
+              Simulators Xcode no longer supports: <span class="mono">xcrun simctl delete unavailable</span>. Whole
+              simulator runtimes, often several gigabytes each, are listed by
+              <span class="mono">xcrun simctl runtime list</span> and removed in Xcode → Settings → Components.
+            </li>
+            <li>
+              Docker Desktop keeps every image, container and volume in one large disk file. Do not remove the file
+              itself: clean up inside Docker instead, as
+              <a href="/guides/docker-raw/">the Docker.raw guide</a> shows.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-warning" aria-labelledby="never">
+          <h2 id="never">What not to delete</h2>
+          <ul class="guide-list">
+            <li>
+              Anything in <span class="mono">/System</span> or <span class="mono">/private/var</span>. macOS manages
+              these files, the memory kept on disk among them, and removing them can stop the Mac from starting.
+            </li>
+            <li>
+              <span class="mono">~/Library/Containers</span> and <span class="mono">~/Library/Group Containers</span> as
+              a whole. They hold your apps' data, such as notes, messages and settings, not only caches.
+            </li>
+            <li>
+              <span class="mono">~/Library/Application Support</span>, unless you know which app a folder belongs to and
+              that you no longer use it.
+            </li>
+            <li><span class="mono">~/Library/Mobile Documents</span>: this is your iCloud Drive.</li>
+            <li>
+              Commands from the internet that run <span class="mono">sudo rm -rf</span> on whole folders. Move things to
+              the Trash instead, so you can put them back if something stops working.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-tool" aria-labelledby="fresher">
+          <h2 id="fresher">If you would rather not do it by hand</h2>
+          <p>
+            I made Fresher for this: a free, open-source disk cleaner for macOS. It scans your home folder and shows
+            each kind of file it found in plain English, with how risky it is to remove: caches, logs, Xcode's build
+            data, package caches, old downloads. It also shows how your disk splits up, including the memory kept on
+            disk, the copies macOS keeps for backups, and what it could not measure and why. It moves to the Trash only
+            what you confirm, and it never touches the system's own files or the snapshots.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="/download/"
+              data-goatcounter-click="download-guide-system-data"
+              data-goatcounter-title="Download (System Data guide)"
+              >Download Fresher</a
+            >
+            <a class="btn" href="/">What Fresher finds</a>
+          </div>
+        </section>
+
+        <p class="caption">
+          Other guides: <a href="/guides/docker-raw/">Docker.raw</a> · <a href="/guides/xcode/">Xcode</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row quiet">
+        <span>Fresher - disk cleaner for Mac</span>
+        <span class="spacer"></span>
+        <a href="https://github.com/AlexSergey/fresher">Source</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>

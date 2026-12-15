@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { parseCatalogue, parseLevels, readCategories } from './readme-catalogue.ts';
-import { parseCounterCode, parseRelease, renderDownload, renderIndex, REPOSITORY } from './site-pages.ts';
+import { parseCounterCode, parseRelease, renderDownload, renderGuide, renderIndex, REPOSITORY } from './site-pages.ts';
 
 // `npm run site:build` writes getfresher.app into dist/site (plan 046): site/ with its slots filled from
-// docs/categories, the latest release and site/config.json, the images from assets/, and /download. The only
+// docs/categories, the latest release and site/config.json, the images from assets/, /download, and each guide of
+// site/guides/<name>.html at /guides/<name>/. The only
 // file-system and network code of the site.
 //
 //   node scripts/site.ts build [--release <release.json>] [--out <folder>]
@@ -39,6 +40,14 @@ const readCategoryFiles = (folder: string): ReadonlyMap<string, string> =>
       .filter((name) => name.endsWith('.md') && name !== 'README.md')
       .toSorted()
       .map((name) => [name, readFileSync(path.join(folder, name), 'utf8')]),
+  );
+
+const readGuides = (folder: string): ReadonlyMap<string, string> =>
+  new Map(
+    readdirSync(folder)
+      .filter((name) => name.endsWith('.html'))
+      .toSorted()
+      .map((name) => [path.basename(name, '.html'), readFileSync(path.join(folder, name), 'utf8')]),
   );
 
 const readCounterCode = (root: string, override: string | undefined): string => {
@@ -107,11 +116,24 @@ export const build = (options: BuildOptions): readonly string[] => {
   if ('problem' in index) {
     return [index.problem.message];
   }
+  const guides = [...readGuides(path.join(root, 'site', 'guides'))].map(
+    ([name, template]) => [name, renderGuide(name, template, counter.code)] as const,
+  );
+  const guideProblems = guides.flatMap(([, guide]) => ('problem' in guide ? [guide.problem.message] : []));
+  if (guideProblems.length > 0) {
+    return guideProblems;
+  }
 
   rmSync(out, { force: true, recursive: true });
   mkdirSync(path.join(out, 'download'), { recursive: true });
   writeFileSync(path.join(out, 'index.html'), index.page);
   writeFileSync(path.join(out, 'download', 'index.html'), renderDownload(release, counter.code));
+  for (const [name, guide] of guides) {
+    if ('page' in guide) {
+      mkdirSync(path.join(out, 'guides', name), { recursive: true });
+      writeFileSync(path.join(out, 'guides', name, 'index.html'), guide.page);
+    }
+  }
   for (const [published, source] of COPIED) {
     copyFileSync(path.join(root, source), path.join(out, published));
   }

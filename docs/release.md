@@ -171,6 +171,8 @@ its `/download` page counts the visit and sends the browser on to that image, an
 and the day it was published (`published_at`, "1 December 2026") under both download buttons, the number the app's
 Settings → Updates is compared with (plan [050](./plans/050-updates-by-hand/readme.md)); a release without a well-formed
 date is refused.
+Each guide, `site/guides/<name>.html`, is published at `/guides/<name>/` with the counter: a how-to page for one
+narrow question, in the order question, short answer, steps by hand, what not to delete, and Fresher only at the end.
 Nothing on the site is edited by hand at a release.
 
 - **Preview:** `npm run site:build` (it asks GitHub for the latest release; `-- --release <file.json>` reads a saved

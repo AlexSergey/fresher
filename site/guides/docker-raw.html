@@ -1,0 +1,170 @@
+<!doctype html>
+<!--
+  A guide of getfresher.app: `npm run site:build` fills the counter slot and writes it to /guides/docker-raw/.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why is Docker.raw so big on my Mac? - Fresher</title>
+    <meta
+      name="description"
+      content="Why Docker Desktop's Docker.raw file looks so large on a Mac, how much it really takes, the commands that free space inside it, and what never to delete."
+    />
+    <meta property="og:title" content="Why is Docker.raw so big on my Mac?" />
+    <meta
+      property="og:description"
+      content="How much Docker.raw really takes, the commands that free space inside it, and what never to delete."
+    />
+    <meta property="og:image" content="https://getfresher.app/social-preview.png" />
+    <meta property="og:url" content="https://getfresher.app/guides/docker-raw/" />
+    <link rel="canonical" href="https://getfresher.app/guides/docker-raw/" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- site:counter -->
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to the content</a>
+
+    <header class="site-header">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/">
+          <img src="/logo.png" alt="" width="22" height="22" />
+          Fresher
+        </a>
+        <div class="nav-end quiet">
+          <a href="https://github.com/AlexSergey/fresher">GitHub</a>
+          <a
+            class="btn-primary btn-small"
+            href="/download/"
+            data-goatcounter-click="download-guide-docker-raw-nav"
+            data-goatcounter-title="Download (Docker.raw guide, navigation)"
+            >Download</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="wrap guide">
+      <article class="stack guide-body">
+        <p class="label">Guide · Docker on a Mac</p>
+        <h1>Why is Docker.raw so big on my Mac?</h1>
+
+        <p class="guide-answer">
+          Docker.raw is the disk of the virtual machine Docker Desktop runs on: every image, container, volume and build
+          cache lives inside this one file. Finder shows the largest size the file may grow to, which is often much more
+          than it really takes. To make it smaller, free space inside Docker with its own commands. Never remove the
+          file itself.
+        </p>
+
+        <section class="stack guide-section" aria-labelledby="where">
+          <h2 id="where">Where it is, and how much it really takes</h2>
+          <p>The file lives in Docker Desktop's folder of your Library:</p>
+          <code class="command">~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code>
+          <p>
+            It is a sparse file: it has a size it may grow to, and it takes only the blocks Docker has written. Finder
+            and <span class="mono">ls -lh</span> show the first number, which is why the file can look like 64 GB on a
+            Mac with less free space than that. What it really takes on your disk is what
+            <span class="mono">du</span> shows:
+          </p>
+          <code class="command">du -h ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code>
+        </section>
+
+        <section class="stack guide-section" aria-labelledby="steps">
+          <h2 id="steps">What you can do by hand</h2>
+
+          <h3>1. See what is inside</h3>
+          <p>With Docker Desktop running, ask Docker what it keeps and how much of it is unused:</p>
+          <code class="command">docker system df</code>
+          <p>
+            The RECLAIMABLE column is what the commands below can free. Each of them lists what it is going to remove
+            and asks you to confirm.
+          </p>
+
+          <h3>2. Remove the build cache</h3>
+          <code class="command">docker builder prune --all</code>
+          <p>
+            Saved build steps. Nothing is lost: the next builds take longer, because Docker repeats those steps. Often
+            the largest part, and the safest one.
+          </p>
+
+          <h3>3. Remove the images no container uses</h3>
+          <code class="command">docker image prune --all</code>
+          <p>An image is downloaded or built again the next time you need it, at the cost of time.</p>
+
+          <h3>4. Remove the stopped containers</h3>
+          <code class="command">docker container prune</code>
+          <p>
+            Look at the list first: anything a container wrote inside itself, and not to a volume, is lost for good.
+          </p>
+
+          <h3>5. Let Docker give the space back</h3>
+          <p>
+            Docker Desktop gives the space freed inside it back to your Mac by itself, usually within minutes. Run the
+            <span class="mono">du</span> command above again to see the file shrink.
+          </p>
+        </section>
+
+        <section class="stack guide-section guide-warning" aria-labelledby="never">
+          <h2 id="never">What not to delete</h2>
+          <ul class="guide-list">
+            <li>
+              Docker.raw itself. Removing it removes every image, container and volume at once, and a volume may hold
+              the only copy of a database.
+            </li>
+            <li>
+              Volumes, unless you know what each holds. <span class="mono">docker volume prune</span> removes only the
+              volumes without a name, but <span class="mono">--all</span> and
+              <span class="mono">docker system prune --volumes</span> go further. List them first with
+              <span class="mono">docker volume ls</span>.
+            </li>
+            <li>
+              Docker Desktop's "Clean / Purge data" in Troubleshoot, unless you mean it: it starts Docker over with
+              nothing inside.
+            </li>
+            <li>
+              The disk size limit in Docker Desktop's settings: read what Docker says before you lower it, since a
+              smaller disk may mean starting over.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-tool" aria-labelledby="fresher">
+          <h2 id="fresher">If you would rather see it all at once</h2>
+          <p>
+            I made Fresher, a free, open-source disk cleaner for macOS. For Docker it only describes: it shows the size
+            Docker.raw may grow to, what it takes on your disk and what is used inside, then the build cache, unused
+            images, stopped containers and unused volumes, each with the command that frees it and what running it
+            costs. You copy the command into Terminal; Fresher never runs it and never removes anything of Docker's. The
+            rest of your Mac it cleans the same careful way: it moves to the Trash only what you confirm.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="/download/"
+              data-goatcounter-click="download-guide-docker-raw"
+              data-goatcounter-title="Download (Docker.raw guide)"
+              >Download Fresher</a
+            >
+            <a class="btn" href="/">What Fresher finds</a>
+          </div>
+        </section>
+
+        <p class="caption">
+          Other guides: <a href="/guides/system-data/">System Data</a> · <a href="/guides/xcode/">Xcode</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row quiet">
+        <span>Fresher - disk cleaner for Mac</span>
+        <span class="spacer"></span>
+        <a href="https://github.com/AlexSergey/fresher">Source</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>

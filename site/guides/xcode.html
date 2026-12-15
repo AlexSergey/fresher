@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  A guide of getfresher.app: `npm run site:build` fills the counter slot and writes it to /guides/xcode/.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why does Xcode take so much space on my Mac? - Fresher</title>
+    <meta
+      name="description"
+      content="Where Xcode keeps its build data, simulators, device files and archives on a Mac, what of it is safe to remove, the commands for each, and what to keep."
+    />
+    <meta property="og:title" content="Why does Xcode take so much space on my Mac?" />
+    <meta property="og:description" content="Where Xcode keeps its data, what is safe to remove, and what to keep." />
+    <meta property="og:image" content="https://getfresher.app/social-preview.png" />
+    <meta property="og:url" content="https://getfresher.app/guides/xcode/" />
+    <link rel="canonical" href="https://getfresher.app/guides/xcode/" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- site:counter -->
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to the content</a>
+
+    <header class="site-header">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="brand" href="/">
+          <img src="/logo.png" alt="" width="22" height="22" />
+          Fresher
+        </a>
+        <div class="nav-end quiet">
+          <a href="https://github.com/AlexSergey/fresher">GitHub</a>
+          <a
+            class="btn-primary btn-small"
+            href="/download/"
+            data-goatcounter-click="download-guide-xcode-nav"
+            data-goatcounter-title="Download (Xcode guide, navigation)"
+            >Download</a
+          >
+        </div>
+      </nav>
+    </header>
+
+    <main id="top" class="wrap guide">
+      <article class="stack guide-body">
+        <p class="label">Guide · Xcode</p>
+        <h1>Why does Xcode take so much space on my Mac?</h1>
+
+        <p class="guide-answer">
+          The Xcode app is only a part of it. Xcode also keeps the build data of every project you opened, simulators
+          and their runtimes, files copied from every device you connected, and the archives of your releases. Most of
+          it comes back by itself when needed and is safe to remove. The archives are the exception.
+        </p>
+
+        <section class="stack guide-section" aria-labelledby="where">
+          <h2 id="where">Where it is</h2>
+          <p>Almost all of it lives in one folder of your Library. This lists its parts, the largest last:</p>
+          <code class="command">du -hd2 ~/Library/Developer 2&gt;/dev/null | sort -h | tail -15</code>
+          <p>
+            The simulator runtimes are kept by macOS outside your home, so they do not show here: step 4 lists them.
+          </p>
+        </section>
+
+        <section class="stack guide-section" aria-labelledby="steps">
+          <h2 id="steps">What you can do by hand</h2>
+          <p>Quit Xcode and the simulators first. Move the folders to the Trash in Finder (Go → Go to Folder).</p>
+
+          <h3>1. Build data: DerivedData</h3>
+          <code class="command">~/Library/Developer/Xcode/DerivedData</code>
+          <p>
+            What Xcode builds and indexes for each project, including projects you deleted long ago. Safe to remove:
+            Xcode builds it again, and the next build of each project takes longer.
+          </p>
+
+          <h3>2. Files from your devices: iOS DeviceSupport</h3>
+          <code class="command">~/Library/Developer/Xcode/iOS DeviceSupport</code>
+          <p>
+            Xcode copies these from an iPhone or iPad the first time you connect it, one folder per system version.
+            Remove the folders of versions your devices no longer run; Xcode copies them again if you connect such a
+            device, which takes a few minutes. The same goes for the watchOS and tvOS folders next to it.
+          </p>
+
+          <h3>3. Previews and simulator caches</h3>
+          <code class="command">~/Library/Developer/Xcode/UserData/Previews</code>
+          <code class="command">~/Library/Developer/CoreSimulator/Caches</code>
+          <p>
+            What Xcode builds for your SwiftUI previews, and files the simulators keep to start faster. Nothing is lost;
+            the next preview and the next simulator start take longer.
+          </p>
+
+          <h3>4. Simulators and their runtimes</h3>
+          <p>Simulators whose runtime is no longer installed can go at once:</p>
+          <code class="command">xcrun simctl delete unavailable</code>
+          <p>
+            A runtime is a whole system for the simulators, often several gigabytes each. List them, then remove the
+            versions you no longer test on in Xcode → Settings → Components:
+          </p>
+          <code class="command">xcrun simctl runtime list</code>
+        </section>
+
+        <section class="stack guide-section guide-warning" aria-labelledby="never">
+          <h2 id="never">What not to delete</h2>
+          <ul class="guide-list">
+            <li>
+              <span class="mono">~/Library/Developer/Xcode/Archives</span> of every version people still use. An archive
+              holds what you need to read that version's crash reports and to publish that build again; it cannot be
+              made again. Remove old ones in Xcode's Organizer, one by one.
+            </li>
+            <li>
+              <span class="mono">~/Library/Developer/CoreSimulator/Devices</span> as a whole. It holds the simulators
+              themselves, with the apps and data you set up in them. Remove simulators with
+              <span class="mono">xcrun simctl</span> or in Xcode → Window → Devices and Simulators.
+            </li>
+            <li>
+              The runtimes' files by hand. macOS mounts them as disk images; remove them only in Xcode's settings or
+              with <span class="mono">xcrun simctl runtime delete</span>.
+            </li>
+          </ul>
+        </section>
+
+        <section class="stack guide-section guide-tool" aria-labelledby="fresher">
+          <h2 id="fresher">If you would rather not do it by hand</h2>
+          <p>
+            I made Fresher for this: a free, open-source disk cleaner for macOS. It finds Xcode's build data, previews,
+            simulator caches and the files copied from your devices, and notes the newest versions a device you use may
+            still need. It says in plain English what each is and how risky it is to remove, and moves to the Trash only
+            what you confirm. Archives it marks "Only if you are sure". Simulators and runtimes it leaves to Xcode.
+          </p>
+          <div class="actions">
+            <a
+              class="btn-primary"
+              href="/download/"
+              data-goatcounter-click="download-guide-xcode"
+              data-goatcounter-title="Download (Xcode guide)"
+              >Download Fresher</a
+            >
+            <a class="btn" href="/">What Fresher finds</a>
+          </div>
+        </section>
+
+        <p class="caption">
+          Other guides: <a href="/guides/system-data/">System Data</a> · <a href="/guides/docker-raw/">Docker.raw</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row quiet">
+        <span>Fresher - disk cleaner for Mac</span>
+        <span class="spacer"></span>
+        <a href="https://github.com/AlexSergey/fresher">Source</a>
+        <a href="/#privacy">Privacy</a>
+        <a href="https://github.com/AlexSergey/fresher/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>
