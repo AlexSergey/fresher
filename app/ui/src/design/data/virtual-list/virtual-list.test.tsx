@@ -103,6 +103,15 @@ describe('VirtualList', () => {
       expect(rows().at(-1)).toHaveTextContent('Item 15');
     });
 
+    it('renders no more rows than the window shows when the viewport grows as tall as every row', () => {
+      // Before its styles apply, the viewport takes the spacer's height: 100,000 rows in "view".
+      fakeViewport(100_000 * ROW);
+      vi.stubGlobal('innerHeight', VIEW);
+      render(list({ count: 100_000 }));
+
+      expect(rows()).toHaveLength(16);
+    });
+
     it('does not move focus past the last row', () => {
       render(list({ count: 5 }));
       focusRow('Item 0');

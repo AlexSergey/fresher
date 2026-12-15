@@ -1214,8 +1214,6 @@ here:
   [`app-unindexed-volume-turns-off-removed-app-detection`](./known-issues/app-unindexed-volume-turns-off-removed-app-detection.md).
 - "Reopen Fresher" right after a confirmed cleanup cuts it short:
   [`app-relaunch-after-a-confirmed-cleanup`](./known-issues/app-relaunch-after-a-confirmed-cleanup.md).
-- Flaky autotests: the WebKit gallery part 3 times out under load
-  ([`ui-axe-gallery-part-3-webkit-timeout`](./known-issues/ui-axe-gallery-part-3-webkit-timeout.md); rerun it alone).
 - The `all` sandbox's checklist is wrong where worlds interact
   ([`repo-sandbox-all-worlds-interact`](./known-issues/fixed/repo-sandbox-all-worlds-interact.md)); use one case file at a time.
 - `npm run dev` and `npm run dev:sandbox` share one window: a launch while one is open shows the old window's mode.

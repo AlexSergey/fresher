@@ -49,6 +49,10 @@ const OVERSCAN = 6;
 const indicesOf = (first: number, last: number): readonly number[] =>
   Array.from({ length: Math.max(0, last - first + 1) }, (_, offset) => first + offset);
 
+// The viewport's height as far as rows go: never more than the window shows. A viewport whose height is not bounded
+// yet (its styles not applied) grows as tall as every row, and would render them all.
+const shownHeight = (height: number): number => Math.min(height, window.innerHeight);
+
 // The slot of the row an event came from, and its index.
 const slotOf = (target: EventTarget | null): HTMLElement | null =>
   target instanceof Element ? target.closest<HTMLElement>('[data-index]') : null;
@@ -117,10 +121,10 @@ export const VirtualList = <T,>({
       return;
     }
 
-    setHeight(viewport.clientHeight);
+    setHeight(shownHeight(viewport.clientHeight));
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        setHeight(entry.contentRect.height);
+        setHeight(shownHeight(entry.contentRect.height));
       }
     });
 
