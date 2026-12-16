@@ -1,6 +1,7 @@
 # Testers' feedback on 0.1.0
 
-**Agreed:** 2026-11-26 and 2026-11-27, by the user, who relayed it · **Due at:** 0.2.0 planning
+**Agreed:** 2026-11-26 and 2026-11-27, by the user, who relayed it · **Due at:** 0.6.0 planning (moved from 0.2.0
+planning by the agent on 2026-12-16, under the user's delegation: both open points need mockups and the user)
 
 ## What is postponed
 
@@ -30,20 +31,10 @@ go with the last one.
    scan's result is still open. Leads:
    [Intelligent Storage Explainer](../ideas/storage-explainer.md), [System Data Analyzer](../ideas/system-data-analyzer.md),
    and a line on the scan's result that says how much of the used space it explains and where to look for the rest.
-3. **Data of AI coding assistants and the projects they leave behind**: a new idea,
-   [AI coding assistants' data](../ideas/ai-coding-assistants-data.md).
-4. **Big projects not changed for a long time, whoever made them** (the user's addition): a new idea,
-   [Big projects left alone](../plans/044-largest-folders/readme.md), taken by plan
-   [044](../plans/044-largest-folders/readme.md) (Largest's Folders, Show in Finder only).
-5. **Other accounts, more tools, many small places** (the tester's second message): new ideas
-   [Other users on the Mac](../ideas/other-users-on-the-mac.md), [.NET and NuGet packages](../ideas/dotnet-nuget-packages.md)
-   and [Many small places that add up](../ideas/many-small-places.md).
 
-## The second tester (2026-11-27)
-
-1. **Who it is for was not clear at the top of the site.** "Make it clear at the top that it is for people who develop
-   on a Mac." Done on `main` the same day: a "For developers on a Mac" badge above the hero's title, and a lead that
-   opens with what it finds on a developer's Mac.
-2. **Answers before searching.** "A troubleshooting section right away, so people do not search on their own." Done
-   on `main` the same day: a Troubleshooting section after Install (Help in the navigation) with six questions, from
-   macOS not opening Fresher to reporting a problem, each answered with the app's own texts.
+The first tester's other points left this file: the AI assistants' data (plan
+[053](../plans/053-ai-assistants-data/readme.md)), big projects left alone (plan
+[044](../plans/044-largest-folders/readme.md)), other accounts (plan [058](../plans/058-other-accounts/readme.md));
+.NET packages and many small places stay ideas ([.NET and NuGet packages](../ideas/dotnet-nuget-packages.md),
+[Many small places that add up](../ideas/many-small-places.md)). The second tester's two points (who it is for, a
+Troubleshooting section on the site) were done on `main` on 2026-11-27.
