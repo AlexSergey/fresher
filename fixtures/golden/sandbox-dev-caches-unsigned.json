@@ -18,13 +18,13 @@
             }
           },
           {
-            "allocated": 0,
+            "allocated": 4096,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67170579,
+            "allocated": 67166485,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738135789,
+            "allocated": 738135787,
             "part": {
               "kind": "disk-own"
             }
@@ -133,14 +133,19 @@
         "path": "home/.cache/uv"
       },
       {
+        "kind": "file",
+        "logical_size": 2,
+        "path": "home/.cache/uv/.gitignore"
+      },
+      {
         "kind": "dir",
         "logical_size": 0,
-        "path": "home/.cache/uv/sdists-v9"
+        "path": "home/.cache/uv/sdists-v11"
       },
       {
         "kind": "file",
         "logical_size": 4096,
-        "path": "home/.cache/uv/sdists-v9/notes.txt"
+        "path": "home/.cache/uv/sdists-v11/notes.txt"
       },
       {
         "kind": "dir",
@@ -423,6 +428,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 61715
+    "totalLogicalSize": 61717
   }
 }

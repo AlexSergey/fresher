@@ -102,5 +102,8 @@ size = 4096
 name = "a uv look-alike without a cache tag is not claimed"
 kind = "negative"
 [[case.file]]
-path = "home/.cache/uv/sdists-v9/notes.txt"
+path = "home/.cache/uv/.gitignore"
+text = "*\n"
+[[case.file]]
+path = "home/.cache/uv/sdists-v11/notes.txt"
 size = 4096

@@ -124,7 +124,7 @@ fn every_cache() -> Vec<Match> {
         cache("cocoapods", &["Pods"]),
         cache("gradle", &["CACHEDIR.TAG"]),
         cache("pip", &["http-v2"]),
-        cache("uv", &["CACHEDIR.TAG", "sdists-v9"]),
+        cache("uv", &["CACHEDIR.TAG", ".gitignore"]),
         cache("go-build", &["README", "trim.txt"]),
         cache("xcode-derived-data", &["info.plist"]),
     ]
@@ -256,10 +256,10 @@ mod negative {
         let matches = [
             cache("npm", &["content-v2"]),
             cache("uv", &[]),
-            cache("uv", &["sdists-v9"]),
+            cache("uv", &[".gitignore"]),
             cache("uv", &["CACHEDIR.TAG"]),
-            Match { marker: Some(MarkerCheck::Invalid), ..cache("uv", &["CACHEDIR.TAG", "sdists-v9"]) },
-            Match { kind: EntryKind::Symlink, ..cache("uv", &["CACHEDIR.TAG", "sdists-v9"]) },
+            Match { marker: Some(MarkerCheck::Invalid), ..cache("uv", &["CACHEDIR.TAG", ".gitignore"]) },
+            Match { kind: EntryKind::Symlink, ..cache("uv", &["CACHEDIR.TAG", ".gitignore"]) },
             cache("gradle", &[]),
             Match { marker: Some(MarkerCheck::Invalid), ..cache("gradle", &["CACHEDIR.TAG"]) },
             cache("go-build", &["README"]),

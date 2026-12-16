@@ -13,7 +13,8 @@ Copies of Python packages and build files that uv keeps to speed up later instal
 Fresher checks only [uv's default cache location](https://docs.astral.sh/uv/reference/storage/#cache-directory)
 on macOS, `~/.cache/uv`. It does not read environment variables or configuration files.
 
-A valid `CACHEDIR.TAG` and the name `sdists-v9` must both be present. Other cache layouts are skipped.
+A valid `CACHEDIR.TAG` and uv's `.gitignore` must both be present. The folders inside carry uv's format version
+(`sdists-v11`) and change with it, so they are not used as the sign.
 
 ## What happens if you remove it
 

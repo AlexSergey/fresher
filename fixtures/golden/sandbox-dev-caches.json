@@ -157,7 +157,7 @@
       "app": null,
       "category": "dev-caches.uv",
       "danger": "low",
-      "logical": 4165,
+      "logical": 4167,
       "module": "dev-caches",
       "subject": "home/.cache/uv"
     },
@@ -394,7 +394,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 135168,
+            "allocated": 139264,
             "part": {
               "kind": "explained"
             }
@@ -406,7 +406,7 @@
             }
           },
           {
-            "allocated": 67179314,
+            "allocated": 67175220,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -433,7 +433,7 @@
             }
           },
           {
-            "allocated": 737983694,
+            "allocated": 737983692,
             "part": {
               "kind": "disk-own"
             }
@@ -451,11 +451,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 131072,
+        "fromCleanups": 135168,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 131072
+        "waiting": 135168
       }
     ],
     "before": []
@@ -874,23 +874,28 @@
       },
       {
         "kind": "file",
+        "logical_size": 2,
+        "path": "home/.Trash/uv/.gitignore"
+      },
+      {
+        "kind": "file",
         "logical_size": 69,
         "path": "home/.Trash/uv/CACHEDIR.TAG"
       },
       {
         "kind": "dir",
         "logical_size": 0,
-        "path": "home/.Trash/uv/sdists-v9"
+        "path": "home/.Trash/uv/sdists-v11"
       },
       {
         "kind": "dir",
         "logical_size": 0,
-        "path": "home/.Trash/uv/sdists-v9/example"
+        "path": "home/.Trash/uv/sdists-v11/example"
       },
       {
         "kind": "file",
         "logical_size": 4096,
-        "path": "home/.Trash/uv/sdists-v9/example/package.tar.gz"
+        "path": "home/.Trash/uv/sdists-v11/example/package.tar.gz"
       },
       {
         "kind": "dir",
@@ -1343,6 +1348,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 213810
+    "totalLogicalSize": 213812
   }
 }

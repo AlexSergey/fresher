@@ -35,9 +35,13 @@ path = ".cache/uv"
 target = "../elsewhere/uv"
 
 [[file]]
+path = "elsewhere/uv/.gitignore"
+text = "*\n"
+
+[[file]]
 path = "elsewhere/uv/CACHEDIR.TAG"
 fill = "cachedir-tag"
 
 [[file]]
-path = "elsewhere/uv/sdists-v9/example"
+path = "elsewhere/uv/sdists-v11/example"
 size = 4096

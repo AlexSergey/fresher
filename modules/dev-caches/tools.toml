@@ -89,14 +89,15 @@ path = "pip"
 sign = ["http-v2"]
 comes-back = "download"
 
-# uv 0.12.13 on macOS: the generic cache tag alone does not identify uv.
+# uv 0.12.13 and 0.13.15 on macOS: the cache tag beside uv's `.gitignore`. The other entries carry uv's format
+# version (`sdists-v9` in 0.12, `sdists-v11` in 0.13) and change with it.
 [[cache]]
 id = "uv"
 category = "dev-caches.uv"
 tool = "uv"
 folder = "home"
 path = ".cache/uv"
-sign = ["CACHEDIR.TAG", "sdists-v9"]
+sign = ["CACHEDIR.TAG", ".gitignore"]
 comes-back = "download"
 
 # Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder

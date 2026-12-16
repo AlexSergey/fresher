@@ -408,10 +408,13 @@ after-cleanup = "in-trash"
 name = "uv's tagged package cache goes"
 kind = "positive"
 [[case.file]]
+path = "home/.cache/uv/.gitignore"
+text = "*\n"
+[[case.file]]
 path = "home/.cache/uv/CACHEDIR.TAG"
 fill = "cachedir-tag"
 [[case.file]]
-path = "home/.cache/uv/sdists-v9/example/package.tar.gz"
+path = "home/.cache/uv/sdists-v11/example/package.tar.gz"
 size = 4096
 fill = "data"
 [case.expect]

@@ -452,10 +452,10 @@
           "value": ".cache/uv"
         },
         "sizes": {
-          "allocated": 4096,
+          "allocated": 8192,
           "completeness": "complete",
-          "logical": 4165,
-          "reclaimable": 4096
+          "logical": 4167,
+          "reclaimable": 8192
         },
         "subject": {
           "kind": "path",
