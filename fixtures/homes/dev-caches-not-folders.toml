@@ -29,3 +29,15 @@ size = 4096
 [[file]]
 path = "Library/Developer/Xcode/DerivedData/File-efghijklmnopqrstuvwxyzabcdef"
 size = 256
+
+[[symlink]]
+path = ".cache/uv"
+target = "../elsewhere/uv"
+
+[[file]]
+path = "elsewhere/uv/CACHEDIR.TAG"
+fill = "cachedir-tag"
+
+[[file]]
+path = "elsewhere/uv/sdists-v9/example"
+size = 4096

@@ -324,6 +324,7 @@ mod positive {
                 "cocoapods",
                 "gradle",
                 "pip",
+                "uv",
                 "playwright",
                 "puppeteer",
                 "node-gyp",
@@ -362,6 +363,7 @@ mod positive {
                 ("CocoaPods", caches, "CocoaPods", None, vec!["Pods"], download),
                 ("Gradle", home, ".gradle/caches", None, vec!["CACHEDIR.TAG"], download),
                 ("pip", caches, "pip", None, vec!["http-v2"], download),
+                ("uv", home, ".cache/uv", None, vec!["CACHEDIR.TAG", "sdists-v9"], download),
                 ("Playwright", caches, "ms-playwright", None, vec![".links"], install),
                 ("Puppeteer", home, ".cache/puppeteer", None, vec!["chrome"], install),
                 ("node-gyp", caches, "node-gyp/*", None, vec!["installVersion", "include"], download),
@@ -420,6 +422,7 @@ mod positive {
                 (under(caches, "CocoaPods"), whole, vec!["Pods"]),
                 (under(home, ".gradle/caches"), whole, vec!["CACHEDIR.TAG"]),
                 (under(caches, "pip"), whole, vec!["http-v2"]),
+                (under(home, ".cache/uv"), whole, vec!["CACHEDIR.TAG", "sdists-v9"]),
                 (under(caches, "ms-playwright"), whole, vec![".links"]),
                 (under(home, ".cache/puppeteer"), whole, vec!["chrome"]),
                 (under(caches, "node-gyp/*"), whole, vec!["installVersion", "include"]),
@@ -439,14 +442,14 @@ mod positive {
 
         let built = tools.interests().unwrap();
 
-        let mut roles: Vec<Role> = (0..14).map(Role::Cache).collect();
+        let mut roles: Vec<Role> = (0..15).map(Role::Cache).collect();
         roles.extend([Role::SignHolder(0), Role::SignHolder(1)]);
         assert_eq!(built.roles, roles);
-        let holders: Vec<Option<usize>> = (0..14).map(|row| built.holder_of(row)).collect();
+        let holders: Vec<Option<usize>> = (0..15).map(|row| built.holder_of(row)).collect();
         assert_eq!(
             holders,
-            [None, None, Some(0), Some(1), Some(1), None, None, None, None, None, None, None, None, None]
+            [None, None, Some(0), Some(1), Some(1), None, None, None, None, None, None, None, None, None, None]
         );
-        assert_eq!(built.holder_of(14), None);
+        assert_eq!(built.holder_of(15), None);
     }
 }

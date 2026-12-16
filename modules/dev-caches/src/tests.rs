@@ -124,6 +124,7 @@ fn every_cache() -> Vec<Match> {
         cache("cocoapods", &["Pods"]),
         cache("gradle", &["CACHEDIR.TAG"]),
         cache("pip", &["http-v2"]),
+        cache("uv", &["CACHEDIR.TAG", "sdists-v9"]),
         cache("go-build", &["README", "trim.txt"]),
         cache("xcode-derived-data", &["info.plist"]),
     ]
@@ -254,6 +255,11 @@ mod negative {
     fn a_cache_whose_own_sign_is_missing_is_not_claimed() {
         let matches = [
             cache("npm", &["content-v2"]),
+            cache("uv", &[]),
+            cache("uv", &["sdists-v9"]),
+            cache("uv", &["CACHEDIR.TAG"]),
+            Match { marker: Some(MarkerCheck::Invalid), ..cache("uv", &["CACHEDIR.TAG", "sdists-v9"]) },
+            Match { kind: EntryKind::Symlink, ..cache("uv", &["CACHEDIR.TAG", "sdists-v9"]) },
             cache("gradle", &[]),
             Match { marker: Some(MarkerCheck::Invalid), ..cache("gradle", &["CACHEDIR.TAG"]) },
             cache("go-build", &["README"]),
@@ -373,6 +379,7 @@ mod positive {
                 ("dev-caches.cocoapods", DangerLevel::Low),
                 ("dev-caches.gradle", DangerLevel::Low),
                 ("dev-caches.pip", DangerLevel::Low),
+                ("dev-caches.uv", DangerLevel::Low),
                 ("dev-caches.test-browsers", DangerLevel::Low),
                 ("dev-caches.node-gyp", DangerLevel::Low),
                 ("dev-caches.typescript", DangerLevel::Low),
@@ -401,13 +408,13 @@ mod positive {
     }
 
     #[test]
-    fn the_module_asks_for_the_tables_sixteen_interests() {
+    fn the_module_asks_for_the_tables_seventeen_interests() {
         let module = DevCachesModule::new().unwrap();
 
         let shipped = crate::tools::Tools::shipped().unwrap().interests().unwrap();
 
         assert_eq!(module.interests(), shipped.interests.as_slice());
-        assert_eq!(module.interests().len(), 16);
+        assert_eq!(module.interests().len(), 17);
     }
 
     #[test]
@@ -424,6 +431,7 @@ mod positive {
         assert_eq!(
             offered,
             [
+                ("uv/uv", "dev-caches.uv", DangerLevel::Low),
                 ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low),
                 ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low),
                 ("gradle/caches", "dev-caches.gradle", DangerLevel::Low),
@@ -542,7 +550,7 @@ mod positive {
         let backward = Scan::new().run(&matches);
 
         assert_eq!(forward, backward);
-        assert_eq!(forward.findings.len(), 10);
+        assert_eq!(forward.findings.len(), 11);
         assert_eq!(forward.left_out.len(), 1);
     }
 
