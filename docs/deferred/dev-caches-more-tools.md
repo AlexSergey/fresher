@@ -9,7 +9,9 @@ tool
 Plan [055](../plans/055-more-places/readme.md) added the rows of `modules/dev-caches/tools.toml` it could check on the
 developer's Mac (Playwright, Puppeteer, node-gyp, TypeScript). The draft's other candidates were **not checked
 on a real install**: none of them was on that Mac on 2026-12-03. Their places below are the tools' documented
-defaults, not yet seen. uv left the list on 2026-12-16 (`dev-caches.uv`, checked with uv 0.12.13 and 0.13.15).
+defaults, not yet seen. uv left the list on 2026-12-16 (`dev-caches.uv`, checked with uv 0.12.13 and 0.13.15). Deno
+left it on 2026-12-16 (`dev-caches.deno`, checked with Deno 2.9.8): only its three cache folders are offered, never its
+scripts' saved data.
 
 | Tool     | Documented place                                                                                | What doing it needs                                                                                                                                                                                         |
 | -------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +21,6 @@ defaults, not yet seen. uv left the list on 2026-12-16 (`dev-caches.uv`, checked
 | Composer | `~/Library/Caches/composer`, `~/.composer/cache`, `COMPOSER_CACHE_DIR`                          | a real install's place and sign ([idea](../ideas/developer-environment-cleaner.md))                                                                                                                         |
 | Maven    | `~/.m2/repository`                                                                              | not a plain cache: it also holds what `mvn install` put there, which no download brings back. Stays a "never claimed" negative of plan 018's case file                                                      |
 | NuGet    | `~/.nuget/packages`; the HTTP and plugins caches as `dotnet nuget locals all --list` names them | a real install's places; only the HTTP and plugins caches, never `packages` whole (plan 055, the draft's call 4; [idea](../ideas/dotnet-nuget-packages.md))                                                 |
-| Deno     | `~/Library/Caches/deno` (`DENO_DIR`), `~/.deno`                                                 | seen, not built: `DENO_DIR` also holds `location_data/` (scripts' localStorage) and maybe a KV store, user data; needs a "must not hold" sign                                                               |
 | ESLint   | `.eslintcache` in a project                                                                     | a project's file, not a place under the home: with the project kinds ([idea](../ideas/more-project-kinds.md)), if at all                                                                                    |
 
 **The tools' own clean commands** (`pnpm store prune`, `uv cache clean`, `dotnet nuget locals all --clear`) are

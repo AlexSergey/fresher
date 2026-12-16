@@ -125,6 +125,9 @@ fn every_cache() -> Vec<Match> {
         cache("gradle", &["CACHEDIR.TAG"]),
         cache("pip", &["http-v2"]),
         cache("uv", &["CACHEDIR.TAG", ".gitignore"]),
+        cache("deno-remote", &["https"]),
+        cache("deno-npm", &["registry.npmjs.org"]),
+        cache("deno-gen", &["https"]),
         cache("go-build", &["README", "trim.txt"]),
         cache("xcode-derived-data", &["info.plist"]),
     ]
@@ -260,6 +263,10 @@ mod negative {
             cache("uv", &["CACHEDIR.TAG"]),
             Match { marker: Some(MarkerCheck::Invalid), ..cache("uv", &["CACHEDIR.TAG", ".gitignore"]) },
             Match { kind: EntryKind::Symlink, ..cache("uv", &["CACHEDIR.TAG", ".gitignore"]) },
+            cache("deno-remote", &[]),
+            cache("deno-npm", &["https"]),
+            cache("deno-gen", &["file"]),
+            Match { kind: EntryKind::Symlink, ..cache("deno-remote", &["https"]) },
             cache("gradle", &[]),
             Match { marker: Some(MarkerCheck::Invalid), ..cache("gradle", &["CACHEDIR.TAG"]) },
             cache("go-build", &["README"]),
@@ -361,7 +368,7 @@ mod positive {
     }
 
     #[test]
-    fn the_descriptor_names_the_module_its_group_and_its_thirteen_categories_in_order() {
+    fn the_descriptor_names_the_module_its_group_and_its_fourteen_categories_in_order() {
         let module = DevCachesModule::new().unwrap();
 
         let descriptor = module.descriptor();
@@ -380,6 +387,7 @@ mod positive {
                 ("dev-caches.gradle", DangerLevel::Low),
                 ("dev-caches.pip", DangerLevel::Low),
                 ("dev-caches.uv", DangerLevel::Low),
+                ("dev-caches.deno", DangerLevel::Low),
                 ("dev-caches.test-browsers", DangerLevel::Low),
                 ("dev-caches.node-gyp", DangerLevel::Low),
                 ("dev-caches.typescript", DangerLevel::Low),
@@ -408,13 +416,13 @@ mod positive {
     }
 
     #[test]
-    fn the_module_asks_for_the_tables_seventeen_interests() {
+    fn the_module_asks_for_the_tables_twenty_interests() {
         let module = DevCachesModule::new().unwrap();
 
         let shipped = crate::tools::Tools::shipped().unwrap().interests().unwrap();
 
         assert_eq!(module.interests(), shipped.interests.as_slice());
-        assert_eq!(module.interests().len(), 17);
+        assert_eq!(module.interests().len(), 20);
     }
 
     #[test]
@@ -439,6 +447,9 @@ mod positive {
                 ("cocoapods/CocoaPods", "dev-caches.cocoapods", DangerLevel::Low),
                 ("homebrew/downloads", "dev-caches.homebrew", DangerLevel::Low),
                 ("yarn/Yarn", "dev-caches.yarn", DangerLevel::Low),
+                ("deno-gen/gen", "dev-caches.deno", DangerLevel::Low),
+                ("deno-npm/npm", "dev-caches.deno", DangerLevel::Low),
+                ("deno-remote/remote", "dev-caches.deno", DangerLevel::Low),
                 ("go-build/go-build", "dev-caches.go-build", DangerLevel::Safe),
                 ("pip/pip", "dev-caches.pip", DangerLevel::Low),
                 (project.as_str(), "dev-caches.xcode-derived-data", DangerLevel::Safe),
@@ -550,7 +561,7 @@ mod positive {
         let backward = Scan::new().run(&matches);
 
         assert_eq!(forward, backward);
-        assert_eq!(forward.findings.len(), 11);
+        assert_eq!(forward.findings.len(), 14);
         assert_eq!(forward.left_out.len(), 1);
     }
 

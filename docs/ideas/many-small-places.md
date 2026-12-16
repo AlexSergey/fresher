@@ -6,8 +6,9 @@
 
 **Taken in part by plan [055](../plans/055-more-places/readme.md)** (built, 2026-12-03): four tools' rows, checked on the
 developer's Mac: Playwright's and Puppeteer's browsers, node-gyp's headers and TypeScript's types, and Cursor's
-caches. The rest is [deferred](../deferred/dev-caches-more-tools.md). Seen on the Mac and not built: Deno's cache (`DENO_DIR` holds scripts' data too), Prisma's
-engines (`~/.cache/prisma`, 132 MB) and RubyGems' cache (`~/.cache/gem`, 21 MB).
+caches. The rest is [deferred](../deferred/dev-caches-more-tools.md). Deno's caches were added on 2026-12-16
+(`dev-caches.deno`: its three cache folders, never its scripts' data). Seen on the Mac and not built: Prisma's engines
+(`~/.cache/prisma`, 132 MB) and RubyGems' cache (`~/.cache/gem`, 21 MB).
 
 ## Problem
 

@@ -107,6 +107,111 @@
         }
       },
       {
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "key": {
+          "identity": "deno-gen/gen",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Deno"
+            }
+          },
+          "key": "dev-caches.finding.reason-build"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/deno/gen"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 2560,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/deno/gen"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.deno-gen"
+        }
+      },
+      {
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "key": {
+          "identity": "deno-npm/npm",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Deno"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/deno/npm"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 1024,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/deno/npm"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.deno-npm"
+        }
+      },
+      {
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "key": {
+          "identity": "deno-remote/remote",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Deno"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/deno/remote"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/deno/remote"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.deno-remote"
+        }
+      },
+      {
         "category": "dev-caches.go-build",
         "danger": "safe",
         "key": {

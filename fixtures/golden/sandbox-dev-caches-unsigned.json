@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67166485,
+            "allocated": 67178773,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738135787,
+            "allocated": 738123499,
             "part": {
               "kind": "disk-own"
             }
@@ -310,6 +310,46 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/deno"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/gen"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/gen/file"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/gen/file/script.ts.js"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/npm"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/npm/notes.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/remote"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/remote/notes.txt"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/go-build"
       },
       {
@@ -428,6 +468,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 61717
+    "totalLogicalSize": 74005
   }
 }

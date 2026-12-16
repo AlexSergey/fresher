@@ -83,6 +83,36 @@
       },
       {
         "action": "remove",
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/deno/gen",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/deno/npm",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "dev-caches.deno",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/deno/remote",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.go-build",
         "danger": "safe",
         "outcome": {
@@ -216,6 +246,30 @@
       "logical": 512,
       "module": "dev-caches",
       "subject": "home/Library/Caches/Yarn"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.deno",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/deno/gen"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.deno",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/deno/npm"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.deno",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/deno/remote"
     },
     {
       "app": null,
@@ -394,7 +448,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 139264,
+            "allocated": 151552,
             "part": {
               "kind": "explained"
             }
@@ -406,7 +460,7 @@
             }
           },
           {
-            "allocated": 67175220,
+            "allocated": 67187508,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -433,7 +487,7 @@
             }
           },
           {
-            "allocated": 737983692,
+            "allocated": 737959116,
             "part": {
               "kind": "disk-own"
             }
@@ -451,11 +505,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 135168,
+        "fromCleanups": 147456,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 135168
+        "waiting": 147456
       }
     ],
     "before": []
@@ -755,6 +809,26 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/.Trash/gen"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/gen/https"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/gen/https/deno.land"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/gen/https/deno.land/0123456789abcdef.js"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/.Trash/go-build"
       },
       {
@@ -801,6 +875,31 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/ms-playwright/chromium-1255/INSTALLATION_COMPLETE"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/npm"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/npm/registry.npmjs.org"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/npm/registry.npmjs.org/example"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/npm/registry.npmjs.org/example/1.0.0"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/npm/registry.npmjs.org/example/1.0.0/package.json"
       },
       {
         "kind": "dir",
@@ -866,6 +965,26 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/puppeteer/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/remote"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/remote/https"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/remote/https/deno.land"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/remote/https/deno.land/0123456789abcdef"
       },
       {
         "kind": "dir",
@@ -1180,6 +1299,41 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/deno"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/dep_analysis_cache_v2"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/location_data"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/location_data/0123456789abcdef"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/location_data/0123456789abcdef/kv.sqlite3"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/deno/registries"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/deno/registries/x"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/node-gyp"
       },
       {
@@ -1348,6 +1502,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 213812
+    "totalLogicalSize": 238388
   }
 }

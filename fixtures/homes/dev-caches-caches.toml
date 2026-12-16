@@ -1,6 +1,7 @@
-# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: sixteen
+# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: nineteen
 # findings, one per row and two derived data projects (`Demo`, `My-App`). Cargo's index, Homebrew's `api` and its
-# top-level link beside the downloads are not offered.
+# top-level link beside the downloads are not offered, nor Deno's scripts' saved data (`location_data/`) and its own
+# files beside its three caches.
 
 [[file]]
 path = ".npm/_cacache/index-v5/ab/cd/x"
@@ -139,4 +140,28 @@ fill = "cachedir-tag"
 
 [[file]]
 path = ".cache/uv/sdists-v11/example/package.tar.gz"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/remote/https/deno.land/0123456789abcdef"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/npm/registry.npmjs.org/example/1.0.0/package.json"
+size = 1024
+
+[[file]]
+path = "Library/Caches/deno/gen/https/deno.land/0123456789abcdef.js"
+size = 2048
+
+[[file]]
+path = "Library/Caches/deno/gen/file/Users/me/script.ts.js"
+size = 512
+
+[[file]]
+path = "Library/Caches/deno/dep_analysis_cache_v2"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/location_data/0123456789abcdef/kv.sqlite3"
 size = 4096

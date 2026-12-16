@@ -100,6 +100,38 @@ path = ".cache/uv"
 sign = ["CACHEDIR.TAG", ".gitignore"]
 comes-back = "download"
 
+# Checked with Deno 2.9.8 on macOS: `~/Library/Caches/deno` held `remote/https/<host>/` (downloaded modules),
+# `npm/registry.npmjs.org/` (npm packages), `gen/https/` and `gen/file/` (compiled code), versioned SQLite files at
+# its root and `location_data/`, scripts' localStorage and KV databases: user data. Only the three cache folders are
+# offered, never the `deno` folder whole nor `location_data/`. The signs carry no version; a `gen` holding only
+# `file/` is not offered.
+[[cache]]
+id = "deno-remote"
+category = "dev-caches.deno"
+tool = "Deno"
+folder = "app-caches"
+path = "deno/remote"
+sign = ["https"]
+comes-back = "download"
+
+[[cache]]
+id = "deno-npm"
+category = "dev-caches.deno"
+tool = "Deno"
+folder = "app-caches"
+path = "deno/npm"
+sign = ["registry.npmjs.org"]
+comes-back = "download"
+
+[[cache]]
+id = "deno-gen"
+category = "dev-caches.deno"
+tool = "Deno"
+folder = "app-caches"
+path = "deno/gen"
+sign = ["https"]
+comes-back = "build"
+
 # Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder
 # per browser and version (`chromium-1255`, `webkit-2388`). Offered whole: every browser version in one finding.
 [[cache]]

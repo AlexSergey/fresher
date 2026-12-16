@@ -112,7 +112,7 @@ mod positive {
     use crate::{DEMO, MY_APP, identities, left_out};
 
     /// Per finding: its identity, its category, its danger, the tool its reason names, how the tool makes it again (download, build or install), and its folder in the home.
-    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 14] = [
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 17] = [
         ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/cache"),
         ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/src"),
         (
@@ -123,6 +123,9 @@ mod positive {
             "download",
             "Library/Caches/CocoaPods",
         ),
+        ("deno-gen/gen", "dev-caches.deno", DangerLevel::Low, "Deno", "build", "Library/Caches/deno/gen"),
+        ("deno-npm/npm", "dev-caches.deno", DangerLevel::Low, "Deno", "download", "Library/Caches/deno/npm"),
+        ("deno-remote/remote", "dev-caches.deno", DangerLevel::Low, "Deno", "download", "Library/Caches/deno/remote"),
         ("go-build/go-build", "dev-caches.go-build", DangerLevel::Safe, "Go", "build", "Library/Caches/go-build"),
         ("gradle/caches", "dev-caches.gradle", DangerLevel::Low, "Gradle", "download", ".gradle/caches"),
         (

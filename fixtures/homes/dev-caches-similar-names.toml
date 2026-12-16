@@ -135,3 +135,33 @@ size = 4096
 [[file]]
 path = ".cache/puppeteer-old/chrome/x"
 size = 4096
+
+# Deno's folder with only what is never offered: its scripts' saved data (`location_data/`), its SQLite files and
+# `registries/`; and a `gen` folder holding only the user's own scripts' compiled code.
+[[file]]
+path = "Library/Caches/deno/location_data/0123456789abcdef/kv.sqlite3"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/location_data/0123456789abcdef/local_storage"
+size = 1024
+
+[[file]]
+path = "Library/Caches/deno/dep_analysis_cache_v2"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/node_analysis_cache_v2"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/v8_code_cache_v2"
+size = 4096
+
+[[file]]
+path = "Library/Caches/deno/registries/x"
+size = 512
+
+[[file]]
+path = "Library/Caches/deno/gen/file/Users/me/script.ts.js"
+size = 512

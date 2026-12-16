@@ -151,6 +151,7 @@ module could not judge (a folder not read in full, a cache no app of an incomple
 | `dev-caches.gradle`             | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-gradle.md`](./dev-caches-gradle.md)                         |
 | `dev-caches.pip`                | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-pip.md`](./dev-caches-pip.md)                               |
 | `dev-caches.uv`                 | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-uv.md`](./dev-caches-uv.md)                                 |
+| `dev-caches.deno`               | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-deno.md`](./dev-caches-deno.md)                             |
 | `dev-caches.test-browsers`      | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-test-browsers.md`](./dev-caches-test-browsers.md)           |
 | `dev-caches.node-gyp`           | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-node-gyp.md`](./dev-caches-node-gyp.md)                     |
 | `dev-caches.typescript`         | Low          | none (the module's code, `modules/dev-caches`) | [`dev-caches-typescript.md`](./dev-caches-typescript.md)                 |

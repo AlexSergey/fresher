@@ -107,3 +107,16 @@ text = "*\n"
 [[case.file]]
 path = "home/.cache/uv/sdists-v11/notes.txt"
 size = 4096
+
+[[case]]
+name = "Deno's folders without their downloads are not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/deno/remote/notes.txt"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/deno/npm/notes.txt"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/deno/gen/file/script.ts.js"
+size = 4096

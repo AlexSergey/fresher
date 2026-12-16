@@ -166,6 +166,19 @@ kind = "negative"
 path = "home/.cache/prisma/master/y"
 size = 4096
 
+[[case]]
+name = "Deno's scripts' saved data and its own files are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/deno/location_data/0123456789abcdef/kv.sqlite3"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/deno/dep_analysis_cache_v2"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/deno/registries/x"
+size = 4096
+
 # Then the positive cases: each cache is offered in its category, goes to the Trash, and the rest stays.
 
 [[case]]
@@ -420,5 +433,44 @@ fill = "data"
 [case.expect]
 item = "home/.cache/uv"
 category = "dev-caches.uv"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Deno's downloaded modules go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/deno/remote/https/deno.land/0123456789abcdef"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/deno/remote"
+category = "dev-caches.deno"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Deno's npm packages go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/deno/npm/registry.npmjs.org/example/1.0.0/package.json"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/deno/npm"
+category = "dev-caches.deno"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Deno's compiled code goes"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/deno/gen/https/deno.land/0123456789abcdef.js"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/deno/gen"
+category = "dev-caches.deno"
 danger = "low"
 after-cleanup = "in-trash"
