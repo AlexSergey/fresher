@@ -37,6 +37,10 @@ enforces: [`restrictions/deletion-safety.md`](../restrictions/deletion-safety.md
    action and the plan's method call for, then the item's `ItemDone` to the engine before the next item starts. An
    item of several paths passes every check on every part, each against its own confirmed identity and held open,
    before its first part is acted on (**Together**, below).
+   The session log tells of the time (`watch.rs`): a line when a cleanup begins and ends, one for an item that took
+   5 seconds or longer (its place in the plan, its category, how many entries it holds, the milliseconds of its checks
+   and of its removal, its outcome), and, from a thread that only watches, one for an item still in hand after half a
+   minute or more, then less and less often, with whether it is being checked or removed. Never a path or a title.
 3. **Locate and put back** (`put_back.rs`): where each item moved to the Trash is now, and moving one back. What waits in the Trash after a move is shown by the Trash line
    ([`README.md`](./README.md), "Data"); nothing here empties it.
 

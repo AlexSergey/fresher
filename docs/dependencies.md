@@ -29,7 +29,7 @@ Direct dependencies of the workspace. All are taken from `[workspace.dependencie
 | `tempfile`                     | 3.27.0  | MIT OR Apache-2.0         | app, cleaner, e2e, macos, sandbox, scanner, store, system, testing                  |
 | `thiserror`                    | 2.0.21  | MIT OR Apache-2.0         | app, cleaner, core, engine, macos, module-ai-assistants, module-app-caches, module-app-leftovers, module-demo, module-dev-caches, module-device-backups, module-docker, module-downloads, module-jetbrains, module-local-ai-models, module-logs, module-stale-projects, module-temp, module-trial, module-unused-toolchains, module-user-data, module-xcode, rules, sandbox, scanner, store, testing |
 | `toml`                         | 1.2.1   | MIT OR Apache-2.0         | app (its build script and the script's tests), module-ai-assistants, module-app-caches, module-app-leftovers, module-dev-caches, module-docker, module-downloads, module-jetbrains, module-local-ai-models, module-stale-projects, module-unused-toolchains, module-xcode, rules, sandbox, testing |
-| `tracing`                      | 0.1.44  | MIT                       | app, diagnostics, e2e (tests), engine, macos, module-device-backups, module-downloads, scanner, store, system |
+| `tracing`                      | 0.1.44  | MIT                       | app, cleaner, diagnostics, e2e (tests), engine, macos, module-device-backups, module-downloads, scanner, store, system |
 | `ts-rs`                        | 12.0.1  | MIT                       | app, core, sandbox                                                                  |
 
 The full tree is `Cargo.lock`: 510 packages for every platform, our own crates included. Every licence in it is on the

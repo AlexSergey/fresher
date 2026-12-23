@@ -109,7 +109,7 @@ mod positive {
         let groups = cleaning.ports.groups.groups(&cancel);
         let cx = rig.cx();
 
-        let guard = cleaning.guard(&cx, &roots, &in_use, &groups, Purpose::Act, &cancel);
+        let guard = cleaning.guard(&cx, &roots, &in_use, &groups, Purpose::Act, &crate::guard::walk::HeldWalk, &cancel);
 
         assert_eq!(guard.groups, [ADMIN]);
         assert_eq!(removability(guard.groups), Removability::Removable);

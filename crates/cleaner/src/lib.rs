@@ -18,6 +18,7 @@ mod reach;
 mod remove;
 #[cfg(test)]
 mod test_support;
+mod watch;
 
 use std::fmt;
 use std::path::PathBuf;

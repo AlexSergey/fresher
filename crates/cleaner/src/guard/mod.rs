@@ -688,8 +688,12 @@ mod tests {
         fn an_entry_without_a_time_under_a_bound_is_changed() {
             let mut setup = super::scanned();
             let newest = Some(fresher_core::Timestamp::from_secs(super::SCANNED));
-            let measured =
-                crate::guard::walk::Measured { allocated: 0, newest_modified: newest, unknown_modified: true };
+            let measured = crate::guard::walk::Measured {
+                allocated: 0,
+                entries: 1,
+                newest_modified: newest,
+                unknown_modified: true,
+            };
             setup.walk = Box::new(crate::test_support::FixedWalk::measuring(measured));
 
             let answer = super::bounded(&setup, Action::Remove(setup.at("home/folder")), Depth::Full);

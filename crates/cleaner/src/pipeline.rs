@@ -1,7 +1,9 @@
 //! The cleaner's two entry points: the rehearsal, which checks and does nothing, and the execution of a confirmed
 //! plan, item by item in plan order, never in parallel.
 
+use std::fs::{File, Metadata};
 use std::path::{Path, PathBuf};
+use std::thread;
 use std::time::Duration;
 
 use fresher_core::{
@@ -11,11 +13,12 @@ use fresher_core::{
 
 use crate::CleanerPorts;
 use crate::guard::Verified;
-use crate::guard::walk::HeldWalk;
+use crate::guard::walk::{HeldWalk, Measured, SizeWalk, WalkStop};
 use crate::guard::{GuardContext, Purpose, Unverified, verify, verify_together, verify_tool};
 use crate::paths::{Roots, expand_home};
 use crate::reach::Reach;
 use crate::remove::{Removed, Way, delete, empty, run_tool, to_trash, together};
+use crate::watch::{Watch, millis};
 
 /// The snapshot of open files and running apps is taken again when this much time has passed on the clock.
 pub(crate) const SNAPSHOT_AGE: Duration = Duration::from_secs(2);
@@ -36,6 +39,24 @@ impl InUse {
     }
 }
 
+/// The app's walk, telling the watch how many entries it read.
+#[derive(Debug)]
+struct WatchedWalk<'a>(&'a Watch);
+
+impl SizeWalk for WatchedWalk<'_> {
+    fn measure(
+        &self,
+        item: &File,
+        metadata: &Metadata,
+        device: u64,
+        cancel: &CancelToken,
+    ) -> Result<Measured, WalkStop> {
+        let measured = HeldWalk.measure(item, metadata, device, cancel)?;
+        self.0.walked(measured.entries);
+        Ok(measured)
+    }
+}
+
 /// What the cleaner was made with.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Cleaning<'a> {
@@ -52,6 +73,7 @@ impl Cleaning<'_> {
         Roots::new(&expand_home(plan, self.home), &expand_home(current, self.home))
     }
 
+    #[expect(clippy::too_many_arguments, reason = "each is one thing the guard checks against")]
     fn guard<'a>(
         &'a self,
         cx: &'a CleanupContext<'_>,
@@ -59,6 +81,7 @@ impl Cleaning<'_> {
         in_use: &'a InUse,
         groups: &'a [u32],
         purpose: Purpose,
+        walk: &'a dyn SizeWalk,
         cancel: &'a CancelToken,
     ) -> GuardContext<'a> {
         GuardContext {
@@ -73,7 +96,7 @@ impl Cleaning<'_> {
             open: &in_use.open,
             running: &in_use.running,
             purpose,
-            walk: &HeldWalk,
+            walk,
             cancel,
         }
     }
@@ -96,7 +119,7 @@ pub(crate) fn rehearse(
     };
     let never = CancelToken::new();
     let groups = cleaning.ports.groups.groups(&never);
-    let guard = cleaning.guard(cx, &roots, &in_use, &groups, Purpose::Rehearse, &never);
+    let guard = cleaning.guard(cx, &roots, &in_use, &groups, Purpose::Rehearse, &HeldWalk, &never);
     let rehearse_one = |item: &PlanItem| match item.action() {
         Action::Tool(command) => match verify_tool(command, &guard) {
             Ok(()) => Rehearsal::Passed(None),
@@ -118,7 +141,8 @@ pub(crate) fn rehearse(
 /// is `NotReached`), the snapshot of open files taken again when `SNAPSHOT_AGE` has passed, every check with the
 /// folder walk, then the item's removal; `out` gets each item's end before the next one starts. A snapshot that cannot
 /// be taken skips every item from then on (`CheckFailed`): nothing is acted on without it. In a dry run every check
-/// still runs and every item that passes them ends `DryRun`: nothing is acted on.
+/// still runs and every item that passes them ends `DryRun`: nothing is acted on. A thread watches the item in hand
+/// for the log and ends with the cleanup; it touches nothing, and without it the cleanup runs the same.
 pub(crate) fn execute(
     cleaning: &Cleaning<'_>,
     plan: &ConfirmedPlan,
@@ -126,7 +150,30 @@ pub(crate) fn execute(
     cancel: &CancelToken,
     out: &mut dyn FnMut(ItemDone),
 ) -> Ended {
+    let watch = Watch::default();
+    thread::scope(|scope| {
+        let _ending = watch.ending();
+        let watching = thread::Builder::new().name("fresher-cleanup-watch".into());
+        if let Err(error) = watching.spawn_scoped(scope, || watch.run()) {
+            tracing::warn!(%error, "a slow item of this cleanup will not be told while it runs");
+        }
+        execute_watched(cleaning, plan, cx, cancel, &watch, out)
+    })
+}
+
+/// `execute`, telling `watch` of each item.
+fn execute_watched(
+    cleaning: &Cleaning<'_>,
+    plan: &ConfirmedPlan,
+    cx: &CleanupContext<'_>,
+    cancel: &CancelToken,
+    watch: &Watch,
+    out: &mut dyn FnMut(ItemDone),
+) -> Ended {
     let ports = cleaning.ports;
+    let walk = WatchedWalk(watch);
+    let began = ports.clock.now();
+    tracing::info!(items = plan.items().len(), method = ?plan.method(), "a cleanup began");
     let roots = cleaning.roots(plan.plan().roots(), cx.roots);
     let within = roots.within();
     let groups = ports.groups.groups(cancel);
@@ -134,6 +181,7 @@ pub(crate) fn execute(
     let mut taken = ports.clock.now();
     for (index, item) in (0..).zip(plan.items()) {
         let now = ports.clock.now();
+        watch.begin(index, item, now);
         if now.duration_since(taken).map_or(true, |age| age >= SNAPSHOT_AGE) {
             snapshot = snapshot.and_then(|_| InUse::take(ports, &within));
             taken = now;
@@ -141,11 +189,14 @@ pub(crate) fn execute(
         let removed = if cancel.is_cancelled() {
             Removed::ended(ItemOutcome::NotReached)
         } else if let Some(in_use) = &snapshot {
-            let guard = cleaning.guard(cx, &roots, in_use, &groups, Purpose::Act, cancel);
-            act_on(item, &guard, plan, ports)
+            let guard = cleaning.guard(cx, &roots, in_use, &groups, Purpose::Act, &walk, cancel);
+            act_on(item, &guard, plan, ports, watch)
         } else {
             Removed::ended(ItemOutcome::Skipped { reason: SkipReason::CheckFailed })
         };
+        if let Some(slow) = watch.end(ports.clock.now()) {
+            slow.log(removed.outcome.recorded(removed.status));
+        }
         out(ItemDone {
             index,
             finding: item.finding(),
@@ -156,20 +207,32 @@ pub(crate) fn execute(
             went: removed.went,
         });
     }
-    if cancel.is_cancelled() { Ended::Cancelled } else { Ended::Completed }
+    let ended = if cancel.is_cancelled() { Ended::Cancelled } else { Ended::Completed };
+    let took = ports.clock.now().duration_since(began).unwrap_or_default();
+    tracing::info!(?ended, took_ms = millis(took), "a cleanup ended");
+    ended
 }
 
 /// One item: every check right before the act, then the removal its action and the plan's method call for. An item of
 /// several paths passes every check on every part before its first part is acted on. A reach that does not act (the
 /// dry run) ends an item that passed every check `DryRun`, before any act: no tool runs, nothing is moved, emptied or
 /// deleted.
-fn act_on(item: &PlanItem, guard: &GuardContext<'_>, plan: &ConfirmedPlan, ports: &CleanerPorts) -> Removed {
+fn act_on(
+    item: &PlanItem,
+    guard: &GuardContext<'_>,
+    plan: &ConfirmedPlan,
+    ports: &CleanerPorts,
+    watch: &Watch,
+) -> Removed {
     let act = plan.act();
     if let Action::Tool(command) = item.action() {
         return match verify_tool(command, guard) {
             #[cfg(debug_assertions)]
             Ok(()) if !guard.reach.acts() => Removed::ended(ItemOutcome::Skipped { reason: SkipReason::DryRun }),
-            Ok(()) => run_tool(command, act, &*ports.commands),
+            Ok(()) => {
+                watch.passed(ports.clock.now());
+                run_tool(command, act, &*ports.commands)
+            }
             Err(reason) => Removed::ended(ItemOutcome::Skipped { reason }),
         };
     }
@@ -187,6 +250,7 @@ fn act_on(item: &PlanItem, guard: &GuardContext<'_>, plan: &ConfirmedPlan, ports
             drop(verified);
             return Removed::ended(ItemOutcome::Skipped { reason: SkipReason::DryRun });
         }
+        watch.passed(ports.clock.now());
         return together(verified, act, way, guard.cancel);
     }
     let verified = match verify(item, guard, Depth::Full) {
@@ -198,6 +262,7 @@ fn act_on(item: &PlanItem, guard: &GuardContext<'_>, plan: &ConfirmedPlan, ports
         drop(verified);
         return Removed::ended(ItemOutcome::Skipped { reason: SkipReason::DryRun });
     }
+    watch.passed(ports.clock.now());
     match (item.action(), way) {
         (Action::Empty(_), way) => empty(verified, act, way, guard.cancel),
         (Action::Remove(_), Way::Permanent(consent)) => delete(verified, act, consent),
@@ -742,5 +807,6 @@ mod tests {
     }
 
     mod groups;
+    mod timing;
     mod together;
 }

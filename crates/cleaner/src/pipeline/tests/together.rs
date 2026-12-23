@@ -57,6 +57,7 @@ mod negative {
     use crate::guard::Purpose;
     use crate::pipeline::act_on;
     use crate::test_support::{FixedWalk, confirmed, confirmed_over, listing, plan_item_unchanged_since};
+    use crate::watch::Watch;
 
     const MIB: u64 = 1024 * 1024;
 
@@ -137,7 +138,8 @@ mod negative {
 
         for method in [Method::Permanent, Method::Trash] {
             let plan = confirmed(&rig.setup, &items, method);
-            let removed = act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports);
+            let removed =
+                act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports, &Watch::default());
 
             assert_eq!(removed.outcome, ItemOutcome::Skipped { reason: SkipReason::Grown }, "{method:?}");
             assert_eq!(removed.trashed, Vec::new());
@@ -161,7 +163,8 @@ mod negative {
 
         for method in [Method::Permanent, Method::Trash] {
             let plan = confirmed(&rig.setup, &items, method);
-            let removed = act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports);
+            let removed =
+                act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports, &Watch::default());
 
             assert_eq!(removed.outcome, ItemOutcome::Skipped { reason: SkipReason::Changed }, "{method:?}");
             assert_eq!(removed.trashed, Vec::new());
@@ -219,7 +222,8 @@ mod negative {
         rig.setup.walk = Box::new(FixedWalk::answering(Err(crate::guard::walk::WalkStop::Cancelled)));
         let plan = confirmed(&rig.setup, &items, Method::Trash);
 
-        let removed = act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports);
+        let removed =
+            act_on(&plan.items()[0], &rig.setup.cx(Purpose::Act), &plan, &rig.cleaner.ports, &Watch::default());
 
         assert_eq!(removed.outcome, ItemOutcome::NotReached);
         assert!(PARTS.iter().all(|part| rig.at(part).exists()));

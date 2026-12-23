@@ -31,6 +31,8 @@ impl From<SkipReason> for WalkStop {
 pub(crate) struct Measured {
     /// The bytes they allocate on the disk now.
     pub(crate) allocated: u64,
+    /// How many they are, the item itself included.
+    pub(crate) entries: u64,
     /// The newest modification of any of them; `None` when none had one.
     pub(crate) newest_modified: Option<Timestamp>,
     /// One of them had no modification time the walk could read.
@@ -40,7 +42,7 @@ pub(crate) struct Measured {
 impl Measured {
     /// What an item allocating `allocated` bytes, last modified at `modified`, measures before its walk.
     fn of(allocated: u64, modified: Option<Timestamp>) -> Self {
-        Self { allocated, newest_modified: modified, unknown_modified: modified.is_none() }
+        Self { allocated, entries: 1, newest_modified: modified, unknown_modified: modified.is_none() }
     }
 
     fn add(&mut self, allocated: u64) {
@@ -121,6 +123,7 @@ fn read(
         if identity.device() != device {
             return Err(SkipReason::OtherVolume.into());
         }
+        total.entries = total.entries.saturating_add(1);
         total.saw(entry.modified);
         if identity.kind() == EntryKind::Folder {
             folders.push(entry);
@@ -224,11 +227,12 @@ mod tests {
             fs::write(cache.join("data.bin"), vec![7; 64 * 1024]).unwrap();
             fs::hard_link(cache.join("data.bin"), cache.join("inner/same.bin")).unwrap();
 
-            let measured = measure(&cache, &CancelToken::new()).unwrap().allocated;
+            let measured = measure(&cache, &CancelToken::new()).unwrap();
 
             let once = blocks(&cache) + blocks(&cache.join("inner")) + blocks(&cache.join("data.bin"));
-            assert_eq!(measured, once);
-            assert!(measured >= 64 * 1024);
+            assert_eq!(measured.allocated, once);
+            assert!(measured.allocated >= 64 * 1024);
+            assert_eq!(measured.entries, 4, "the folder, the one inside and both names of the file");
         }
 
         #[test]

@@ -395,7 +395,8 @@ pub(crate) struct FixedWalk {
 
 impl FixedWalk {
     pub(crate) fn answering(answer: Result<u64, WalkStop>) -> Self {
-        let answer = answer.map(|allocated| Measured { allocated, newest_modified: None, unknown_modified: false });
+        let answer =
+            answer.map(|allocated| Measured { allocated, entries: 1, newest_modified: None, unknown_modified: false });
         Self { answer, calls: Mutex::new(0) }
     }
 
