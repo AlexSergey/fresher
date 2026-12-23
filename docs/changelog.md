@@ -6,6 +6,15 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+One fix: a cleanup that took hours.
+
+- **A cleanup of many items no longer takes hours on some Macs** (#26). Before each item Fresher checks that no running
+  app is using it. On a Mac where that check took longer than half a minute, it was done again for every single item. It
+  is now about nine times faster on the Mac we measured, and its result is used for the items that follow. Items in use
+  are still skipped, as before.
+
 ## [0.4.0] - 2026-12-12
 
 The fourth release for testers: one screen, Suggestions, for everything Fresher finds but does not tick, a page that
@@ -253,7 +262,8 @@ The first release, for testers: please try it on your Mac and tell us what it go
 - **Not signed with an Apple Developer ID yet**: macOS asks you to allow the first launch
   ([release notes](./releases/0.1.0.md)).
 
-[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/AlexSergey/fresher/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/AlexSergey/fresher/releases/tag/v0.4.1
 [0.4.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.4.0
 [0.3.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.3.0
 [0.2.0]: https://github.com/AlexSergey/fresher/releases/tag/v0.2.0
