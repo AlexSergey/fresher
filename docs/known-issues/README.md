@@ -31,7 +31,7 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 
 | Issue                                                                                     | Part    | Status | What                                                                                              |
 | ----------------------------------------------------------------------------------------- | ------- | ------ | ------------------------------------------------------------------------------------------------- |
-| [Quitting from the Dock during a cleanup does not ask](./app-quit-during-cleanup.md)      | app     | open   | The Dock's Quit cannot be held: the cleanup stops after the item in flight, no question; ⌘Q asks |
+| [Quitting from the Dock during a cleanup does not ask](./app-quit-during-cleanup.md)      | app     | open   | The Dock's Quit cannot be held: the cleanup stops at the item in hand, no question; ⌘Q asks |
 | [An older copy's row still counts a shared part kept for another reason](./app-older-copy-counts-a-part-kept-for-another-reason.md) | app | open | of two copies of one app, a shared part kept as a link, needing permission, not read in full, ignored or with an incomplete installed list is counted on both rows; nothing is removed wrongly |
 | [The scan offers an item inside the Trash](./app-scan-offers-an-item-in-the-trash.md) | app     | open   | the cleanup leaves it out as protected; whether the scan should skip the Trash is open            |
 | [A sandbox scan says it was made days ago](./app-sandbox-scan-dated-at-generation.md) | app | open | sandbox mode's clock starts at the generation; the interface counts from the computer's clock |
@@ -41,7 +41,7 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [Finder's own Put Back is unreliable for what Fresher moved](./cleaner-finder-put-back-unreliable.md) | cleaner | open | found in the 0.1.0 sandbox run: Finder restored a same-named folder to the wrong place and offered no Put Back for an emptied folder's file; Fresher's put back was right |
 | [The rescan of the real home seems to become a full scan every time](./scanner-rescan-check-fails-on-real-home.md) | scanner | open | the dev run records of the real home all end `full`; likely cause fixed (the check took a folder written during the rescan for a missed change), to confirm on the next record, which now says which check fails |
 | [Empty Trash refused a node_modules folder Fresher moved](./app-empty-trash-refuses-a-moved-folder.md) | app | open | Finder said "in use" with nothing holding it; Delete Immediately on the item worked |
-| ["Reopen Fresher" right after a confirmed cleanup cuts it short](./app-relaunch-after-a-confirmed-cleanup.md) | app | open | the running-cleanup check and the shutdown are not one step; the shutdown stops after the item in flight |
+| ["Reopen Fresher" right after a confirmed cleanup cuts it short](./app-relaunch-after-a-confirmed-cleanup.md) | app | open | the running-cleanup check and the shutdown are not one step; the shutdown stops at the item in hand, which may stay partly removed |
 | [A scan root on a volume that links into a guarded home folder](./app-volume-root-linking-into-a-home-place.md) | app | open | such a root gets only its volume's guard; the walk may enter the home folder behind the link and macOS may ask |
 | [A look-alike Docker bundle can swap the signed CLI between its check and its run](./app-docker-cli-checked-then-run.md) | app | open | a copy of, or a link to, the genuine CLI passes the check, then is swapped before the run (audit SCAN-1) |
 | [The map names other accounts by the home folders under /Users](./app-other-accounts-named-by-home-folder.md) | app | open | two folders of one owner name the first by byte order; a home left by a deleted account is named as an account (plan 058) |
@@ -65,6 +65,8 @@ When an issue is fixed, its file takes the status `fixed` with a link to the cha
 | [Quitting during Check again waits for the runtime's CLI](./core-check-again-not-cancelled-at-quit.md) | core | open | Check again's cancel token is its own, so the quit cannot stop a CLI that does not answer; the runner kills it after 60 s |
 | [The keyboard e2e test of a hint on Largest's filter fails at times in WebKit](./ui-keyboard-e2e-hint-filter-webkit-flaky.md) | ui | open | "a hint shows on keyboard focus: a filter of Largest" fails in WebKit only, on the base commit too; a rerun passes |
 | [A restore by hand from the Trash can be told as "came back"](./core-came-back-misses-a-restore-by-hand.md) | core | open | History sees a return only in the journal: Finder's Put Back, or a put back of a cleanup older than the oldest scan kept, counts as growth again |
+| [What holds a removed item keeps its scan size](./core-what-holds-a-removed-item-keeps-its-scan-size.md) | core | open | a finding or app part that contains something removed since the scan can show too much until the next scan; "Freed" is measured and right |
+| [An uninstall after a stopped clean of the app's folder shows too little](./app-uninstall-after-a-stopped-clean-shows-too-little.md) | app | open | the part removed in part counts as nothing, so the size is a lower bound and the uninstall can move more than it shows; a scan gives the true size |
 
 ## Fixed
 

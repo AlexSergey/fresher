@@ -32,15 +32,25 @@ enforces: [`restrictions/deletion-safety.md`](../restrictions/deletion-safety.md
    administrator can remove this" says which file.
    A rehearsal holds an unconfirmed plan's items and no `Act`, so it cannot call a removal: the types say so.
 2. **Execute** (`pipeline.rs`): only a `ConfirmedPlan`, taken by value, so it runs once. Item by item in plan order,
-   never in parallel: the cancel token (once set, every item left is `NotReached`), the snapshot of open files taken
+   never in parallel: the cancel token (once set, every item left is `NotReached`, and the item in hand may end part
+   way: **Stop**, below), the snapshot of open files taken
    again when two seconds have passed on the clock, every check with the folder walk (`Depth::Full`), the removal its
    action and the plan's method call for, then the item's `ItemDone` to the engine before the next item starts. An
    item of several paths passes every check on every part, each against its own confirmed identity and held open,
    before its first part is acted on (**Together**, below).
-   The session log tells of the time (`watch.rs`): a line when a cleanup begins and ends, one for an item that took
+   A thread that only watches (`watch.rs`) tells the **progress** of an item in hand for 5 seconds or longer: its index,
+   its whole seconds, and its stage with, where parts can be counted, how many went of how many. It waits a whole second
+   before each look and tells at most one progress a look, by the `Clock` port; a quick item is never told. The numbers
+   are atomics that the cleaning thread writes with no lock per entry (`Tally`), and both always count the same things:
+   the entries of the check's walk for a delete (of an item of several paths, the sum of the parts' walks, and one for
+   each part that is a link), the folder's own entries or the item's paths for a move to the Trash.
+   `progress` is called while the watch's lock is held: the end of an item takes the same lock before the engine hears
+   of it, so no progress follows its item's end, and the callback may only publish. The thread ends before `execute`
+   returns, or before a panic leaves it; if it cannot start, the cleanup runs the same with no progress.
+   The session log tells of the time (`watch/log.rs`): a line when a cleanup begins and ends, one for an item that took
    5 seconds or longer (its place in the plan, its category, how many entries it holds, the milliseconds of its checks
-   and of its removal, its outcome), and, from a thread that only watches, one for an item still in hand after half a
-   minute or more, then less and less often, with whether it is being checked or removed. Never a path or a title.
+   and of its removal, its outcome), and, from the watching thread, one for an item still in hand after half a
+   minute or more, then less and less often, with what is being done to it. Never a path or a title.
 3. **Locate and put back** (`put_back.rs`): where each item moved to the Trash is now, and moving one back. What waits in the Trash after a move is shown by the Trash line
    ([`README.md`](./README.md), "Data"); nothing here empties it.
 
@@ -110,7 +120,7 @@ skips the item with its reason. It reads the disk only through paths and handles
 | 8   | Removable now: owner, write access, flags, read again from the handle and its parent, by the core's `entry_facts` with the user's groups (plan 045) | `guard/facts.rs` | `NotRemovable { removability }` |
 | 9   | Capability of each guarded place it lies in or holds                                        | `guard/access.rs`  | `MissingCapability { capability }`  |
 | 10  | Not in use: no open file of the user's processes is the item or inside it, and no running app owns it by bundle id (plan 009) | `guard/in_use.rs`  | `InUse { app }`                     |
-| 11  | Not grown (`Depth::Full`): over by more than 25 % and 64 MiB; no other volume inside, walked beneath the handle | `guard/walk.rs` | `Grown`, `OtherVolume` |
+| 11  | Not grown (`Depth::Full`): over the item's size, or over what the scan measured when part of it went since (`PlanItem::growth_base`), by more than 25 % and 64 MiB; no other volume inside, walked beneath the handle | `guard/walk.rs` | `Grown`, `OtherVolume` |
 | 12  | Unchanged since the scan (opt-in, `Depth::Full`): nothing in it modified after the finding's bound (`NewFinding::unchanged_since`), read from the held handle and the walk of check 11; a time that cannot be read skips it too | `guard/mod.rs` | `Changed` |
 
 - Check 12 compares times in whole seconds, as the scan reads them: a write in the same second as the newest time
@@ -157,7 +167,8 @@ reachable from outside the crate (`remove/`).
 - **Emptied** (`remove/empty.rs`): the folder is verified and its place, opened through no link, must still hold it;
   its entries are listed from its held handle, each goes on its own and is checked against its listed identity: to
   the Trash after it is opened beneath the folder through no link (checks 5 to 7), or deleted beneath the held handle
-  as below. The folder stays; the cancel token is read between entries.
+  as below. An entry that fails its check or is refused is counted as skipped and the next one goes on. The folder
+  stays. Stop is read before each entry, and inside one that is deleted.
 - **Deleted** (`remove/permanent.rs`), with the plan's `PermanentConsent`: **the single deletion point**, the only
   `#[expect(clippy::disallowed_methods)]` of the workspace (`tests/deletion_point.rs` fails on any other, on a second
   one, or on silencing `clippy::style` or `clippy::all`). The deleting functions are `std::fs`'s and `remove_at`
@@ -166,21 +177,32 @@ reachable from outside the crate (`remove/`).
   file or a link (as the link) is removed at once, a folder depth first with one open folder per level: each folder
   opened beneath the one above and checked against its listing and the root's volume (a volume mounted inside is
   never crossed), each entry checked against its listing right before it goes, then the emptied folder itself. The
-  first refusal (a lock, a replaced entry, a link where a folder was, another volume) stops it and the item `Failed`:
-  what went before the refusal stays gone, the rest stays in place. Afterwards the parent's entry must no longer be
-  the item. The system's deleting calls are named only in `crates/macos/src/ffi/beneath.rs` (`tests/deletion_point.rs`),
-  and no other crate may hold the unsafe code to call them.
+  first refusal (a lock, a replaced entry, a link where a folder was, another volume) ends it and the item `Failed`:
+  `DeleteFailed` when nothing had gone, `DeletePartlyFailed` when something had. What went before the refusal stays
+  gone, the rest stays in place. Stop is read before each entry is taken and before an emptied folder goes, never
+  between an entry's check and its removal: the function that removes knows nothing of Stop. Afterwards the parent's
+  entry must no longer be the item. The system's deleting calls are named only in `crates/macos/src/ffi/beneath.rs`
+  (`tests/deletion_point.rs`), and no other crate may hold the unsafe code to call them.
 - **Together** (`remove/together.rs`), an item of several paths (`Action::RemoveTogether`): `verify_together` runs
   checks 1 to 10 on every part in order, each against its own confirmed identity, keeping each part held open; with
   `Depth::Full` it measures every part and checks growth (check 11) once, on the sum of the parts against the item's
-  confirmed size. The first refusal skips the whole item with that part's reason and nothing has moved; a dry run ends
-  it there. Then the parts go in order, the subject first, each with its own `Verified` and the plan's way (to the
-  Trash, or deleted at the single deletion point); the cancel token is read before each part. Every part gone:
-  `Moved` (or `Deleted`) with every part in `trashed`. A part refused, failed or cancelled after an earlier one went
-  ends the item `Failed` ("only part of it went", `Failure::Partly { done, of, way }`, the way `Trash` or `Deleted`
-  with its own text, so a delete never says its files are in the Trash) and nothing more is tried, with every part
-  that went in `trashed`; the first part failing is that part's own outcome, as a single item's. It never
-  falls back from the Trash to a delete.
+  growth base (`PlanItem::growth_base`: its confirmed size, or, for an app with a part removed in part since the scan,
+  what the scan measured). The first refusal skips the whole item with that part's reason and nothing has moved; a dry
+  run ends it there. Then the parts go in order, the subject first, each with its own `Verified` and the plan's way (to
+  the Trash, or deleted at the single deletion point); Stop is read before each part, and inside one that is deleted.
+  Every part gone: `Moved` (or `Deleted`) with every part in `trashed`. A part refused or failed after an earlier one
+  went ends the item `Failed` ("only part of it went", `Failure::Partly { done, of, way }`, the way `Trash` or `Deleted`
+  with its own text, so a delete never says its files are in the Trash) and nothing more is tried, with every part that
+  went in `trashed`; the first part failing is that part's own outcome, as a single item's. A part that was itself
+  deleted in part ends the item `DeletePartlyFailed`, with the whole parts before it in `went`. It never falls back from
+  the Trash to a delete.
+- **Stop** (plan [065](../plans/065-long-cleanups/00-design.md)). A removal of many entries is given a `Course`: the
+  cancel token it reads and the `Tally` it counts in (atomics, no lock), started again for each item. A stop ends the
+  item `NotReached` when nothing of it went; else `PartlyDeleted { gone }`, the files and folders deleted at any depth,
+  or `PartlyMoved { gone }`, the entries or parts in the Trash, each in `trashed` when its place is known. An emptying
+  that stopped with nothing gone, after the Trash call moved another item in an entry's place, ends with that failure.
+  An item of several paths also says its whole parts gone in `went`. A stop after the last entry or part went changes
+  nothing: the item is complete. A single move to the Trash and a tool are one call each: Stop waits for its end.
 - **By its tool** (`remove/tool.rs`): the program and its fixed arguments through `CommandRunner`, no shell; exit 0
   is done, anything else fails with a plain sentence and the first line of its error as the text's `detail` (at
   most 200 characters, shown only on demand, not journalled).
@@ -245,7 +267,8 @@ not what the disk holds afterwards).
 | A wrong selection or rule                               | only a confirmed plan's items, re-checked; tools' arguments never forced                       | a harmless-looking wrong item, recoverable from the Trash                                | `never.rs`, `guard/mod.rs`                                                                                             |
 | A development accident | `Reach::DryRun` in a development build (every check, no act; `DryRunTrash` behind it), `Reach::Sandbox` or a sandbox folder in tests and sandbox mode; the real-disk token only in the release composition | a release build run against the real disk, which is the product working | `reach.rs` and `tests/reach.rs`, `pipeline.rs` (a dry run acts on nothing), `tests/never.rs` (`a_dry_run_changes_nothing_in_any_tree`), `app/tauri/src/compose.rs` (`the_development_engine_moves_nothing_on_the_real_disk`) |
 | Reusing a check, or acting without a confirmation       | `Verified` consumed, not `Clone`, made only by the guard; removals private, each taking an `Act` | nothing                                                                                  | `tests/types.rs` with `tests/compile_fail/` (`verified_clone`, `verified_used_twice`, `verified_literal`, `remove_without_act`) |
-| An item of several paths half done | every part through checks 1 to 10 against its own identity and held open, growth on the sum of the parts, check 12 on every part, all before the first part moves; the subject first; every moved part in `trashed`, so it is journalled | a part the Trash refuses, or a cancel, after earlier parts moved: reported "only part of it went", what went can be put back | `pipeline.rs` (a part outside the roots, protected, through a link, replaced, vanished, grown, changed, held open, mapped, owned by a running app: no part moves; the dry run), `remove/together.rs` (partly, in the Trash way and the delete way; cancel between parts; the first part's own failure), `guard/mod.rs` (growth on the sum, one changed part), `never.rs` (`a_together_item_goes_whole_or_not_at_all`) |
+| An item stopped or refused part way | Stop read between entries, never between an entry's identity check and its removal; what went counted after each removal that worked; its own outcome, never `Deleted`, `Moved` or `Emptied` | a permanently deleted folder left half gone, by the user's choice of 2026-12-23: what went cannot be put back, and the outcome says how many entries | `remove/permanent.rs` (a stop at every entry of a deep tree, with a folder swapped for a link, a locked first and a later entry), `remove/empty.rs`, `never.rs` (`a_permanent_cleanup_stopped_at_any_entry_says_what_went`) |
+| An item of several paths half done | every part through checks 1 to 10 against its own identity and held open, growth on the sum of the parts, check 12 on every part, all before the first part moves; the subject first; every moved part in `trashed`, so it is journalled | a part the Trash refuses after earlier parts moved: reported "only part of it went"; a stop after some went: `PartlyMoved` or `PartlyDeleted`; what is in the Trash can be put back, what was deleted cannot | `pipeline.rs` (a part outside the roots, protected, through a link, replaced, vanished, grown, changed, held open, mapped, owned by a running app: no part moves; the dry run), `remove/together.rs` (partly, in the Trash way and the delete way; a stop between parts and inside one; the first part's own failure), `guard/mod.rs` (growth on the sum, one changed part), `never.rs` (`a_together_item_goes_whole_or_not_at_all`) |
 | An app bundle removed by a plan that is not an uninstall | the protection opens only a whole `.app` bundle in the apps folders (never inside one, never the folder or `<folder>/<sub>`), and the engine's context refuses both apps folders and the cleaner's own app folders for every plan but an uninstall (`Protection::with_refused`); an uninstall goes only to the Trash (a permanent confirmation is refused); the cleaner's roots need the plan to name the folder, and only an uninstall plan does; the uninstall is made from the listing and refused unless the bundle's canonical path equals the listed path byte for byte and is a real folder (at prepare and at confirm) | the protection is lexical, so a link or a name the volume folds to another passes it by name (the listing, the plan's canonical check and the cleaner's `O_NOFOLLOW_ANY` stop it, [known issue](../known-issues/core-protection-passes-a-bundle-shaped-link.md)); the cleaner compares names as written ([known issue](../known-issues/cleaner-protection-compares-names-as-written.md)); an app opened between the confirmation and the move, or during a move of many parts, is not asked again ([known issue](../known-issues/cleaner-app-opened-after-the-confirmation.md)) | `crates/core/src/cleanup/protection.rs` (`protection_tests.rs`), `crates/engine/src/cleanup/context.rs`, `crates/engine/src/apps/uninstall_tests.rs`, `crates/e2e/tests/uninstall.rs` (`an_ordinary_cleanup_never_moves_a_bundle_in_either_apps_folder`, mutation-checked; `an_ordinary_cleanup_never_moves_a_path_inside_a_bundle`; `a_permanent_uninstall_is_refused`); the cleaner's code is unchanged |
 | A second deletion point                                 | the deletion lint (`std::fs`'s and `remove_at`), expected once; the system's calls in one file | nothing                                                                                  | `tests/deletion_point.rs`                                                                                              |
 

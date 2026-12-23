@@ -12,7 +12,7 @@ use fresher_core::{
     AGREEMENT_ACCEPTED_AT, AGREEMENT_VERSION, AGREEMENT_VERSION_KEY, AutoEmpty, ByteSize, CancelToken,
     CategoryDescriptor, CategoryId, Claim, ClaimedPath, Cleaner, CleanupContext, ConfirmedPlan, DangerLevel, Depth,
     DiskSpace, DiskState, DiskWalk, Ended, EntryFacts, EntryKind, Event, Finding, FindingSink, FullScanReason,
-    Interest, ItemDone, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
+    Interest, ItemDone, ItemProgress, KnownFolder, LeftOutItem, Locales, Match, Module, ModuleChoice, ModuleContext,
     ModuleDescriptor, ModuleError, ModuleGroup, ModuleId, Need, NewFinding, Parts, PastPoint, Pattern, PlaceSeen,
     PlanItem, PointsError, Protection, PutBackOutcome, ReadError, Rehearsal, Removal, ScanKind, ScanPoint, ScanPoints,
     SettingDescriptor, SettingsStore, Sizes, StateId, StoreError, StoredSettings, Subject, Subtree, SubtreeQuery, Text,
@@ -702,10 +702,11 @@ impl Cleaner for HeldCleaner {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
         let mut first = true;
-        self.inner.execute(plan, cx, cancel, &mut |item| {
+        self.inner.execute(plan, cx, cancel, progress, &mut |item| {
             if first {
                 self.holding.release();
             }
@@ -1275,9 +1276,10 @@ impl Cleaner for Protecting {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
-        self.inner.execute(plan, cx, cancel, out)
+        self.inner.execute(plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> Protection {

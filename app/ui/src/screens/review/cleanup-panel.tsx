@@ -42,6 +42,7 @@ export const CleanupPanel = ({ cleanup }: CleanupPanelProps): JSX.Element => {
               onStop={() => {
                 stop(store);
               }}
+              progress={cleanup.progress}
               stopping={cleanup.stopping}
               total={cleanup.total}
             />
@@ -58,6 +59,7 @@ export const CleanupPanel = ({ cleanup }: CleanupPanelProps): JSX.Element => {
               onShowInTrash={() => {
                 showInTrash(store);
               }}
+              partly={cleanup.partly}
               problems={cleanup.problems}
               report={cleanup.report}
               {...trashNote}

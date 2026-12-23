@@ -53,10 +53,13 @@ rescan that reads only the changed folders and the check's sample, a new engine 
 scan is a rescan of the cache the last one left, `fixtures/golden/rescan.json`), `footprint.rs` (below), and since plan 008 select → plan → confirm → clean:
 `cleanup.rs` (the engine with the reference walk, the `trial` module and the real `DiskCleaner` in the sandbox on
 `fixtures/homes/cleanup.toml`, the real journal; the whole path with history and put back, a cancel, an item replaced,
-a permanent cleanup, and the refusals; `fixtures/golden/cleanup-*.json`), and since plan 039 `agreement.rs` (on the
-same home and on the uninstall sandbox, with the real settings file: a cleanup and an uninstall before the agreement
-are refused and move nothing, an acceptance of another version is refused and not saved, the acceptance survives a
-restart and a reset of the settings, and put back works without it) and `high_risk.rs` (a High cleanup and an uninstall of everything are refused
+a permanent cleanup, and the refusals; `fixtures/golden/cleanup-*.json`; since plan 065 a folder being emptied and an
+item of several paths stopped part way by a Trash that waits at a known move, `support/stopping_trash.rs`, and a
+version 2 journal met by the first cleanup; `uninstall.rs` then uninstalls an app whose caches were emptied in part),
+and since plan 039 `agreement.rs` (on the same home and on the uninstall sandbox, with the real settings file: a cleanup
+and an uninstall before the agreement are refused and move nothing, an acceptance of another version is refused and not
+saved, the acceptance survives a restart and a reset of the settings, and put back works without it) and `high_risk.rs`
+(a High cleanup and an uninstall of everything are refused
 without the tick and consume the plan; a plan below High needs none), and since plan 010
 `points.rs` (the point each scan keeps in the real `points.jsonl`, and the growth since an earlier one, on a home of
 eight modules that holds each kind of thing a comparison could take for growth, `tests/growth_home/mod.rs`: two scans of
@@ -140,7 +143,8 @@ cleanups of a hundred items through the real journal.
   `Swapper` 100 times (a parent and a folder inside swapped for a link) and mounts a volume inside a folder.
   `tests/never.rs` is the property test of what the cleaner never does, for any plan (random trees with links in, out
   and up and a protected, carved-out, hard-blocked and ignored folder; random plans, items of several paths among
-  them: one goes whole or not at all, unless the Trash refuses a part at its act; the swap case); its default run
+  them: one goes whole or not at all, unless the Trash refuses a part at its act; the swap case; since plan 065 a
+  permanent cleanup stopped at any entry, and one its Trash stops part way, each say what went); its default run
   is in the hooks, `PROPTEST_CASES=10000` by hand. `tests/types.rs` holds the compile-fail cases of `Verified` and
   `Act` (`tests/compile_fail/`); `tests/reach.rs` fails when the real-disk token is named outside its three places;
   `tests/deletion_point.rs` fails on a second deletion point or a deleting system call outside `ffi/beneath.rs`.
@@ -232,7 +236,8 @@ cleanups of a hundred items through the real journal.
   opened after the plan, a bundle swapped for a link or renamed to another case after the plan, and a bundle moved and
   scanned again all move nothing (or kill the plan); a second copy of the app keeps the data; a look-alike id's cache
   stays; keep-data moves the app, its caches, logs, saved state and launch agent and keeps the rest; everything moves
-  every part (the group container only when other apps' data is granted); put back brings the whole app back
+  every part (the group container only when other apps' data is granted); an app whose caches were emptied in part goes
+  with no new scan, more than 64 MiB of them left and their size said to be unknown; put back brings the whole app back
   (`fixtures/golden/uninstall-flow.json`).
   `tests/local_ai_models.rs` runs the `local-ai-models` module's flows alone over `fixtures/homes/local-ai-models-flow.toml`
   (a model whose snapshot names are links into its blobs, a dataset, an LM Studio model, a Space and a project holding
@@ -348,10 +353,12 @@ cleanups of a hundred items through the real journal.
   `get_findings` paged from the findings streamed so far, a second scan refused while one runs, and the
   `setting-changed` event of an update); its cleanup part (`e2e/support/cleanup-mock.ts`) answers a plan per
   selection, compares the echo, streams a cleanup item by item (held after `hold` items until `releaseCleanup` or
-  Stop), keeps a history and puts back, and `requestQuit` plays the close guard's `quit-requested`. `SCRIPTS` there are
-  the scripts the flows and screenshots play (`cleaning`, `cleaningHeld`, `cleaningLeftOut`, `cleanupsEmpty` for the
-  cleanup); `flows.spec.ts` walks select → review → confirm to the Trash → progress → result → History → put back,
-  the permanent path, Stop mid-cleanup, the items left out, a refused plan and the quit question;
+  Stop, telling the `progress` of the item in hand, which a stop ends as `stopped`), keeps a history and puts back, and
+  `requestQuit` plays the close guard's `quit-requested`. `SCRIPTS` there are the scripts the flows and screenshots play
+  (`cleaning`, `cleaningHeld`, `cleaningLeftOut`, `cleaningLong`, `cleaningMoving`, `cleanupsEmpty` for the cleanup);
+  `flows.spec.ts` walks select → review → confirm to the Trash → progress → result → History → put back, the permanent
+  path, Stop mid-cleanup and in the middle of a permanent delete, the items left out, a refused plan and the quit
+  question;
   its ignore part (`e2e/support/ignore-mock.ts`, `SCRIPTS.ignoring`) answers `ignore` and `restore_ignored` for
   modules, groups and items (`ignore` with a finding, `restore_ignored` with a path) and keeps the lists for the
   session; `get_findings` leaves out the findings at or inside an ignored path, but the category totals are not
@@ -367,10 +374,11 @@ cleanups of a hundred items through the real journal.
   Screenshots in `app/ui/e2e/screenshots/`, per browser. WebKit is the
   reference engine (the app runs in WebKit on macOS); Chromium runs too. The suite runs on `npm run build:e2e` (the
   app and the gallery in `dist-e2e/`), served with the app's production CSP; every spec checks that the policy
-  refused nothing. The screenshots are compared only on the developer's Mac, by the pre-push checks: the CI runner has
-  another macOS version, which draws text a few pixels differently, so CI runs the suite with `--ignore-snapshots`
-  (every other check still runs) and turns on full keyboard access (`AppleKeyboardUIMode` 3), without which WebKit's
-  Tab skips buttons. When the runner has the developer's macOS version, CI can compare the screenshots again.
+  refused nothing. The screenshots are compared only on the developer's Mac, by hand (`npm run test:e2e:ui`; no git hook
+  runs the suite): the CI runner has another macOS version, which draws text a few pixels differently, so CI runs the
+  suite with `--ignore-snapshots` (every other check still runs) and turns on full keyboard access
+  (`AppleKeyboardUIMode` 3), without which WebKit's Tab skips buttons. When the runner has the developer's macOS
+  version, CI can compare the screenshots again.
   `--update-snapshots` keeps a baseline whose difference is under the tolerance (50 pixels), so a small change can
   leave a committed screenshot that is not the real render: after a change that touches many screens, delete the
   baselines first and take them again (`npm run test:e2e:update --workspace app/ui`), then look at them.
@@ -501,6 +509,10 @@ prints the time and the heap of the kept items:
 `cargo nextest run -p fresher-e2e --release --run-ignored only --no-capture items_of_the_large_tree`.
 The Folders list (plan 044) has its own, `folders_of_the_large_tree` (at no smallest size, once with every folder left
 alone and once with none, over the same claims), run the same way.
+
+The time of a permanent delete of 50,000 small files (plan 065) has no budget of its own: it is compared between two
+builds, run in turn, when the delete's walk changes (at most 5 % slower):
+`cargo nextest run -p fresher-cleaner --release --test delete_time --run-ignored only --no-capture`.
 
 **The footprint test** (`crates/e2e/tests/footprint.rs`): ten scans of a generated tree through the real scanner and
 `FileScanCache` on a temporary data folder, with a scripted journal and changes between the scans; the data folder

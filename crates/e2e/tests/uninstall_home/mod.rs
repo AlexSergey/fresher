@@ -25,6 +25,8 @@ mod home_rescan;
 mod home_scan;
 #[path = "../support/report.rs"]
 mod report;
+#[path = "../support/stopping_trash.rs"]
+mod stopping_trash;
 
 use std::fs;
 use std::ops::Deref;
@@ -33,8 +35,8 @@ use std::sync::{Arc, Mutex};
 
 use fresher_core::{
     Access, AppId, AppsQuery, BundleFacts, BundleId, CancelToken, Capability, CategoryDescriptor, CategoryId, Claim,
-    CleanupPlanView, CommandError, DangerLevel, FindingSink, InstalledApp, InstalledApps, InstalledList, Interest,
-    KnownFolder, LaunchAgent, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError, ModuleId,
+    CleanupPlanView, CommandError, DangerLevel, Event, FindingSink, InstalledApp, InstalledApps, InstalledList,
+    Interest, KnownFolder, LaunchAgent, Locales, Match, Module, ModuleContext, ModuleDescriptor, ModuleError, ModuleId,
     NewFinding, Pattern, Protection, Removal, RunningApp, RunningApps, SettingUpdate, SettingValue, SettingsStore as _,
     StoredSettings, Subject, SystemError, Text, TextKey, UninstallChoice,
 };
@@ -43,7 +45,7 @@ use fresher_sandbox::Sandbox;
 use fresher_store::{DataFolder, FileSettingsStore};
 use fresher_system::{AppSearch, BundleReader, DeclaredSearch, MacInstalledApps};
 use fresher_testing::{
-    FIXTURE_NOW, FakeAccess, FakeClock, FakeInstalledApps, FakeRunningApps, FixtureTree, StatedFacts,
+    FIXTURE_NOW, FakeAccess, FakeClock, FakeInstalledApps, FakeRunningApps, FakeTrash, FixtureTree, StatedFacts,
     StatedInstalledApps, running_app, signed_by,
 };
 
@@ -51,6 +53,7 @@ use crate::support::fixtures;
 pub(crate) use home::Flow;
 use home::user;
 use home_engine::{Extras, Parts, engine_with, no_installs};
+use stopping_trash::{Stop, StoppingTrash};
 
 /// The app every flow uninstalls, its helper and its team.
 pub(crate) const EDITOR_ID: &str = "com.example.Editor";
@@ -88,14 +91,23 @@ pub(crate) struct Setup {
     /// The text of the settings file as the engine starts, written over what the default engine saved; `None` keeps
     /// that.
     pub(crate) settings_file: Option<&'static str>,
+    /// The Trash waits after this many moves until the cleanup is stopped ([`Home::clean_stopped`]).
+    pub(crate) stop_after: Option<usize>,
 }
 
 impl Default for Setup {
     /// Other apps' data granted, the fixture as it is, `app-caches` registered, the agreement accepted, the settings
-    /// file as saved.
+    /// file as saved, no stop.
     fn default() -> Self {
         let modules: Vec<Box<dyn Module>> = vec![Box::new(AppCachesModule::new().unwrap())];
-        Self { other_apps_data: Access::Granted, extra: "", modules, accept: true, settings_file: None }
+        Self {
+            other_apps_data: Access::Granted,
+            extra: "",
+            modules,
+            accept: true,
+            settings_file: None,
+            stop_after: None,
+        }
     }
 }
 
@@ -103,6 +115,8 @@ impl Default for Setup {
 pub(crate) struct Home {
     pub(crate) flow: Flow,
     pub(crate) running: Arc<Running>,
+    /// Stops a cleanup at the Trash's known move, when the setup has one.
+    stop: Option<Stop>,
 }
 
 impl Deref for Home {
@@ -129,7 +143,10 @@ impl Home {
         }
         let running = Arc::new(Running::default());
         // `Flow::open` builds the engine of the default extras; the home's own takes its place before anything runs.
+        let stopping = setup.stop_after.map(|after| StoppingTrash::new(FakeTrash::new(flow.sandbox.trash()), after));
+        let (trash, stop) = stopping.map_or((None, None), |(trash, stop)| (Some(Arc::new(trash) as _), Some(stop)));
         let extras = Extras {
+            trash,
             protection: protection(&flow.sandbox),
             apps: Some(installed_apps(&flow.sandbox, &flow.stated)),
             running: Some(Arc::clone(&running) as _),
@@ -147,7 +164,17 @@ impl Home {
         }
         let parts = parts(&flow.sandbox, setup.modules, setup.other_apps_data);
         flow.engine = engine_with(&flow.sandbox, &flow.stated, &flow.open_files, parts, extras);
-        Self { flow, running }
+        Self { flow, running, stop }
+    }
+
+    /// Confirms `view` to the Trash, stopped at the Trash's known move, and waits for the end.
+    pub(crate) fn clean_stopped(&self, view: &CleanupPlanView) -> Vec<Event> {
+        let flow = &self.flow;
+        std::thread::scope(|scope| {
+            let cleaning = scope.spawn(|| flow.clean(view).1);
+            self.stop.as_ref().unwrap().press(&self.engine);
+            cleaning.join().unwrap()
+        })
     }
 
     /// Sets the scan roots to the home and the sandbox's apps folder.

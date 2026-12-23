@@ -65,7 +65,7 @@ leftOut: Array<LeftOutCount>,
 /**
  * What the module described and does not offer, in the order it gave it.
  */
-insights: Array<Insight>, } | { "type": "insights-changed", scan: ScanId, module: ModuleId, insights: Array<Insight>, } | { "type": "scan-coverage", scan: ScanId, coverage: Coverage, } | { "type": "scan-finished", scan: ScanId, outcome: ScanOutcome, kind: ScanKind, } | { "type": "setting-changed", key: SettingKey, value: SettingValue, } | { "type": "access-changed", status: AccessStatus, } | { "type": "cleanup-started", cleanup: CleanupId, method: Method, total: number, } | { "type": "cleanup-items", cleanup: CleanupId, done: number, items: Array<ItemReport>, } | { "type": "cleanup-finished", cleanup: CleanupId, report: CleanupReport, } | { "type": "findings-removed", scan: ScanId, findings: Array<FindingId>, } | { "type": "quit-requested" } | { "type": "apps-measuring", done: number, total: number, };
+insights: Array<Insight>, } | { "type": "insights-changed", scan: ScanId, module: ModuleId, insights: Array<Insight>, } | { "type": "scan-coverage", scan: ScanId, coverage: Coverage, } | { "type": "scan-finished", scan: ScanId, outcome: ScanOutcome, kind: ScanKind, } | { "type": "setting-changed", key: SettingKey, value: SettingValue, } | { "type": "access-changed", status: AccessStatus, } | { "type": "cleanup-started", cleanup: CleanupId, method: Method, total: number, } | { "type": "cleanup-items", cleanup: CleanupId, done: number, items: Array<ItemReport>, } | { "type": "cleanup-progress", cleanup: CleanupId, item: ItemProgress, } | { "type": "cleanup-finished", cleanup: CleanupId, report: CleanupReport, } | { "type": "findings-removed", scan: ScanId, findings: Array<FindingId>, } | { "type": "quit-requested" } | { "type": "apps-measuring", done: number, total: number, };
 
 /**
  * A refused command as the UI receives it: the error, and the text to show for it, built by `CommandError::text()`.
@@ -1109,7 +1109,25 @@ export type ItemReport = { index: number, finding: FindingId, outcome: ItemOutco
 /**
  * How one item of a cleanup ended, as the events and the report carry it.
  */
-export type ItemOutcome = { "kind": "moved" } | { "kind": "emptied", moved: number, skipped: number, } | { "kind": "deleted" } | { "kind": "tool-done" } | { "kind": "skipped", reason: SkipReason, } | { "kind": "failed", reason: Text, } | { "kind": "not-reached" };
+export type ItemOutcome = { "kind": "moved" } | { "kind": "emptied", moved: number, skipped: number, } | { "kind": "deleted" } | { "kind": "tool-done" } | { "kind": "skipped", reason: SkipReason, } | { "kind": "failed", reason: Text, } | { "kind": "not-reached" } | { "kind": "partly-deleted", gone: number, } | { "kind": "partly-moved", gone: number, };
+
+/**
+ * The item a cleanup has had in hand for long.
+ */
+export type ItemProgress = { 
+/**
+ * Its place in the plan: every item before it has ended.
+ */
+index: number, 
+/**
+ * Whole seconds since the cleanup turned to it.
+ */
+seconds: number, stage: ItemStage, };
+
+/**
+ * What is being done to it. `gone` and `of` always count the same things.
+ */
+export type ItemStage = { "kind": "checking" } | { "kind": "deleting", gone: number, of: number, } | { "kind": "moving-parts", gone: number, of: number, } | { "kind": "moving" } | { "kind": "tool" };
 
 /**
  * What a cleanup did: how it ended, the items by outcome, the sizes moved to the Trash and deleted (estimates from
@@ -1126,6 +1144,10 @@ export type Ended = "completed" | "cancelled" | "stopped" | "interrupted";
  * How many items ended each way.
  */
 export type OutcomeCounts = { moved: number, emptied: number, deleted: number, toolDone: number, skipped: number, failed: number, notReached: number, 
+/**
+ * Items the cleanup stopped at after some of it went: partly deleted, or partly in the Trash.
+ */
+partly: number, 
 /**
  * Only in the history: items a crash left without an outcome.
  */
@@ -1235,7 +1257,7 @@ putBack: PutBackOutcome | null, };
 /**
  * How an item ended, as the journal keeps it and the history shows it.
  */
-export type RecordedOutcome = { "kind": "moved" } | { "kind": "emptied", moved: number, skipped: number, } | { "kind": "deleted" } | { "kind": "tool-done" } | { "kind": "skipped", reason: SkipCode, } | { "kind": "failed", status: number | null, } | { "kind": "not-reached" } | { "kind": "unknown" };
+export type RecordedOutcome = { "kind": "moved" } | { "kind": "emptied", moved: number, skipped: number, } | { "kind": "deleted" } | { "kind": "tool-done" } | { "kind": "skipped", reason: SkipCode, } | { "kind": "failed", status: number | null, } | { "kind": "not-reached" } | { "kind": "partly-deleted", gone: number, } | { "kind": "partly-moved", gone: number, } | { "kind": "unknown" };
 
 /**
  * A skip reason without its details: what the journal keeps and the history shows.
@@ -1858,7 +1880,7 @@ count: number, };
 /**
  * A failure's code, without its detail: the `<failure>` of `core.cleanup.failed.<failure>`.
  */
-export type FailureKind = "trash-refused" | "landed-elsewhere" | "delete-failed" | "tool-failed" | "tool-missing" | "partly" | "partly-deleted";
+export type FailureKind = "trash-refused" | "landed-elsewhere" | "delete-failed" | "tool-failed" | "tool-missing" | "partly" | "partly-deleted" | "delete-partly-failed";
 
 /**
  * The Mac's chip family.

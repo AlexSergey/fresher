@@ -6,7 +6,7 @@ import { setCoreDictionary } from '../../i18n';
 import { FoldToggle } from './fold-toggle';
 
 const MB = 1_000_000;
-const REASON = 'Some files could not be read, so the real size is a little bigger.';
+const REASON = 'Not all of it is counted, so the real size may be bigger.';
 
 // The row over 30 folded lines of at least 70 MB, once the pointer has rested on its plus.
 const restOnPlus = (onlyUnlisted: boolean): void => {

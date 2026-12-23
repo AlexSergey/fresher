@@ -10,6 +10,7 @@ use fresher_core::{
     Removal, SkipReason, Subject,
 };
 
+use crate::cleanup::InPart;
 use crate::error::EngineError;
 use crate::results::is_held;
 
@@ -76,13 +77,16 @@ pub(crate) fn expand<'a>(
 /// Leaves out of `selected` (in its order), with the first reason that holds: a finding the app cannot remove, a
 /// removal that is not about the finding's subject, a tool told to force, an item inside another item that may go
 /// (it goes with that one; of two items of one path the first stays), an item on the user's `ignored` paths, inside
-/// one or an ancestor of one. An item of several paths is judged by every part and left out whole: nothing of it
-/// goes unless all of it can, and its parts cover nothing once it is left out.
-pub(crate) fn sort_out<'a>(selected: &[&'a Finding], ignored: &[PathBuf]) -> Vec<Sorted<'a>> {
+/// one or an ancestor of one, an item `in_part` holds (a cleanup removed it in part after its size was read). An
+/// item of several paths is judged by every part and left out whole: nothing of it goes unless all of it can, and its
+/// parts cover nothing once it is left out.
+pub(crate) fn sort_out<'a>(selected: &[&'a Finding], ignored: &[PathBuf], in_part: &InPart) -> Vec<Sorted<'a>> {
     let is_ignored = |path: &Path| ignored.iter().any(|place| path.starts_with(place) || place.starts_with(path));
     let early: Vec<Option<SkipReason>> = selected.iter().map(|finding| refused(finding)).collect();
     let parts: Vec<&[PathBuf]> = selected.iter().map(|finding| removal_parts(finding.finding().removal())).collect();
-    let may_go = |index: usize| early[index].is_none() && !parts[index].iter().any(|part| is_ignored(part));
+    let may_go = |index: usize| {
+        early[index].is_none() && !parts[index].iter().any(|part| is_ignored(part)) && !in_part.holds(selected[index])
+    };
     let any_covered =
         |first: &HashMap<&Path, usize>, index: usize| parts[index].iter().any(|part| is_covered(first, index, part));
     // First every item that may go covers by its parts; then an item of several paths with a covered part is left
@@ -102,6 +106,8 @@ pub(crate) fn sort_out<'a>(selected: &[&'a Finding], ignored: &[PathBuf]) -> Vec
                     Some(SkipReason::Covered)
                 } else if parts[index].iter().any(|part| is_ignored(part)) {
                     Some(SkipReason::Ignored)
+                } else if in_part.holds(finding) {
+                    Some(SkipReason::Changed)
                 } else {
                     None
                 }
@@ -232,6 +238,7 @@ mod tests {
     };
 
     use super::Sorted;
+    use crate::cleanup::InPart;
     use crate::cleanup::testing::select;
     use crate::testing::{bytes, category, finding, text, together};
 
@@ -280,8 +287,15 @@ mod tests {
 
     /// For each finding of `findings` sorted out, its id and its reason, `None` for one kept.
     fn sorted(findings: &[Finding], ignored: &[PathBuf]) -> Vec<(u32, Option<SkipReason>)> {
+        sorted_after(findings, ignored, &[])
+    }
+
+    /// [`sorted`] after a cleanup removed `in_part` in part.
+    fn sorted_after(findings: &[Finding], ignored: &[PathBuf], in_part: &[&str]) -> Vec<(u32, Option<SkipReason>)> {
         let selected: Vec<&Finding> = findings.iter().collect();
-        super::sort_out(&selected, ignored)
+        let mut removed = InPart::default();
+        removed.keep(in_part.iter().map(PathBuf::from).collect());
+        super::sort_out(&selected, ignored, &removed)
             .into_iter()
             .map(|sorted| match sorted {
                 Sorted::Kept(finding) => (finding.id().get(), None),
@@ -302,6 +316,7 @@ mod tests {
         };
 
         use super::{alpha, beta, expand, found, found_together, removed_by, sorted, tool};
+        use crate::cleanup::InPart;
         use crate::cleanup::testing::select;
         use crate::error::EngineError;
 
@@ -379,7 +394,8 @@ mod tests {
             let findings = [found_together(1, &alpha(), &["/home/m", "/home/a", "/home/b"], 1)];
             let selected: Vec<_> = findings.iter().collect();
             let identity = fresher_core::ItemIdentity::new(1, 1, fresher_core::EntryKind::File);
-            let freeze = |answer| super::super::freeze(super::super::sort_out(&selected, &[]), vec![answer]);
+            let freeze =
+                |answer| super::super::freeze(super::super::sort_out(&selected, &[], &InPart::default()), vec![answer]);
 
             let short = freeze(Rehearsal::PassedTogether(vec![identity; 2]));
             let over = freeze(Rehearsal::PassedTogether(vec![identity; 4]));
@@ -397,7 +413,7 @@ mod tests {
             let identity = fresher_core::ItemIdentity::new(1, 1, fresher_core::EntryKind::File);
 
             let error = super::super::freeze(
-                super::super::sort_out(&selected, &[]),
+                super::super::sort_out(&selected, &[], &InPart::default()),
                 vec![Rehearsal::PassedTogether(vec![identity])],
             );
 
@@ -553,10 +569,38 @@ mod tests {
         }
 
         #[test]
+        fn what_a_cleanup_removed_in_part_is_left_out_with_all_that_is_inside_it() {
+            let findings = [
+                found(1, &alpha(), "/home/a", 9),
+                found(2, &alpha(), "/home/a/inner", 5),
+                found(3, &alpha(), "/home/ab", 3),
+                found(4, &alpha(), "/home/b", 3),
+            ];
+
+            let reasons = super::sorted_after(&findings, &[], &["/home/a"]);
+
+            let changed = Some(SkipReason::Changed);
+            assert_eq!(reasons, [(1, changed.clone()), (2, changed), (3, None), (4, None)]);
+        }
+
+        #[test]
+        fn a_together_item_with_a_part_removed_in_part_is_left_out_whole_and_covers_nothing() {
+            let findings = [
+                found_together(1, &alpha(), &["/home/models/a", "/home/blobs/1", "/home/blobs/2"], 9),
+                found(2, &alpha(), "/home/blobs/1/x", 5),
+                found(3, &alpha(), "/home/blobs/2", 3),
+            ];
+
+            let reasons = super::sorted_after(&findings, &[], &["/home/blobs/2"]);
+
+            assert_eq!(reasons, [(1, Some(SkipReason::Changed)), (2, None), (3, Some(SkipReason::Changed))]);
+        }
+
+        #[test]
         fn a_rehearsal_that_does_not_answer_every_item_is_refused() {
             let findings = [found(1, &alpha(), "/home/a", 1), found(2, &alpha(), "/home/b", 1)];
             let selected: Vec<_> = findings.iter().collect();
-            let sorted = super::super::sort_out(&selected, &[]);
+            let sorted = super::super::sort_out(&selected, &[], &InPart::default());
 
             let error = super::super::freeze(sorted, vec![Rehearsal::Passed(None)]);
 
@@ -568,6 +612,7 @@ mod tests {
         use fresher_core::{FindingId, ItemIdentity, PlanItem, Rehearsal, SkipReason};
 
         use super::{alpha, beta, expand, found, found_together, ids, select, sorted, tool};
+        use crate::cleanup::InPart;
         use crate::cleanup::plan::{freeze, sort_out, to_rehearse};
 
         fn removed_by_empty(id: u32) -> fresher_core::Finding {
@@ -600,7 +645,7 @@ mod tests {
             ];
             let answers = vec![Rehearsal::PassedTogether(identities.clone()), Rehearsal::Passed(None)];
 
-            let (items, left_out) = freeze(sort_out(&selected, &[]), answers).unwrap();
+            let (items, left_out) = freeze(sort_out(&selected, &[], &InPart::default()), answers).unwrap();
 
             assert_eq!(left_out, []);
             assert_eq!(items[0].part_identities(), identities);
@@ -655,7 +700,7 @@ mod tests {
                 found(4, &alpha(), "/home/c", 1),
             ];
             let selected: Vec<_> = findings.iter().collect();
-            let sorted = sort_out(&selected, &[]);
+            let sorted = sort_out(&selected, &[], &InPart::default());
             let rehearsed: Vec<_> = to_rehearse(&sorted).iter().map(PlanItem::finding).collect();
             let identity = ItemIdentity::new(1, 7, fresher_core::EntryKind::Folder);
             let answers = vec![
@@ -674,6 +719,13 @@ mod tests {
         }
 
         #[test]
+        fn a_folder_that_holds_what_was_removed_in_part_is_kept() {
+            let findings = [found(1, &alpha(), "/home/a", 9)];
+
+            assert_eq!(super::sorted_after(&findings, &[], &["/home/a/inner"]), [(1, None)]);
+        }
+
+        #[test]
         fn removable_findings_about_their_subject_are_kept() {
             let findings = [found(1, &alpha(), "/home/a", 1), tool(2, &["image", "rm", "-q", "a"])];
 
@@ -689,6 +741,7 @@ mod tests {
         use proptest::prelude::*;
 
         use super::{alpha, beta, categories, found, select};
+        use crate::cleanup::InPart;
         use crate::cleanup::plan::{Sorted, expand, sort_out};
 
         /// Up to 40 findings, each of `alpha` or `beta`, at a path among a few nested ones.
@@ -728,7 +781,7 @@ mod tests {
                 }
                 match expand(&selection, &findings, &categories()) {
                     Ok(selected) => {
-                        let kept = sort_out(&selected, &[]);
+                        let kept = sort_out(&selected, &[], &InPart::default());
                         for sorted in kept {
                             let id = match sorted {
                                 Sorted::Kept(finding) => finding.id().get(),

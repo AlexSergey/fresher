@@ -301,7 +301,7 @@ export const discardCleanup = (plan: PlanId): Promise<void> => call('discardClea
 export const confirmCleanup = (confirmation: Confirmation): Promise<CleanupId> =>
   call('confirmCleanup', { confirmation });
 
-// Stops the running cleanup after the item in hand.
+// Stops the running cleanup at the item in hand, which may stay partly removed.
 export const cancelCleanup = (): Promise<void> => call('cancelCleanup');
 
 export const getCleanups = (query: CleanupsQuery): Promise<CleanupsPage> => call('getCleanups', { query });
@@ -318,7 +318,7 @@ export const openTrash = (index: number): Promise<void> => call('openTrash', { i
 
 export const revealInTrash = (item: CleanupItemRef): Promise<void> => call('revealInTrash', { item });
 
-// The user chose to quit during a cleanup: it stops after the item in hand, then the app quits.
+// The user chose to quit during a cleanup: it stops at the item in hand, then the app quits.
 export const quitAfterCleanup = (): Promise<void> => call('quitAfterCleanup');
 
 // Debug builds only: the scenario a demo plays, or `null` outside demo mode.

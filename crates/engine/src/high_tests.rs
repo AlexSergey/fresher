@@ -6,14 +6,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fresher_core::{
     ByteSize, CancelToken, CategoryId, Cleaner, CleanupContext, ConfirmedPlan, DangerLevel, Depth, DiskSpace, Ended,
-    Finding, FindingId, FindingOrder, FindingsQuery, HighLevel, ItemDone, ModuleId, NodeKind, PartKind, PlanItem,
-    PutBackOutcome, Rehearsal, Removability, StateId, StorageMap, Timestamp, TrashState, TrashedItem, VolumeFacts,
-    VolumeId,
+    Finding, FindingId, FindingOrder, FindingsQuery, HighLevel, ItemDone, ItemProgress, ModuleId, NodeKind, PartKind,
+    PlanItem, PutBackOutcome, Rehearsal, Removability, StateId, StorageMap, Timestamp, TrashState, TrashedItem,
+    VolumeFacts, VolumeId,
 };
 use fresher_testing::{FakeCleaner, FakeVolumes, FixedDiskState};
 
 use crate::Engine;
-use crate::cleanup::{Planned, Purpose, rehearse_and_keep};
+use crate::cleanup::{InPart, Planned, Purpose, rehearse_and_keep};
 use crate::testing::{Fixture, ScriptedWalk, TestModule, TestModuleBuilder, bytes, category, finding, scan};
 
 /// The ids of the world's findings, in the order the module gives them.
@@ -137,7 +137,8 @@ fn tail(engine: &Engine, selected: &[&Finding]) -> Result<fresher_core::CleanupP
     let shared = &engine.shared;
     let deaths = shared.pending.lock().unwrap().kill();
     let scan = engine.overview().unwrap().last_scan.unwrap().scan;
-    let planned = Planned { deaths, scan, roots: vec![PathBuf::from("/home")], purpose: Purpose::Selection };
+    let (roots, in_part) = (vec![PathBuf::from("/home")], InPart::default());
+    let planned = Planned { deaths, scan, roots, in_part, growth_base: None, purpose: Purpose::Selection };
     rehearse_and_keep(shared, planned, selected)
 }
 
@@ -163,9 +164,10 @@ impl Cleaner for Counting {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
-        self.inner.execute(plan, cx, cancel, out)
+        self.inner.execute(plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> fresher_core::Protection {

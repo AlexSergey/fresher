@@ -206,7 +206,7 @@ pub(crate) fn confirm_cleanup(engine: State<'_, Engine>, confirmation: Confirmat
     engine.confirm_cleanup(&confirmation).map_err(Refusal::from)
 }
 
-/// Stops the running cleanup after the item in flight.
+/// Stops the running cleanup at the item in hand, which may stay partly removed.
 #[tauri::command(async)]
 pub(crate) fn cancel_cleanup(engine: State<'_, Engine>) -> Result<(), Refusal> {
     engine.cancel_cleanup().map_err(Refusal::from)
@@ -246,7 +246,8 @@ pub(crate) fn open_trash(engine: State<'_, Engine>, index: u32) -> Result<(), Re
     engine.open_trash(index).map_err(Refusal::from)
 }
 
-/// The user chose to quit during a cleanup: it stops after the item in flight, then the app quits.
+/// The user chose to quit during a cleanup: it stops at the item in hand, which may stay partly removed, then
+/// the app quits.
 #[tauri::command(async)]
 pub(crate) fn quit_after_cleanup<R: Runtime>(app: AppHandle<R>) {
     shell::quit_after_cleanup(&app);

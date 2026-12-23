@@ -118,18 +118,68 @@ cd ../../..
 
 Pick the whole cache category, choose **Delete permanently** in the confirmation and confirm; press ⌘Q right away. While
 it runs: ⌘Q asks; **Keep cleaning** changes nothing and the cleanup goes on. ⌘Q again, **Stop and quit**: the app stops
-after the item in hand and quits. Closing the window asks the same. The Dock's Quit does not ask: [known
-issue](../known-issues/app-quit-during-cleanup.md).
+at the item it is on, which may be left partly deleted, and quits. Closing the window asks the same. The Dock's Quit
+does not ask: [known issue](../known-issues/app-quit-during-cleanup.md).
 
 ### SC-11 After a stopped cleanup, History shows it stopped
 
 Start the app again. History shows the cleanup of SC-10 as stopped, with how many items went and how many did not;
-the items not reached are still on disk.
+the item it stopped on may read "Stopped part way: some of it was deleted permanently, the rest stayed."; the items not
+reached are still on disk.
 
 ### SC-12 The disk chart after a cleanup
 
 After SC-05 and SC-06, the chart on Clean up shows the space the cleanups took out. Today it keeps the old numbers:
 [known issue](../known-issues/fixed/ui-chart-stale-after-a-cleanup.md).
+
+### SC-13 A long permanent delete is counted
+
+SC-13 to SC-15 use one cache of 200,000 empty files and one file of 10 MB, which is named to go first. Start from a
+fresh sandbox (`rm -rf sandbox/trial && npm run sandbox -- trial`), then make it (about half a minute):
+
+```sh
+cd sandbox/trial/home && python3 -I -c '
+import os
+sig = open("../.fresher-sandbox").readline()
+cache = os.path.join("long", "Sample app cache")
+os.makedirs(cache)
+open(os.path.join("long", ".fresher-sandbox"), "w").write(sig)
+open(os.path.join(cache, "blob.bin"), "wb").write(os.urandom(10 * 1024 * 1024))
+for i in range(200_000):
+    open(os.path.join(cache, f"f{i:06}"), "wb").close()
+'
+cd ../../..
+find "sandbox/trial/home/long/Sample app cache" -type f | wc -l            # 200001
+```
+
+Start the app as in Setup, scan, and tick only the cache of about 10 MB. Choose **Delete permanently** and confirm. The
+delete takes about half a minute or more (a development build is slower than a release). After 5 seconds a line under
+the item's name says what is done to it; it may first read "Checking this item before it goes · … s". Then it reads
+"This item so far: … of 200,002 files and folders deleted permanently · … s", and its numbers go up. Nothing else moves.
+Go straight on to SC-14: the delete must still be running.
+
+### SC-14 Stop in the middle of a permanent delete
+
+Press **Stop** while the numbers of SC-13 go up. It stops at once. The result is "Partly deleted permanently", with no
+large size and no green check mark, and says how many files and folders were deleted before the cleanup stopped. The
+folder is still there with the rest, and the count matches: 200,001 less the number the result names.
+
+```sh
+find "sandbox/trial/home/long/Sample app cache" -type f | wc -l
+```
+
+History, "Cleanups": the cleanup's row says "Stopped" and shows "—" for its size, never "0 bytes". Opened, its item
+reads "Stopped part way: some of it was deleted permanently, the rest stayed." and shows no size. Without scanning, pick
+the same cache and Review, tick it there, then press **Move to the Trash**. The dialog says "Nothing here can be
+removed" and gives the reason: "It was written to after the scan, so Fresher left it alone." What was left of it is
+still on disk afterwards. Scan again: the cache is offered with its true size, 0 bytes, and can be ticked.
+
+### SC-15 The same folder to the Trash is one move
+
+Right after SC-14, tick the cache again and move it to the Trash. It is one move: it ends at once with no line, or, if
+it takes over 5 seconds, a line comes: it may first read "Checking this item before it goes · … s", then "macOS is
+moving this item, … so far. Stop works when it is done." The folder is in Finder's Trash and `long/` keeps only its
+marker.
 
 ## Afterwards
 

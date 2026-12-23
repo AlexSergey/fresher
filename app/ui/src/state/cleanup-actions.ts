@@ -189,7 +189,7 @@ export const discard = (store: CoreStore): void => {
   }
 };
 
-// Stop, once: the cleanup ends after the item in hand.
+// Stop, once: the cleanup ends at the item in hand, which may stay partly removed.
 export const stop = (store: CoreStore): void => {
   const { cleanup } = store.getState();
 
@@ -201,7 +201,7 @@ export const stop = (store: CoreStore): void => {
   cancelCleanup().catch(failed(store));
 };
 
-// The quit question answered yes: the cleanup stops after the item in hand, then the app quits.
+// The quit question answered yes: the cleanup stops at the item in hand, then the app quits.
 export const quitAfter = (store: CoreStore): void => {
   store.dispatch({ type: 'quit-answered' });
   quitAfterCleanup().catch(failed(store));

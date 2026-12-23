@@ -92,7 +92,7 @@ export type CoreState = {
     readonly entries: number;
     readonly expected: null | number;
   };
-  // The window was closed during a cleanup: the frame asks whether to stop after the item in hand and quit.
+  // The window was closed during a cleanup: the frame asks whether to stop at the item in hand and quit.
   readonly quitAsked: boolean;
   // The findings the last cleanup removed: the finding pages drop them (state/findings.ts).
   readonly removed: null | readonly FindingId[];
@@ -226,6 +226,7 @@ const reduceEvent = (state: CoreState, event: Event): CoreState => {
     case 'cleanup-finished':
       return cleanupEnded(state, reduceCleanup(state.cleanup, event));
     case 'cleanup-items':
+    case 'cleanup-progress':
     case 'cleanup-started':
       return withCleanup(state, reduceCleanup(state.cleanup, event));
     case 'findings-added':
@@ -353,6 +354,7 @@ export const reduce = (state: CoreState, action: CoreAction): CoreState => {
     case 'apps-measuring':
     case 'cleanup-finished':
     case 'cleanup-items':
+    case 'cleanup-progress':
     case 'cleanup-started':
     case 'findings-removed':
     case 'insights-changed':

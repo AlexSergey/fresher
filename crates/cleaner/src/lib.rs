@@ -23,13 +23,16 @@ mod watch;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use fresher_core::{
-    CancelToken, Cleaner, CleanupContext, Clock, CommandRunner, ConfirmedPlan, Depth, Ended, ItemDone, OpenFiles,
-    PlanItem, Protection, PutBackOutcome, Rehearsal, RunningApps, Trash, TrashState, TrashedItem, UserGroups,
+    CancelToken, Cleaner, CleanupContext, Clock, CommandRunner, ConfirmedPlan, Depth, Ended, ItemDone, ItemProgress,
+    OpenFiles, PlanItem, Protection, PutBackOutcome, Rehearsal, RunningApps, Trash, TrashState, TrashedItem,
+    UserGroups,
 };
 
 use crate::pipeline::Cleaning;
+use crate::watch::LOOK_EVERY;
 
 pub use guard::Verified;
 pub use own_data::{OwnDataError, StaleTemporaries, remove_stale_temporaries};
@@ -65,6 +68,8 @@ pub struct DiskCleaner {
     home: PathBuf,
     protection: Protection,
     ports: CleanerPorts,
+    /// How long the watching thread of a cleanup waits before each look; the crate's tests set less.
+    look_every: Duration,
 }
 
 impl DiskCleaner {
@@ -74,11 +79,18 @@ impl DiskCleaner {
     /// ([`Reach::SandboxFolder`]) it is the real Mac's list joined with the sandbox home's
     /// (`Protection::joined`), so both apply.
     pub const fn new(reach: Reach, user: u32, home: PathBuf, protection: Protection, ports: CleanerPorts) -> Self {
-        Self { reach, user, home, protection, ports }
+        Self { reach, user, home, protection, ports, look_every: LOOK_EVERY }
     }
 
     fn cleaning(&self) -> Cleaning<'_> {
-        Cleaning { reach: &self.reach, user: self.user, home: &self.home, system: &self.protection, ports: &self.ports }
+        Cleaning {
+            reach: &self.reach,
+            user: self.user,
+            home: &self.home,
+            system: &self.protection,
+            ports: &self.ports,
+            look_every: self.look_every,
+        }
     }
 }
 
@@ -92,9 +104,10 @@ impl Cleaner for DiskCleaner {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
-        pipeline::execute(&self.cleaning(), &plan, cx, cancel, out)
+        pipeline::execute(&self.cleaning(), &plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> Protection {

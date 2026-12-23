@@ -11,8 +11,8 @@ use ts_rs::TS;
 
 use crate::cleanup::SkipReason;
 use crate::{
-    CategoryId, DangerLevel, EntryKind, Finding, FindingId, FindingKey, Parts, Removal, ScanId, Sizes, Text, Timestamp,
-    ToolCommand,
+    ByteSize, CategoryId, DangerLevel, EntryKind, Finding, FindingId, FindingKey, Parts, Removal, ScanId, Sizes, Text,
+    Timestamp, ToolCommand,
 };
 
 /// The most items one plan holds: an exact list longer than this cannot be reviewed.
@@ -206,6 +206,7 @@ pub struct PlanItem {
     identity: Option<ItemIdentity>,
     part_identities: Vec<ItemIdentity>,
     changed_after: Option<Timestamp>,
+    growth_base: ByteSize,
 }
 
 impl PlanItem {
@@ -224,6 +225,7 @@ impl PlanItem {
             identity: None,
             part_identities: Vec::new(),
             changed_after: inner.changed_after(),
+            growth_base: inner.sizes().allocated,
         }
     }
 
@@ -240,6 +242,15 @@ impl PlanItem {
     pub fn with_part_identities(mut self, identities: Vec<ItemIdentity>) -> Self {
         self.identity = identities.first().copied();
         self.part_identities = identities;
+        self
+    }
+
+    /// The item with its growth told from `allocated`, what the scan measured of it, in place of its smaller size: some
+    /// of it was removed since and what is left was not measured. Only the engine builds plans, so no module can loosen
+    /// the check for a finding of its own.
+    #[must_use]
+    pub const fn grown_from(mut self, allocated: ByteSize) -> Self {
+        self.growth_base = allocated;
         self
     }
 
@@ -287,6 +298,11 @@ impl PlanItem {
     /// The finding's bound: a modification of anything in the item after it skips the item at the act.
     pub const fn changed_after(&self) -> Option<Timestamp> {
         self.changed_after
+    }
+
+    /// The allocated size the item is `Grown` against: its own, or what the scan measured when its own tells less.
+    pub const fn growth_base(&self) -> ByteSize {
+        self.growth_base
     }
 }
 

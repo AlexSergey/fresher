@@ -369,6 +369,8 @@ const artifactFault = (path: string, home: string): string | undefined => {
 type Context = {
   readonly disk: Disk;
   readonly home: string;
+  // The cleanup items the run removed in part: what the scan said of their size is no longer true.
+  readonly partly: readonly Item[];
   readonly roots: readonly string[];
   readonly settings: Json;
 };
@@ -414,13 +416,23 @@ const checkStaleProject = (item: Item, context: Context, report: Report): void =
   }
 };
 
-// Whether an item that ended as `outcome` should still be on the disk.
+const wentInPart = (outcome: null | string): boolean => outcome === 'partly-deleted' || outcome === 'partly-moved';
+
+// Whether an item that ended as `outcome` should still be on the disk. One that went in part may be: the first path of
+// an item of several paths goes before the rest.
 const stillExpected = (outcome: null | string): boolean =>
-  outcome === null ||
-  outcome === 'failed' ||
-  outcome === 'not-reached' ||
-  outcome === 'skipped' ||
-  outcome.startsWith('would-');
+  !wentInPart(outcome) &&
+  (outcome === null ||
+    outcome === 'failed' ||
+    outcome === 'not-reached' ||
+    outcome === 'skipped' ||
+    outcome.startsWith('would-'));
+
+// Whether the run removed in part what is at `item`'s path or a folder above it, after the scan that measured it.
+const isSmallerNow = (item: Item, context: Context): boolean =>
+  context.partly.some(
+    (partly) => (partly.path === item.path || within(item.path, partly.path)) && partly.scanAt === item.scanAt,
+  );
 
 const checkPlace = (item: Item, context: Context, report: Report): void => {
   const inRoot = context.roots.some((root) => within(item.path, root));
@@ -454,7 +466,7 @@ const checkItem = (item: Item, context: Context, report: Report): void => {
     return;
   }
   if (stat === undefined) {
-    if (stillExpected(item.outcome)) {
+    if (stillExpected(item.outcome) && !isSmallerNow(item, context)) {
       report('gone', 'in place', 'missing');
     }
 
@@ -467,7 +479,7 @@ const checkItem = (item: Item, context: Context, report: Report): void => {
     report('kind', 'a file or a folder', 'neither (a socket, a pipe or a device)');
   }
   const readable = stat.kind === 'file' || stat.kind === 'folder';
-  if (readable && item.completeness === 'complete') {
+  if (readable && item.completeness === 'complete' && !isSmallerNow(item, context)) {
     const found = sizeOf(context.disk, item.path, new Set());
     if (Math.abs(found - item.allocated) > Math.max(item.allocated * SIZE_TOLERANCE, MIB)) {
       report('size', `${item.allocated} bytes within 5 % or 1 MiB`, `${found} bytes`);
@@ -484,6 +496,7 @@ export const checkRecord = (record: RunRecord, disk: Disk): readonly Difference[
   const context: Context = {
     disk,
     home: record.home,
+    partly: record.items.filter((item) => wentInPart(item.outcome)),
     roots: record.roots.map((root) => expandRoot(root, record.home)),
     settings: record.settings,
   };

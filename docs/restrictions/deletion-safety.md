@@ -140,6 +140,19 @@ The app deletes files from a real person's disk. These rules hold in every versi
   `a_written_entry_whose_original_is_not_the_place_shown_is_not_put_back`,
   `a_written_emptying_entry_outside_the_folder_emptied_is_not_put_back` (`history.rs`), `trash_folders.rs`.
 
+## Stop may leave a permanent delete half done
+
+- **Rule:** Stop takes effect between two files. A folder being deleted permanently may stay half gone, by the user's
+  choice of 2026-12-23 (plan [065](../plans/065-long-cleanups/00-design.md)): what went cannot be put back, the rest
+  stays as it was. The item says so in plain words with how many files and folders went (`PartlyDeleted`), never that it
+  was deleted, emptied or not touched. A removal to the Trash one by one stops the same way (`PartlyMoved`), and what is
+  in the Trash can be put back. A delete macOS refused after part of it went says that too (`DeletePartlyFailed`).
+- **Why:** deleting a large folder takes minutes; a Stop that waits for its end is no stop.
+- **Enforced by:** the cleaner's removals (`remove/permanent.rs`, `remove/empty.rs`, `remove/together.rs`), which read
+  Stop between entries and never between an entry's identity check and its removal. Tests:
+  `a_stop_at_any_entry_leaves_all_the_rest_and_says_how_many_went` (`permanent.rs`),
+  `a_permanent_cleanup_stopped_at_any_entry_says_what_went` (`crates/cleaner/tests/never.rs`).
+
 ## A High plan needs its own tick
 
 - **Rule:** next to the permanent consent, a plan whose highest level is High is confirmed only with the user's tick
@@ -188,17 +201,19 @@ The app deletes files from a real person's disk. These rules hold in every versi
 
 ## Re-check before delete
 
-- **Rule:** right before an item is deleted, the cleaner checks it is still what was confirmed (same path, same kind, not
-  replaced by a symlink, size not grown past the confirmed one by a large margin, not written to after the scan, for
-  an item that asks it); otherwise it skips the item and reports it.
+- **Rule:** right before an item is deleted, the cleaner checks it is still what was confirmed (same path, same kind,
+  not replaced by a symlink, size not grown by a large margin past the confirmed one, or, for an app with a part removed
+  in part since the scan, past what the scan measured, not written to after the scan, for an item that asks it);
+  otherwise it skips the item and reports it.
 - **Why:** the disk can change between the scan and the confirmation.
 - **Enforced by:** the cleaner's guard (`crates/cleaner/src/guard/mod.rs`), run in the rehearsal and again right
   before each act ([`../architecture/removal.md`](../architecture/removal.md), "The guard"): the item opened beneath
   its root through no link and kept open until the act (check 5), on its root's volume (6), still the confirmed device,
-  file id and kind (7), not grown by more than 25 % and 64 MiB, walked beneath the held handle (11), and, for a
-  finding that carries an "unchanged since" bound, nothing in it modified after the bound, read from the held handle
-  and the same walk (12, `Changed`; a time that cannot be read skips the item too; a status change alone does not
-  count, a finding without the bound is not checked); the first check that fails skips the item with its reason. Tests of check 12:
+  file id and kind (7), not grown by more than 25 % and 64 MiB, walked beneath the held handle (11; over the confirmed
+  size, or, for an app with a part removed in part since the scan, over what the scan measured), and, for a finding that
+  carries an "unchanged since" bound, nothing in it modified after the bound, read from the held handle and the same
+  walk (12, `Changed`; a time that cannot be read skips the item too; a status change alone does not count, a finding
+  without the bound is not checked); the first check that fails skips the item with its reason. Tests of check 12:
   `a_file_modified_after_the_scan_is_changed`, `a_folder_whose_file_was_modified_after_the_scan_is_changed`,
   `one_changed_part_skips_the_whole_item`, `an_unchanged_file_and_folder_pass_check_twelve`,
   `an_item_without_a_bound_is_not_checked`, `a_quick_check_does_not_check_changes`,

@@ -73,6 +73,7 @@ import {
   INTERRUPTED_DETAIL,
   MOVED_DETAIL,
   movedDetailOf,
+  PARTLY_DELETED_DETAIL,
   planOf,
 } from '../src/test/cleanup-plan';
 import {
@@ -1108,6 +1109,23 @@ const CLEANUP = {
   history: HISTORY,
 } as const;
 
+// The cleanup stopped inside its first item: the results keep every finding, and the disk changed since the scan.
+const PARTLY_DELETED_CLEANUP: CleanupScript = {
+  after: {
+    ...DEMO_OVERVIEW,
+    lastScan: DEMO_OVERVIEW.lastScan === null ? null : { ...DEMO_OVERVIEW.lastScan, changedSince: 5 },
+  },
+  cleanup: 5,
+  details: [PARTLY_DELETED_DETAIL],
+  history: { blocked: null, cleanups: [PARTLY_DELETED_DETAIL.summary], offset: 0, total: 1, waiting: 0 },
+  hold: 0,
+  progress: [
+    { index: 0, seconds: 6, stage: { kind: 'checking' } },
+    { index: 0, seconds: 125, stage: { gone: 12_400, kind: 'deleting', of: 50_000 } },
+  ],
+  stopped: { gone: 12_400, kind: 'partly-deleted' },
+};
+
 // The growth once the caches of the newest cleanup are back where they were: nothing of them counts as cleaned.
 const GROWN_AFTER_PUT_BACK: Overview = {
   ...GROWN_OVERVIEW,
@@ -1731,6 +1749,21 @@ export const SCRIPTS = {
   cleaningLeftOut: {
     answers: CLEANING_ANSWERS,
     cleanup: { ...CLEANUP, leftOut: { 3: { app: 'Safari', kind: 'in-use' } } },
+    scan: DEMO_SCAN,
+    scanned: DEMO_OVERVIEW,
+  },
+  // The same, held inside its first item: a permanent delete told part way, which Stop leaves partly deleted.
+  cleaningLong: {
+    answers: CLEANING_ANSWERS,
+    cleanup: PARTLY_DELETED_CLEANUP,
+    scan: DEMO_SCAN,
+    scanned: DEMO_OVERVIEW,
+  },
+  // The same, held inside its second item: one call of macOS moves it whole, with nothing to count. The first item's
+  // outcome comes with the second's, so the progress alone moves the card on.
+  cleaningMoving: {
+    answers: CLEANING_ANSWERS,
+    cleanup: { ...CLEANUP, hold: 1, progress: [{ index: 1, seconds: 42, stage: { kind: 'moving' } }] },
     scan: DEMO_SCAN,
     scanned: DEMO_OVERVIEW,
   },

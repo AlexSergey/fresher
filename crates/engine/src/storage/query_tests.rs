@@ -271,13 +271,16 @@ mod negative {
     }
 
     #[test]
-    fn a_folder_emptied_with_entries_skipped_is_not_taken_out() {
-        let cleaner = FakeCleaner::default().ending(FindingId::new(1), ItemOutcome::Emptied { moved: 2, skipped: 1 });
-        let fixture = Fixture::new(walk(vec![home(1)])).module(alpha()).volumes(startup()).cleaner(Arc::new(cleaner));
+    fn a_folder_emptied_with_entries_skipped_or_removed_in_part_is_not_taken_out() {
+        let outcomes = [ItemOutcome::Emptied { moved: 2, skipped: 1 }, ItemOutcome::PartlyDeleted { gone: 2 }];
+        for outcome in outcomes {
+            let cleaner = Arc::new(FakeCleaner::default().ending(FindingId::new(1), outcome.clone()));
+            let fixture = Fixture::new(walk(vec![home(1)])).module(alpha()).volumes(startup()).cleaner(cleaner);
 
-        let map = map_after_cleanups(fixture, &[1], "permanent");
+            let map = map_after_cleanups(fixture, &[1], "permanent");
 
-        assert_eq!((part(&map, "explained"), part(&map, "your-folders")), (100, 200));
+            assert_eq!((part(&map, "explained"), part(&map, "your-folders")), (100, 200), "{outcome:?}");
+        }
     }
 
     #[test]

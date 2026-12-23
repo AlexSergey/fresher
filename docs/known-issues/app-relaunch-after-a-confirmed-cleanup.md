@@ -1,6 +1,6 @@
 # "Reopen Fresher" right after a confirmed cleanup cuts it short
 
-**Status:** open · **Updated:** 2026-11-19
+**Status:** open · **Updated:** 2026-12-23
 
 ## Symptom
 
@@ -14,8 +14,8 @@ step, so a cleanup that starts between them is not seen.
 
 ## What was tried
 
-Nothing beyond the check. There is no data loss: the engine's shutdown stops after the item in flight, which is
-recorded in the cleanup's journal, as quitting from the Dock does ([`app-quit-during-cleanup.md`](./app-quit-during-cleanup.md)).
+Nothing beyond the check. The engine's shutdown stops at the item in hand, which may stay partly removed and is
+recorded so in the cleanup's journal, as quitting from the Dock does ([`app-quit-during-cleanup.md`](./app-quit-during-cleanup.md)).
 The user sees the items not yet done as still in place after the relaunch.
 
 ## Options left

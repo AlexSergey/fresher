@@ -3,15 +3,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fresher_core::{
-    Access, AppId, BundleFacts, CancelToken, Capability, Cleaner, CleanupContext, CleanupPlanView, ConfirmedPlan,
-    DangerLevel, Depth, Ended, FindingId, InstalledApp, InstalledApps, InstalledList, ItemDone, NodeKind, PlanItem,
-    Protected, PutBackOutcome, Rehearsal, RunningApp, RunningApps, StateId, SystemError, TrashState, TrashedItem,
+    Access, AppId, BundleFacts, CancelToken, Capability, Cleaner, CleanupContext, CleanupPlanView, Completeness,
+    ConfirmedPlan, DangerLevel, Depth, Ended, FindingId, InstalledApp, InstalledApps, InstalledList, ItemDone,
+    ItemOutcome, ItemProgress, NodeKind, PlanItem, Protected, PutBackOutcome, Rehearsal, RunningApp, RunningApps,
+    Sizes, StateId, SystemError, TrashState, TrashedItem,
 };
 use fresher_testing::{FakeAccess, FakeCleaner, FakeInstalledApps, FixedDiskState, running_app};
 
 use super::super::fixture::{app, at, facts, idle, state, system};
 use crate::Engine;
-use crate::cleanup::testing::{echo, wait_for_cleanup};
+use crate::cleanup::testing::{echo, select, wait_for_cleanup};
 use crate::testing::{Fixture, ScriptedWalk, TestModule, bytes, scan};
 
 const EDITOR: AppId = AppId::new(StateId::new(1), 0);
@@ -24,6 +25,11 @@ fn editor() -> InstalledApp {
 
 /// The editor's files, one of each kind but the group container, and `more`.
 fn home(more: &[(&str, NodeKind, u64)]) -> FixedDiskState {
+    home_of(1, more)
+}
+
+/// [`home`] as the state `id`.
+fn home_of(id: u32, more: &[(&str, NodeKind, u64)]) -> FixedDiskState {
     let mut entries = vec![
         (CACHES, NodeKind::Folder, 10),
         ("/home/Library/Logs/com.example.Editor", NodeKind::Folder, 1),
@@ -35,7 +41,7 @@ fn home(more: &[(&str, NodeKind, u64)]) -> FixedDiskState {
         ("/home/Library/Containers/com.example.Editor", NodeKind::Folder, 30),
     ];
     entries.extend_from_slice(more);
-    state(1, &entries)
+    state(id, &entries)
 }
 
 /// The editor installed, its bundle's facts `bundle`.
@@ -65,12 +71,16 @@ impl World {
         }
     }
 
-    fn fixture(self) -> Fixture {
-        let mut walk = ScriptedWalk::new();
+    fn fixture(mut self) -> Fixture {
+        let state = std::mem::replace(&mut self.state, state(1, &[]));
+        self.fixture_over(ScriptedWalk::new().committing(vec![Arc::new(state)]))
+    }
+
+    /// The world over `walk`, which commits its own states.
+    fn fixture_over(self, mut walk: ScriptedWalk) -> Fixture {
         if self.caches_finding {
             walk = walk.folder("com.example.Editor", CACHES, bytes(10));
         }
-        let walk = walk.committing(vec![Arc::new(self.state)]);
         let mut fixture = Fixture::new(walk)
             .system(system(Arc::new(self.apps), self.running))
             .access(FakeAccess::with(&[(Capability::OtherAppsData, Access::Granted)]))
@@ -108,9 +118,10 @@ impl Cleaner for Wrapped {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
-        self.0.execute(plan, cx, cancel, out)
+        self.0.execute(plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> fresher_core::Protection {
@@ -157,10 +168,11 @@ impl Cleaner for Probe {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
         self.note(cx);
-        self.inner.execute(plan, cx, cancel, out)
+        self.inner.execute(plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> fresher_core::Protection {
@@ -274,13 +286,47 @@ impl InstalledApps for Vanishing {
     }
 }
 
+/// An engine whose finding 1, the editor's caches, a cleanup deleted in part; the walk commits `home` twice more.
+fn stopped_caches(walk: ScriptedWalk) -> Engine {
+    let cleaner = FakeCleaner::default().ending(FindingId::new(1), ItemOutcome::PartlyDeleted { gone: 3 });
+    let world = World { cleaner: Arc::new(cleaner), caches_finding: true, ..World::new() };
+    let engine = scanned(world.fixture_over(walk));
+    let view = engine.prepare_cleanup(&select(&[1], &[])).unwrap();
+    let events = engine.subscribe();
+    engine.confirm_cleanup(&echo(&view, "permanent")).unwrap();
+    wait_for_cleanup(&events);
+    engine
+}
+
+/// The editor's home as the first scan and the second commit it.
+fn two_homes() -> ScriptedWalk {
+    ScriptedWalk::new().committing(vec![Arc::new(home(&[])), Arc::new(home_of(2, &[]))])
+}
+
+/// A size of which nothing is known but that it may be more.
+fn not_measured() -> Sizes {
+    Sizes { completeness: Completeness::Partial, ..Sizes::ZERO }
+}
+
+/// The sizes the page of app `id` shows for what is at `path`.
+fn on_page(engine: &Engine, id: AppId, path: &str) -> Sizes {
+    engine.app(id).unwrap().items.iter().find(|item| item.path == Path::new(path)).unwrap().sizes
+}
+
+/// The pending plan's one item: its sizes and what its growth is told from.
+fn sized(engine: &Engine) -> (Sizes, u64) {
+    let pending = engine.shared.pending.lock().unwrap();
+    let item = &pending.pending().unwrap().0.items()[0];
+    (item.sizes(), item.growth_base().bytes())
+}
+
 mod negative {
     use std::sync::Arc;
 
     use fresher_core::{
-        Access, AppId, AppOffer, BundleFacts, Capability, CommandError, EntryFacts, Failure, FindingId, InstalledBy,
-        ItemOutcome, KeptReason, Manager, NodeKind, NotOffered, Operation, Protected, SkipReason, StateId,
-        UninstallChoice,
+        Access, AppId, AppOffer, AppsQuery, BundleFacts, Capability, CommandError, Completeness, EntryFacts, Failure,
+        FindingId, InstalledBy, ItemOutcome, KeptReason, Manager, NodeKind, NotOffered, Operation, Protected, Sizes,
+        SkipReason, StateId, UninstallChoice,
     };
     use fresher_testing::{FakeAccess, FakeCleaner, FakeInstalledApps, FakeRunningApps};
     use serde_json::json;
@@ -289,12 +335,77 @@ mod negative {
     use super::super::super::fixture::idle;
     use super::{
         AtomicBool, BUNDLE, CACHES, CARRIER, EDITOR, HOME_BUNDLE, LEGACY, OLDER, Ordering, Path, PathBuf, Probe,
-        Vanishing, World, confirm, copies, editor, has_pending, home, installed, library, listed, opened, planned,
-        planned_copies, scanned, shown, state, system, twins,
+        Vanishing, World, confirm, copies, editor, has_pending, home, installed, library, listed, not_measured,
+        on_page, opened, planned, planned_copies, scanned, shown, sized, state, stopped_caches, system, twins,
+        two_homes,
     };
     use crate::cleanup::testing::{echo, select};
-    use crate::testing::{MemorySettings, ScriptedWalk, engine, scan, wait_for_finish};
+    use crate::testing::{MemorySettings, ScriptedWalk, bytes, engine, scan, wait_for_finish, wait_until_idle};
     use fresher_testing::running_app;
+
+    #[test]
+    fn a_part_removed_in_part_counts_no_size_and_the_uninstall_stays_possible() {
+        let engine = stopped_caches(two_homes());
+
+        assert_eq!(on_page(&engine, EDITOR, CACHES), not_measured());
+        assert_eq!(on_page(&engine, EDITOR, "/home/Library/Logs/com.example.Editor"), bytes(1));
+        let row = engine.apps(AppsQuery::default()).unwrap().apps.remove(0);
+        assert_eq!(row.sizes, Sizes { completeness: Completeness::Partial, ..bytes(161) });
+        for (choice, size) in [(UninstallChoice::Everything, 161), (UninstallChoice::KeepData, 104)] {
+            let view = engine.prepare_uninstall(EDITOR, choice).unwrap();
+
+            assert_eq!(view.left_out, [], "{choice:?}");
+            // The guard tells growth from the size of the scan: what is left may be large and is no growth.
+            let partial = Sizes { completeness: Completeness::Partial, ..bytes(size) };
+            assert_eq!(sized(&engine), (partial, size + 10), "{choice:?}");
+        }
+        let view = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData).unwrap();
+        confirm(&engine, &view);
+        assert_eq!(listed(&engine), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_part_removed_in_part_counts_no_size_after_a_scan_that_was_cancelled() {
+        let (walk, gate) = two_homes().hold();
+        gate.release();
+        let engine = stopped_caches(walk);
+        gate.close();
+        let events = engine.subscribe();
+        engine.start_scan(crate::ScanMode::Auto).unwrap();
+        engine.cancel_scan().unwrap();
+        wait_for_finish(&events);
+        wait_until_idle(&engine);
+
+        let view = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData).unwrap();
+
+        assert_eq!(view.left_out, []);
+        assert_eq!(sized(&engine).0, Sizes { completeness: Completeness::Partial, ..bytes(104) });
+        assert_eq!(on_page(&engine, EDITOR, CACHES), not_measured());
+    }
+
+    #[test]
+    fn a_bundle_never_measured_stays_unknown_after_it_went_in_part() {
+        let engine = World { apps: FakeInstalledApps::new(vec![editor()]), ..World::new() }.scanned();
+        engine.shared.results.lock().unwrap().keep_in_part(vec![BUNDLE.into()]);
+
+        let sizes = on_page(&engine, EDITOR, BUNDLE);
+
+        assert_eq!(sizes, Sizes { completeness: Completeness::Unknown, ..Sizes::ZERO });
+    }
+
+    #[test]
+    fn bundles_an_uninstall_left_untouched_count_no_size_on_a_retry() {
+        let cleaner = FakeCleaner::default().ending(FindingId::new(1), ItemOutcome::PartlyDeleted { gone: 3 });
+        let engine = World { cleaner: Arc::new(cleaner), ..twins() }.scanned();
+        let view = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+        confirm(&engine, &view);
+
+        let again = engine.prepare_uninstall(CARRIER, UninstallChoice::Everything).unwrap();
+
+        assert_eq!(again.left_out, []);
+        assert_eq!(sized(&engine), (not_measured(), 221));
+        assert_eq!(on_page(&engine, CARRIER, BUNDLE), not_measured());
+    }
 
     #[test]
     fn prepare_uninstall_while_scanning_is_busy() {
@@ -364,7 +475,7 @@ mod negative {
     fn an_app_opened_since_the_list_is_refused_open() {
         let running = FakeRunningApps::default().then(opened(&["com.example.Editor"]));
         let engine = World { running: Arc::new(running), ..World::new() }.scanned();
-        let rows = engine.apps(fresher_core::AppsQuery::default()).unwrap().apps;
+        let rows = engine.apps(AppsQuery::default()).unwrap().apps;
         assert_eq!(rows[0].offer, AppOffer::Offered);
 
         let refused = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData);
@@ -641,13 +752,28 @@ mod positive {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use fresher_core::{Action, ActionKind, CommandError, DangerLevel, FindingId, NodeKind, UninstallChoice};
+    use fresher_core::{
+        Action, ActionKind, AppId, CommandError, DangerLevel, FindingId, NodeKind, StateId, UninstallChoice,
+    };
 
     use super::super::super::fixture::facts;
     use super::{
         BUNDLE, CACHES, CARRIER, EDITOR, HOME_BUNDLE, OLDER, Probe, World, confirm, copies, home, library, listed,
-        planned, planned_copies, shown, state, twins,
+        on_page, planned, planned_copies, shown, sized, state, stopped_caches, twins, two_homes,
     };
+    use crate::testing::{bytes, scan};
+
+    #[test]
+    fn a_part_removed_in_part_has_its_size_again_after_the_next_scan() {
+        let engine = stopped_caches(two_homes());
+        scan(&engine);
+        let editor = AppId::new(StateId::new(2), 0);
+
+        engine.prepare_uninstall(editor, UninstallChoice::KeepData).unwrap();
+
+        assert_eq!(sized(&engine), (bytes(114), 114));
+        assert_eq!(on_page(&engine, editor, CACHES), bytes(10));
+    }
 
     #[test]
     fn keep_data_moves_the_bundle_caches_logs_saved_state_and_agents_together() {
@@ -737,7 +863,7 @@ mod positive {
 
         let view = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData).unwrap();
         let uninstall = view.groups[0].items[0].finding;
-        crate::testing::scan(&engine);
+        scan(&engine);
 
         assert_eq!(uninstall, FindingId::new(2));
         let next = shown(&engine);

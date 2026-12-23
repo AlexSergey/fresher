@@ -79,9 +79,45 @@ mod negative {
 }
 
 mod positive {
+    use std::sync::mpsc::channel;
+    use std::thread;
     use std::time::Duration;
 
-    use super::log_of;
+    use fresher_core::{Action, Clock as _};
+    use fresher_testing::FakeClock;
+
+    use super::{Lines, log_of};
+    use crate::remove::Tally;
+    use crate::test_support::plan_item;
+    use crate::watch::{Phase, Watch};
+
+    #[test]
+    fn an_item_still_in_hand_is_logged_with_no_path() {
+        let (watch, tally, clock) = (Watch::default(), Tally::default(), FakeClock::at(1_000));
+        watch.begin(3, &plan_item(1, Action::Remove("/demo/cache.bin".into()), 0), clock.now());
+        watch.passed(clock.now(), Phase::Deleting);
+        clock.advance(Duration::from_secs(6));
+        let lines = Lines::default();
+        let (looked, looks) = channel();
+
+        // The log is kept per thread, so the watching runs on this one; each look tells a progress, and the 31st logs.
+        thread::scope(|scope| {
+            let ending = watch.ending();
+            scope.spawn(move || {
+                let _ending = ending;
+                looks.iter().nth(31);
+            });
+            tracing::subscriber::with_default(lines.clone(), || {
+                watch.run(Duration::from_millis(1), &clock, &tally, &|_| looked.send(()).unwrap_or_default());
+            });
+        });
+
+        let kept = lines.0.lock().unwrap().clone();
+        for part in ["still being cleaned", "index=3", "action=\"remove\"", "phase=Deleting", "at_least_secs="] {
+            assert!(kept[0].contains(part), "{part}: {}", kept[0]);
+        }
+        assert!(kept.iter().all(|line| !line.contains('/') && !line.contains(".bin")), "{kept:?}");
+    }
 
     #[test]
     fn a_slow_item_is_told_with_its_entries_and_no_path() {

@@ -35,8 +35,8 @@ impl Management {
     /// Learns from how an uninstall's item ended, its first `guarded` paths the bundles App Management guards, `went`
     /// of its parts gone: the system refused to move the first one to the Trash → `Denied` (the bundle was the user's
     /// and its folder writable, so only the system's guard refuses); it moved, alone or with only some of the other
-    /// parts → `Granted`; any other outcome, and any item whose first path is no guarded bundle, teaches nothing.
-    /// `true` when the state changed.
+    /// parts, by a failure or a stop → `Granted`; any other outcome, and any item whose first path is no guarded
+    /// bundle, teaches nothing. `true` when the state changed.
     pub(crate) fn learn(&self, outcome: &ItemOutcome, went: Option<u32>, guarded: u32) -> bool {
         if guarded == 0 {
             return false;
@@ -44,7 +44,9 @@ impl Management {
         let learned = match outcome {
             ItemOutcome::Moved => Access::Granted,
             ItemOutcome::Failed { reason } if *reason == Failure::TrashRefused.text() => Access::Denied,
-            ItemOutcome::Failed { .. } if went.is_some_and(|went| went >= 1) => Access::Granted,
+            ItemOutcome::Failed { .. } | ItemOutcome::PartlyMoved { .. } if went.is_some_and(|went| went >= 1) => {
+                Access::Granted
+            }
             _ => return false,
         };
         let mut access = lock_anyway(&self.0);

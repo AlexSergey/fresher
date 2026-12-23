@@ -7,6 +7,7 @@ import type {
   Event,
   FindingId,
   ItemOutcome,
+  ItemProgress,
   Method,
   Refusal,
   Text,
@@ -59,6 +60,7 @@ export type CleanupState =
       readonly firstMoved: null | number;
       readonly kind: 'finished';
       readonly origin: CleanupOrigin;
+      readonly partly: null | PartlyItem;
       readonly problems: readonly ItemProblem[];
       readonly report: CleanupReport;
     }
@@ -71,15 +73,22 @@ export type CleanupState =
       readonly kind: 'running';
       readonly method: Method;
       readonly origin: CleanupOrigin;
+      // The item Stop ended part way: one item is in hand at a time, so a cleanup has at most one.
+      readonly partly: null | PartlyItem;
       readonly plan: CleanupPlanView | null;
       readonly problems: readonly ItemProblem[];
-      // Stop was asked for: the cleanup ends after the item in hand.
+      // What the core tells of an item in hand for long; `null` for a quick one.
+      readonly progress: ItemProgress | null;
+      // Stop was asked for: the cleanup ends at the item in hand, which may stay partly removed.
       readonly stopping: boolean;
       readonly total: number;
     }
   | { readonly kind: 'idle' };
 
-type CleanupEvent = Extract<Event, { readonly type: 'cleanup-finished' | 'cleanup-items' | 'cleanup-started' }>;
+type CleanupEvent = Extract<
+  Event,
+  { readonly type: 'cleanup-finished' | 'cleanup-items' | 'cleanup-progress' | 'cleanup-started' }
+>;
 
 // What started the cleanup: the selection on Review, or the uninstall of one app from its page. Only a selection's
 // cleanup empties the selection when it ends.
@@ -90,6 +99,12 @@ type CleanupOrigin = 'selection' | 'uninstall';
 type ItemProblem = {
   readonly finding: FindingId;
   readonly outcome: Extract<ItemOutcome, { readonly kind: 'failed' | 'skipped' }>;
+  readonly title: null | Text;
+};
+
+// The item of which some went and the rest stayed when the cleanup stopped, with its title as `ItemProblem` has it.
+type PartlyItem = {
+  readonly outcome: Extract<ItemOutcome, { readonly kind: 'partly-deleted' | 'partly-moved' }>;
   readonly title: null | Text;
 };
 
@@ -112,15 +127,31 @@ const itemsOf = (plan: CleanupPlanView | null): CleanupPlanView['groups'][number
 
 const currentOf = (plan: CleanupPlanView | null, done: number): null | Text => itemsOf(plan)[done]?.title ?? null;
 
+const titleOf = (plan: CleanupPlanView | null, finding: FindingId): null | Text =>
+  itemsOf(plan).find((item) => item.finding === finding)?.title ?? null;
+
 const problemsOf = (
   plan: CleanupPlanView | null,
   event: Extract<CleanupEvent, { readonly type: 'cleanup-items' }>,
 ): readonly ItemProblem[] =>
   event.items.flatMap(({ finding, outcome }) =>
     outcome.kind === 'failed' || outcome.kind === 'skipped'
-      ? [{ finding, outcome, title: itemsOf(plan).find((item) => item.finding === finding)?.title ?? null }]
+      ? [{ finding, outcome, title: titleOf(plan, finding) }]
       : [],
   );
+
+const partlyOf = (
+  plan: CleanupPlanView | null,
+  event: Extract<CleanupEvent, { readonly type: 'cleanup-items' }>,
+): null | PartlyItem => {
+  for (const { finding, outcome } of event.items) {
+    if (outcome.kind === 'partly-deleted' || outcome.kind === 'partly-moved') {
+      return { outcome, title: titleOf(plan, finding) };
+    }
+  }
+
+  return null;
+};
 
 const reduceEvent = (state: CleanupState, event: CleanupEvent): CleanupState => {
   const running = state.kind === 'running' ? state : null;
@@ -134,6 +165,7 @@ const reduceEvent = (state: CleanupState, event: CleanupEvent): CleanupState => 
             firstMoved: running.firstMoved,
             kind: 'finished',
             origin: running.origin,
+            partly: running.partly,
             problems: running.problems,
             report: event.report,
           }
@@ -145,7 +177,19 @@ const reduceEvent = (state: CleanupState, event: CleanupEvent): CleanupState => 
             current: currentOf(running.plan, event.done),
             done: event.done,
             firstMoved: running.firstMoved ?? event.items.find((item) => item.outcome.kind === 'moved')?.index ?? null,
+            partly: running.partly ?? partlyOf(running.plan, event),
             problems: [...running.problems, ...problemsOf(running.plan, event)],
+            progress: running.progress !== null && event.done > running.progress.index ? null : running.progress,
+          }
+        : state;
+    // Every item before the one in hand has ended, also those whose outcomes are still to come.
+    case 'cleanup-progress':
+      return ours && event.item.index >= running.done
+        ? {
+            ...running,
+            current: currentOf(running.plan, event.item.index),
+            done: event.item.index,
+            progress: event.item,
           }
         : state;
     case 'cleanup-started': {
@@ -162,8 +206,10 @@ const reduceEvent = (state: CleanupState, event: CleanupEvent): CleanupState => 
         kind: 'running',
         method: event.method,
         origin: 'selection',
+        partly: null,
         plan: null,
         problems: [],
+        progress: null,
         stopping: false,
         total: event.total,
       };
@@ -203,8 +249,10 @@ export const reduceCleanup = (state: CleanupState, action: CleanupAction | Clean
             kind: 'running',
             method: action.method,
             origin: state.origin,
+            partly: null,
             plan: state.plan,
             problems: [],
+            progress: null,
             stopping: false,
             total: state.plan.summary.count,
           }
@@ -213,6 +261,7 @@ export const reduceCleanup = (state: CleanupState, action: CleanupAction | Clean
       return state.kind === 'running' ? state : NO_CLEANUP;
     case 'cleanup-finished':
     case 'cleanup-items':
+    case 'cleanup-progress':
     case 'cleanup-started':
       return reduceEvent(state, action);
     // Only the answer of the prepare waited for is shown: a late answer of an earlier one is dropped.

@@ -14,7 +14,7 @@ use fresher_core::{
 };
 
 use crate::claims::Claims;
-use crate::cleanup::CleanedSums;
+use crate::cleanup::{CleanedSums, InPart};
 use crate::growth::KeptGrowth;
 use crate::largest::ItemsSlot;
 use crate::seen::Seen;
@@ -39,6 +39,8 @@ pub(crate) struct Results {
     gone: Vec<PathBuf>,
     /// The paths the cleanups since `state` was kept removed whole, in order: the map takes them out of its sizes.
     cleaned: Vec<Cleaned>,
+    /// What the cleanups removed in part: no plan takes it with a size read before.
+    in_part: InPart,
     ignored: Ignored,
     /// What the High switch leaves out of every answer, set once at build.
     withheld: Withheld,
@@ -95,6 +97,7 @@ impl fmt::Debug for Results {
             .field("own", &self.own.len())
             .field("gone", &self.gone)
             .field("cleaned", &self.cleaned)
+            .field("in_part", &self.in_part)
             .field("ignored", &self.ignored)
             .field("withheld", &self.withheld)
             .field("state_withheld", &self.state_withheld)
@@ -143,6 +146,7 @@ impl Results {
             own: Vec::new(),
             gone: Vec::new(),
             cleaned: Vec::new(),
+            in_part: InPart::default(),
             ignored: Ignored::default(),
             state_withheld: Arc::new(withheld.clone()),
             withheld,
@@ -185,6 +189,7 @@ impl Results {
     ) -> Option<u32> {
         self.findings.clear();
         self.own.clear();
+        self.in_part.forget_for_findings();
         roots.clone_into(&mut self.roots);
         places.clone_into(&mut self.walked);
         self.volumes = volumes;
@@ -486,6 +491,16 @@ impl Results {
         }
     }
 
+    /// A cleanup removed in part what was at `paths`: no plan takes it with a size read before.
+    pub(crate) fn keep_in_part(&mut self, paths: Vec<PathBuf>) {
+        self.in_part.keep(paths);
+    }
+
+    /// What the cleanups removed in part since the sizes in use were read.
+    pub(crate) const fn in_part(&self) -> &InPart {
+        &self.in_part
+    }
+
     /// The disk changed since the last scan: `cleanup` acted on it.
     pub(crate) fn mark_changed(&mut self, cleanup: CleanupId) {
         if let Some(last) = &mut self.last {
@@ -532,6 +547,7 @@ impl Results {
         self.own.clear();
         self.gone.clear();
         self.cleaned.clear();
+        self.in_part.forget_for_state();
         self.places = Some(Arc::new(places));
         self.shares = Arc::new(OnceLock::new());
         self.largest = ItemsSlot::default();
@@ -562,6 +578,7 @@ impl Results {
             largest: Arc::clone(&self.largest),
             own: Arc::from(self.own.as_slice()),
             gone: Arc::from(self.gone.as_slice()),
+            in_part: self.in_part.clone(),
             cleaned: Arc::from(self.cleaned.as_slice()),
             ignored: self.ignored.clone(),
             withheld: Arc::clone(&self.state_withheld),
@@ -756,6 +773,8 @@ pub(crate) struct Committed {
     pub(crate) own: Arc<[Finding]>,
     /// The paths a cleanup removed since the state was kept: the picks and every path of an item that went.
     pub(crate) gone: Arc<[PathBuf]>,
+    /// The paths the cleanups removed in part: the state's sizes of them are no longer true.
+    pub(crate) in_part: InPart,
     /// The paths the cleanups removed whole since the state was kept, in order.
     pub(crate) cleaned: Arc<[Cleaned]>,
     /// What grew since an earlier scan, as it stands now.

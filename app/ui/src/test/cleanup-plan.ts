@@ -219,6 +219,7 @@ const NO_COUNTS: OutcomeCounts = {
   failed: 0,
   moved: 0,
   notReached: 0,
+  partly: 0,
   skipped: 0,
   toolDone: 0,
   unknown: 0,
@@ -234,6 +235,9 @@ const countKey = (outcome: ItemOutcome): keyof OutcomeCounts => {
       return outcome.kind;
     case 'not-reached':
       return 'notReached';
+    case 'partly-deleted':
+    case 'partly-moved':
+      return 'partly';
     case 'tool-done':
       return 'toolDone';
   }
@@ -267,9 +271,10 @@ export const reportOf = (
     counts[countKey(outcome)] += 1;
   }
 
-  // An emptied folder's contents count once, under the cleanup's method: moved to the Trash, or deleted.
-  const sizesWhere = (kind: 'deleted' | 'moved'): Sizes =>
-    sumOf(
+  // An emptied folder's contents count once, under the cleanup's method: moved to the Trash, or deleted. An item that
+  // went in part adds no bytes and makes the total a lower bound.
+  const sizesWhere = (kind: 'deleted' | 'moved'): Sizes => {
+    const sizes = sumOf(
       items
         .filter((_, at) => {
           const outcome = all[at]?.kind;
@@ -278,6 +283,9 @@ export const reportOf = (
         })
         .map((item) => item.sizes),
     );
+
+    return all.some((outcome) => outcome.kind === `partly-${kind}`) ? { ...sizes, completeness: 'partial' } : sizes;
+  };
 
   return { counts, deleted: sizesWhere('deleted'), ended, measured, method, moved: sizesWhere('moved') };
 };
@@ -328,6 +336,29 @@ export const STOPPED_REPORT: CleanupReport = reportOf(DEMO_PLAN, {
   ended: 'cancelled',
   measured: 0,
   outcomes: STOPPED_OUTCOMES,
+});
+
+// Stopped inside the first item, a folder deleted permanently: nothing else was reached.
+export const PARTLY_DELETED_OUTCOMES: readonly ItemOutcome[] = [
+  { gone: 12_400, kind: 'partly-deleted' },
+  { kind: 'not-reached' },
+  { kind: 'not-reached' },
+];
+
+export const PARTLY_DELETED_REPORT: CleanupReport = reportOf(DEMO_PLAN, {
+  ended: 'cancelled',
+  measured: 300_000_000,
+  method: 'permanent',
+  outcomes: PARTLY_DELETED_OUTCOMES,
+});
+
+// The cache moved, then stopped inside the last item, the model: two of its three files are in the Trash.
+export const PARTLY_MOVED_OUTCOMES: readonly ItemOutcome[] = [{ kind: 'moved' }, { gone: 2, kind: 'partly-moved' }];
+
+export const PARTLY_MOVED_REPORT: CleanupReport = reportOf(TOGETHER_PLAN, {
+  ended: 'cancelled',
+  measured: 0,
+  outcomes: PARTLY_MOVED_OUTCOMES,
 });
 
 // The space on the disk could not be read.
@@ -426,6 +457,24 @@ export const INTERRUPTED_DETAIL: CleanupDetail = {
   },
 };
 
+// Cleanup 4: stopped inside the model of `TOGETHER_PLAN`; the cache and two of the model's files are in the Trash.
+export const PARTLY_MOVED_DETAIL: CleanupDetail = {
+  items: movedItems(TOGETHER_PLAN).map((item, index) =>
+    index === 0 ? item : { ...item, outcome: { gone: 2, kind: 'partly-moved' } },
+  ),
+  summary: cleanupSummaryOf(4, PARTLY_MOVED_REPORT, { inTrash: 2, started: 1_735_905_600 }),
+};
+
+// Cleanup 5: stopped inside the first item of a permanent delete.
+export const PARTLY_DELETED_DETAIL: CleanupDetail = {
+  items: movedItems(DEMO_PLAN).map((item, index) => ({
+    ...item,
+    outcome: index === 0 ? { gone: 12_400, kind: 'partly-deleted' } : { kind: 'not-reached' },
+    trash: null,
+  })),
+  summary: cleanupSummaryOf(5, PARTLY_DELETED_REPORT, { inTrash: 0, started: 1_735_992_000 }),
+};
+
 // The history of the three cleanups, newest first: 2.57 GB of the first waiting in the Trash, 1.5 GB of the last.
 export const HISTORY: CleanupsPage = {
   blocked: null,
@@ -449,6 +498,8 @@ export const CLEANUP_DICTIONARY: Dictionary = {
   'core.cleanup.outcome.emptied': 'Emptied. The folder itself stays.',
   'core.cleanup.outcome.moved': 'Moved to the Trash.',
   'core.cleanup.outcome.not-reached': 'Not removed: the cleanup stopped before this item.',
+  'core.cleanup.outcome.partly-deleted': 'Stopped part way: some of it was deleted permanently, the rest stayed.',
+  'core.cleanup.outcome.partly-moved': 'Stopped part way: some of it went to the Trash, the rest stayed.',
   'core.cleanup.outcome.unknown': 'Unknown: Fresher stopped during this cleanup. Check the Trash.',
   'core.cleanup.put-back.failed': 'macOS refused to move it back, so it stayed in the Trash.',
   'core.cleanup.put-back.gone': 'It is no longer in the Trash, so it cannot be put back.',

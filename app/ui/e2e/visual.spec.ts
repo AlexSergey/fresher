@@ -113,6 +113,13 @@ const confirmation = async (page: Page, script: CoreScript): Promise<Locator> =>
   return dialog;
 };
 
+// A permanent delete confirmed, held part way through its first item.
+const longDelete = async (page: Page): Promise<void> => {
+  const dialog = await confirmation(page, SCRIPTS.cleaningLong);
+  await dialog.getByRole('checkbox', { name: /^Delete permanently instead/ }).check();
+  await dialog.getByRole('button', { name: 'Delete permanently' }).click();
+};
+
 // Ollama's models ticked on Scan, the review open and the confirmation asked for.
 const ollamaConfirmation = async (page: Page): Promise<Locator> => {
   await open(page, SCRIPTS.localAiModelsOllama);
@@ -749,6 +756,31 @@ test.describe('positive cases', () => {
       await expect(page.getByText('Moving 2 of 3 to the Trash…')).toBeVisible();
 
       await looksTheSame(page, 'cleanup-progress.png');
+    });
+
+    test('the progress of an item macOS moves whole', async ({ page }) => {
+      const dialog = await confirmation(page, SCRIPTS.cleaningMoving);
+      await dialog.getByRole('button', { name: 'Yes, move to the Trash' }).click();
+      await expect(page.getByText(/^macOS is moving this item, 42 s so far\./)).toBeVisible();
+
+      await looksTheSame(page, 'cleanup-progress-moving.png');
+    });
+
+    test('the progress of a long permanent delete', async ({ page }) => {
+      await longDelete(page);
+      await expect(page.getByText(/^This item so far: 12,400 of 50,000/)).toBeVisible();
+
+      await looksTheSame(page, 'cleanup-progress-deleting.png');
+    });
+
+    test('the result of a permanent delete stopped part way', async ({ page }) => {
+      await longDelete(page);
+      await expect(page.getByText(/^This item so far: 12,400 of 50,000/)).toBeVisible();
+      await page.getByRole('button', { name: 'Stop' }).click();
+      await expect(page.getByRole('region', { name: 'Partly deleted permanently' })).toBeVisible();
+      await page.mouse.move(0, 0);
+
+      await looksTheSame(page, 'cleanup-result-partly-deleted.png');
     });
 
     test('the quit question', async ({ page }) => {

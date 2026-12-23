@@ -397,10 +397,11 @@ mod negative {
     }
 
     #[test]
-    fn a_failed_item_drops_the_growth_of_its_place_and_a_skipped_one_keeps_it() {
+    fn an_item_failed_or_removed_in_part_drops_the_growth_of_its_place_and_a_skipped_one_keeps_it() {
         let failed = ItemOutcome::Failed { reason: text("test.failed") };
         let skipped = ItemOutcome::Skipped { reason: SkipReason::Protected };
-        for (outcome, kept) in [(failed, false), (skipped, true)] {
+        let (deleted, moved) = (ItemOutcome::PartlyDeleted { gone: 9 }, ItemOutcome::PartlyMoved { gone: 2 });
+        for (outcome, kept) in [(failed, false), (deleted, false), (moved, false), (skipped, true)] {
             // Finding 1 is the dependencies: the walk finds them before any `finish`.
             let cleaner = FakeCleaner::default().ending(FindingId::new(1), outcome);
             let points = RecordingPoints::with_past(earlier());
@@ -411,6 +412,7 @@ mod negative {
             let after = growth(&engine).unwrap();
             assert_eq!(listed(&after).contains(&("Projects", 400)), kept);
             assert_eq!(categories(&after).contains(&("beta.deps", 400, 0)), kept);
+            assert_eq!(after.cleaned.bytes(), 0, "never \"you cleaned\"");
         }
     }
 

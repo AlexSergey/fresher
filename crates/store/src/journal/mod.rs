@@ -33,7 +33,7 @@ const FILE_NAME: &str = "cleanups.jsonl";
 /// Where a file that is not a journal is kept, renamed, before the journal is written again.
 const BROKEN_FILE_NAME: &str = "cleanups.broken.jsonl";
 /// The migrations of the journal's records, one per version step.
-const MIGRATIONS: &[Migration] = &[items_of_several_paths];
+const MIGRATIONS: &[Migration] = &[items_of_several_paths, partly_removed_items];
 
 /// Version 1 → 2, for items of several paths, which version 1 did not have: every item of a `begin` gets no parts
 /// after its subject (`more: []`), an `item` no count of parts that went (`went: null`), a `put-back` no parts brought
@@ -55,6 +55,14 @@ fn items_of_several_paths(mut line: Value) -> Result<Value, StoreError> {
         }
         _ => {}
     }
+    Ok(line)
+}
+
+/// Version 2 → 3, for items that went in part: version 3 only adds two outcomes an `item` may carry. Every line of
+/// version 2 means the same in version 3, so it is unchanged; the version tells an older app that the file may hold
+/// outcomes it does not know.
+#[expect(clippy::unnecessary_wraps, reason = "a step of the chain has the signature of a migration")]
+const fn partly_removed_items(line: Value) -> Result<Value, StoreError> {
     Ok(line)
 }
 

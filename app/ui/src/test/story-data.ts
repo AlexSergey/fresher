@@ -24,7 +24,7 @@ export const STORY_DICTIONARY: Dictionary = {
   ...TWELVE_CATEGORIES.dictionary,
   ...STORAGE_DICTIONARY,
   ...whatOfLargeGroups,
-  'core.completeness.partial': 'Some files could not be read, so the real size is a little bigger.',
+  'core.completeness.partial': 'Not all of it is counted, so the real size may be bigger.',
   'core.group.debug.name': 'Debug',
   'core.group.development.name': 'Development',
   'core.group.system.name': 'System',

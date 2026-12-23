@@ -669,6 +669,31 @@ test.describe('positive cases', () => {
       expect(await violations(page)).toStrictEqual([]);
     });
 
+    test('a long item of a cleanup moved whole', async ({ page }) => {
+      await reviewAll(page, SCRIPTS.cleaningMoving);
+      await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, move to the Trash' }).click();
+      await expect(page.getByText(/^macOS is moving this item, 42 s so far\./)).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
+    test('a long permanent delete, and its result once stopped part way', async ({ page }) => {
+      await reviewAll(page, SCRIPTS.cleaningLong);
+      await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('checkbox', { name: /^Delete permanently instead/ }).check();
+      await dialog.getByRole('button', { name: 'Delete permanently' }).click();
+      await expect(page.getByText(/^This item so far: 12,400 of 50,000/)).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+
+      await page.getByRole('button', { name: 'Stop' }).click();
+      await expect(page.getByRole('region', { name: 'Partly deleted permanently' })).toBeVisible();
+
+      expect(await violations(page)).toStrictEqual([]);
+    });
+
     test('the result of a cleanup', async ({ page }) => {
       await reviewAll(page, SCRIPTS.cleaning);
       await page.getByRole('button', { exact: true, name: 'Move to the Trash' }).click();

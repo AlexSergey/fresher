@@ -10,6 +10,7 @@ import type {
   Event,
   Finding,
   ItemOutcome,
+  ItemProgress,
   Method,
   Overview,
   PutBackRequest,
@@ -38,7 +39,8 @@ import {
 } from '../../src/test/cleanup-plan';
 
 // The cleanup's part of the mocked core: a plan per selection over the scan's findings, the echo compared with it, a
-// cleanup streamed item by item (held after `hold` items until `releaseCleanup` or Stop), a history and put back.
+// cleanup streamed item by item (held after `hold` items until `releaseCleanup` or Stop; the items before one whose
+// progress it tells end with that one), a history and put back.
 export type CleanupScript = {
   // What `get_overview` answers once a cleanup finished.
   readonly after?: Overview;
@@ -50,12 +52,17 @@ export type CleanupScript = {
   readonly details?: readonly CleanupDetail[];
   // What `get_cleanups` answers.
   readonly history?: CleanupsPage;
-  // The cleanup streams this many items, then waits for `releaseCleanup` (or Stop).
+  // The cleanup streams this many items (with `progress`, holds them back), then waits for `releaseCleanup` (or Stop).
   readonly hold?: number;
   // Findings every plan leaves out, with their reason.
   readonly leftOut?: Readonly<Record<number, SkipReason>>;
   // How each item of the plan ends, by its index; done the method's way when not given.
   readonly outcomes?: readonly ItemOutcome[];
+  // What a held cleanup tells of the item in hand. The items before it are not streamed yet: the core holds the outcomes
+  // of quick items in an open batch, and sends it once the item it told of ends.
+  readonly progress?: readonly ItemProgress[];
+  // How the item in hand ends when a held cleanup is stopped; not reached when not given.
+  readonly stopped?: ItemOutcome;
   // What `get_trash` answers once a cleanup finished (the Trash then holds what it moved).
   readonly trashAfterCleanup?: TrashView;
   // The part of an app's uninstall the guard refuses, by the app's index: every plan of its uninstall leaves the whole
@@ -79,7 +86,7 @@ const CLEANUP_OF = '__fresherCleanupOf';
 const RELEASE = '__fresherReleaseCleanup';
 
 type Cleanup = {
-  // What streams after the held items: the rest of the items, the end and the findings removed.
+  // What streams after the held items: the rest of the items, the end and the findings removed, if any.
   readonly end: readonly Event[];
   readonly start: readonly Event[];
   // What streams when the held cleanup is stopped.
@@ -111,14 +118,23 @@ type Setup = {
 
 const NO_HISTORY: CleanupsPage = { blocked: null, cleanups: [], offset: 0, total: 0, waiting: 0 };
 
-const removedOf = (plan: CleanupPlanView, outcomes: readonly ItemOutcome[]): Event => ({
-  findings: plan.groups
+// The findings a cleanup removed whole: one of which only a part went stays, as the core keeps it. No event when none
+// went.
+const removedOf = (plan: CleanupPlanView, outcomes: readonly ItemOutcome[]): readonly Event[] => {
+  const findings = plan.groups
     .flatMap((group) => group.items)
     .filter((_, index) => ['deleted', 'emptied', 'moved', 'tool-done'].includes(outcomes[index]?.kind ?? ''))
-    .map((item) => item.finding),
-  scan: 1,
-  type: 'findings-removed',
-});
+    .map((item) => item.finding);
+
+  return findings.length === 0 ? [] : [{ findings, scan: 1, type: 'findings-removed' }];
+};
+
+// The outcomes from the first item to the one at `last`, in one batch, then the rest one by one.
+const batchedTo = (last: number, cleanup: number, events: readonly Event[]): readonly Event[] => {
+  const items = events.slice(0, last + 1).flatMap((event) => (event.type === 'cleanup-items' ? event.items : []));
+
+  return [{ cleanup, done: items.length, items, type: 'cleanup-items' }, ...events.slice(last + 1)];
+};
 
 // The events of a cleanup of `plan` by `method`: whole, and stopped after `hold` items.
 const cleanupOf = (script: CleanupScript, plan: CleanupPlanView, method: Method, hold: number): Cleanup => {
@@ -132,13 +148,33 @@ const cleanupOf = (script: CleanupScript, plan: CleanupPlanView, method: Method,
     outcomes,
   });
   const events = cleanupEventsOf(plan, report, { cleanup, outcomes });
-  const stoppedOutcomes = outcomes.map((outcome, at): ItemOutcome => (at < hold ? outcome : { kind: 'not-reached' }));
+  const stoppedOutcomes = outcomes.map((outcome, at): ItemOutcome => {
+    if (at < hold) {
+      return outcome;
+    }
+
+    return at === hold && script.stopped !== undefined ? script.stopped : { kind: 'not-reached' };
+  });
   const stopped = reportOf(plan, { ended: 'cancelled', measured: 40_000_000, method, outcomes: stoppedOutcomes });
+  const stoppedItems = cleanupEventsOf(plan, stopped, { cleanup, outcomes: stoppedOutcomes }).items;
+  const { progress } = script;
+  // What is left to stream once the held item ends: with a progress told, the items before it too.
+  const rest = (items: readonly Event[]): readonly Event[] =>
+    progress === undefined ? items.slice(hold) : batchedTo(hold, cleanup, items);
 
   return {
-    end: [...events.items.slice(hold), events.finished, removedOf(plan, outcomes)],
-    start: [events.started, ...events.items.slice(0, hold)],
-    stopped: [{ cleanup, report: stopped, type: 'cleanup-finished' }, removedOf(plan, stoppedOutcomes)],
+    end: [...rest(events.items), events.finished, ...removedOf(plan, outcomes)],
+    start: [
+      events.started,
+      ...(progress === undefined
+        ? events.items.slice(0, hold)
+        : progress.map((item): Event => ({ cleanup, item, type: 'cleanup-progress' }))),
+    ],
+    stopped: [
+      ...rest(stoppedItems),
+      { cleanup, report: stopped, type: 'cleanup-finished' },
+      ...removedOf(plan, stoppedOutcomes),
+    ],
   };
 };
 

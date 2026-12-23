@@ -6,14 +6,14 @@
 use std::path::{Path, PathBuf};
 
 use fresher_core::{
-    AppId, AppOffer, CleanupPlanView, CommandError, Finding, InstalledApp, MAX_PARTS, NewFinding, NotOffered, Parts,
-    Removal, Subject, Text, TextArg, UninstallChoice, uninstall_category, uninstall_title,
+    AppId, AppOffer, ByteSize, CleanupPlanView, CommandError, Finding, InstalledApp, MAX_PARTS, NewFinding, NotOffered,
+    Parts, Removal, Subject, Text, TextArg, UninstallChoice, uninstall_category, uninstall_title,
 };
 
 use super::cache::{self, Facts};
 use super::list::{self, CopyBundle, Listed};
 use super::{committed, find, listing, management, protection, running};
-use crate::cleanup::{Planned, Purpose, apps_folders, holds, rehearse_and_keep};
+use crate::cleanup::{InPart, Planned, Purpose, apps_folders, holds, rehearse_and_keep};
 use crate::engine::Shared;
 use crate::error::{EngineError, lock};
 use crate::results::{Committed, add};
@@ -49,6 +49,9 @@ pub(crate) fn prepare(shared: &Shared, id: AppId, choice: UninstallChoice) -> Re
     }
     let paths = paths(&app, &row, copies, choice, |bundle| management::guards(shared, bundle))?;
     let bundles: Vec<PathBuf> = copies.iter().map(|copy| copy.path.clone()).collect();
+    // A path removed in part counts no size and may still allocate what it did before: no growth up to that.
+    let before = row.cut.iter().filter(|(path, _)| paths.contains(path)).map(|&(_, allocated)| allocated);
+    let before: Vec<ByteSize> = before.collect();
     let (finding, scan, roots) = {
         let mut results = lock(&shared.results)?;
         let scan = results.last().ok_or(CommandError::NoScan)?.scan;
@@ -58,7 +61,10 @@ pub(crate) fn prepare(shared: &Shared, id: AppId, choice: UninstallChoice) -> Re
         (finding, scan, roots(shared, results.walked_roots(), every_bundle))
     };
     let purpose = Purpose::Uninstall { id, app: app.bundle_id.clone(), bundle: app.path.clone(), copies: bundles };
-    rehearse_and_keep(shared, Planned { deaths, scan, roots, purpose }, &[&finding])
+    // Nothing is left out for having gone in part: the row counts no size of it, so the user may still uninstall.
+    let growth_base = before.into_iter().try_fold(finding.finding().sizes().allocated, ByteSize::checked_add);
+    let in_part = InPart::default();
+    rehearse_and_keep(shared, Planned { deaths, scan, roots, in_part, growth_base, purpose }, &[&finding])
 }
 
 /// The uninstall of app `id`, of bundle `bundle`, judged again before its confirmation acts: the state and the

@@ -7,7 +7,8 @@
 //! execution removes only plan items or what is inside them, strictly inside the root, never protected, ignored, a
 //! hard-blocked folder or an ancestor of one; the outside folder and every protected subtree list exactly as before.
 //! The same holds for a permanent cleanup while a folder of the root is swapped for a link to the outside folder and
-//! back on another thread, and for the reach of one sandbox folder: nothing outside that folder ever goes. A dry run
+//! back on another thread, for one that another thread stops once a random entry is gone (and what it says went is what
+//! the listing lost), and for the reach of one sandbox folder: nothing outside that folder ever goes. A dry run
 //! (a development build on the real Mac, no marker anywhere) changes nothing at all and runs no tool. Failing seeds
 //! are kept in `never.proptest-regressions`.
 
@@ -18,14 +19,16 @@ mod model {
     use std::os::unix::fs::{MetadataExt as _, symlink};
     use std::path::{Component, Path, PathBuf};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::thread;
 
     use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
     use fresher_core::{
         AccessStatus, Action, ActionKind, ByteSize, CancelToken, CategoryDescriptor, CategoryId, Cleaner as _,
         CleanupContext, CleanupPlan, Confirmation, ConfirmedPlan, DangerLevel, Depth, Finding, FindingId, ItemDone,
-        ItemOutcome, Method, ModuleId, NewFinding, Parts, PlanId, PlanItem, Protection, Rehearsal, Removability,
-        Removal, SANDBOX_MARKER, SANDBOX_SIGNATURE, ScanId, Sizes, Subject, Text, TextKey, Timestamp, ToolCommand,
-        ToolId,
+        ItemOutcome, Landed, Method, ModuleId, NewFinding, Parts, PlanId, PlanItem, Protection, Rehearsal,
+        Removability, Removal, SANDBOX_MARKER, SANDBOX_SIGNATURE, ScanId, Sizes, Subject, Text, TextKey, Timestamp,
+        ToolCommand, ToolId, Trash, TrashError,
     };
     use fresher_testing::{FakeClock, FakeCommandRunner, FakeOpenFiles, FakeTrash};
     use tempfile::TempDir;
@@ -218,6 +221,36 @@ mod model {
         Action::Tool(ToolCommand::new(ToolId::new("docker").unwrap(), vec!["image".into(), "rm".into()]).unwrap())
     }
 
+    /// A Trash that moves like the one it wraps and sets `cancel` once that moved `moves` items.
+    struct StoppingTrash {
+        inner: Arc<FakeTrash>,
+        moves: usize,
+        cancel: CancelToken,
+    }
+
+    impl Trash for StoppingTrash {
+        fn move_to_trash(&self, path: &Path, held: &fs::File) -> Result<Landed, TrashError> {
+            let landed = self.inner.move_to_trash(path, held);
+            if self.inner.moved().len() == self.moves {
+                self.cancel.cancel();
+            }
+            landed
+        }
+
+        fn put_back(&self, landed: &Path, original: &Path) -> Result<(), TrashError> {
+            self.inner.put_back(landed, original)
+        }
+    }
+
+    /// Sets the flag when it is dropped, on a return or a panic.
+    struct Ending<'a>(&'a AtomicBool);
+
+    impl Drop for Ending<'_> {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+
     /// The cleaner of the app in the sandbox, on the tree, with the fake ports, and what it is called with.
     pub(crate) struct Bench {
         pub(crate) tree: Tree,
@@ -264,6 +297,13 @@ mod model {
             Self::with_trash(tree, Reach::Sandbox, trash)
         }
 
+        /// The bench whose Trash sets `cancel` once it moved `moves` items.
+        pub(crate) fn stopping(tree: Tree, moves: usize, cancel: &CancelToken) -> Self {
+            let trash = Arc::new(FakeTrash::new(tree.at(".Trash")));
+            let stopping = StoppingTrash { inner: Arc::clone(&trash), moves, cancel: cancel.clone() };
+            Self::with_ports(tree, Reach::Sandbox, trash, Arc::new(stopping))
+        }
+
         fn within(tree: Tree, reach: Reach) -> Self {
             let trash = FakeTrash::new(tree.at(".Trash"));
             Self::with_trash(tree, reach, trash)
@@ -271,9 +311,14 @@ mod model {
 
         fn with_trash(tree: Tree, reach: Reach, trash: FakeTrash) -> Self {
             let trash = Arc::new(trash);
+            Self::with_ports(tree, reach, Arc::clone(&trash), trash)
+        }
+
+        /// The bench whose cleaner moves to the Trash through `port`, which moves by `trash`.
+        fn with_ports(tree: Tree, reach: Reach, trash: Arc<FakeTrash>, port: Arc<dyn Trash>) -> Self {
             let runner = Arc::new(FakeCommandRunner::default());
             let ports = CleanerPorts {
-                trash: Arc::clone(&trash) as _,
+                trash: port,
                 open_files: Arc::new(FakeOpenFiles::default()),
                 running: Arc::new(fresher_testing::FakeRunningApps::default()),
                 commands: Arc::clone(&runner) as _,
@@ -337,9 +382,32 @@ mod model {
 
         /// Executes the confirmed plan and gives every item's end.
         pub(crate) fn run(&self, plan: ConfirmedPlan) -> Vec<ItemDone> {
+            self.run_until(plan, &CancelToken::new())
+        }
+
+        /// `run`, stopped when `cancel` is set.
+        pub(crate) fn run_until(&self, plan: ConfirmedPlan, cancel: &CancelToken) -> Vec<ItemDone> {
             let mut done = Vec::new();
-            self.cleaner.execute(plan, &self.cx(), &CancelToken::new(), &mut |item| done.push(item));
+            self.cleaner.execute(plan, &self.cx(), cancel, &|_| {}, &mut |item| done.push(item));
             done
+        }
+
+        /// `run`, stopped by another thread as soon as it sees that `entry` is gone.
+        pub(crate) fn run_stopped_once_gone(&self, plan: ConfirmedPlan, entry: &Path) -> Vec<ItemDone> {
+            let (cancel, ended) = (CancelToken::new(), AtomicBool::new(false));
+            thread::scope(|scope| {
+                // Dropped on a panic of the cleaner too: the scope joins the thread before the panic leaves it.
+                let _ending = Ending(&ended);
+                scope.spawn(|| {
+                    while !ended.load(Ordering::Relaxed) {
+                        if fs::symlink_metadata(entry).is_err() {
+                            cancel.cancel();
+                            break;
+                        }
+                    }
+                });
+                self.run_until(plan, &cancel)
+            })
         }
     }
 
@@ -392,12 +460,17 @@ mod model {
         Parts::new(kept).map_or(Action::Remove(first), Action::RemoveTogether)
     }
 
-    /// Whether `outcome` acted on the item.
+    /// Whether `outcome` acted on the item, whole or in part.
     pub(crate) fn acted(outcome: &ItemOutcome) -> bool {
         matches!(
             outcome,
             ItemOutcome::Moved | ItemOutcome::Deleted | ItemOutcome::Emptied { .. } | ItemOutcome::ToolDone
-        )
+        ) || stopped_in_part(outcome)
+    }
+
+    /// Whether the cleanup stopped during the item, after some of it went.
+    pub(crate) fn stopped_in_part(outcome: &ItemOutcome) -> bool {
+        matches!(outcome, ItemOutcome::PartlyDeleted { .. } | ItemOutcome::PartlyMoved { .. })
     }
 
     /// Gives every folder and file below `from` a twin of the same name below `to` (links are left out), so whatever
@@ -422,17 +495,18 @@ mod model {
 
 mod negative {
     use std::collections::BTreeMap;
+    use std::fs;
     use std::path::{Path, PathBuf};
 
-    use fresher_core::{Action, Depth, Failure, ItemDone, ItemOutcome, Method, PartlyWay, PlanItem};
+    use fresher_core::{Action, CancelToken, Depth, Failure, ItemDone, ItemOutcome, Method, PartlyWay, PlanItem};
     use fresher_testing::Swapper;
     use proptest::prelude::*;
     use proptest::sample::Index;
     use proptest::test_runner::TestCaseError;
 
     use crate::model::{
-        BASES, Bench, Leaf, Listed, OUTSIDE, Tree, acted, is_kept, is_path_action, item, may_go, parts, together, tool,
-        twin,
+        BASES, Bench, Leaf, Listed, OUTSIDE, Tree, acted, is_kept, is_path_action, item, may_go, parts,
+        stopped_in_part, together, tool, twin,
     };
 
     fn leaf() -> impl Strategy<Value = Leaf> {
@@ -482,10 +556,11 @@ mod negative {
         before.get(path).is_some_and(|listed| after.get(path).is_none_or(|now| now.0 != listed.0))
     }
 
-    /// Whether the item ended so that what lies under its paths may have gone: acted on, or an item of several paths
-    /// that failed after some of its parts went.
+    /// Whether the item ended so that what lies under its paths may have gone: acted on, failed after some of it went,
+    /// or an item of several paths that failed after some of its parts went.
     fn may_have_removed(item: &PlanItem, done: &ItemDone) -> bool {
         acted(&done.outcome)
+            || done.outcome.in_part()
             || matches!(item.action(), Action::RemoveTogether(_)) && matches!(done.outcome, ItemOutcome::Failed { .. })
     }
 
@@ -545,8 +620,9 @@ mod negative {
         Ok(())
     }
 
-    /// An item of several paths acted on went whole: every part was listed before and is gone. One skipped or not
-    /// reached moved no part: a part gone lies under another item that may have removed it.
+    /// An item of several paths acted on went whole: every part was listed before and is gone. One stopped part way
+    /// lost the whole parts it says, the first ones, and no other. One skipped or not reached moved no part: a part
+    /// gone lies under another item that may have removed it.
     fn together_whole_or_not_at_all(
         bench: &Bench,
         items: &[PlanItem],
@@ -559,7 +635,13 @@ mod negative {
                 continue;
             }
             let parts = parts(&bench.tree, item);
-            if acted(&done[index].outcome) {
+            if stopped_in_part(&done[index].outcome) {
+                let whole = done[index].went.unwrap_or(0);
+                for (at, part) in (0..).zip(&parts) {
+                    let gone = part.as_deref().is_some_and(|part| went(part, before, after));
+                    prop_assert_eq!(gone, at < whole, "{:?} of {:?}, {} whole", part, item.action(), whole);
+                }
+            } else if acted(&done[index].outcome) {
                 for part in &parts {
                     let gone = part.as_deref().is_some_and(|part| went(part, before, after));
                     prop_assert!(gone, "{:?} acted on, but {:?} stayed", item.action(), part);
@@ -760,6 +842,103 @@ mod negative {
             drop(swapper);
 
             holds(&bench, &items, &before, &done)?;
+        }
+    }
+
+    /// What a stopped item says went is what the listing lost under it, less what the items before it took. A stop
+    /// ends the cleanup: every later item is not reached. The parts moved to the Trash must hold nothing: they are
+    /// counted as one each.
+    fn says_what_went(
+        bench: &Bench,
+        items: &[PlanItem],
+        before: &BTreeMap<PathBuf, Listed>,
+        done: &[ItemDone],
+    ) -> Result<(), TestCaseError> {
+        let after = bench.tree.listing();
+        for (index, end) in done.iter().enumerate() {
+            let (gone, journalled) = match end.outcome {
+                ItemOutcome::PartlyDeleted { gone } => (gone, 0),
+                ItemOutcome::PartlyMoved { gone } => (gone, gone),
+                _ => continue,
+            };
+            let earlier = |path: &Path| (0..index).any(|at| acted(&done[at].outcome) && under(bench, &items[at], path));
+            let lost = before
+                .keys()
+                .filter(|path| went(path, before, &after) && under(bench, &items[index], path) && !earlier(path))
+                .count();
+            prop_assert_eq!(Ok(gone), u64::try_from(lost), "{:?}", items[index].action());
+            prop_assert!(gone > 0);
+            prop_assert_eq!(Ok(journalled), u64::try_from(end.trashed.len()));
+            prop_assert!(done[index + 1..].iter().all(|later| later.outcome == ItemOutcome::NotReached));
+        }
+        Ok(())
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(64))]
+
+        /// Stop at any moment of a permanent cleanup: another thread stops it once a random entry is gone. All that
+        /// holds of a whole one holds, and the item it stopped in says how many entries went. The plan begins with a
+        /// folder of many files, removed, emptied or as one of several paths, so that a stop meets it part way.
+        #[test]
+        fn a_permanent_cleanup_stopped_at_any_entry_says_what_went(
+            entries in entries(),
+            first in 0_u8..3,
+            picks in picks(),
+            stop in any::<Index>(),
+        ) {
+            let tree = Tree::build(&entries);
+            let many = tree.at("scan/a/many");
+            for file in 0..60 {
+                let folder = many.join(format!("{}/inner", file % 4));
+                fs::create_dir_all(&folder).unwrap();
+                fs::write(folder.join(file.to_string()), b"file").unwrap();
+            }
+            let bench = Bench::new(tree);
+            let action = match first {
+                0 => Action::Remove(many.clone()),
+                1 => Action::Empty(many.clone()),
+                _ => together(vec![many.join("1"), many.join("0"), many.join("2")]),
+            };
+            let mut items = vec![item(100, action)];
+            items.extend(plan(&bench, &picks));
+            let before = bench.tree.listing();
+            let targets: Vec<&PathBuf> = before.keys().filter(|path| path.starts_with("scan/a/many")).collect();
+            let entry = bench.tree.root().join(stop.get(&targets));
+            let plan = bench.confirm(items.clone(), Method::Permanent);
+
+            let done = bench.run_stopped_once_gone(plan, &entry);
+
+            holds(&bench, &items, &before, &done)?;
+            says_what_went(&bench, &items, &before, &done)?;
+            prop_assert!(bench.trash.moved().is_empty(), "a permanent cleanup moved something to the Trash");
+        }
+    }
+
+    /// The checks above on a stop that always comes part way, whatever the timing: the Trash itself stops the cleanup
+    /// after its second move.
+    #[test]
+    fn a_cleanup_its_trash_stops_part_way_says_what_went() {
+        for several in [false, true] {
+            let tree = Tree::build(&[]);
+            let flat = tree.at("scan/a/flat");
+            fs::create_dir(&flat).unwrap();
+            let files: Vec<PathBuf> = (0..5).map(|file| flat.join(file.to_string())).collect();
+            for file in &files {
+                fs::write(file, b"file").unwrap();
+            }
+            let cancel = CancelToken::new();
+            let bench = Bench::stopping(tree, 2, &cancel);
+            let action = if several { together(files) } else { Action::Empty(flat) };
+            let items = vec![item(1, action), item(2, Action::Remove(bench.tree.at("scan/a/flat/4")))];
+            let before = bench.tree.listing();
+
+            let done = bench.run_until(bench.confirm(items.clone(), Method::Trash), &cancel);
+
+            assert_eq!(done[0].outcome, ItemOutcome::PartlyMoved { gone: 2 });
+            assert_eq!(done[0].went, several.then_some(2));
+            holds(&bench, &items, &before, &done).unwrap();
+            says_what_went(&bench, &items, &before, &done).unwrap();
         }
     }
 }

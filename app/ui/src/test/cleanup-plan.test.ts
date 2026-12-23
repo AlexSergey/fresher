@@ -18,6 +18,16 @@ describe('reportOf', () => {
 
       expect(report.moved.allocated).toBe(0);
     });
+
+    it('adds no bytes for an item that went in part and makes the total of its way a lower bound', () => {
+      const deleted = reportOf(ONE_ITEM_PLAN, { method: 'permanent', outcomes: [{ gone: 2, kind: 'partly-deleted' }] });
+      const moved = reportOf(ONE_ITEM_PLAN, { outcomes: [{ gone: 2, kind: 'partly-moved' }] });
+
+      expect(deleted.deleted).toMatchObject({ allocated: 0, completeness: 'partial' });
+      expect(deleted.moved).toMatchObject({ allocated: 0, completeness: 'complete' });
+      expect(moved.moved).toMatchObject({ allocated: 0, completeness: 'partial' });
+      expect(moved.deleted).toMatchObject({ allocated: 0, completeness: 'complete' });
+    });
   });
 
   describe('positive cases', () => {

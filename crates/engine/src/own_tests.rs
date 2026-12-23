@@ -2,12 +2,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fresher_core::{
-    ByteSize, CategoryId, DangerLevel, DiskState, Finding, ModuleId, NodeId, NodeKind, NotScanned, Sizes, StateId,
-    Timestamp,
+    ByteSize, CategoryId, DangerLevel, DiskState, Finding, FindingId, ItemOutcome, ModuleId, NodeId, NodeKind,
+    NotScanned, Sizes, StateId, Timestamp,
 };
-use fresher_testing::FixedDiskState;
+use fresher_testing::{FakeCleaner, FixedDiskState};
 
 use crate::Engine;
+use crate::cleanup::testing::{echo, select, wait_for_cleanup};
 use crate::testing::{Fixture, ScriptedWalk, TestModule, bytes, scan};
 
 const MB: u64 = 1_000_000;
@@ -96,17 +97,36 @@ fn pick(engine: &Engine, path: &str) -> Finding {
     engine.pick_own_item(node(engine, path)).unwrap()
 }
 
+const MOVIE: &str = "/home/Downloads/movie.mov";
+
+/// An engine after a scan of `walk` and a cleanup of the pick of [`MOVIE`], stopped part way.
+fn stopped_pick(walk: ScriptedWalk) -> Engine {
+    let stopped = ItemOutcome::PartlyDeleted { gone: 3 };
+    let cleaner = FakeCleaner::default().ending(FindingId::new(1), stopped);
+    let engine = scanned_fixture(Fixture::new(walk).cleaner(Arc::new(cleaner)));
+    assert_eq!(pick(&engine, MOVIE).id(), FindingId::new(1));
+    let events = engine.subscribe();
+    let view = engine.prepare_cleanup(&select(&[1], &[])).unwrap();
+    engine.confirm_cleanup(&echo(&view, "permanent")).unwrap();
+    wait_for_cleanup(&events);
+    engine
+}
+
 mod negative {
     use std::path::PathBuf;
     use std::sync::Arc;
     use std::time::Duration;
 
-    use fresher_core::{CommandError, Event, IgnoreTarget, NodeId, OWN_FILE_ID, Operation, Protection, StateId};
+    use fresher_core::{
+        CommandError, Event, IgnoreTarget, NodeId, OWN_FILE_ID, Operation, Protection, SkipReason, StateId,
+    };
     use serde_json::json;
 
-    use super::{fixture, home, home_with_volume, node, pick, scanned, scanned_fixture};
-    use crate::cleanup::testing::{echo, select};
-    use crate::testing::{Fixture, MemorySettings, Protecting, ScriptedWalk, engine, scan};
+    use super::{MOVIE, fixture, home, home_with_volume, node, pick, scanned, scanned_fixture, stopped_pick};
+    use crate::cleanup::testing::{echo, items, select};
+    use crate::testing::{
+        Fixture, MemorySettings, Protecting, ScriptedWalk, engine, scan, wait_for_finish, wait_until_idle,
+    };
 
     #[test]
     fn nothing_is_picked_before_a_scan() {
@@ -129,6 +149,25 @@ mod negative {
 
         assert_eq!(engine.pick_own_item(movie), Err(CommandError::Busy { running: Operation::Scan }));
         engine.cancel_scan().unwrap();
+    }
+
+    #[test]
+    fn a_pick_removed_in_part_stays_left_out_after_a_scan_that_was_cancelled() {
+        let (walk, gate) = ScriptedWalk::new().committing(vec![Arc::new(home(1)), Arc::new(home(2))]).hold();
+        gate.release();
+        let engine = stopped_pick(walk);
+        gate.close();
+        let events = engine.subscribe();
+        engine.start_scan(crate::ScanMode::Auto).unwrap();
+        engine.cancel_scan().unwrap();
+        wait_for_finish(&events);
+        wait_until_idle(&engine);
+
+        let again = pick(&engine, MOVIE);
+        let view = engine.prepare_cleanup(&select(&[again.id().get()], &[])).unwrap();
+
+        assert_eq!(items(&view), Vec::<u32>::new());
+        assert_eq!(view.left_out[0].reason(), &SkipReason::Changed);
     }
 
     #[test]
@@ -289,10 +328,22 @@ mod positive {
         Removal, StateId, Subject, TextArg, Unchanged,
     };
 
-    use super::{fixture, home, mb, node, pick, scanned, scanned_fixture};
+    use super::{MOVIE, fixture, home, mb, node, pick, scanned, scanned_fixture, stopped_pick};
     use crate::cleanup::testing::{echo, items, select, wait_for_cleanup};
     use crate::own::own_finding;
-    use crate::testing::scan;
+    use crate::testing::{ScriptedWalk, scan};
+
+    #[test]
+    fn a_pick_removed_in_part_is_offered_again_after_a_scan() {
+        let engine = stopped_pick(ScriptedWalk::new().committing(vec![Arc::new(home(1)), Arc::new(home(2))]));
+        assert_eq!(items(&engine.prepare_cleanup(&select(&[1], &[])).unwrap()), Vec::<u32>::new());
+
+        scan(&engine);
+        let again = pick(&engine, MOVIE).id().get();
+        let view = engine.prepare_cleanup(&select(&[again], &[])).unwrap();
+
+        assert_eq!(items(&view), [again]);
+    }
 
     const fn query() -> LargestQuery {
         LargestQuery { kind: None, place: None, unchanged: Unchanged::Any, offset: 0, limit: 100 }

@@ -6,6 +6,7 @@ mod journal;
 mod outcome;
 mod plan;
 mod port;
+mod progress;
 mod protection;
 mod sandbox;
 mod trash;
@@ -25,6 +26,7 @@ pub use plan::{
     Method, PLAN_LIFETIME, PlanError, PlanId, PlanItem, PlanSummary,
 };
 pub use port::{Cleaner, CleanupContext, Depth, ItemDone, Rehearsal, TrashedItem};
+pub use progress::{ItemProgress, ItemStage};
 pub(crate) use protection::is_plain;
 pub use protection::{Protected, Protection, ProtectionError};
 pub use sandbox::{SANDBOX_MARKER, SANDBOX_SIGNATURE};

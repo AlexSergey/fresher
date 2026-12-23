@@ -3,7 +3,7 @@
 use fresher_core::{CancelToken, Cleaner, CleanupContext, CleanupPlan};
 
 fn clean_without_asking(cleaner: &dyn Cleaner, plan: CleanupPlan, cx: &CleanupContext<'_>) {
-    let _ = cleaner.execute(plan, cx, &CancelToken::new(), &mut |_| {});
+    let _ = cleaner.execute(plan, cx, &CancelToken::new(), &|_| {}, &mut |_| {});
 }
 
 fn main() {

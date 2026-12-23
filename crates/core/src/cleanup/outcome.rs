@@ -36,7 +36,8 @@ pub enum SkipReason {
     MissingCapability { capability: Capability },
     /// A process of the user's holds it, or something inside it, open.
     InUse { app: String },
-    /// A folder grew past the confirmed size by more than the margin.
+    /// A folder grew past the size its growth is told from, its confirmed size unless part of it was removed since the
+    /// scan, by more than the margin.
     Grown,
     /// Something in it was written to after the scan that found it.
     Changed,
@@ -215,6 +216,8 @@ pub enum Failure {
     ToolMissing,
     /// Only `done` of the `of` parts of an item of several paths went, the way `way` says; the rest stayed in place.
     Partly { done: u32, of: u32, way: PartlyWay },
+    /// The system refused to delete it after something of it was already deleted; the rest stayed in place.
+    DeletePartlyFailed,
 }
 
 /// Where the parts of a partly done item went: it tells whether they can be put back from the Trash.
@@ -237,6 +240,7 @@ pub enum FailureKind {
     ToolMissing,
     Partly,
     PartlyDeleted,
+    DeletePartlyFailed,
 }
 
 impl FailureKind {
@@ -251,6 +255,7 @@ impl FailureKind {
             Self::ToolMissing,
             Self::Partly,
             Self::PartlyDeleted,
+            Self::DeletePartlyFailed,
         ]
         .into_iter()
         .find(|candidate| candidate.id() == kind)
@@ -265,6 +270,7 @@ impl FailureKind {
             Self::ToolMissing => "tool-missing",
             Self::Partly => "partly",
             Self::PartlyDeleted => "partly-deleted",
+            Self::DeletePartlyFailed => "delete-partly-failed",
         }
     }
 }
@@ -280,6 +286,7 @@ impl Failure {
             Self::ToolMissing => FailureKind::ToolMissing,
             Self::Partly { way: PartlyWay::Trash, .. } => FailureKind::Partly,
             Self::Partly { way: PartlyWay::Deleted, .. } => FailureKind::PartlyDeleted,
+            Self::DeletePartlyFailed => FailureKind::DeletePartlyFailed,
         }
     }
 
@@ -287,9 +294,11 @@ impl Failure {
     pub fn text(&self) -> Text {
         let key = |id: &str| Text::new(TextKey::from_valid(format!("core.cleanup.failed.{id}")));
         match self {
-            Self::TrashRefused | Self::LandedElsewhere | Self::DeleteFailed | Self::ToolMissing => {
-                key(self.kind().id())
-            }
+            Self::TrashRefused
+            | Self::LandedElsewhere
+            | Self::DeleteFailed
+            | Self::ToolMissing
+            | Self::DeletePartlyFailed => key(self.kind().id()),
             Self::ToolFailed { detail } => key(self.kind().id()).with(DETAIL_ARG, TextArg::Text(detail.clone())),
             Self::Partly { done, of, .. } => key(self.kind().id())
                 .with("done", TextArg::Count((*done).into()))
@@ -316,6 +325,18 @@ pub enum ItemOutcome {
     Failed { reason: Text },
     /// The cleanup was cancelled or stopped before it.
     NotReached,
+    /// The cleanup stopped during its permanent delete: `gone` files and folders, at any depth, were deleted and the
+    /// rest stayed. At least 1.
+    PartlyDeleted {
+        #[ts(type = "number")]
+        gone: u64,
+    },
+    /// The cleanup stopped while its parts went to the Trash one by one: `gone` of them (the entries of an emptied
+    /// folder, or the paths of an item of several paths) are there and the rest stayed. At least 1.
+    PartlyMoved {
+        #[ts(type = "number")]
+        gone: u64,
+    },
 }
 
 impl ItemOutcome {
@@ -329,6 +350,8 @@ impl ItemOutcome {
             Self::Skipped { .. } => "skipped",
             Self::Failed { .. } => "failed",
             Self::NotReached => "not-reached",
+            Self::PartlyDeleted { .. } => "partly-deleted",
+            Self::PartlyMoved { .. } => "partly-moved",
         })
     }
 
@@ -342,6 +365,26 @@ impl ItemOutcome {
             Self::Skipped { reason } => RecordedOutcome::Skipped { reason: reason.code() },
             Self::Failed { .. } => RecordedOutcome::Failed { status },
             Self::NotReached => RecordedOutcome::NotReached,
+            Self::PartlyDeleted { gone } => RecordedOutcome::PartlyDeleted { gone: *gone },
+            Self::PartlyMoved { gone } => RecordedOutcome::PartlyMoved { gone: *gone },
+        }
+    }
+
+    /// Whether some of it went and the rest is still there, so the sizes known of it are no longer true: a stop or a
+    /// failure part way.
+    pub fn in_part(&self) -> bool {
+        match self {
+            Self::PartlyDeleted { .. } | Self::PartlyMoved { .. } => true,
+            Self::Failed { reason } => matches!(
+                FailureKind::of_text(reason),
+                Some(FailureKind::Partly | FailureKind::PartlyDeleted | FailureKind::DeletePartlyFailed)
+            ),
+            Self::Moved
+            | Self::Emptied { .. }
+            | Self::Deleted
+            | Self::ToolDone
+            | Self::Skipped { .. }
+            | Self::NotReached => false,
         }
     }
 }
@@ -365,6 +408,16 @@ pub enum RecordedOutcome {
         status: Option<i32>,
     },
     NotReached,
+    /// The cleanup stopped during its permanent delete, `gone` files and folders deleted.
+    PartlyDeleted {
+        #[ts(type = "number")]
+        gone: u64,
+    },
+    /// The cleanup stopped while its parts went to the Trash, `gone` of them there.
+    PartlyMoved {
+        #[ts(type = "number")]
+        gone: u64,
+    },
     /// No outcome was recorded: the app stopped while the cleanup was on it or before it. It may be in the Trash.
     Unknown,
 }
@@ -380,6 +433,8 @@ impl RecordedOutcome {
             Self::Skipped { .. } => "skipped",
             Self::Failed { .. } => "failed",
             Self::NotReached => "not-reached",
+            Self::PartlyDeleted { .. } => "partly-deleted",
+            Self::PartlyMoved { .. } => "partly-moved",
             Self::Unknown => "unknown",
         })
     }
@@ -403,7 +458,7 @@ pub struct ItemReport {
 pub enum Ended {
     /// Every item was reached.
     Completed,
-    /// The user stopped it; the item in flight finished.
+    /// The user stopped it at the item in hand, which may stay partly removed.
     Cancelled,
     /// The journal could not be written: it stopped after the item in flight, so nothing goes unrecorded.
     Stopped,
@@ -437,6 +492,8 @@ pub struct OutcomeCounts {
     pub skipped: u32,
     pub failed: u32,
     pub not_reached: u32,
+    /// Items the cleanup stopped at after some of it went: partly deleted, or partly in the Trash.
+    pub partly: u32,
     /// Only in the history: items a crash left without an outcome.
     pub unknown: u32,
 }
@@ -452,6 +509,7 @@ impl OutcomeCounts {
             RecordedOutcome::Skipped { .. } => &mut self.skipped,
             RecordedOutcome::Failed { .. } => &mut self.failed,
             RecordedOutcome::NotReached => &mut self.not_reached,
+            RecordedOutcome::PartlyDeleted { .. } | RecordedOutcome::PartlyMoved { .. } => &mut self.partly,
             RecordedOutcome::Unknown => &mut self.unknown,
         };
         *count = count.saturating_add(1);
@@ -484,6 +542,7 @@ impl CleanupReport {
                 skipped: 0,
                 failed: 0,
                 not_reached: 0,
+                partly: 0,
                 unknown: 0,
             },
             moved: Sizes::ZERO,
@@ -498,13 +557,17 @@ impl CleanupReport {
     }
 
     /// Counts an item of `sizes` as the journal recorded it: a moved item adds to `moved`, a deleted one or a tool's
-    /// to `deleted`, an emptied folder to the one of the method.
+    /// to `deleted`, an emptied folder to the one of the method. One that went in part adds no bytes, for how much of its
+    /// size went is not known, and makes the total of what was done to it a lower bound.
     pub fn count_recorded(&mut self, outcome: &RecordedOutcome, sizes: Sizes) {
+        const NOT_KNOWN: Sizes = Sizes { completeness: crate::Completeness::Partial, ..Sizes::ZERO };
         self.counts.add(outcome);
-        let total = match (outcome, self.method) {
-            (RecordedOutcome::Moved, _) | (RecordedOutcome::Emptied { .. }, Method::Trash) => &mut self.moved,
+        let (total, sizes) = match (outcome, self.method) {
+            (RecordedOutcome::Moved, _) | (RecordedOutcome::Emptied { .. }, Method::Trash) => (&mut self.moved, sizes),
             (RecordedOutcome::Deleted | RecordedOutcome::ToolDone, _)
-            | (RecordedOutcome::Emptied { .. }, Method::Permanent) => &mut self.deleted,
+            | (RecordedOutcome::Emptied { .. }, Method::Permanent) => (&mut self.deleted, sizes),
+            (RecordedOutcome::PartlyMoved { .. }, _) => (&mut self.moved, NOT_KNOWN),
+            (RecordedOutcome::PartlyDeleted { .. }, _) => (&mut self.deleted, NOT_KNOWN),
             (
                 RecordedOutcome::Skipped { .. }
                 | RecordedOutcome::Failed { .. }
@@ -687,7 +750,8 @@ pub(crate) mod sample {
             | Failure::DeleteFailed
             | Failure::ToolFailed { .. }
             | Failure::ToolMissing
-            | Failure::Partly { .. } => failure,
+            | Failure::Partly { .. }
+            | Failure::DeletePartlyFailed => failure,
         };
         vec![
             sample(Failure::TrashRefused),
@@ -697,6 +761,7 @@ pub(crate) mod sample {
             sample(Failure::ToolMissing),
             sample(Failure::Partly { done: 1, of: 3, way: PartlyWay::Trash }),
             sample(Failure::Partly { done: 1, of: 3, way: PartlyWay::Deleted }),
+            sample(Failure::DeletePartlyFailed),
         ]
     }
 
@@ -708,7 +773,9 @@ pub(crate) mod sample {
             | ItemOutcome::ToolDone
             | ItemOutcome::Skipped { .. }
             | ItemOutcome::Failed { .. }
-            | ItemOutcome::NotReached => outcome,
+            | ItemOutcome::NotReached
+            | ItemOutcome::PartlyDeleted { .. }
+            | ItemOutcome::PartlyMoved { .. } => outcome,
         };
         vec![
             sample(ItemOutcome::Moved),
@@ -718,6 +785,8 @@ pub(crate) mod sample {
             sample(ItemOutcome::Skipped { reason: SkipReason::Grown }),
             sample(ItemOutcome::Failed { reason: Failure::TrashRefused.text() }),
             sample(ItemOutcome::NotReached),
+            sample(ItemOutcome::PartlyDeleted { gone: 12_400 }),
+            sample(ItemOutcome::PartlyMoved { gone: 3 }),
         ]
     }
 
@@ -730,6 +799,8 @@ pub(crate) mod sample {
             | RecordedOutcome::Skipped { .. }
             | RecordedOutcome::Failed { .. }
             | RecordedOutcome::NotReached
+            | RecordedOutcome::PartlyDeleted { .. }
+            | RecordedOutcome::PartlyMoved { .. }
             | RecordedOutcome::Unknown => outcome,
         };
         vec![
@@ -740,6 +811,8 @@ pub(crate) mod sample {
             sample(RecordedOutcome::Skipped { reason: SkipCode::InUse }),
             sample(RecordedOutcome::Failed { status: Some(1) }),
             sample(RecordedOutcome::NotReached),
+            sample(RecordedOutcome::PartlyDeleted { gone: 12_400 }),
+            sample(RecordedOutcome::PartlyMoved { gone: 3 }),
             sample(RecordedOutcome::Unknown),
         ]
     }
@@ -780,7 +853,7 @@ mod tests {
         }
 
         use crate::cleanup::outcome::sample;
-        use crate::cleanup::{CleanupReport, ItemOutcome, Method, SkipCode, SkipReason};
+        use crate::cleanup::{CleanupReport, Failure, ItemOutcome, Method, SkipCode, SkipReason};
         use crate::{ByteSize, Completeness, Removability, Sizes, TextArg};
 
         #[test]
@@ -804,6 +877,56 @@ mod tests {
 
             assert_eq!((report.moved, report.deleted), (Sizes::ZERO, Sizes::ZERO));
             assert_eq!((report.counts.skipped, report.counts.not_reached), (1, 1));
+        }
+
+        #[test]
+        fn an_item_that_went_in_part_counts_no_size_and_the_total_is_no_longer_exact() {
+            let sizes = Sizes::complete(ByteSize::new(1), ByteSize::new(4096));
+            let at_least_nothing = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
+            for method in [Method::Trash, Method::Permanent] {
+                let mut deleted = CleanupReport::new(method);
+                let mut moved = CleanupReport::new(method);
+
+                deleted.count(&ItemOutcome::PartlyDeleted { gone: 2 }, sizes);
+                moved.count(&ItemOutcome::PartlyMoved { gone: 3 }, sizes);
+
+                assert_eq!((deleted.moved, deleted.deleted), (Sizes::ZERO, at_least_nothing), "{method:?}");
+                assert_eq!((moved.moved, moved.deleted), (at_least_nothing, Sizes::ZERO), "{method:?}");
+                assert_eq!((deleted.counts.partly, deleted.counts.failed), (1, 0), "{method:?}");
+                assert_eq!((moved.counts.partly, moved.counts.failed), (1, 0), "{method:?}");
+            }
+        }
+
+        #[test]
+        fn an_item_that_went_in_part_never_makes_a_total_better_known() {
+            let sizes = Sizes::complete(ByteSize::new(1), ByteSize::new(4096));
+            let unknown = Sizes { completeness: Completeness::Unknown, ..sizes };
+            let mut report = CleanupReport::new(Method::Permanent);
+
+            report.count(&ItemOutcome::Deleted, unknown);
+            report.count(&ItemOutcome::PartlyDeleted { gone: 2 }, sizes);
+
+            assert_eq!(report.deleted, unknown);
+        }
+
+        #[test]
+        fn an_item_that_went_whole_or_not_at_all_is_not_in_part() {
+            for outcome in [
+                ItemOutcome::Moved,
+                ItemOutcome::Emptied { moved: 3, skipped: 0 },
+                ItemOutcome::Emptied { moved: 3, skipped: 1 },
+                ItemOutcome::Deleted,
+                ItemOutcome::ToolDone,
+                ItemOutcome::Skipped { reason: SkipReason::Grown },
+                ItemOutcome::NotReached,
+                ItemOutcome::Failed { reason: Failure::DeleteFailed.text() },
+                ItemOutcome::Failed { reason: Failure::TrashRefused.text() },
+                ItemOutcome::Failed { reason: Failure::LandedElsewhere.text() },
+                ItemOutcome::Failed { reason: Failure::ToolFailed { detail: "in use".into() }.text() },
+                ItemOutcome::Failed { reason: Failure::ToolMissing.text() },
+            ] {
+                assert!(!outcome.in_part(), "{outcome:?}");
+            }
         }
 
         #[test]
@@ -909,26 +1032,53 @@ mod tests {
         }
 
         #[test]
+        fn an_item_that_went_in_part_says_how_much() {
+            let deleted = json!({ "kind": "partly-deleted", "gone": 12_400 });
+            let moved = json!({ "kind": "partly-moved", "gone": 3 });
+
+            assert_eq!(serde_json::to_value(ItemOutcome::PartlyDeleted { gone: 12_400 }).unwrap(), deleted);
+            assert_eq!(serde_json::to_value(ItemOutcome::PartlyMoved { gone: 3 }).unwrap(), moved);
+            assert_eq!(serde_json::to_value(RecordedOutcome::PartlyDeleted { gone: 12_400 }).unwrap(), deleted);
+            assert_eq!(serde_json::to_value(RecordedOutcome::PartlyMoved { gone: 3 }).unwrap(), moved);
+            assert_eq!(serde_json::to_value(Failure::DeletePartlyFailed.kind()).unwrap(), "delete-partly-failed");
+        }
+
+        #[test]
+        fn a_stop_or_a_failure_part_way_leaves_the_item_in_part() {
+            for outcome in [
+                ItemOutcome::PartlyDeleted { gone: 1 },
+                ItemOutcome::PartlyMoved { gone: 1 },
+                ItemOutcome::Failed { reason: Failure::Partly { done: 1, of: 3, way: PartlyWay::Trash }.text() },
+                ItemOutcome::Failed { reason: Failure::Partly { done: 1, of: 3, way: PartlyWay::Deleted }.text() },
+                ItemOutcome::Failed { reason: Failure::DeletePartlyFailed.text() },
+            ] {
+                assert!(outcome.in_part(), "{outcome:?}");
+            }
+        }
+
+        #[test]
         fn the_report_counts_by_outcome() {
             let sizes = |bytes| Sizes::complete(ByteSize::new(bytes), ByteSize::new(bytes));
             let mut trash = CleanupReport::new(Method::Trash);
             let mut permanent = CleanupReport::new(Method::Permanent);
 
-            for (outcome, bytes) in sample::item_outcomes().iter().zip([1, 2, 4, 8, 16, 32, 64]) {
+            for (outcome, bytes) in sample::item_outcomes().iter().zip([1, 2, 4, 8, 16, 32, 64, 128, 256]) {
                 trash.count(outcome, sizes(bytes));
                 permanent.count(outcome, sizes(bytes));
             }
 
-            assert_eq!(trash.moved, sizes(1 + 2));
-            assert_eq!(trash.deleted, sizes(4 + 8));
-            assert_eq!(permanent.moved, sizes(1));
-            assert_eq!(permanent.deleted, sizes(2 + 4 + 8));
+            // One item of each total went in part: its size is left out, so the total is a lower bound.
+            let at_least = |bytes| Sizes { completeness: crate::Completeness::Partial, ..sizes(bytes) };
+            assert_eq!(trash.moved, at_least(1 + 2));
+            assert_eq!(trash.deleted, at_least(4 + 8));
+            assert_eq!(permanent.moved, at_least(1));
+            assert_eq!(permanent.deleted, at_least(2 + 4 + 8));
             let counts = trash.counts;
             assert_eq!(
                 [counts.moved, counts.emptied, counts.deleted, counts.tool_done, counts.skipped, counts.failed],
                 [1; 6]
             );
-            assert_eq!(counts.not_reached, 1);
+            assert_eq!((counts.not_reached, counts.partly), (1, 2));
             assert_eq!(serde_json::to_value(counts).unwrap()["toolDone"], 1);
             assert_eq!(trash.ended, Ended::Completed);
             assert_eq!(trash.measured, None);
@@ -949,6 +1099,8 @@ mod tests {
                     RecordedOutcome::Skipped { reason: SkipCode::Grown },
                     RecordedOutcome::Failed { status: Some(125) },
                     RecordedOutcome::NotReached,
+                    RecordedOutcome::PartlyDeleted { gone: 12_400 },
+                    RecordedOutcome::PartlyMoved { gone: 3 },
                 ]
             );
         }
@@ -967,6 +1119,14 @@ mod tests {
         fn texts_follow_the_kind() {
             assert_eq!(ItemOutcome::Moved.text().key().as_str(), "core.cleanup.outcome.moved");
             assert_eq!(RecordedOutcome::Unknown.text().key().as_str(), "core.cleanup.outcome.unknown");
+            assert_eq!(
+                ItemOutcome::PartlyDeleted { gone: 1 }.text().key().as_str(),
+                "core.cleanup.outcome.partly-deleted"
+            );
+            assert_eq!(
+                RecordedOutcome::PartlyMoved { gone: 1 }.text().key().as_str(),
+                "core.cleanup.outcome.partly-moved"
+            );
             assert_eq!(SkipReason::Grown.text().key().as_str(), "core.cleanup.skip.grown");
             assert_eq!(SkipCode::NoTrash.how_key().unwrap().as_str(), "core.cleanup.skip.no-trash.how");
         }

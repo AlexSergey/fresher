@@ -10,6 +10,10 @@ import {
   DELETED_DETAIL,
   INTERRUPTED_DETAIL,
   MOVED_DETAIL,
+  ONE_ITEM_PLAN,
+  PARTLY_DELETED_DETAIL,
+  PARTLY_MOVED_DETAIL,
+  reportOf,
   STOPPED_REPORT,
 } from '../../test/cleanup-plan';
 import { DEMO_DICTIONARY } from '../../test/demo-scan';
@@ -69,6 +73,37 @@ describe('CleanupItemRow', () => {
       expect(screen.queryByRole('button', { name: 'Put back' })).toBeNull();
     });
 
+    it('an item deleted in part says so and offers no put back', () => {
+      renderItem(PARTLY_DELETED_DETAIL.items[0] as CleanupItemView);
+
+      expect(screen.getByRole('listitem')).toHaveTextContent(
+        'Stopped part way: some of it was deleted permanently, the rest stayed.',
+      );
+      expect(screen.queryByRole('button', { name: 'Put back' })).toBeNull();
+    });
+
+    it('an item that went in part shows no size: the one it had before would read as what was freed', () => {
+      const partly = [PARTLY_DELETED_DETAIL.items[0], PARTLY_MOVED_DETAIL.items[1]] as readonly CleanupItemView[];
+
+      for (const item of partly) {
+        const { unmount } = render(
+          <div role="list">
+            <CleanupItemRow item={item} />
+          </div>,
+        );
+
+        expect(item.sizes.allocated).toBeGreaterThan(0);
+        expect(screen.getByRole('listitem')).not.toHaveTextContent(/\d (?:bytes|KB|MB|GB)/u);
+        unmount();
+      }
+    });
+
+    it('an item moved in part never says only that it is in the Trash', () => {
+      renderItem(PARTLY_MOVED_DETAIL.items[1] as CleanupItemView);
+
+      expect(screen.getByRole('listitem')).not.toHaveTextContent('In the Trash.');
+    });
+
     it('a skipped item shows why, without the instruction it did not keep', () => {
       renderItem({ ...MOVED_ITEM, outcome: { kind: 'skipped', reason: 'in-use' }, trash: null });
 
@@ -83,9 +118,32 @@ describe('CleanupItemRow', () => {
       renderItem(MOVED_ITEM, null, onPutBack);
 
       expect(screen.getByRole('listitem')).toHaveTextContent('editor-cache');
+      expect(screen.getByRole('listitem')).toHaveTextContent('1.5 GB');
       fireEvent.click(screen.getByRole('button', { name: 'Put back' }));
 
       expect(onPutBack).toHaveBeenCalledOnce();
+    });
+
+    it('an item moved in part says so and offers put back while a part of it is in the Trash', () => {
+      const onPutBack = vi.fn();
+      renderItem(PARTLY_MOVED_DETAIL.items[1] as CleanupItemView, null, onPutBack);
+
+      expect(screen.getByRole('listitem')).toHaveTextContent(
+        'Stopped part way: some of it went to the Trash, the rest stayed.',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Put back' }));
+
+      expect(onPutBack).toHaveBeenCalledOnce();
+    });
+
+    it('an item moved in part and put back says where it is', () => {
+      renderItem({
+        ...(PARTLY_MOVED_DETAIL.items[1] as CleanupItemView),
+        putBack: { kind: 'put-back' },
+        trash: null,
+      });
+
+      expect(screen.getByRole('listitem')).toHaveTextContent('Put back where it was.');
     });
 
     it('an item put back says where it is', () => {
@@ -121,6 +179,25 @@ describe('CleanupRow', () => {
         expect.stringContaining('No longer in the Trash'),
       ]);
       unmount();
+    });
+
+    it('a cleanup of which only a part of an item went shows no size, never 0 bytes', () => {
+      const row = openRowOf(PARTLY_DELETED_DETAIL.summary);
+
+      expect(row).toHaveTextContent('—Size not known');
+      expect(row).not.toHaveTextContent('bytes');
+    });
+
+    it('a cleanup of which one item went in part shows the size of the others as a lower bound', () => {
+      const row = openRowOf(PARTLY_MOVED_DETAIL.summary);
+
+      expect(row).toHaveTextContent('1.5 GB+at least 1.5 GB');
+    });
+
+    it('a cleanup that removed nothing at all still shows 0 bytes', () => {
+      const none = reportOf(ONE_ITEM_PLAN, { ended: 'cancelled', outcomes: [{ kind: 'not-reached' }] });
+
+      expect(openRowOf(cleanupSummaryOf(6, none, {}))).toHaveTextContent('0 bytes');
     });
 
     it('a cleanup nothing was put back from does not say put back', () => {

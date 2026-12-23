@@ -82,8 +82,10 @@ mod negative {
     #[test]
     fn a_cleanup_with_no_failed_item_keeps_nothing() {
         let (_, keeper) = keeper();
+        let stopped = [ItemOutcome::PartlyDeleted { gone: 9 }, ItemOutcome::PartlyMoved { gone: 2 }];
 
         cleanup(&keeper, vec![ItemOutcome::Skipped { reason: SkipReason::Vanished }, ItemOutcome::Moved]);
+        cleanup(&keeper, stopped.to_vec());
 
         assert_eq!(keeper.snapshot(), RecentProblems::default());
     }
@@ -260,6 +262,16 @@ mod positive {
         cleanup(&keeper, failed(std::slice::from_ref(&partly)));
 
         assert_eq!(keeper.snapshot().problems[0].text, partly.text());
+    }
+
+    #[test]
+    fn a_delete_refused_part_way_is_a_problem() {
+        let (_, keeper) = keeper();
+
+        cleanup(&keeper, failed(&[Failure::DeletePartlyFailed]));
+
+        let failure = FailureKind::DeletePartlyFailed;
+        assert_eq!(kinds(&keeper.snapshot()), vec![ProblemKind::CleanupFailed { failure, count: 1 }]);
     }
 
     #[test]

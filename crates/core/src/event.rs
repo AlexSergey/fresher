@@ -4,8 +4,8 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::{
-    AccessStatus, ByteSize, Capability, CleanupId, CleanupReport, Coverage, Finding, FindingId, Insight, ItemReport,
-    LeftOutCount, Method, ModuleId, ScanId, SettingKey, SettingValue, Text, TextKey,
+    AccessStatus, ByteSize, Capability, CleanupId, CleanupReport, Coverage, Finding, FindingId, Insight, ItemProgress,
+    ItemReport, LeftOutCount, Method, ModuleId, ScanId, SettingKey, SettingValue, Text, TextKey,
 };
 
 /// Something that happened; a discriminated union on `type` in TypeScript.
@@ -75,6 +75,12 @@ pub enum Event {
         cleanup: CleanupId,
         done: u32,
         items: Vec<ItemReport>,
+    },
+    /// The item in hand has been in hand for long: at most once a second, only once it has been in hand for 5
+    /// seconds, never after its own end.
+    CleanupProgress {
+        cleanup: CleanupId,
+        item: ItemProgress,
     },
     CleanupFinished {
         cleanup: CleanupId,
@@ -342,6 +348,7 @@ mod tests {
                 "access-changed",
                 "cleanup-started",
                 "cleanup-items",
+                "cleanup-progress",
                 "cleanup-finished",
                 "findings-removed",
                 "quit-requested",

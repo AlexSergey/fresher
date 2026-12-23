@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 
 import type { VirtualRowProps } from '../../design/data/virtual-list/virtual-list';
-import type { CleanupItemView, CleanupSummary, PutBackOutcome } from '../../ipc/bindings.generated';
+import type { CleanupItemView, CleanupSummary, PutBackOutcome, Sizes } from '../../ipc/bindings.generated';
 
 import { ListRow } from '../../design/data/list-row/list-row';
 import { SizeText } from '../../design/data/size-text/size-text';
@@ -60,10 +60,17 @@ const stateOf = (summary: CleanupSummary): string => {
     : t('ui.cleanup-row.state.in-trash', { count: { kind: 'count', value: summary.inTrash }, total });
 };
 
+// The size of what a cleanup removed. Only a part of an item went and nothing else: "at least 0 bytes" says nothing, so
+// the size is not known.
+const sizesOf = ({ deleted, method, moved }: CleanupSummary): Sizes => {
+  const sizes = method === 'trash' ? moved : deleted;
+
+  return sizes.allocated === 0 && sizes.completeness === 'partial' ? { ...sizes, completeness: 'unknown' } : sizes;
+};
+
 // One cleanup of the history: its date, how it went, how many items, where they are now and its size. Opens it.
 export const CleanupRow = ({ onOpen, summary }: CleanupRowProps): JSX.Element => {
   const count = { count: { kind: 'count', value: summary.count } } as const;
-  const sizes = summary.method === 'trash' ? summary.moved : summary.deleted;
 
   return (
     <li className={styles.cleanup}>
@@ -78,7 +85,7 @@ export const CleanupRow = ({ onOpen, summary }: CleanupRowProps): JSX.Element =>
           {stateOf(summary)}
         </span>
         <span className={styles.size}>
-          <SizeText {...honestSize(sizes)} />
+          <SizeText {...honestSize(sizesOf(summary))} />
         </span>
         <Icon icon={ChevronRight} />
       </button>
@@ -89,12 +96,17 @@ export const CleanupRow = ({ onOpen, summary }: CleanupRowProps): JSX.Element =>
 const putBackText = (outcome: PutBackOutcome): string =>
   tText({ args: {}, key: `core.cleanup.put-back.${outcome.kind}` });
 
-// What became of an item: where it is now for one moved to the Trash, else its outcome or why it was skipped.
+// The cleanup stopped after some of the item went: the history keeps its size before that, not how much went.
+const wentInPart = (item: CleanupItemView): boolean =>
+  item.outcome.kind === 'partly-deleted' || item.outcome.kind === 'partly-moved';
+
+// What became of an item: that it went in part, also while that part is in the Trash; where it is now for one moved
+// there; else its outcome or why it was skipped.
 const outcomeOf = (item: CleanupItemView): string => {
   if (item.putBack !== null) {
     return putBackText(item.putBack);
   }
-  if (item.trash !== null) {
+  if (item.trash !== null && !wentInPart(item)) {
     return tText({ args: {}, key: `core.cleanup.trash.${item.trash}` });
   }
 
@@ -107,8 +119,8 @@ const outcomeOf = (item: CleanupItemView): string => {
 const titleOf = (item: CleanupItemView): string =>
   item.path?.split('/').findLast((name) => name !== '') ?? tText({ args: {}, key: `${item.category}.name` });
 
-// One item of a past cleanup: its name, its category and what became of it, its size, and Put back while it is in
-// the Trash.
+// One item of a past cleanup: its name, its category and what became of it, its size (none for one that went in part:
+// it would read as what was freed), and Put back while it is in the Trash.
 export const CleanupItemRow = ({ item, onPutBack, putBack = null, ...row }: CleanupItemRowProps): JSX.Element => {
   const title = titleOf(item);
 
@@ -120,9 +132,11 @@ export const CleanupItemRow = ({ item, onPutBack, putBack = null, ...row }: Clea
       title={title}
       trailing={
         <>
-          <span className={styles.size}>
-            <SizeText {...honestSize(item.sizes)} />
-          </span>
+          {wentInPart(item) ? null : (
+            <span className={styles.size}>
+              <SizeText {...honestSize(item.sizes)} />
+            </span>
+          )}
           {item.trash === 'in-trash' && putBack === null && onPutBack !== undefined ? (
             <Button onClick={onPutBack} size="small">
               {t('ui.cleanup-row.put-back')}

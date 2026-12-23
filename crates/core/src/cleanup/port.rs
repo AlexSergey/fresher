@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use crate::cleanup::{
-    CleanupId, ConfirmedPlan, Ended, ItemIdentity, ItemOutcome, ItemRecord, ItemReport, PlanItem, Protection,
-    PutBackOutcome, SkipReason, TrashState,
+    CleanupId, ConfirmedPlan, Ended, ItemIdentity, ItemOutcome, ItemProgress, ItemRecord, ItemReport, PlanItem,
+    Protection, PutBackOutcome, SkipReason, TrashState,
 };
 use crate::{AccessStatus, CancelToken, FindingId, GuardedPlace, Sizes};
 
@@ -19,12 +19,17 @@ pub trait Cleaner: Send + Sync {
 
     /// Acts on the items of `plan`, one at a time in plan order: the checks again right before each item, then its
     /// removal; `out` gets each item's end before the next one starts. Once `cancel` is set, every item not started
-    /// ends `NotReached`. Answers `Completed` or `Cancelled`. The plan is taken by value: it runs once.
+    /// ends `NotReached`, and the item in hand may stop between two of its entries or parts and end `PartlyDeleted`
+    /// or `PartlyMoved`. Answers `Completed` or `Cancelled`. The plan is taken by value: it runs once.
+    ///
+    /// `progress` gets what there is to tell of an item long in hand, never after that item's end. It is called from
+    /// another thread than `out` and may only publish: it must not call back into the cleaner.
     fn execute(
         &self,
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended;
 

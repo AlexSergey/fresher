@@ -6,9 +6,10 @@ use std::sync::Mutex;
 
 use fresher_core::{
     Action, BeginRecord, CancelToken, Cleaner, CleanupContext, CleanupId, CleanupJournal, ConfirmedPlan, Depth,
-    EndRecord, Ended, EntryKind, Failure, FindingId, ItemDone, ItemIdentity, ItemOutcome, ItemRecord, JournalError,
-    JournalPage, JournalProblem, JournalState, Method, OpenFiles, OpenFilesError, OpenSet, PartlyWay, PlanItem,
-    PutBackOutcome, PutBackRecord, RecordedCleanup, Rehearsal, SkipReason, Timestamp, TrashState, TrashedItem,
+    EndRecord, Ended, EntryKind, Failure, FindingId, ItemDone, ItemIdentity, ItemOutcome, ItemProgress, ItemRecord,
+    JournalError, JournalPage, JournalProblem, JournalState, Method, OpenFiles, OpenFilesError, OpenSet, PartlyWay,
+    PlanItem, PutBackOutcome, PutBackRecord, RecordedCleanup, Rehearsal, SkipReason, Timestamp, TrashState,
+    TrashedItem,
 };
 
 use crate::fakes::lock;
@@ -208,6 +209,7 @@ pub struct FakeCleaner {
     refused_parts: HashMap<FindingId, PathBuf>,
     outcomes: HashMap<FindingId, ItemOutcome>,
     partly: HashMap<FindingId, u32>,
+    telling: HashMap<FindingId, Vec<ItemProgress>>,
     unknown_landings: HashMap<FindingId, u32>,
     elsewhere: HashMap<FindingId, u32>,
     states: Mutex<HashMap<PathBuf, TrashState>>,
@@ -242,15 +244,26 @@ impl FakeCleaner {
         self
     }
 
-    /// `finding` ends as `outcome` when executed.
+    /// `finding` ends as `outcome` when executed. `PartlyMoved` puts its `gone` parts in the Trash: the first paths of
+    /// an item of several (or as many as [`FakeCleaner::partly`] says), or entries `0`, `1`… of a folder being emptied,
+    /// landed at `/fake-trash/<index>-<entry>`.
     #[must_use]
     pub fn ending(mut self, finding: FindingId, outcome: ItemOutcome) -> Self {
         self.outcomes.insert(finding, outcome);
         self
     }
 
+    /// An execution calls `progress` with each of `told`, in order, before `finding` ends; an item it does not reach
+    /// tells nothing.
+    #[must_use]
+    pub fn telling(mut self, finding: FindingId, told: Vec<ItemProgress>) -> Self {
+        self.telling.insert(finding, told);
+        self
+    }
+
     /// Only the first `done` parts of `finding`, an item of several paths, go to the Trash: it ends `Failed` with
-    /// `Partly`, those parts trashed.
+    /// `Partly`, those parts trashed; with an outcome of its own set by [`FakeCleaner::ending`], it ends as that says and
+    /// `done` whole parts went.
     #[must_use]
     pub fn partly(mut self, finding: FindingId, done: u32) -> Self {
         self.partly.insert(finding, done);
@@ -351,31 +364,47 @@ impl FakeCleaner {
         };
         let went = match (&outcome, partly) {
             (ItemOutcome::Moved, _) => parts.len(),
-            (ItemOutcome::Failed { .. }, Some(done)) => usize::try_from(done).unwrap_or(usize::MAX),
+            (
+                ItemOutcome::Failed { .. } | ItemOutcome::PartlyMoved { .. } | ItemOutcome::PartlyDeleted { .. },
+                Some(done),
+            ) => usize::try_from(done).unwrap_or(usize::MAX),
+            (ItemOutcome::PartlyMoved { gone }, None) if !parts.is_empty() => {
+                usize::try_from(*gone).unwrap_or(usize::MAX)
+            }
             _ => 0,
         };
         let unknown = self.unknown_landings.get(&item.finding()).copied();
         let elsewhere = self.elsewhere.get(&item.finding()).copied().filter(|_| partly.is_some());
         let trashed = match (&outcome, path, Self::identity(item)) {
-            (ItemOutcome::Moved | ItemOutcome::Failed { .. }, Some(_), Some(_)) if !parts.is_empty() => item
-                .action()
-                .parts()
-                .iter()
-                .zip(parts)
-                .zip(0_u32..)
-                .filter(|&(_, part)| usize::try_from(part).is_ok_and(|part| part < went) || Some(part) == elsewhere)
-                .filter(|&(_, part)| Some(part) != unknown)
-                .map(|((original, identity), part)| TrashedItem {
-                    original: original.clone(),
-                    landed: Path::new("/fake-trash").join(format!("{index}-{part}")),
-                    identity,
-                })
-                .collect(),
+            (ItemOutcome::Moved | ItemOutcome::Failed { .. } | ItemOutcome::PartlyMoved { .. }, Some(_), Some(_))
+                if !parts.is_empty() =>
+            {
+                item.action()
+                    .parts()
+                    .iter()
+                    .zip(parts)
+                    .zip(0_u32..)
+                    .filter(|&(_, part)| usize::try_from(part).is_ok_and(|part| part < went) || Some(part) == elsewhere)
+                    .filter(|&(_, part)| Some(part) != unknown)
+                    .map(|((original, identity), part)| TrashedItem {
+                        original: original.clone(),
+                        landed: Path::new("/fake-trash").join(format!("{index}-{part}")),
+                        identity,
+                    })
+                    .collect()
+            }
             (ItemOutcome::Moved, Some(original), Some(identity)) => vec![TrashedItem {
                 original: original.to_path_buf(),
                 landed: Path::new("/fake-trash").join(index.to_string()),
                 identity,
             }],
+            (ItemOutcome::PartlyMoved { gone }, Some(folder), Some(identity)) => (0..*gone)
+                .map(|entry| TrashedItem {
+                    original: folder.join(entry.to_string()),
+                    landed: Path::new("/fake-trash").join(format!("{index}-{entry}")),
+                    identity,
+                })
+                .collect(),
             _ => Vec::new(),
         };
         let status = path.is_none().then_some(i32::from(!matches!(outcome, ItemOutcome::ToolDone)));
@@ -413,6 +442,7 @@ impl Cleaner for FakeCleaner {
         plan: ConfirmedPlan,
         _cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
         let method = plan.method();
@@ -430,6 +460,9 @@ impl Cleaner for FakeCleaner {
                 };
                 out(rest);
             } else {
+                for told in self.telling.get(&item.finding()).into_iter().flatten() {
+                    progress(*told);
+                }
                 out(self.done(index, item, method));
             }
         }
@@ -455,9 +488,13 @@ impl Cleaner for FakeCleaner {
 mod tests {
     use fresher_core::{
         AccessStatus, ByteSize, CategoryDescriptor, CategoryId, CleanupContext, CleanupPlan, Confirmation,
-        ConfirmedPlan, DangerLevel, Finding, FindingId, ModuleId, NewFinding, Parts, PlanId, PlanItem, Protection,
-        Removability, Removal, ScanId, Sizes, Subject, Text, TextKey, Timestamp,
+        ConfirmedPlan, DangerLevel, Finding, FindingId, ItemProgress, ItemStage, ModuleId, NewFinding, Parts, PlanId,
+        PlanItem, Protection, Removability, Removal, ScanId, Sizes, Subject, Text, TextKey, Timestamp,
     };
+
+    fn told(index: u32, stage: ItemStage) -> ItemProgress {
+        ItemProgress { index, seconds: 5, stage }
+    }
 
     fn finding(id: u32) -> Finding {
         let demo = ModuleId::new("demo").unwrap();
@@ -518,13 +555,16 @@ mod tests {
 
     mod negative {
         use std::path::PathBuf;
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        use fresher_core::ItemStage;
 
         use fresher_core::{
             BeginRecord, CancelToken, Cleaner, CleanupJournal, Ended, FindingId, ItemOutcome, JournalError,
             JournalState, OpenFiles, Rehearsal, SkipReason, Timestamp,
         };
 
-        use super::{confirmed, items, together, with_context};
+        use super::{confirmed, items, together, told, with_context};
         use crate::{FakeCleaner, FakeOpenFiles, MemoryCleanupJournal};
 
         #[test]
@@ -574,6 +614,33 @@ mod tests {
         }
 
         #[test]
+        fn a_fake_told_nothing_never_calls_progress() {
+            let cleaner = FakeCleaner::default();
+            let calls = AtomicU32::new(0);
+            let progress = |_| {
+                calls.fetch_add(1, Ordering::Relaxed);
+            };
+
+            with_context(|cx| cleaner.execute(confirmed("trash"), cx, &CancelToken::new(), &progress, &mut |_| {}));
+
+            assert_eq!(calls.load(Ordering::Relaxed), 0);
+        }
+
+        #[test]
+        fn a_cancelled_fake_tells_nothing_of_an_item_it_does_not_reach() {
+            let cleaner = FakeCleaner::default().telling(items()[1].finding(), vec![told(1, ItemStage::Moving)]);
+            let cancel = CancelToken::new();
+            let calls = AtomicU32::new(0);
+            let progress = |_| {
+                calls.fetch_add(1, Ordering::Relaxed);
+            };
+
+            with_context(|cx| cleaner.execute(confirmed("trash"), cx, &cancel, &progress, &mut |_| cancel.cancel()));
+
+            assert_eq!(calls.load(Ordering::Relaxed), 0);
+        }
+
+        #[test]
         fn a_skip_is_scripted_and_a_cancel_reaches_nothing() {
             let cleaner = FakeCleaner::default().skipping(FindingId::new(2), SkipReason::Grown);
             let cancel = CancelToken::new();
@@ -582,7 +649,7 @@ mod tests {
 
             let rehearsal = with_context(|cx| cleaner.rehearse(&[], &items(), cx, fresher_core::Depth::Quick));
             let ended = with_context(|cx| {
-                cleaner.execute(confirmed("trash"), cx, &cancel, &mut |done| outcomes.push(done.outcome))
+                cleaner.execute(confirmed("trash"), cx, &cancel, &|_| {}, &mut |done| outcomes.push(done.outcome))
             });
 
             assert_eq!(rehearsal[1], Rehearsal::Skipped(SkipReason::Grown));
@@ -593,14 +660,40 @@ mod tests {
 
     mod positive {
         use std::path::{Path, PathBuf};
+        use std::sync::Mutex;
 
         use fresher_core::{
             BeginRecord, CancelToken, Cleaner, CleanupJournal, Depth, EndRecord, Ended, Failure, FindingId,
-            ItemOutcome, Method, OpenFiles, PartlyWay, PutBackOutcome, PutBackRecord, Rehearsal, Timestamp, TrashState,
+            ItemOutcome, ItemProgress, ItemStage, Method, OpenFiles, PartlyWay, PutBackOutcome, PutBackRecord,
+            Rehearsal, Timestamp, TrashState,
         };
 
-        use super::{confirmed, items, together, with_context};
+        use super::{confirmed, items, together, told, with_context};
         use crate::{FakeCleaner, FakeOpenFiles, MemoryCleanupJournal};
+
+        #[test]
+        fn the_fake_cleaner_tells_of_an_item_before_its_end() {
+            let second = items()[1].finding();
+            let script = vec![told(1, ItemStage::Checking), told(1, ItemStage::Deleting { gone: 1, of: 2 })];
+            let cleaner = FakeCleaner::default().telling(second, script.clone());
+            let heard = Mutex::new(Vec::new());
+            let progress = |item: ItemProgress| heard.lock().unwrap().push(format!("told {:?}", item.stage));
+
+            with_context(|cx| {
+                cleaner.execute(confirmed("trash"), cx, &CancelToken::new(), &progress, &mut |done| {
+                    heard.lock().unwrap().push(format!("end {}", done.index));
+                })
+            });
+
+            let expected = [
+                "end 0".to_owned(),
+                format!("told {:?}", script[0].stage),
+                format!("told {:?}", script[1].stage),
+                "end 1".to_owned(),
+                "end 2".to_owned(),
+            ];
+            assert_eq!(*heard.lock().unwrap(), expected);
+        }
 
         #[test]
         fn the_fake_cleaner_rehearses_and_moves_a_together_item_part_by_part() {
@@ -625,7 +718,9 @@ mod tests {
             let rehearsal = with_context(|cx| cleaner.rehearse(&[], std::slice::from_ref(&item), cx, Depth::Full));
             let Rehearsal::PassedTogether(identities) = rehearsal[0].clone() else { unreachable!("{rehearsal:?}") };
             let confirmed = plan.confirm(&echo, Timestamp::from_secs(1)).unwrap();
-            with_context(|cx| cleaner.execute(confirmed, cx, &CancelToken::new(), &mut |item| done.push(item)));
+            with_context(|cx| {
+                cleaner.execute(confirmed, cx, &CancelToken::new(), &|_| {}, &mut |item| done.push(item))
+            });
 
             assert_eq!(identities.len(), 2);
             assert_ne!(identities[0], identities[1]);
@@ -650,7 +745,7 @@ mod tests {
             let mut done = Vec::new();
 
             let ended = with_context(|cx| {
-                cleaner.execute(confirmed("permanent"), cx, &CancelToken::new(), &mut |item| done.push(item))
+                cleaner.execute(confirmed("permanent"), cx, &CancelToken::new(), &|_| {}, &mut |item| done.push(item))
             });
 
             assert_eq!(ended, Ended::Completed);
@@ -671,7 +766,7 @@ mod tests {
 
             let rehearsal = with_context(|cx| cleaner.rehearse(&[], &items(), cx, Depth::Full));
             with_context(|cx| {
-                cleaner.execute(confirmed("trash"), cx, &CancelToken::new(), &mut |item| done.push(item))
+                cleaner.execute(confirmed("trash"), cx, &CancelToken::new(), &|_| {}, &mut |item| done.push(item))
             });
 
             assert!(matches!(rehearsal[0], Rehearsal::Passed(Some(_))));
@@ -703,7 +798,9 @@ mod tests {
                 .unwrap();
                 let mut done = Vec::new();
                 let confirmed = plan.confirm(&echo, Timestamp::from_secs(1)).unwrap();
-                with_context(|cx| cleaner.execute(confirmed, cx, &CancelToken::new(), &mut |item| done.push(item)));
+                with_context(|cx| {
+                    cleaner.execute(confirmed, cx, &CancelToken::new(), &|_| {}, &mut |item| done.push(item))
+                });
                 done.remove(0)
             };
             let landed = |done: &fresher_core::ItemDone| -> Vec<PathBuf> {
@@ -712,6 +809,10 @@ mod tests {
 
             let partly = execute(&FakeCleaner::default().partly(FindingId::new(4), 1));
             let unknown = execute(&FakeCleaner::default().landing_unknown(FindingId::new(4), 1));
+            let stopped = |outcome| FakeCleaner::default().ending(FindingId::new(4), outcome);
+            let stopped_moving = execute(&stopped(ItemOutcome::PartlyMoved { gone: 1 }));
+            let deleting = stopped(ItemOutcome::PartlyDeleted { gone: 9 }).partly(FindingId::new(4), 1);
+            let stopped_deleting = execute(&deleting);
 
             assert_eq!(
                 partly.outcome,
@@ -720,6 +821,13 @@ mod tests {
             assert_eq!((landed(&partly), partly.went), (vec![PathBuf::from("/fake-trash/0-0")], Some(1)));
             assert_eq!(unknown.outcome, ItemOutcome::Moved);
             assert_eq!((landed(&unknown), unknown.went), (vec![PathBuf::from("/fake-trash/0-0")], Some(2)));
+            assert_eq!(stopped_moving.outcome, ItemOutcome::PartlyMoved { gone: 1 });
+            assert_eq!(
+                (landed(&stopped_moving), stopped_moving.went),
+                (vec![PathBuf::from("/fake-trash/0-0")], Some(1))
+            );
+            assert_eq!(stopped_deleting.outcome, ItemOutcome::PartlyDeleted { gone: 9 });
+            assert_eq!((landed(&stopped_deleting), stopped_deleting.went), (vec![], Some(1)));
         }
 
         #[test]
@@ -731,7 +839,9 @@ mod tests {
 
             let id = journal.begin(&begin).unwrap();
             with_context(|cx| {
-                cleaner.execute(plan, cx, &CancelToken::new(), &mut |done| journal.item(&done.record(id)).unwrap());
+                cleaner.execute(plan, cx, &CancelToken::new(), &|_| {}, &mut |done| {
+                    journal.item(&done.record(id)).unwrap();
+                });
             });
             journal.sync().unwrap();
             let end = EndRecord { cleanup: id, at: Timestamp::from_secs(2), ended: Ended::Completed, space: vec![] };

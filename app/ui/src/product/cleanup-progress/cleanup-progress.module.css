@@ -1,12 +1,14 @@
 /*
  * A cleanup under way. Static by the safety rule: the bar's fill jumps to each value instead of gliding, and nothing
- * else here moves.
+ * else here moves. The line about the item in hand keeps the height of its longest text (about 565 px on one line), so
+ * nothing moves when it comes: one line, two in a narrow or a zoomed window, three in both.
  */
 @layer components {
   .progress {
     display: grid;
     padding: var(--space-6);
     gap: var(--space-3);
+    container: cleanup / inline-size;
   }
 
   .progress [role='progressbar'] > * {
@@ -27,6 +29,25 @@
     color: var(--text-secondary);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .item {
+    min-height: var(--type-body-line);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--type-body-line);
+  }
+
+  @container cleanup (max-width: 619px) {
+    .item {
+      min-height: calc(2 * var(--type-body-line));
+    }
+  }
+
+  @container cleanup (max-width: 339px) {
+    .item {
+      min-height: calc(3 * var(--type-body-line));
+    }
   }
 
   .actions {

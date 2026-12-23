@@ -4,21 +4,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use fresher_core::{FormatVersion, StoreError};
+use fresher_core::{
+    BeginRecord, CleanupId, EndRecord, Ended, FormatVersion, ItemRecord, Method, PutBackOutcome, PutBackRecord,
+    RecordedCleanup, RecordedOutcome, SkipCode, StoreError,
+};
 use serde_json::Value;
 use tempfile::TempDir;
 
 use super::read::Format;
-use super::records::VERSION;
+use super::records::{VERSION, sample};
 use super::rotate::JOURNAL_GENERATION;
-use super::{FileCleanupJournal, items_of_several_paths};
+use super::{FileCleanupJournal, items_of_several_paths, partly_removed_items};
 use crate::DataFolder;
 use crate::migrate::Migration;
 
-/// The migrations of a build that writes version 3: this build's, then one of the tests.
-const TO_VERSION_3: &[Migration] = &[items_of_several_paths, mark_categories];
+/// The migrations of a build that writes version 4: this build's, then one of the tests.
+const TO_VERSION_4: &[Migration] = &[items_of_several_paths, partly_removed_items, mark_categories];
 
-pub(super) const HEADER: &str = "{\"format\":\"cleanup-journal\",\"version\":2}\n";
+pub(super) const HEADER: &str = "{\"format\":\"cleanup-journal\",\"version\":3}\n";
 
 pub(super) struct Folder {
     root: TempDir,
@@ -33,9 +36,9 @@ impl Folder {
         FileCleanupJournal::open(&DataFolder::open(self.root.path()).unwrap())
     }
 
-    /// The journal of a build that writes version 3, with this build's migration and one more of the tests.
-    pub(super) fn journal_at_version_3(&self) -> FileCleanupJournal {
-        let format = Format { version: FormatVersion::new(3), migrations: TO_VERSION_3 };
+    /// The journal of a build that writes version 4, with this build's migrations and one more of the tests.
+    pub(super) fn journal_at_version_4(&self) -> FileCleanupJournal {
+        let format = Format { version: FormatVersion::new(4), migrations: TO_VERSION_4 };
         FileCleanupJournal::with_format(&DataFolder::open(self.root.path()).unwrap(), format, JOURNAL_GENERATION)
     }
 
@@ -80,7 +83,70 @@ pub(super) fn fixture() -> Vec<u8> {
     fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/journal/v1.jsonl")).unwrap()
 }
 
-/// A migration from version 2 to 3 for the tests: every item's category gets a prefix.
+/// The version 2 file kept as a golden, as the last build of version 2 wrote it: the records of [`every_kind`].
+fn fixture_of_version_2() -> Vec<u8> {
+    fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/journal/v2.jsonl")).unwrap()
+}
+
+/// Four cleanups (completed, cancelled, stopped, interrupted) with every outcome of version 2, an item of several
+/// paths, and every end of a put back.
+fn every_kind() -> Vec<RecordedCleanup> {
+    let id = CleanupId::new;
+    let outcomes = [
+        RecordedOutcome::Deleted,
+        RecordedOutcome::ToolDone,
+        RecordedOutcome::Skipped { reason: SkipCode::InUse },
+        RecordedOutcome::Failed { status: Some(1) },
+        RecordedOutcome::Failed { status: None },
+        RecordedOutcome::NotReached,
+        RecordedOutcome::Unknown,
+    ];
+    let emptied = ItemRecord { outcome: RecordedOutcome::Emptied { moved: 1, skipped: 2 }, ..sample::moved(id(1), 2) };
+    let others = (3..).zip(outcomes).map(|(index, outcome)| ItemRecord { outcome, ..sample::skipped(id(1), index) });
+    let put_backs = [
+        PutBackOutcome::Occupied,
+        PutBackOutcome::NoParent,
+        PutBackOutcome::Failed,
+        PutBackOutcome::Refused { reason: SkipCode::Protected },
+        PutBackOutcome::Gone,
+        PutBackOutcome::Replaced,
+        PutBackOutcome::NotTrashed,
+        PutBackOutcome::PutBack,
+    ];
+    let mut put_backs: Vec<PutBackRecord> =
+        put_backs.into_iter().map(|outcome| sample::put_back(id(1), 1, outcome)).collect();
+    put_backs.push(PutBackRecord { back: vec![2, 1], ..sample::put_back(id(1), 0, PutBackOutcome::Occupied) });
+    let ended = |cleanup, ended| Some(EndRecord { ended, ..sample::end(cleanup) });
+    vec![
+        RecordedCleanup {
+            cleanup: id(1),
+            begin: sample::together(10),
+            items: [sample::moved_together(id(1), 0), sample::moved(id(1), 1), emptied]
+                .into_iter()
+                .chain(others)
+                .collect(),
+            end: ended(id(1), Ended::Completed),
+            put_backs,
+        },
+        RecordedCleanup {
+            cleanup: id(2),
+            begin: BeginRecord { method: Method::Permanent, ..sample::begin(2) },
+            items: vec![ItemRecord { outcome: RecordedOutcome::Deleted, ..sample::skipped(id(2), 0) }],
+            end: ended(id(2), Ended::Cancelled),
+            put_backs: vec![],
+        },
+        RecordedCleanup {
+            cleanup: id(3),
+            begin: sample::begin(1),
+            items: vec![sample::moved(id(3), 0)],
+            end: ended(id(3), Ended::Stopped),
+            put_backs: vec![],
+        },
+        RecordedCleanup { cleanup: id(4), begin: sample::begin(1), items: vec![], end: None, put_backs: vec![] },
+    ]
+}
+
+/// A migration from version 3 to 4 for the tests: every item's category gets a prefix.
 fn mark_categories(mut line: Value) -> Result<Value, StoreError> {
     if let Some(items) = line.get_mut("items").and_then(Value::as_array_mut) {
         for item in items {
@@ -109,7 +175,7 @@ mod negative {
         CleanupId, CleanupJournal, Ended, JournalError, JournalProblem, JournalState, RecordedOutcome, Timestamp,
     };
 
-    use super::{Folder, HEADER, append, fixture, syncs};
+    use super::{Folder, HEADER, append, every_kind, fixture, fixture_of_version_2, syncs};
     use crate::journal::MIGRATIONS;
     use crate::journal::records::{VERSION, sample};
 
@@ -220,14 +286,14 @@ mod negative {
     }
 
     #[test]
-    fn a_newer_version_than_two_is_read_only() {
+    fn a_newer_version_than_three_is_read_only() {
         let folder = Folder::new();
         let written = folder.journal();
         for _ in 0..3 {
             written.begin(&sample::together(2)).unwrap();
         }
         drop(written);
-        let text = folder.text().replacen("\"version\":2", "\"version\":3", 1);
+        let text = folder.text().replacen("\"version\":3", "\"version\":4", 1);
         fs::write(folder.current(), &text).unwrap();
         let journal = folder.journal();
 
@@ -237,6 +303,26 @@ mod negative {
         assert_eq!(journal.sync(), Err(JournalError::ReadOnly));
         assert_eq!(folder.text(), text);
         assert_eq!(journal.cleanups(0, 10).unwrap().total, 3, "what can be read is read");
+    }
+
+    #[test]
+    fn the_first_begin_leaves_a_version_2_file_byte_for_byte_as_the_previous_generation() {
+        let folder = Folder::new();
+        fs::write(folder.current(), fixture_of_version_2()).unwrap();
+        let journal = folder.journal();
+        journal.since(Timestamp::from_secs(0)).unwrap();
+        assert_eq!(fs::read(folder.current()).unwrap(), fixture_of_version_2(), "opening and reading write nothing");
+        assert_eq!(folder.names(), ["cleanups.jsonl"]);
+
+        let id = journal.begin(&sample::begin(1)).unwrap();
+
+        assert_eq!(id, CleanupId::new(5), "the ids go on");
+        assert_eq!(fs::read(folder.previous()).unwrap(), fixture_of_version_2());
+        assert!(folder.text().starts_with(HEADER), "{}", folder.text());
+        assert_eq!(folder.lines().len(), 2);
+        let recorded = folder.journal().since(Timestamp::from_secs(0)).unwrap();
+        assert_eq!(recorded[..4], every_kind());
+        assert_eq!(recorded[4].cleanup, id);
     }
 
     #[test]
@@ -340,7 +426,7 @@ mod positive {
         CleanupId, CleanupJournal, Ended, JournalState, Method, PutBackOutcome, RecordedOutcome, SkipCode, Timestamp,
     };
 
-    use super::{Folder, HEADER, fixture};
+    use super::{Folder, HEADER, every_kind, fixture, fixture_of_version_2};
     use crate::journal::records::sample;
 
     #[test]
@@ -579,11 +665,63 @@ mod positive {
     }
 
     #[test]
+    fn a_version_2_file_reads_as_it_was_written() {
+        let folder = Folder::new();
+        fs::write(folder.current(), fixture_of_version_2()).unwrap();
+        let journal = folder.journal();
+
+        assert_eq!(journal.state(), JournalState::Ready);
+        assert_eq!(journal.since(Timestamp::from_secs(0)).unwrap(), every_kind());
+        let page = journal.cleanups(0, 10).unwrap();
+        assert_eq!((page.total, page.skipped), (4, 0));
+    }
+
+    #[test]
+    fn a_put_back_of_a_version_2_cleanup_is_joined_to_it() {
+        let folder = Folder::new();
+        fs::write(folder.current(), fixture_of_version_2()).unwrap();
+        let id = CleanupId::new(3);
+        let put_back = sample::put_back(id, 0, PutBackOutcome::PutBack);
+
+        folder.journal().put_back(&put_back).unwrap();
+
+        assert_eq!(fs::read(folder.previous()).unwrap(), fixture_of_version_2());
+        assert!(folder.text().starts_with(HEADER), "{}", folder.text());
+        let journal = folder.journal();
+        let recorded = journal.cleanup(id).unwrap().unwrap();
+        assert_eq!(recorded.items, every_kind()[2].items);
+        assert_eq!(recorded.put_backs, [put_back]);
+        assert_eq!(journal.begin(&sample::begin(1)).unwrap(), CleanupId::new(5));
+    }
+
+    #[test]
+    fn the_outcomes_of_an_item_that_went_in_part_round_trip() {
+        let folder = Folder::new();
+        let journal = folder.journal();
+        let id = journal.begin(&sample::together(3)).unwrap();
+        let mut moved = sample::moved_together(id, 0);
+        moved.outcome = RecordedOutcome::PartlyMoved { gone: 2 };
+        moved.trashed.truncate(2);
+        moved.went = Some(2);
+        let mut deleted = sample::skipped(id, 1);
+        deleted.outcome = RecordedOutcome::PartlyDeleted { gone: 12_400 };
+
+        journal.item(&moved).unwrap();
+        journal.item(&deleted).unwrap();
+
+        assert_eq!(folder.journal().cleanup(id).unwrap().unwrap().items, [moved, deleted]);
+        assert_eq!(
+            folder.lines()[3],
+            "{\"type\":\"item\",\"cleanup\":1,\"index\":1,\"outcome\":{\"kind\":\"partly-deleted\",\"gone\":12400},\"trashed\":[],\"went\":null}"
+        );
+    }
+
+    #[test]
     fn an_older_version_is_migrated_line_by_line() {
         let folder = Folder::new();
         fs::write(folder.current(), fixture()).unwrap();
 
-        let journal = folder.journal_at_version_3();
+        let journal = folder.journal_at_version_4();
 
         assert_eq!(journal.state(), JournalState::Ready);
         let first = journal.cleanup(CleanupId::new(1)).unwrap().unwrap();

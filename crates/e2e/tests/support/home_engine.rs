@@ -11,7 +11,7 @@ use std::sync::Arc;
 use fresher_cleaner::{CleanerPorts, DiskCleaner, Reach, SandboxFolder};
 use fresher_core::{
     Access, AutoEmpty, ByteSize, Capability, DiskSpace, HighLevel, InstalledApps, Module, Protection, RunningApps,
-    ScanPoints, SystemPorts, VolumeFacts, VolumeId,
+    ScanPoints, SystemPorts, Trash, VolumeFacts, VolumeId,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry};
 use fresher_sandbox::Sandbox;
@@ -55,6 +55,9 @@ pub(crate) struct Extras {
     /// A second Trash outside the sandbox: the fake Trash moves there instead of `home/.Trash`, and the composition
     /// names it among the Trash folders. `None`: the home's Trash only.
     pub(crate) other_trash: Option<PathBuf>,
+    /// The Trash the cleaner moves to in place of the fake one: a flow that stops a cleanup part way. `None`: the fake
+    /// Trash.
+    pub(crate) trash: Option<Arc<dyn Trash>>,
     /// The external commands' answers, shared by the modules and the cleaner; a flow keeps its handle to read the
     /// calls.
     pub(crate) commands: Arc<FakeCommandRunner>,
@@ -90,6 +93,7 @@ impl Default for Extras {
             system_ui: Arc::new(FakeSystemUi::default()),
             finder: AutoEmpty::Unknown,
             other_trash: None,
+            trash: None,
             commands: Arc::new(FakeCommandRunner::default()),
             protection: Protection::default(),
             apps: None,
@@ -169,8 +173,11 @@ pub(crate) fn engine_with(
         points: extras.points.unwrap_or_else(|| Arc::new(fresher_engine::bench::NoPoints)),
         swap: Arc::new(fresher_testing::FakeSwap::unknown()),
     };
+    let trash = extras
+        .trash
+        .unwrap_or_else(|| Arc::new(FakeTrash::new(extras.other_trash.clone().unwrap_or_else(|| sandbox.trash()))));
     let cleaner_ports = CleanerPorts {
-        trash: Arc::new(FakeTrash::new(extras.other_trash.clone().unwrap_or_else(|| sandbox.trash()))),
+        trash,
         open_files: Arc::clone(open_files) as _,
         running,
         commands,

@@ -1,11 +1,11 @@
 import { type JSX, useEffect, useId, useState } from 'react';
 
-import type { CleanupReport, ItemOutcome, Text } from '../../ipc/bindings.generated';
+import type { CleanupReport, Ended, ItemOutcome, Text } from '../../ipc/bindings.generated';
 
 import { AnimatedNumber } from '../../design/data/animated-number/animated-number';
 import { AmbientLight } from '../../design/effects/ambient-light/ambient-light';
 import { Icon } from '../../design/icons/icon';
-import { Check } from '../../design/icons/icons';
+import { Check, Square } from '../../design/icons/icons';
 import { useMotion } from '../../design/motion';
 import { Button } from '../../design/primitives/button/button';
 import { t, tText } from '../../i18n';
@@ -21,11 +21,19 @@ export type ResultSummaryProps = {
   readonly onSeeCleanup?: () => void;
   // Shows a moved item in the Trash; offered after a move to the Trash only.
   readonly onShowInTrash?: () => void;
+  // The item the cleanup stopped at after some of it went; `null` when there is none.
+  readonly partly: null | ResultPartly;
   readonly problems: readonly ResultProblem[];
   // The core's report: every figure shown is its own.
   readonly report: CleanupReport;
   // Where the moved items are, when the build says it (a sandbox's own Trash); shown after a move to the Trash only.
   readonly trashNote?: string;
+};
+
+// An item of which some went and the rest stayed, with its title as a problem has it.
+type ResultPartly = {
+  readonly outcome: Extract<ItemOutcome, { readonly kind: 'partly-deleted' | 'partly-moved' }>;
+  readonly title: null | Text;
 };
 
 // An item that was not removed: the title the confirmation showed (`null` when it is not known) and why.
@@ -34,6 +42,8 @@ type ResultProblem = {
   readonly title: null | Text;
 };
 
+const titleText = (title: null | Text): string => (title === null ? t('ui.result.unnamed') : tText(title));
+
 const Reason = ({ problem: { outcome } }: { readonly problem: ResultProblem }): JSX.Element =>
   outcome.kind === 'failed' ? <ProblemText text={outcome.reason} /> : <>{skipReasonText(outcome.reason)}</>;
 
@@ -41,11 +51,39 @@ const countArg = (value: number): { readonly count: { readonly kind: 'count'; re
   count: { kind: 'count', value },
 });
 
-// What happened besides the removal: how many a tool removed, how a stopped cleanup ended.
+// How much of the item went, and what to do next: files and folders deleted, or parts in the Trash, never mixed. A
+// cleanup that stopped because its history could not be saved does not send to History for the parts.
+const partlyText = ({ outcome, title }: ResultPartly, ended: Ended): string => {
+  const args = { ...countArg(outcome.gone), title: { kind: 'text', value: titleText(title) } } as const;
+
+  if (outcome.kind === 'partly-deleted') {
+    return t('ui.result.partly-deleted', args);
+  }
+
+  return ended === 'stopped' ? t('ui.result.partly-moved-unsaved', args) : t('ui.result.partly-moved', args);
+};
+
+// What the moment is called. An item that went in part, with nothing freed or moved whole, says so.
+const headingOf = (alone: null | ResultPartly, trash: boolean): string => {
+  if (alone !== null) {
+    return alone.outcome.kind === 'partly-deleted'
+      ? t('ui.result.partly-deleted-title')
+      : t('ui.result.partly-moved-title');
+  }
+
+  return trash ? t('ui.result.moved-title') : t('ui.result.freed');
+};
+
+const stoppedText = (notReached: number): string =>
+  notReached === 0 ? t('ui.result.stopped-none') : t('ui.result.stopped', countArg(notReached));
+
+// What happened besides the removal: how many a tool removed, how a stopped cleanup ended, what went in part.
 const Notes = ({
+  partly,
   report,
   trashNote,
 }: {
+  readonly partly: null | ResultPartly;
   readonly report: CleanupReport;
   readonly trashNote: string | undefined;
 }): JSX.Element => {
@@ -55,10 +93,11 @@ const Notes = ({
   return (
     <div className={styles.notes}>
       {counts.toolDone === 0 ? null : <p>{t('ui.result.tool-done', countArg(counts.toolDone))}</p>}
-      {ended === 'cancelled' ? <p>{t('ui.result.stopped', countArg(counts.notReached))}</p> : null}
+      {ended === 'cancelled' ? <p>{stoppedText(counts.notReached)}</p> : null}
       {ended === 'stopped' || ended === 'interrupted' ? (
         <p>{tText({ args: {}, key: `core.cleanup.ended.${ended}` })}</p>
       ) : null}
+      {partly === null ? null : <p className={styles.partly}>{partlyText(partly, ended)}</p>}
       {method === 'trash' ? <p className={styles.later}>{t('ui.result.space-later')}</p> : null}
       <p>
         {measured === null
@@ -73,12 +112,14 @@ const Notes = ({
 // The cleaned moment, once the removal is over: a check mark that draws itself, the size counting up from 0 over one
 // soft green light wave, then — with no motion — what was done, what was not and why, and the ways on. A move to the
 // Trash says "Moved to the Trash", never "Freed": the space comes back when the Trash is emptied, and the space the
-// disk measured is shown beside it. Serious, not festive: no bounce, no confetti. Under reduced motion the final
-// values fade in once; with motion off they are simply there.
+// disk measured is shown beside it. When Fresher removed no item whole and one in part, the title says so under a plain
+// stop mark, with no green, no count and no size: how much went is not known. Serious, not festive: no bounce, no
+// confetti. Under reduced motion the final values fade in once; with motion off they are simply there.
 export const ResultSummary = ({
   onDone,
   onSeeCleanup,
   onShowInTrash,
+  partly,
   problems,
   report,
   trashNote,
@@ -93,10 +134,12 @@ export const ResultSummary = ({
   const [counted, setCounted] = useState(0);
   // The wave and the green light belong to the first moment only; once the wave ends they never come back.
   const [waved, setWaved] = useState(false);
-  const waving = motion === 'full' && !waved;
   const { counts } = report;
   const invited = trash && counts.moved > 0 && onShowInTrash !== undefined;
   const removed = trash ? counts.moved + counts.emptied : counts.deleted + counts.emptied;
+  // The item that went in part, when Fresher removed no other whole; what a tool removed has its own note.
+  const alone = removed === 0 ? partly : null;
+  const waving = motion === 'full' && !waved && alone === null;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -112,36 +155,40 @@ export const ResultSummary = ({
     <section aria-labelledby={titleId} className={styles.summary} data-motion={motion}>
       <AmbientLight tone={waving ? 'safe' : 'iris'} />
       <div className={styles.moment}>
-        <span className={styles.check}>
-          <Icon icon={Check} size={24} />
+        <span className={alone === null ? styles.check : styles.stopped}>
+          <Icon icon={alone === null ? Check : Square} size={24} />
         </span>
         <h2 className={styles.title} id={titleId}>
-          {trash ? t('ui.result.moved-title') : t('ui.result.freed')}
+          {headingOf(alone, trash)}
         </h2>
-        <span className={styles.freed}>
-          {waving ? (
-            <span
-              aria-hidden="true"
-              className={styles.wave}
-              data-light-wave
-              onAnimationEnd={() => {
-                setWaved(true);
-              }}
-            />
-          ) : null}
-          <span className={styles.number}>
-            <AnimatedNumber
-              duration="deliberate"
-              format={(value) => formatSize(value, sizes.completeness)}
-              value={motion === 'full' ? counted : sizes.allocated}
-            />
+        {alone === null ? (
+          <span className={styles.freed}>
+            {waving ? (
+              <span
+                aria-hidden="true"
+                className={styles.wave}
+                data-light-wave
+                onAnimationEnd={() => {
+                  setWaved(true);
+                }}
+              />
+            ) : null}
+            <span className={styles.number}>
+              <AnimatedNumber
+                duration="deliberate"
+                format={(value) => formatSize(value, sizes.completeness)}
+                value={motion === 'full' ? counted : sizes.allocated}
+              />
+            </span>
           </span>
-        </span>
+        ) : null}
       </div>
-      <p className={styles.method}>
-        {trash ? t('ui.result.moved', countArg(removed)) : t('ui.result.deleted', countArg(removed))}
-      </p>
-      <Notes report={report} trashNote={trashNote} />
+      {alone === null ? (
+        <p className={styles.method}>
+          {trash ? t('ui.result.moved', countArg(removed)) : t('ui.result.deleted', countArg(removed))}
+        </p>
+      ) : null}
+      <Notes partly={partly} report={report} trashNote={trashNote} />
       {problems.length === 0 ? null : (
         <div className={styles.skipped}>
           <p className={styles.skippedTitle} id={problemsId}>
@@ -152,9 +199,7 @@ export const ResultSummary = ({
               // Two items may carry the same texts; their order is the order the core reported them in.
               // eslint-disable-next-line @eslint-react/no-array-index-key -- the list is fixed once shown
               <li className={styles.item} key={index}>
-                <span className={styles.itemTitle}>
-                  {problem.title === null ? t('ui.result.unnamed') : tText(problem.title)}
-                </span>
+                <span className={styles.itemTitle}>{titleText(problem.title)}</span>
                 <span className={styles.reason}>
                   <Reason problem={problem} />
                 </span>

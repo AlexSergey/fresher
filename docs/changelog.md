@@ -27,6 +27,20 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   takes more room again is named, with what you cleaned and when. Fresher only tells; it removes nothing. A change it
   cannot compare is never a finding.
 
+### Long cleanups
+
+- **A long item says what it is doing**: after 5 seconds on one item, a line says how long it has been going and, where
+  it can be counted, how much is done of how much. While macOS moves an item whole, it says so.
+- **Stop works in the middle of a permanent delete**: it stops between two files. What was deleted cannot be put back,
+  the rest stays, and the result says how many files and folders went. Scan again before you clean that item again.
+- **A stopped cleanup no longer says more than it did**: a folder that was only partly emptied or deleted when you
+  stopped it is not reported as emptied, moved or deleted. No size is added for it, and a total beside it has a plus.
+- **A new history file**: the first cleanup or put back in this version starts a new history file, and the one before
+  stays readable. If your history had grown large enough that Fresher had already split it into two files, the older one
+  is dropped: its cleanups leave History and can no longer be put back from Fresher. What is in the Trash stays there.
+- **After that, going back to an older version** of Fresher has a limit: it shows your history but can no longer clean or
+  put back, and an item that was stopped part way shows as unknown.
+
 ### What grew
 
 - **See what takes more room than before**: after a scan, Clean up shows "What grew since" an earlier scan, with the

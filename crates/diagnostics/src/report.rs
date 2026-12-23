@@ -250,6 +250,7 @@ fn failure_code(failure: FailureKind) -> &'static str {
         FailureKind::ToolMissing => "tool-missing",
         FailureKind::Partly => "partly",
         FailureKind::PartlyDeleted => "partly-deleted",
+        FailureKind::DeletePartlyFailed => "delete-partly-failed",
     }
 }
 

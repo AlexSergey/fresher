@@ -205,6 +205,7 @@ impl Run {
             | Event::SettingChanged { .. }
             | Event::AccessChanged { .. }
             | Event::CleanupItems { .. }
+            | Event::CleanupProgress { .. }
             | Event::InsightsChanged { .. }
             | Event::AppsMeasuring { .. }
             | Event::QuitRequested => {}

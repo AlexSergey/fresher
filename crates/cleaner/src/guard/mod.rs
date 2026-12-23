@@ -20,7 +20,8 @@ use crate::guard::walk::{Measured, SizeWalk, WalkStop};
 use crate::paths::{Handle, Placed, Roots, check_protection};
 use crate::reach::Reach;
 
-/// Check 11: a folder is `Grown` when it allocates more than this share (in percent) over the confirmed size…
+/// Check 11: a folder is `Grown` when it allocates more than this share (in percent) over the item's
+/// growth base, the size it was confirmed with unless the scan measured more (`PlanItem::growth_base`)…
 pub(crate) const GROWTH_SHARE: u64 = 25;
 /// …and also more than this many bytes over it (64 MiB).
 pub(crate) const GROWTH_FLOOR: u64 = 64 * 1024 * 1024;
@@ -121,7 +122,7 @@ pub(crate) fn verify(item: &PlanItem, cx: &GuardContext<'_>, depth: Depth) -> Re
         Action::RemoveTogether(_) | Action::Tool(_) => return Err(SkipReason::CheckFailed.into()),
     };
     let (verified, measured) = verify_path(path, item.identity(), shape, cx, depth)?;
-    if measured.is_some_and(|now| grown(item.sizes().allocated.bytes(), now.allocated)) {
+    if measured.is_some_and(|now| grown(item.growth_base().bytes(), now.allocated)) {
         return Err(SkipReason::Grown.into());
     }
     if depth == Depth::Full && changed(item.changed_after(), &verified, measured) {
@@ -131,10 +132,10 @@ pub(crate) fn verify(item: &PlanItem, cx: &GuardContext<'_>, depth: Depth) -> Re
 }
 
 /// The checks of an item of several paths: every part through checks 1 to 10, in order, each against its own
-/// identity, and with `Depth::Full` measured; then check 11 once, on the sum of the parts against the item's size
-/// (the item's sizes are its parts' together), and check 12 on every part against the item's one bound. The first
-/// refusal refuses the whole item, naming the part it refused; on success every part is held open, in part order, the
-/// subject first.
+/// identity, and with `Depth::Full` measured; then check 11 once, on the sum of the parts against the item's
+/// growth base (its size, its parts' together, unless the scan measured more), and check 12 on every part against the
+/// item's one bound. The first refusal refuses the whole item, naming the part it refused; on success every part is
+/// held open, in part order, the subject first.
 pub(crate) fn verify_together(
     item: &PlanItem,
     cx: &GuardContext<'_>,
@@ -160,7 +161,7 @@ pub(crate) fn verify_together(
         verified.push(part);
     }
     let measured = walked.iter().flatten().fold(0_u64, |sum, now| sum.saturating_add(now.allocated));
-    if depth == Depth::Full && grown(item.sizes().allocated.bytes(), measured) {
+    if depth == Depth::Full && grown(item.growth_base().bytes(), measured) {
         return Err(SkipReason::Grown.into());
     }
     if depth == Depth::Full {
@@ -175,8 +176,8 @@ pub(crate) fn verify_together(
 
 /// Checks 1 to 10 of one path against the identity the plan holds for it (`None` in a rehearsal of a new plan),
 /// and with `Depth::Full` what it allocates now and its newest modification, walked for a folder (`None` when not
-/// walked: a quick check or a link). Checks 11 and 12 are the caller's, against the size the item was confirmed with
-/// and the finding's bound.
+/// walked: a quick check or a link). Checks 11 and 12 are the caller's, against the item's growth base and the
+/// finding's bound.
 fn verify_path(
     path: &Path,
     planned: Option<ItemIdentity>,
@@ -215,10 +216,10 @@ fn verify_path(
     Ok((Verified { handle, placed, identity }, measured))
 }
 
-/// Check 11's margins: more than `GROWTH_SHARE` percent and more than `GROWTH_FLOOR` bytes over the confirmed size.
-fn grown(confirmed: u64, now: u64) -> bool {
-    let over = now.saturating_sub(confirmed);
-    over > GROWTH_FLOOR && u128::from(over) * 100 > u128::from(confirmed) * u128::from(GROWTH_SHARE)
+/// Check 11's margins: more than `GROWTH_SHARE` percent and more than `GROWTH_FLOOR` bytes over the item's growth base.
+fn grown(base: u64, now: u64) -> bool {
+    let over = now.saturating_sub(base);
+    over > GROWTH_FLOOR && u128::from(over) * 100 > u128::from(base) * u128::from(GROWTH_SHARE)
 }
 
 /// Check 12: the newest modification of the item, read from its held handle, and of everything walked inside it, is
@@ -309,6 +310,16 @@ mod tests {
         depth: Depth,
         walked: u64,
     ) -> (Result<Vec<Verified>, Unverified>, u32) {
+        together_grown_from((allocated, allocated), identities, depth, walked)
+    }
+
+    /// [`together`] of an item allocating the first of `sizes` whose growth is told from the second.
+    fn together_grown_from(
+        (allocated, base): (u64, u64),
+        identities: usize,
+        depth: Depth,
+        walked: u64,
+    ) -> (Result<Vec<Verified>, Unverified>, u32) {
         let mut setup = tree();
         let walk = std::sync::Arc::new(crate::test_support::FixedWalk::answering(Ok(walked)));
         setup.walk = Box::new(std::sync::Arc::clone(&walk));
@@ -320,7 +331,8 @@ mod tests {
             .take(identities)
             .collect();
         let parts = fresher_core::Parts::new(paths).unwrap();
-        let item = plan_item(1, Action::RemoveTogether(parts), allocated).with_part_identities(found);
+        let item = crate::test_support::plan_item_grown_from(1, Action::RemoveTogether(parts), allocated, base)
+            .with_part_identities(found);
         let answer = crate::guard::verify_together(&item, &setup.cx(Purpose::Act), depth);
         (answer, walk.calls())
     }
@@ -521,6 +533,13 @@ mod tests {
         }
 
         #[test]
+        fn parts_that_grew_together_past_the_growth_base_are_grown() {
+            let (answer, _) = super::together_grown_from((0, 200 * MIB), 2, Depth::Full, 150 * MIB);
+
+            assert_eq!(answer.unwrap_err(), Unverified::Skipped(SkipReason::Grown));
+        }
+
+        #[test]
         fn an_item_holding_another_count_of_part_identities_is_refused() {
             for count in [1, 3] {
                 let (answer, calls) = super::together(4096, count, Depth::Full, 0);
@@ -654,6 +673,21 @@ mod tests {
         }
 
         #[test]
+        fn growth_is_told_from_the_growth_base_of_the_item() {
+            let mut setup = tree();
+            for (base, now, refused) in [(200, 200, false), (200, 300, true)] {
+                let action = Action::Remove(setup.at("home/folder"));
+                let item = crate::test_support::plan_item_grown_from(1, action, 0, base * MIB);
+                setup.walk = Box::new(crate::test_support::FixedWalk::answering(Ok(now * MIB)));
+
+                let answer = verify(&item, &setup.cx(Purpose::Rehearse), Depth::Full);
+
+                let expected = refused.then_some(Unverified::Skipped(SkipReason::Grown));
+                assert_eq!(answer.err(), expected, "{now} MiB now");
+            }
+        }
+
+        #[test]
         fn growth_needs_both_margins() {
             assert!(!grown(4 * GROWTH_FLOOR, 5 * GROWTH_FLOOR));
             assert!(!grown(MIB, MIB + GROWTH_FLOOR));
@@ -771,6 +805,15 @@ mod tests {
         fn a_folder_that_grew_within_the_margin_passes() {
             assert!(walked(1024 * MIB, Ok(1124 * MIB)).0.is_ok());
             assert!(walked(MIB, Ok(61 * MIB)).0.is_ok());
+        }
+
+        #[test]
+        fn parts_of_a_size_not_known_within_the_growth_base_verify_together() {
+            let base = (0, 200 * MIB);
+
+            let (answer, _) = super::together_grown_from(base, 2, fresher_core::Depth::Full, 100 * MIB);
+
+            assert_eq!(answer.unwrap().len(), 2);
         }
 
         #[test]

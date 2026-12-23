@@ -78,11 +78,12 @@ pub use cleanup::{
     CleanupId, CleanupItemRef, CleanupItemView, CleanupJournal, CleanupPlan, CleanupPlanView, CleanupReport,
     CleanupSelection, CleanupSummary, CleanupsPage, CleanupsQuery, ConfirmError, Confirmation, ConfirmedMethod,
     ConfirmedPlan, Depth, EchoField, EndRecord, Ended, Failure, FailureKind, ItemDone, ItemIdentity, ItemOutcome,
-    ItemRecord, ItemReport, JournalError, JournalItem, JournalPage, JournalPart, JournalProblem, JournalState, LeftOut,
-    MAX_PLAN_ITEMS, Method, OutcomeCounts, PLAN_LIFETIME, PartlyWay, PermanentConsent, PlanError, PlanGroup, PlanId,
-    PlanItem, PlanItemView, PlanSummary, Protected, Protection, ProtectionError, PutBackItem, PutBackOutcome,
-    PutBackRecord, PutBackReport, PutBackRequest, RecordedCleanup, RecordedOutcome, Rehearsal, SANDBOX_MARKER,
-    SANDBOX_SIGNATURE, SkipCode, SkipReason, TrashLine, TrashState, TrashView, TrashedItem, VolumeSpace,
+    ItemProgress, ItemRecord, ItemReport, ItemStage, JournalError, JournalItem, JournalPage, JournalPart,
+    JournalProblem, JournalState, LeftOut, MAX_PLAN_ITEMS, Method, OutcomeCounts, PLAN_LIFETIME, PartlyWay,
+    PermanentConsent, PlanError, PlanGroup, PlanId, PlanItem, PlanItemView, PlanSummary, Protected, Protection,
+    ProtectionError, PutBackItem, PutBackOutcome, PutBackRecord, PutBackReport, PutBackRequest, RecordedCleanup,
+    RecordedOutcome, Rehearsal, SANDBOX_MARKER, SANDBOX_SIGNATURE, SkipCode, SkipReason, TrashLine, TrashState,
+    TrashView, TrashedItem, VolumeSpace,
 };
 pub use command::{
     CategoryInfo, CategoryTotal, ChoiceInfo, EngineStatus, FindingOrder, FindingSet, FindingsPage, FindingsQuery,

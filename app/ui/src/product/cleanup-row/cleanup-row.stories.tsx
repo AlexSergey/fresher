@@ -10,6 +10,8 @@ import {
   DELETED_DETAIL,
   INTERRUPTED_DETAIL,
   MOVED_DETAIL,
+  PARTLY_DELETED_DETAIL,
+  PARTLY_MOVED_DETAIL,
   STOPPED_REPORT,
 } from '../../test/cleanup-plan';
 import { DEMO_DICTIONARY } from '../../test/demo-scan';
@@ -68,6 +70,8 @@ export const stories = [
       surface: 'raised',
       width: 640,
     },
+    'partly-deleted': { render: item(PARTLY_DELETED_DETAIL.items[0] ?? MOVED_ITEM), surface: 'raised', width: 640 },
+    'partly-moved': { render: item(PARTLY_MOVED_DETAIL.items[1] ?? MOVED_ITEM), surface: 'raised', width: 640 },
     'put-back': {
       render: item({ ...MOVED_ITEM, putBack: { kind: 'put-back' }, trash: null }),
       surface: 'raised',

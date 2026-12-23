@@ -25,6 +25,7 @@ use crate::guard::walk::{HeldWalk, Measured, SizeWalk, WalkStop};
 use crate::guard::{GuardContext, Purpose};
 use crate::paths::Roots;
 use crate::reach::Reach;
+use crate::remove::{Course, Tally};
 
 /// The owner of `path`: in a test, whoever built the fixture tree.
 pub(crate) fn user_of(path: &Path) -> u32 {
@@ -40,6 +41,11 @@ pub(crate) fn plan_item(id: u32, action: Action, allocated: u64) -> PlanItem {
 pub(crate) fn plan_item_unchanged_since(id: u32, action: Action, allocated: u64, newest: Timestamp) -> PlanItem {
     let finding = new_finding(id, action, allocated).unchanged_since(newest);
     PlanItem::new(&Finding::new(FindingId::new(id), finding, Removability::Removable))
+}
+
+/// The plan item of `plan_item` whose growth is told from `base` bytes.
+pub(crate) fn plan_item_grown_from(id: u32, action: Action, allocated: u64, base: u64) -> PlanItem {
+    plan_item(id, action, allocated).grown_from(ByteSize::new(base))
 }
 
 fn new_finding(id: u32, action: Action, allocated: u64) -> NewFinding {
@@ -194,6 +200,40 @@ pub(crate) fn confirmed_over(
     }))
     .unwrap();
     plan.confirm(&echo, Timestamp::from_secs(1_000)).unwrap()
+}
+
+/// When a test's removal is stopped, and the count it keeps.
+pub(crate) struct Stops {
+    cancel: CancelToken,
+    tally: Tally,
+}
+
+impl Stops {
+    pub(crate) fn never() -> Self {
+        Self::by(&CancelToken::new())
+    }
+
+    /// Stopped before it began.
+    pub(crate) fn before() -> Self {
+        let stops = Self::never();
+        stops.cancel.cancel();
+        stops
+    }
+
+    /// Stopped once `gone` entries or parts went.
+    pub(crate) fn at(gone: u64) -> Self {
+        let cancel = CancelToken::new();
+        Self { tally: Tally::stopping(gone, &cancel), cancel }
+    }
+
+    /// Stopped when the test cancels `cancel`.
+    pub(crate) fn by(cancel: &CancelToken) -> Self {
+        Self { cancel: cancel.clone(), tally: Tally::default() }
+    }
+
+    pub(crate) const fn course(&self) -> Course<'_> {
+        Course { cancel: &self.cancel, tally: &self.tally }
+    }
 }
 
 /// One entry of a listing: its path below the root, file id, size, a link's target and a file's bytes.
@@ -374,7 +414,7 @@ impl Rig {
     ) -> (Vec<ItemDone>, Ended) {
         let plan = confirmed(&self.setup, items, method);
         let mut done = Vec::new();
-        let ended = self.cleaner.execute(plan, &self.cx(), cancel, &mut |item| done.push(item));
+        let ended = self.cleaner.execute(plan, &self.cx(), cancel, &|_| {}, &mut |item| done.push(item));
         (done, ended)
     }
 }

@@ -346,11 +346,12 @@ Everything)`. `AppInfo.flags.high` reports it to the UI. The rule:
   the committed state.
 - **The webview keeps nothing**: the window runs `incognito`.
 - **The cleanup journal** (`FileCleanupJournal`, behind the core's `CleanupJournal`): an append-only JSON-lines file,
-  `cleanups.jsonl`, private to the user (`0600`). A header line `{"format":"cleanup-journal","version":2}`, then one
+  `cleanups.jsonl`, private to the user (`0600`). A header line `{"format":"cleanup-journal","version":3}`, then one
   record per line tagged by `type` — `begin` (every item of the cleanup: its path, identity, the parts after the
   subject of an item of several paths (`more`, each with its identity; version 2), action, category, finding key,
   reason, danger level and sizes), `item` (its outcome, where it landed in the Trash and, for an item of several
-  paths, how many parts went: `went`), `end` and `put-back` (with the parts of an item of several paths it brought
+  paths, how many parts went: `went`; since version 3 the outcome may be `partly-deleted` or `partly-moved`, with how
+  much of the item was `gone` when the cleanup stopped), `end` and `put-back` (with the parts of an item of several paths it brought
   back: `back`) —
   in forms of the file's own, not the IPC types. A path is a string when it is UTF-8 and `{"bytes":"<hex>"}`
   otherwise. Write-ahead: `begin` is synced before it returns (and a new file's folder before it), the engine syncs
@@ -396,8 +397,10 @@ Everything)`. `AppInfo.flags.high` reports it to the UI. The rule:
   Trashes of the volumes (`<mount point>/.Trashes/<uid>`) and, in sandbox mode with `--real-trash`, the Mac's home
   Trash; an item that landed elsewhere is never counted. `fromCleanups` comes from the cleanup journal: every item of
   every cleanup still found in a known Trash, each item's allocated size once; an item put back, emptied from the
-  Trash or replaced counts nothing. `waiting` is the last scan's measure of the folder (a scanned node of its state)
-  plus what cleanups moved there since that scan, never below `fromCleanups`; with no scan of the folder it is none.
+  Trash or replaced counts nothing, and one that went only in part counts as an item and adds no size, for its size
+  there is not known: the sums may be too small, never too large (`Completeness::Partial`). `waiting` is the last
+  scan's measure of the folder (a scanned node of its state) plus what cleanups moved there since that scan, never below
+  `fromCleanups`; with no scan of the folder it is none.
   There is no walk of the Trash of its own, so the first number stays the scan's measure until the next scan
   ([`../known-issues/app-trash-waiting-stale-after-emptying.md`](../known-issues/app-trash-waiting-stale-after-emptying.md)).
   `goneBy` is the latest end of a cleanup in that Trash plus 30 days, only when Finder's setting says After30Days and
@@ -458,7 +461,8 @@ capacity. The core holds the types (`StorageMap`, `VolumeMap`, `MapPart`, `PartK
 - **After a cleanup** (`query.rs`, `cleaned_under`): the complete map takes out the tree's sizes of every path the
   cleanups since the commit removed whole (`Results::keep_cleaned`): a permanent delete leaves the root, a move to the
   Trash leaves Explained and stays in the root among Your folders (the Trash is the user's folder). The cleanup reads
-  the state's volumes again at its end, so Free and the remainder follow too; no rescan, nothing read on a query. The
+  the state's volumes again at its end, so Free and the remainder follow too; no rescan, nothing read on a query. Of an
+  item removed in part only the whole parts that went are taken out. The
   by-meaning groups stay those of the scan until the next one.
 - **Budget**: the shares of a scan of the `LARGE` tree take under 50 ms and 5 MB
   (`crates/e2e/tests/storage_budget.rs`, run by hand; [`../testing.md`](../testing.md)).
@@ -549,6 +553,29 @@ categories), the engine builds them (`crates/engine/src/apps/`), the UI renders 
   uninstall keeps the Clean up selection, and a refusal of the confirmation shows on Review for either origin.
 - **While High is withheld** (plan 042): an app's page offers only "Keep my settings" and lists no file of a High
   kind, an Apps row shows no part of a High kind nor counts its bytes, and an uninstall of everything is refused.
+
+## A cleanup in the engine
+
+`crates/engine/src/cleanup/operation.rs` runs a confirmed plan on its own thread; what the cleaner does with each item
+is in [`removal.md`](./removal.md).
+
+- **The events**: `cleanup-started`, `cleanup-items` (the outcomes, in batches), `cleanup-progress`, `findings-removed`
+  when findings left the results, `cleanup-finished`. `cleanup-progress` tells of the one item in hand for 5 seconds or
+  longer, at most once a second: its place in the plan, the seconds, the stage and, where parts can be counted, how many
+  went of how many. The cleaner calls the engine for it from its watching thread, under a lock: the engine only
+  publishes and sets a flag. When an item told of ends, its outcome goes out at once with those waiting before it. No
+  progress follows its item's outcome, nor `cleanup-finished`. The recent problems and the run record ignore it.
+- **An item that went in part** (`ItemOutcome::in_part`: a stop, or a failure after something of it went) is not
+  removed: its finding stays in the results with the size of the scan, and the report adds no size of it. That size is
+  no longer true, so `Results::in_part` keeps the item's paths, less the whole parts that went, and the plan builder
+  leaves out any finding at or below one of them (`SkipReason::Changed`) for as long as that size is in use: a scan's
+  finding until a scan begins, a row picked in Largest until a scan commits a new disk state, so a cancelled scan does
+  not free it. After a panic of the cleaner the item in hand is held back the same way. An uninstall is not held back: a
+  part of the app, its bundle or another copy's at or below such a path counts as size zero with `Completeness::Partial`
+  (or `Unknown` when it never was measured) in the list, the page and the plan until a scan commits a new disk state
+  (too small, never too large), and the cleaner tells growth from the size it had before (`PlanItem::growth_base`). The
+  whole parts that went leave the results, the map and the Largest screen as any removed path. The Trash line, the
+  storage map and the growth say what they do with it in their own sections.
 
 ## The largest files
 
@@ -843,10 +870,10 @@ engine joins it with the journal (`crates/engine/src/growth.rs`), the UI draws i
   all and by category. An item put back, skipped, failed, partly done or ignored counts nothing. Growth is net of what
   was cleaned; the two numbers are never added or subtracted.
 - **In memory with the result** (`KeptGrowth`), gone when a scan begins; a scan that was stopped or does not include the
-  home has none. **A cleanup** drops the growth of each category, app and folder it touched, and of an uninstalled app,
-  and the sums are read again. **A put back** does the same for the places it tried. **An ignore** drops the growth of
-  what held the item, and the sums are read again under the new lists, as after a restore; a restore does not bring the
-  growth back, its history starts again at the next scan.
+  home has none. **A cleanup** drops the growth of each category, app and folder it touched, removed in part or whole,
+  and of an uninstalled app, and the sums are read again. **A put back** does the same for the places it tried. **An
+  ignore** drops the growth of what held the item, and the sums are read again under the new lists, as after a restore;
+  a restore does not bring the growth back, its history starts again at the next scan.
 - **What crosses the IPC**: `Overview.growth` (`since`, `macos` when it was updated in between, the five largest apps
   and folders, each with whether Apps has a row of it, how many more, the categories with their growth and cleaned size,
   the cleaned total; null when there is nothing to tell) and `AppSummary.grew` (`by`, `since`), on the copy of an app
@@ -1079,8 +1106,14 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   for a plan and shows it in the confirmation (`product/confirm-dialog/`: Cancel first, the permanent choice off and
   red when ticked, the High tick for a High plan, what will not be removed and why); then the progress with Stop
   (`product/cleanup-progress/`) and the result (`product/result-summary/`, the space measured beside the estimate).
+  Once an item takes long, a line under its title says from `cleanup-progress` what is done to it, how many files or
+  parts went of how many, for how long, and when Stop has to wait. Its height is always kept, nothing in it animates
+  and it is in no live region. An item that went in part has its own sentence in the result; when Fresher
+  removed no other whole, the title says "Partly deleted permanently" or "Partly moved to the Trash" under a plain stop
+  mark, with no size and no green.
   The Cleanups screen (`screens/cleanups/`) lists the history from the journal; one cleanup shows each item with its
-  outcome and puts back one item or all still in the Trash. A put back where every item came back goes to the list,
+  outcome (and its size, but for one that went in part, which makes the cleanup's own size a lower bound, or not known
+  when nothing else went) and puts back one item or all still in the Trash. A put back where every item came back goes to the list,
   with a success toast ("1 item is back where it was.", spoken by the toast region), where the cleanup's row says
   "Put back: n of m" (with "· In the Trash: k" while some stay), from the summary's `putBack` and `inTrash` counts; a
   put back where any item stayed keeps the cleanup on screen with each item's answer. Every text of an outcome or a
@@ -1093,7 +1126,7 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   keeps "Show in the Trash" and adds an invitation to look and empty it by hand.
 - **The quit question** (`screens/quit-question.tsx`): while a cleanup runs, closing the window or the app menu's
   Quit (⌘Q, an item of the app's own in `app/tauri/src/shell.rs`) publishes `quit-requested`, and the UI asks; **Stop
-  and quit** stops after the item in flight. The Dock's Quit cannot be held
+  and quit** stops at the item in hand, which may stay partly removed, and the question says so. The Dock's Quit cannot be held
   ([`../known-issues/app-quit-during-cleanup.md`](../known-issues/app-quit-during-cleanup.md)).
 - **Suggestions** (`screens/suggestions/`, plans 061 and 064; screen kind `suggestions`): the sidebar's second entry,
   with the count of notable lines (`Overview.suggestionsTotal.notable`) beside it. It reads nothing itself: it draws

@@ -640,6 +640,9 @@ test.describe('negative cases', () => {
     await requestQuit(page);
     const question = page.getByRole('dialog', { name: QUIT });
     await expect(question.getByRole('button', { name: 'Keep cleaning' })).toBeFocused();
+    await expect(question).toContainText(
+      'Fresher stops at the item it is on, which may stay partly removed. The rest are not touched, and History keeps what was done.',
+    );
     await question.getByRole('button', { name: 'Keep cleaning' }).click();
 
     await expect(question).toHaveCount(0);
@@ -1941,6 +1944,54 @@ test.describe('positive cases', () => {
     const result = page.getByRole('region', { name: 'Moved to the Trash' });
     await expect(result).toContainText('Moved 1 item to the Trash');
     await expect(result).toContainText('Stopped. 2 items were not touched.');
+  });
+
+  test('a long move to the Trash says that Stop waits for it, and the line goes with the item', async ({ page }) => {
+    await mockCore(page, SCRIPTS.cleaningMoving);
+    await reviewAll(page);
+    await removeButton(page).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, move to the Trash' }).click();
+
+    const line = page.getByText('macOS is moving this item, 42 s so far. Stop works when it is done.');
+    await expect(line).toBeVisible();
+    await expect(page.getByText('Moving 2 of 3 to the Trash…')).toBeVisible();
+    await releaseCleanup(page);
+
+    await expect(page.getByRole('region', { name: 'Moved to the Trash' })).toContainText('Moved 3 items to the Trash');
+    await expect(line).toHaveCount(0);
+  });
+
+  test('Stop in the middle of a permanent delete says what went and keeps the item', async ({ page }) => {
+    await mockCore(page, SCRIPTS.cleaningLong);
+    await reviewAll(page);
+    await removeButton(page).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('checkbox', { name: /^Delete permanently instead/ }).check();
+    await dialog.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(
+      page.getByText('This item so far: 12,400 of 50,000 files and folders deleted permanently · 2 min'),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Stop' }).click();
+
+    const result = page.getByRole('region', { name: 'Partly deleted permanently' });
+    await expect(result).toContainText(
+      'editor-cache: 12,400 files and folders were deleted permanently before the cleanup stopped. The rest stayed in place. Scan again to see what is left.',
+    );
+    await expect(result).toContainText('Stopped. 2 items were not touched.');
+    await expect(result).not.toContainText('Deleted 0 items');
+    await result.getByRole('button', { name: 'See this cleanup' }).click();
+    const item = page.getByRole('list', { name: 'The items of this cleanup' }).getByRole('listitem').first();
+    await expect(item).toContainText('Stopped part way: some of it was deleted permanently, the rest stayed.');
+    await expect(item.getByRole('button', { name: 'Put back' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'History' }).click();
+    await page.getByRole('tab', { name: 'Cleanups' }).click();
+    const row = page.getByRole('list', { name: 'History, newest first' }).getByRole('listitem').first();
+    await expect(row).toContainText('Size not known');
+    await expect(row).not.toContainText('bytes');
+    await page.getByRole('button', { name: 'Clean up' }).click();
+    await openDetails(page, 'Example caches');
+    await expect(page.getByText('editor-cache').first()).toBeVisible();
   });
 
   test('the items left out are listed in the dialog and not counted', async ({ page }) => {

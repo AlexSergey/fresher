@@ -2,16 +2,17 @@
 
 use std::cmp::{Ordering, Reverse};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use fresher_core::growth::GrownSince;
 use fresher_core::{
-    AppId, AppOffer, AppSummary, AppsQuery, BundleFacts, Completeness, DiskState, FootprintKind, HighLevel,
+    AppId, AppOffer, AppSummary, AppsQuery, BundleFacts, ByteSize, Completeness, DiskState, FootprintKind, HighLevel,
     InstalledApp, InstalledBy, KeptReason, KnownFolder, KnownFolders, LastUse, NotOffered, OtherCopy, PartSizes,
     Protection, RunningApp, Sizes, StateId, SystemError, Text, Timestamp, compare_versions,
 };
 
 use super::footprint::{FootprintCx, Part, footprint, twin_of};
+use crate::cleanup::InPart;
 use crate::growth::KeptGrowth;
 use crate::results::add;
 use crate::storage::attribution::is_bundle_in;
@@ -42,6 +43,8 @@ pub(crate) struct Listing<'a> {
     /// The paths a cleanup removed since the state was kept: an app whose bundle went is not listed, a part that went
     /// is no part.
     pub(crate) gone: &'a [PathBuf],
+    /// The paths a cleanup removed in part since the state was kept: what is left of a part there was not measured.
+    pub(crate) in_part: &'a InPart,
     /// The bundles' facts, by the app's position in `installed`.
     pub(crate) facts: &'a [Option<Result<BundleFacts, SystemError>>],
     /// The apps running now; `None` when they could not be listed: then every app counts as open.
@@ -71,6 +74,8 @@ pub(crate) struct Listed {
     /// The other copies' bundles, in the installed list's order, when this is the copy macOS opens and every other
     /// copy is offered now: they go with its `Everything`, and its row never counts them.
     pub(crate) copies: Vec<CopyBundle>,
+    /// What was removed in part, with the allocated size it had before: its sizes here count nothing.
+    pub(crate) cut: Vec<(PathBuf, ByteSize)>,
     /// How much its data grew; `None` for another copy: the row of the copy macOS opens tells it.
     pub(crate) grew: Option<GrownSince>,
 }
@@ -119,10 +124,24 @@ pub(crate) fn rows(listing: &Listing<'_>) -> Vec<Listed> {
 }
 
 /// The row of `app`, at `index` in the installed list: its footprint, its offer (rows 4 to 8) and its last use.
+/// What a cleanup removed in part since the state was kept counts no size: the one known is from before.
 pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Listed {
     let mut parts = footprint(listing.state, listing.folders, listing.installed, index, &listing.cx);
     parts.retain(|part| !listing.gone.iter().any(|path| part.path.starts_with(path)));
+    let mut cut = Vec::new();
+    let mut left = |path: &Path, sizes: Sizes| {
+        if !listing.in_part.holds_in_state(path) {
+            return sizes;
+        }
+        cut.push((path.to_path_buf(), sizes.allocated));
+        // What is left was not measured: too small, never too large; what never was measured stays unknown.
+        Sizes { completeness: sizes.completeness.max(Completeness::Partial), ..Sizes::ZERO }
+    };
+    for part in &mut parts {
+        part.sizes = left(&part.path, part.sizes);
+    }
     let facts = facts_of(listing.facts, index);
+    let bundle = left(&app.path, bundle_sizes(facts));
     let offer = offer(facts, listing.running, app);
     let used = parts.iter().filter(|part| USED_BY.contains(&part.kind)).filter_map(|part| part.modified);
     let last_used = facts.and_then(|facts| facts.last_used).into_iter().chain(used).max();
@@ -138,12 +157,12 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
         .filter(|twin| twin.carrier == index && twin.offered)
         .map(|twin| {
             let others = twin.copies.iter().filter(|&&at| at != index);
-            let copy = |at: usize| {
+            let mut copy = |at: usize| {
                 let copy = listing.installed.get(at)?;
                 Some(CopyBundle {
                     index: at,
                     path: copy.path.clone(),
-                    sizes: bundle_sizes(facts_of(listing.facts, at)),
+                    sizes: left(&copy.path, bundle_sizes(facts_of(listing.facts, at))),
                 })
             };
             others.filter_map(|&at| copy(at)).collect()
@@ -152,7 +171,7 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
     Listed {
         index,
         offer,
-        bundle: bundle_sizes(facts),
+        bundle,
         parts,
         last_used,
         installed_by: facts.and_then(|facts| facts.installed_by.clone()),
@@ -160,6 +179,7 @@ pub(crate) fn row(listing: &Listing<'_>, index: usize, app: &InstalledApp) -> Li
         carrier,
         copy_count: twin.map_or(1, |twin| twin.copies.len()),
         copies,
+        cut,
         grew: listing.growth.filter(|_| carrier.is_none()).and_then(|growth| growth.of_app(&app.bundle_id)),
     }
 }

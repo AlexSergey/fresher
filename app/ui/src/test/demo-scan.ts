@@ -446,7 +446,7 @@ export const SETTINGS_READ_ONLY: SettingsView = { ...SETTINGS_OF_EVERY_KIND, fil
 // The texts of the scripts above, beside the demo scan's.
 export const SCRIPTS_DICTIONARY: Dictionary = {
   ...DEMO_DICTIONARY,
-  'core.completeness.partial': 'Some files could not be read, so the real size is a little bigger.',
+  'core.completeness.partial': 'Not all of it is counted, so the real size may be bigger.',
   'core.danger.low.meaning': 'You may need to download them again',
   'core.danger.safe.meaning': 'Apps make these again on their own',
   'core.error.settings-read-only':

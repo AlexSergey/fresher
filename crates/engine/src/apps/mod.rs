@@ -148,6 +148,7 @@ fn listing<'a>(
         installed,
         protection,
         gone: &committed.gone,
+        in_part: &committed.in_part,
         facts,
         running,
         cx: FootprintCx {

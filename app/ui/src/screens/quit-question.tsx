@@ -7,8 +7,8 @@ import { quitAfter } from '../state/cleanup-actions';
 import { useCore, useCoreStore } from '../state/store';
 import styles from './app-frame.module.css';
 
-// The window was closed during a cleanup: quit after the item in hand, or keep cleaning. Keep cleaning has the first
-// focus, and Escape or the close button keep cleaning too: nothing changes unless the user chooses to quit.
+// The window was closed during a cleanup: stop at the item in hand and quit, or keep cleaning. Keep cleaning has the
+// first focus, and Escape or the close button keep cleaning too: nothing changes unless the user chooses to quit.
 export const QuitQuestion = (): JSX.Element | null => {
   const store = useCoreStore();
   const asked = useCore((state) => state.quitAsked);

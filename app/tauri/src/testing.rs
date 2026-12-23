@@ -11,9 +11,10 @@ use std::time::{Duration, Instant};
 use fresher_cleaner::{CleanerPorts, Reach};
 use fresher_core::{
     AccessProbe, ByteSize, CancelToken, ClaimedPath, Cleaner, CleanupContext, CleanupPlanView, CleanupSelection, Clock,
-    CommandRunner, Confirmation, ConfirmedPlan, DangerLevel, Depth, DiskState, DiskWalk, Ended, Event, ItemDone, Match,
-    PlanItem, PutBackOutcome, Rehearsal, SANDBOX_MARKER, SettingUpdate, SettingValue, StateId, Subtree, SubtreeQuery,
-    Timestamp, Trash, TrashState, TrashedItem, WalkError, WalkProgress, WalkRequest, WalkSummary,
+    CommandRunner, Confirmation, ConfirmedPlan, DangerLevel, Depth, DiskState, DiskWalk, Ended, Event, ItemDone,
+    ItemProgress, Match, PlanItem, PutBackOutcome, Rehearsal, SANDBOX_MARKER, SettingUpdate, SettingValue, StateId,
+    Subtree, SubtreeQuery, Timestamp, Trash, TrashState, TrashedItem, WalkError, WalkProgress, WalkRequest,
+    WalkSummary,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports};
 use fresher_store::{DataFolder, FileScanPoints, FileSettingsStore};
@@ -104,12 +105,13 @@ impl Cleaner for HeldCleaner {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
         while !cancel.is_cancelled() {
             thread::yield_now();
         }
-        self.0.execute(plan, cx, cancel, out)
+        self.0.execute(plan, cx, cancel, progress, out)
     }
 
     fn protection(&self) -> fresher_core::Protection {

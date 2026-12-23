@@ -10,6 +10,8 @@ mod events;
     reason = "the cleanup home strips its journal only; the report's other helpers serve the module homes"
 )]
 mod report;
+#[path = "../support/stopping_trash.rs"]
+mod stopping_trash;
 
 use std::fs;
 use std::os::unix::fs::MetadataExt as _;
@@ -23,10 +25,10 @@ use fresher_core::{
     Access, BeginRecord, ByteSize, CancelToken, Capability, CategoryDescriptor, CategoryId, Claim, Cleaner,
     CleanupContext, CleanupId, CleanupJournal, CleanupPlanView, CleanupSelection, Confirmation, ConfirmedPlan,
     DangerLevel, Depth, EndRecord, Ended, Event, FindingOrder, FindingSink, FindingsQuery, Interest, ItemDone,
-    ItemRecord, JournalError, JournalPage, JournalState, Locales, Match, Module, ModuleContext, ModuleDescriptor,
-    ModuleError, ModuleId, NewFinding, Pattern, PlanItem, Protection, PutBackOutcome, PutBackRecord, RecordedCleanup,
-    Rehearsal, Removal, SANDBOX_MARKER, SettingUpdate, SettingValue, Subject, Text, TextKey, Timestamp, TrashState,
-    TrashedItem, VolumeFacts, VolumeId,
+    ItemProgress, ItemRecord, JournalError, JournalPage, JournalState, Locales, Match, Module, ModuleContext,
+    ModuleDescriptor, ModuleError, ModuleId, NewFinding, Parts, Pattern, PlanItem, Protection, PutBackOutcome,
+    PutBackRecord, RecordedCleanup, Rehearsal, Removal, SANDBOX_MARKER, SettingUpdate, SettingValue, Sizes, Subject,
+    Text, TextKey, Timestamp, Trash, TrashState, TrashedItem, VolumeFacts, VolumeId,
 };
 use fresher_engine::{CleanupPorts, Engine, Ports, Registry, ScanMode};
 use fresher_module_trial::TrialModule;
@@ -40,6 +42,7 @@ use serde_json::{Value, json};
 use crate::support::fixtures;
 use events::until;
 use report::strip;
+use stopping_trash::{Stop, StoppingTrash};
 
 /// The folders of the home that hold a real sandbox marker.
 const MARKED: [&str; 3] = ["home/sandbox", "home/sandbox/fresher-e2e-build", "home/protected"];
@@ -108,6 +111,76 @@ impl Module for BuildModule {
     }
 }
 
+const TOGETHER_TEXTS: &str = r#"{
+    "set.files.name": "Sets of files",
+    "set.files.what": "Files a test left behind.",
+    "set.files.made-by": "The test tree.",
+    "set.files.if-removed": "Nothing: it is a test.",
+    "set.files.comes-back": "Never.",
+    "set.finding.title": "A set of files",
+    "set.finding.reason": "The test left them."
+}"#;
+
+/// The extension of the files the module of the item of several paths claims.
+pub(crate) const TOGETHER_EXTENSION: &str = "fresher-e2e-part";
+
+/// A module that offers every file of [`TOGETHER_EXTENSION`] the scan met as one item of several paths, in the order of
+/// their paths.
+struct TogetherModule {
+    descriptor: ModuleDescriptor,
+    interests: Vec<Interest>,
+    found: Mutex<Vec<(PathBuf, Sizes)>>,
+}
+
+impl TogetherModule {
+    fn new() -> Self {
+        let id = ModuleId::new("set").unwrap();
+        let category = CategoryDescriptor::new(CategoryId::new(id, "set.files").unwrap(), DangerLevel::Low);
+        let group = fresher_core::ModuleGroup::Development;
+        let interest = Interest::new(Pattern::Extension(TOGETHER_EXTENSION.into()), Claim::Item, Vec::new()).unwrap();
+        Self {
+            descriptor: ModuleDescriptor::new(id, group, vec![category], vec![], Locales { en: TOGETHER_TEXTS })
+                .unwrap(),
+            interests: vec![interest],
+            found: Mutex::default(),
+        }
+    }
+}
+
+impl Module for TogetherModule {
+    fn descriptor(&self) -> &ModuleDescriptor {
+        &self.descriptor
+    }
+
+    fn interests(&self) -> &[Interest] {
+        &self.interests
+    }
+
+    fn on_match(&self, found: &Match, _cx: &ModuleContext<'_>, _out: &mut dyn FindingSink) -> Result<(), ModuleError> {
+        self.found.lock().unwrap().push((found.path.clone(), found.sizes));
+        Ok(())
+    }
+
+    fn finish(&self, _cx: &ModuleContext<'_>, out: &mut dyn FindingSink) -> Result<(), ModuleError> {
+        let mut found = std::mem::take(&mut *self.found.lock().unwrap());
+        found.sort_by(|left, right| left.0.cmp(&right.0));
+        let sizes = found.iter().fold(Sizes::ZERO, |sum, (_, sizes)| sum.checked_add(*sizes).unwrap());
+        let paths: Vec<PathBuf> = found.into_iter().map(|(path, _)| path).collect();
+        let subject = paths[0].clone();
+        let text = |key: &str| Text::new(TextKey::new(key).unwrap());
+        out.push(NewFinding::new(
+            &self.descriptor.categories()[0],
+            subject.to_string_lossy(),
+            Subject::Path(subject.clone()),
+            sizes,
+            text("set.finding.title"),
+            text("set.finding.reason"),
+            Removal::MoveTogether(Parts::new(paths).unwrap()),
+        ));
+        Ok(())
+    }
+}
+
 /// The journal the engine writes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum JournalKind {
@@ -115,6 +188,15 @@ pub(crate) enum JournalKind {
     File,
     /// The same file on a disk too full for the first record.
     DiskFull,
+}
+
+/// The modules the engine registers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Modules {
+    /// The trial module and the build module.
+    Usual,
+    /// Those and the module of the item of several paths.
+    WithTogether,
 }
 
 /// How a test sets the home up.
@@ -125,12 +207,22 @@ pub(crate) struct Setup {
     pub(crate) journal: JournalKind,
     /// Whether the cleaner waits after its first item until the cleanup is cancelled.
     pub(crate) pause: bool,
+    /// The Trash waits after this many moves until the cleanup is stopped ([`Home::clean_stopped`]).
+    pub(crate) stop_after: Option<usize>,
+    pub(crate) modules: Modules,
     /// Whether the user accepts the agreement as the engine starts; otherwise the data folder holds what it holds.
     pub(crate) accept: bool,
 }
 
 impl Setup {
-    pub(crate) const DEFAULT: Self = Self { marked: true, journal: JournalKind::File, pause: false, accept: true };
+    pub(crate) const DEFAULT: Self = Self {
+        marked: true,
+        journal: JournalKind::File,
+        pause: false,
+        stop_after: None,
+        modules: Modules::Usual,
+        accept: true,
+    };
 }
 
 /// The fixture home with its engine. `fixture` is the canonical root of the fixture tree: the scan root is
@@ -143,6 +235,8 @@ pub(crate) struct Home {
     pub(crate) data: Arc<tempfile::TempDir>,
     /// Sends once the cleaner ended its first item, when the setup pauses there.
     pub(crate) paused: Option<Receiver<()>>,
+    /// Stops the cleanup at the Trash's known move, when the setup has one.
+    stop: Option<Stop>,
 }
 
 pub(crate) fn home(setup: Setup) -> Home {
@@ -175,8 +269,16 @@ fn started(tree: FixtureTree, setup: Setup, data: Arc<tempfile::TempDir>) -> Hom
             .answering("fresher-trial-tool list", "trial-object 4096\n"),
     );
     let protection = Protection::new(vec![root.join("protected")], vec![], vec![]).unwrap();
+    let trash = FakeTrash::new(fixture.join("trash"));
+    let (trash, stop): (Arc<dyn Trash>, _) = match setup.stop_after {
+        Some(after) => {
+            let (trash, stop) = StoppingTrash::new(trash, after);
+            (Arc::new(trash), Some(stop))
+        }
+        None => (Arc::new(trash), None),
+    };
     let ports = CleanerPorts {
-        trash: Arc::new(FakeTrash::new(fixture.join("trash"))),
+        trash,
         open_files: Arc::new(FakeOpenFiles::default()),
         running: Arc::new(fresher_testing::FakeRunningApps::default()),
         commands: Arc::clone(&commands) as _,
@@ -209,6 +311,9 @@ fn started(tree: FixtureTree, setup: Setup, data: Arc<tempfile::TempDir>) -> Hom
     let mut registry = Registry::new().unwrap();
     registry.register(Box::new(TrialModule::new().unwrap())).unwrap();
     registry.register(Box::new(BuildModule::new())).unwrap();
+    if setup.modules == Modules::WithTogether {
+        registry.register(Box::new(TogetherModule::new())).unwrap();
+    }
     let ports = Ports {
         walk: Arc::new(NaiveWalk::new(&root)),
         settings: Arc::new(FileSettingsStore::new(folder)),
@@ -228,7 +333,7 @@ fn started(tree: FixtureTree, setup: Setup, data: Arc<tempfile::TempDir>) -> Hom
     // The reference walk reads its roots as they are written: the default `~` is given as the home itself.
     let roots = SettingValue::Folders(vec![root]);
     engine.update_setting(SettingUpdate { key: "core.scan.roots".into(), value: roots }).unwrap();
-    Home { _tree: tree, fixture, engine, clock, data, paused }
+    Home { _tree: tree, fixture, engine, clock, data, paused, stop }
 }
 
 impl Home {
@@ -275,6 +380,14 @@ impl Home {
     pub(crate) fn clean(&self, view: &CleanupPlanView, method: &str) -> (CleanupId, Vec<Event>) {
         let events = self.engine.subscribe();
         let cleanup = self.engine.confirm_cleanup(&echo(view, method)).unwrap();
+        (cleanup, until_finished(&events))
+    }
+
+    /// [`Home::clean`] to the Trash, stopped at the Trash's known move.
+    pub(crate) fn clean_stopped(&self, view: &CleanupPlanView) -> (CleanupId, Vec<Event>) {
+        let events = self.engine.subscribe();
+        let cleanup = self.engine.confirm_cleanup(&echo(view, "trash")).unwrap();
+        self.stop.as_ref().unwrap().press(&self.engine);
         (cleanup, until_finished(&events))
     }
 
@@ -346,10 +459,11 @@ impl Cleaner for PausingCleaner {
         plan: ConfirmedPlan,
         cx: &CleanupContext<'_>,
         cancel: &CancelToken,
+        progress: &(dyn Fn(ItemProgress) + Sync),
         out: &mut dyn FnMut(ItemDone),
     ) -> Ended {
         let mut first = true;
-        self.inner.execute(plan, cx, cancel, &mut |done| {
+        self.inner.execute(plan, cx, cancel, progress, &mut |done| {
             out(done);
             if std::mem::take(&mut first) {
                 self.reached.lock().unwrap().send(()).unwrap();

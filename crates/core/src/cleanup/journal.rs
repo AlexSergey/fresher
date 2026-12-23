@@ -204,6 +204,8 @@ impl RecordedCleanup {
             RecordedOutcome::Skipped { .. }
             | RecordedOutcome::Failed { .. }
             | RecordedOutcome::NotReached
+            | RecordedOutcome::PartlyDeleted { .. }
+            | RecordedOutcome::PartlyMoved { .. }
             | RecordedOutcome::Unknown => false,
         };
         went && !self.put_backs.iter().any(|record| record.index == index && record.outcome == PutBackOutcome::PutBack)
@@ -345,6 +347,22 @@ mod tests {
                 ],
                 None,
                 vec![],
+            );
+
+            assert_eq!([0, 1, 2, 3].map(|index| recorded.cleaned(index)), [false; 4]);
+        }
+
+        #[test]
+        fn an_item_that_went_in_part_did_not_go_put_back_or_not() {
+            let recorded = cleanup(
+                vec![
+                    with_outcome(0, RecordedOutcome::PartlyDeleted { gone: 12_400 }),
+                    with_outcome(1, RecordedOutcome::PartlyMoved { gone: 3 }),
+                    with_outcome(2, RecordedOutcome::PartlyMoved { gone: 3 }),
+                    with_outcome(3, RecordedOutcome::PartlyDeleted { gone: 1 }),
+                ],
+                None,
+                vec![put_back(2, PutBackOutcome::PutBack), put_back(3, PutBackOutcome::PutBack)],
             );
 
             assert_eq!([0, 1, 2, 3].map(|index| recorded.cleaned(index)), [false; 4]);

@@ -268,9 +268,9 @@ impl Engine {
         Ok(())
     }
 
-    /// Cancels the running operation (a scan, or a cleanup after the item in flight) and waits for its thread, at most
-    /// 5 s: the app calls this before it quits. A thread still running past that is left behind (detached), and the
-    /// app's exit ends it.
+    /// Cancels the running operation (a scan, or a cleanup at the item in hand, which may stay partly removed) and waits
+    /// for its thread, at most 5 s: the app calls this before it quits. A thread still running past that is left behind
+    /// (detached), and the app's exit ends it.
     pub fn shutdown(&self) {
         self.shutdown_within(SHUTDOWN_DEADLINE);
     }
@@ -551,7 +551,8 @@ impl Engine {
         cleanup::confirm(&self.shared, echo)
     }
 
-    /// Asks the running cleanup to stop after the item in flight; it still ends with `CleanupFinished`, cancelled.
+    /// Asks the running cleanup to stop at the item in hand, which may stay partly removed; it still ends with
+    /// `CleanupFinished`, cancelled.
     pub fn cancel_cleanup(&self) -> Result<(), CommandError> {
         lock(&self.shared.machine)?.cancel(Operation::Clean)
     }
@@ -566,8 +567,8 @@ impl Engine {
         cleaning
     }
 
-    /// The user chose to quit during a cleanup: it stops after the item in flight, its journal is closed, and this
-    /// returns once its thread ended (like [`Engine::shutdown`]).
+    /// The user chose to quit during a cleanup: it stops at the item in hand, which may stay partly removed, its
+    /// journal is closed, and this returns once its thread ended (like [`Engine::shutdown`]).
     pub fn quit_after_cleanup(&self) {
         self.shutdown();
     }

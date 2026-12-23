@@ -67,6 +67,7 @@
         "failed": 0,
         "moved": 0,
         "notReached": 0,
+        "partly": 0,
         "skipped": 0,
         "toolDone": 0,
         "unknown": 0
@@ -146,6 +147,7 @@
           "failed": 0,
           "moved": 0,
           "notReached": 0,
+          "partly": 0,
           "skipped": 0,
           "toolDone": 0,
           "unknown": 0
@@ -172,7 +174,7 @@
   "journal": [
     {
       "format": "cleanup-journal",
-      "version": 2
+      "version": 3
     },
     {
       "at": 1763200000,

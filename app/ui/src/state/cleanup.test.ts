@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CleanupPlanView, Confirmation, Event, Finding } from '../ipc/bindings.generated';
+import type { CleanupPlanView, Confirmation, Event, Finding, ItemStage } from '../ipc/bindings.generated';
 
 import { mockCore, refuse, sampleAgreementAnswers } from '../ipc/mock';
 import { AGREEMENT_ACCEPTED } from '../test/agreement';
@@ -13,9 +13,14 @@ import {
   LONG_PLAN,
   MOVED_REPORT,
   ONE_ITEM_PLAN,
+  PARTLY_DELETED_OUTCOMES,
+  PARTLY_DELETED_REPORT,
   PLAN_GONE,
+  planOf,
+  reportOf,
   SKIPPED_OUTCOMES,
   SKIPPED_REPORT,
+  TOGETHER_FINDING,
   TOO_MANY_ITEMS,
   TOOL_ONLY_PLAN,
   TOOL_PLAN,
@@ -43,6 +48,20 @@ const RUNNING: readonly CoreAction[] = [
   { method: 'trash', type: 'cleanup-confirming' },
   { cleanup: 1, type: 'cleanup-confirmed' },
 ];
+
+// The item at `index` in hand, as the core tells it.
+const inHand = (
+  index: number,
+  {
+    cleanup = 1,
+    seconds = 5,
+    stage = { kind: 'moving' },
+  }: { readonly cleanup?: number; readonly seconds?: number; readonly stage?: ItemStage } = {},
+): Extract<Event, { readonly type: 'cleanup-progress' }> => ({
+  cleanup,
+  item: { index, seconds, stage },
+  type: 'cleanup-progress',
+});
 
 const PICK_CACHES: CoreAction = { category: 'demo.caches', type: 'tick-all' };
 
@@ -154,6 +173,34 @@ describe('the cleanup state', () => {
       ];
 
       expect(run(other, running)).toBe(running);
+    });
+
+    it('the progress of another cleanup, or of none, changes nothing', () => {
+      const running = run([...RUNNING, EVENTS.started]);
+
+      expect(reduce(running, inHand(0, { cleanup: 7 }))).toBe(running);
+      expect(reduce(INITIAL_STATE, inHand(0))).toBe(INITIAL_STATE);
+    });
+
+    it('the progress of an item already done changes nothing', () => {
+      const running = run([...RUNNING, EVENTS.started, ...EVENTS.items.slice(0, 2)]);
+
+      expect(reduce(running, inHand(1))).toBe(running);
+    });
+
+    it('an item that went in part is no problem and not the first one moved', () => {
+      const plan = planOf([TOGETHER_FINDING]);
+      const outcomes = [{ gone: 2, kind: 'partly-moved' }] as const;
+      const events = cleanupEventsOf(plan, reportOf(plan, { ended: 'cancelled', outcomes }), { outcomes });
+      const state = run([
+        { origin: 'selection', type: 'cleanup-preparing' },
+        { plan, type: 'cleanup-prepared' },
+        { method: 'trash', type: 'cleanup-confirming' },
+        events.started,
+        ...events.items,
+      ]);
+
+      expect(state.cleanup).toMatchObject({ done: 1, firstMoved: null, problems: [] });
     });
 
     it('items before started are ignored', () => {
@@ -481,6 +528,7 @@ describe('the cleanup state', () => {
         firstMoved: 0,
         kind: 'finished',
         origin: 'selection',
+        partly: null,
         problems: [],
         report: MOVED_REPORT,
       });
@@ -501,6 +549,36 @@ describe('the cleanup state', () => {
 
       expect(once.cleanup).toMatchObject({ current: titles[1], done: 1 });
       expect(twice.cleanup).toMatchObject({ current: titles[2], done: 2 });
+    });
+
+    it('a progress ahead of the batches moves the count and the title to its item', () => {
+      const progress = inHand(2, { seconds: 7, stage: { kind: 'checking' } });
+      const state = run([...RUNNING, EVENTS.started, EVENTS.items[0] as Event, progress]);
+
+      expect(state.cleanup).toMatchObject({ current: INSTALLER.title, done: 2, progress: progress.item });
+    });
+
+    it('the progress stays while its item is in hand and goes when it ended', () => {
+      const progress = inHand(1);
+      const before = run([...RUNNING, EVENTS.started, progress, EVENTS.items[0] as Event]);
+
+      expect(before.cleanup).toMatchObject({ done: 1, progress: progress.item });
+      expect(reduce(before, EVENTS.items[1] as Event).cleanup).toMatchObject({ done: 2, progress: null });
+    });
+
+    it('a cleanup this UI did not start shows the progress with no title', () => {
+      const state = run([EVENTS.started, inHand(2)]);
+
+      expect(state.cleanup).toMatchObject({ current: null, done: 2, progress: { index: 2 } });
+    });
+
+    it('the item that went in part is kept with its title to the result', () => {
+      const events = cleanupEventsOf(DEMO_PLAN, PARTLY_DELETED_REPORT, { outcomes: PARTLY_DELETED_OUTCOMES });
+      const partly = { outcome: PARTLY_DELETED_OUTCOMES[0], title: EDITOR_CACHE.title };
+      const running = run([...RUNNING, events.started, ...events.items]);
+
+      expect(running.cleanup).toMatchObject({ kind: 'running', partly });
+      expect(reduce(running, events.finished).cleanup).toMatchObject({ kind: 'finished', partly });
     });
 
     it('the skipped items are kept with their titles', () => {

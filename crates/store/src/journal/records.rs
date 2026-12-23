@@ -18,7 +18,7 @@ use super::path_text::StoredPath;
 /// The `format` of the header line.
 pub(super) const FORMAT: &str = "cleanup-journal";
 /// The version of the records this build writes.
-pub(super) const VERSION: FormatVersion = FormatVersion::new(2);
+pub(super) const VERSION: FormatVersion = FormatVersion::new(3);
 
 /// The first line of every journal file.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,12 +143,27 @@ pub(super) struct ItemLine {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 enum OutcomeForm {
     Moved,
-    Emptied { moved: u32, skipped: u32 },
+    Emptied {
+        moved: u32,
+        skipped: u32,
+    },
     Deleted,
     ToolDone,
-    Skipped { reason: SkipCodeForm },
-    Failed { status: Option<i32> },
+    Skipped {
+        reason: SkipCodeForm,
+    },
+    Failed {
+        status: Option<i32>,
+    },
     NotReached,
+    /// Version 3.
+    PartlyDeleted {
+        gone: u64,
+    },
+    /// Version 3.
+    PartlyMoved {
+        gone: u64,
+    },
     Unknown,
 }
 
@@ -428,6 +443,8 @@ impl OutcomeForm {
             RecordedOutcome::Skipped { reason } => Self::Skipped { reason: reason.into() },
             RecordedOutcome::Failed { status } => Self::Failed { status },
             RecordedOutcome::NotReached => Self::NotReached,
+            RecordedOutcome::PartlyDeleted { gone } => Self::PartlyDeleted { gone },
+            RecordedOutcome::PartlyMoved { gone } => Self::PartlyMoved { gone },
             RecordedOutcome::Unknown => Self::Unknown,
         }
     }
@@ -441,6 +458,8 @@ impl OutcomeForm {
             Self::Skipped { reason } => RecordedOutcome::Skipped { reason: reason.into() },
             Self::Failed { status } => RecordedOutcome::Failed { status },
             Self::NotReached => RecordedOutcome::NotReached,
+            Self::PartlyDeleted { gone } => RecordedOutcome::PartlyDeleted { gone },
+            Self::PartlyMoved { gone } => RecordedOutcome::PartlyMoved { gone },
             Self::Unknown => RecordedOutcome::Unknown,
         }
     }
@@ -708,6 +727,7 @@ mod tests {
             "identity",
             "more",
             "went",
+            "gone",
             "back",
             "device",
             "file",
@@ -742,12 +762,15 @@ mod tests {
             emptied.outcome = RecordedOutcome::Emptied { moved: 2, skipped: 1 };
             let mut failed = sample::skipped(id, 2);
             failed.outcome = RecordedOutcome::Failed { status: Some(1) };
+            let mut partly = sample::skipped(id, 2);
+            partly.outcome = RecordedOutcome::PartlyDeleted { gone: 2 };
             let lines = [
                 header_line(VERSION).unwrap(),
                 to_line(&Line::Begin(BeginLine::new(id, &sample::begin(3)))).unwrap(),
                 to_line(&Line::Item(ItemLine::new(&sample::moved(id, 0)))).unwrap(),
                 to_line(&Line::Item(ItemLine::new(&emptied))).unwrap(),
                 to_line(&Line::Item(ItemLine::new(&failed))).unwrap(),
+                to_line(&Line::Item(ItemLine::new(&partly))).unwrap(),
                 to_line(&Line::Item(ItemLine::new(&sample::skipped(id, 2)))).unwrap(),
                 to_line(&Line::End(EndLine::new(&sample::end(id)))).unwrap(),
                 to_line(&Line::PutBack(PutBackLine::new(&sample::put_back(
@@ -801,7 +824,7 @@ mod tests {
 
         #[test]
         fn the_header_names_the_format_and_its_version() {
-            assert_eq!(header_line(VERSION).unwrap(), b"{\"format\":\"cleanup-journal\",\"version\":2}\n");
+            assert_eq!(header_line(VERSION).unwrap(), b"{\"format\":\"cleanup-journal\",\"version\":3}\n");
         }
 
         #[test]

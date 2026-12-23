@@ -6,12 +6,12 @@
 use std::path::PathBuf;
 
 use fresher_core::{
-    AppId, BundleId, CategoryDescriptor, CleanupPlan, CleanupPlanView, CleanupSelection, CommandError, Depth, Finding,
-    PlanError, PlanId, ScanId, Timestamp,
+    AppId, BundleId, ByteSize, CategoryDescriptor, CleanupPlan, CleanupPlanView, CleanupSelection, CommandError, Depth,
+    Finding, PlanError, PlanId, ScanId, Timestamp,
 };
 
 use crate::cleanup::context::{Context, Scope};
-use crate::cleanup::{blocked, plan, view};
+use crate::cleanup::{InPart, blocked, plan, view};
 use crate::engine::Shared;
 use crate::error::{EngineError, lock};
 use crate::own::offered_picks;
@@ -105,17 +105,21 @@ pub(crate) fn prepare(shared: &Shared, selection: &CleanupSelection) -> Result<C
     lock(&shared.machine)?.idle()?;
     let deaths = lock(&shared.pending)?.kill();
     let picks = offered_picks(shared)?;
-    let (scan, roots, selected) = {
+    let (scan, roots, in_part, selected) = {
         let results = lock(&shared.results)?;
         let last = results.last().ok_or(CommandError::NoScan)?;
         let categories: Vec<_> = shared.registry.categories().map(CategoryDescriptor::id).collect();
         // The picks' ids follow every id of the scan: the list stays in id order, as the builder needs.
         let findings: Vec<_> = results.visible().into_iter().chain(picks).collect();
         let selected: Vec<_> = plan::expand(selection, &findings, &categories)?.into_iter().cloned().collect();
-        (last.scan, results.walked_roots(), selected)
+        (last.scan, results.walked_roots(), results.in_part().clone(), selected)
     };
     let selected: Vec<_> = selected.iter().collect();
-    rehearse_and_keep(shared, Planned { deaths, scan, roots, purpose: Purpose::Selection }, &selected)
+    rehearse_and_keep(
+        shared,
+        Planned { deaths, scan, roots, in_part, growth_base: None, purpose: Purpose::Selection },
+        &selected,
+    )
 }
 
 /// What a plan is made of besides its findings.
@@ -125,6 +129,11 @@ pub(crate) struct Planned {
     pub(crate) deaths: u64,
     pub(crate) scan: ScanId,
     pub(crate) roots: Vec<PathBuf>,
+    /// What was removed in part since its size was read: left out. Empty for an uninstall, which stays
+    /// possible: its listing counts no size of such a part.
+    pub(crate) in_part: InPart,
+    /// What the growth of an uninstall's one item is told from; `None` leaves every item its own size.
+    pub(crate) growth_base: Option<ByteSize>,
     pub(crate) purpose: Purpose,
 }
 
@@ -140,12 +149,15 @@ pub(crate) fn rehearse_and_keep(
     if selected.iter().any(|finding| !shared.high.offers(finding.finding().danger())) {
         return Err(CommandError::HighWithheld);
     }
-    let Planned { deaths, scan, roots, purpose } = planned;
+    let Planned { deaths, scan, roots, in_part, growth_base, purpose } = planned;
     let ports = blocked::check(&*lock(&shared.settings)?, shared.cleanup.as_ref())?;
-    let sorted = plan::sort_out(selected, &[]);
+    let sorted = plan::sort_out(selected, &[], &in_part);
     let cx = Context::now(shared, purpose.scope())?;
     let answers = ports.cleaner.rehearse(&roots, &plan::to_rehearse(&sorted), &cx.borrow(), Depth::Quick);
-    let (items, left_out) = plan::freeze(sorted, answers)?;
+    let (mut items, left_out) = plan::freeze(sorted, answers)?;
+    if let Some(base) = growth_base {
+        items = items.into_iter().map(|item| item.grown_from(base)).collect();
+    }
     let made = Timestamp::from_system_time(shared.ports.clock.now());
 
     let machine = lock(&shared.machine)?;

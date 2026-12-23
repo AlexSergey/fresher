@@ -1,5 +1,5 @@
 //! Findings and a cleanup's outcomes go out in batches, so neither floods the UI: at 256, when 50 ms have passed on
-//! the clock since the batch opened, and when a module or the cleanup finishes.
+//! the clock since the batch opened, when an item whose progress was told ends, and when a module or the cleanup finishes.
 
 use std::mem;
 use std::time::{Duration, SystemTime};

@@ -282,7 +282,17 @@ describe('reduce', () => {
       {
         cleanup: 1,
         report: {
-          counts: { deleted: 0, emptied: 0, failed: 0, moved: 1, notReached: 0, skipped: 0, toolDone: 0, unknown: 0 },
+          counts: {
+            deleted: 0,
+            emptied: 0,
+            failed: 0,
+            moved: 1,
+            notReached: 0,
+            partly: 0,
+            skipped: 0,
+            toolDone: 0,
+            unknown: 0,
+          },
           deleted: NOTHING,
           ended: 'completed',
           measured: null,

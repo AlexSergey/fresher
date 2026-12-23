@@ -71,7 +71,8 @@ fn moved(size: u64, folder: &str, name: &str) -> Item {
 fn record(journal: &MemoryCleanupJournal, began: u64, ended: Option<u64>, method: Method, items: &[Item]) -> CleanupId {
     let original = |index: u32| PathBuf::from(format!("/home/item-{index}"));
     let tool = |item: &Item| item.outcome == RecordedOutcome::ToolDone;
-    let emptied = |item: &Item| matches!(item.outcome, RecordedOutcome::Emptied { .. });
+    let emptied =
+        |item: &Item| matches!(item.outcome, RecordedOutcome::Emptied { .. } | RecordedOutcome::PartlyMoved { .. });
     let journal_items = (0_u32..)
         .zip(items)
         .map(|(index, item)| JournalItem {
@@ -136,8 +137,8 @@ mod negative {
     use std::sync::Arc;
 
     use fresher_core::{
-        AutoEmpty, CommandError, Method, NotScanned, PutBackOutcome, RecordedOutcome, SkipCode, SystemUiError,
-        TrashState, Unreadable,
+        AutoEmpty, ByteSize, CommandError, Completeness, Method, NotScanned, PutBackOutcome, RecordedOutcome, Sizes,
+        SkipCode, SystemUiError, TrashState, Unreadable,
     };
     use fresher_testing::{FakeCleaner, FakeFinderSettings, FakeSystemUi, MemoryCleanupJournal};
 
@@ -206,6 +207,22 @@ mod negative {
         let engine = engine(fixture, false);
 
         assert_eq!(engine.trash().trashes, []);
+    }
+
+    #[test]
+    fn an_item_that_went_in_part_adds_no_size_and_says_the_share_is_partial() {
+        let fixture = fixture(None);
+        let in_part = |outcome| Item { size: 300, outcome, landed: vec![Path::new(HOME_TRASH).join("a")] };
+        let stopped = in_part(RecordedOutcome::PartlyMoved { gone: 1 });
+        let refused = in_part(RecordedOutcome::Failed { status: None });
+        record(&fixture.journal, TAKEN, Some(TAKEN), Method::Trash, &[stopped, refused, moved(200, HOME_TRASH, "b")]);
+        let engine = engine(fixture, false);
+
+        let line = engine.trash().trashes.remove(0);
+
+        assert_eq!(line.from_cleanups, Sizes { completeness: Completeness::Partial, ..bytes(200) });
+        assert_eq!(engine.cleanups(0, 10).waiting, ByteSize::new(200));
+        assert_eq!(engine.cleanups(0, 10).cleanups[0].in_trash, 3);
     }
 
     #[test]

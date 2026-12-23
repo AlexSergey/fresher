@@ -194,7 +194,7 @@ mod tests {
 
             assert_eq!(id, CleanupId::new(4));
             assert_eq!(fs::read(folder.previous()).unwrap(), fixture());
-            assert!(folder.text().starts_with("{\"format\":\"cleanup-journal\",\"version\":2}\n"));
+            assert!(folder.text().starts_with("{\"format\":\"cleanup-journal\",\"version\":3}\n"));
             let page = journal.cleanups(0, 10).unwrap();
             assert_eq!((page.total, page.skipped), (4, 0));
             let first = journal.cleanup(CleanupId::new(1)).unwrap().unwrap();

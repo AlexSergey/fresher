@@ -108,8 +108,9 @@ pub(crate) fn holds_close<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<Engine>().is_some_and(|engine| engine.request_quit())
 }
 
-/// The user chose to quit during a cleanup: it stops after the item in flight and its journal is closed; then the
-/// window is destroyed, which does not ask again, and the app ends as when its last window closes.
+/// The user chose to quit during a cleanup: it stops at the item in hand, which may stay partly removed, and its
+/// journal is closed; then the window is destroyed, which does not ask again, and the app ends as when its last window
+/// closes.
 pub(crate) fn quit_after_cleanup<R: Runtime>(app: &AppHandle<R>) {
     if let Some(engine) = app.try_state::<Engine>() {
         engine.quit_after_cleanup();
@@ -120,8 +121,8 @@ pub(crate) fn quit_after_cleanup<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// Cancels the running operation (a scan, or a cleanup after the item in flight) and waits for its thread, so the
-/// process ends with nothing half done; then the session is marked as ended cleanly.
+/// Cancels the running operation (a scan, or a cleanup at the item in hand, which may stay partly removed) and waits for
+/// its thread, so what was done is recorded before the process ends; then the session is marked as ended cleanly.
 pub(crate) fn on_exit<R: Runtime>(app: &AppHandle<R>) {
     if let Some(engine) = app.try_state::<Engine>() {
         engine.shutdown();

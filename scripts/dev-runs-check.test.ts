@@ -218,6 +218,50 @@ describe('dev-runs-check', () => {
       assert.deepEqual(checks(checkRecord(record(entry(found + MIB / 2)), nodeDisk)), []);
     });
 
+    it('an_item_beside_one_removed_in_part_is_still_compared', () => {
+      const home = temp();
+      const [stopped, other] = [join(home, 'stopped'), join(home, 'stopped-not')];
+      make(join(stopped, 'left'), 'x');
+      make(join(other, 'left'), 'x');
+      const entry = (path: string): Entry => ({
+        allocated: 9 * MIB,
+        completeness: 'complete',
+        module: 'other',
+        path,
+      });
+
+      const differences = checkRecord(
+        record({ clear: [{ ...entry(stopped), outcome: 'partly-deleted' }], findings: [entry(other)], home }),
+        nodeDisk,
+      );
+
+      assert.deepEqual(
+        differences.map((d) => [d.check, d.path]),
+        [['size', other]],
+      );
+    });
+
+    it('a_missing_finding_beside_a_folder_removed_in_part_is_still_reported', () => {
+      const home = temp();
+      const [stopped, other] = [join(home, 'stopped'), join(home, 'stopped-not')];
+      make(join(stopped, 'left'), 'x');
+      const entry = { allocated: 9 * MIB, completeness: 'complete', module: 'other' };
+
+      const differences = checkRecord(
+        record({
+          clear: [{ ...entry, outcome: 'partly-deleted', path: stopped }],
+          findings: [{ ...entry, path: other }],
+          home,
+        }),
+        nodeDisk,
+      );
+
+      assert.deepEqual(
+        differences.map((d) => [d.check, d.path]),
+        [['gone', other]],
+      );
+    });
+
     it('a_partial_size_is_not_compared', () => {
       const home = temp();
       make(join(home, 'cache', 'big'), 'x'.repeat(4 * MIB));
@@ -410,6 +454,42 @@ describe('dev-runs-check', () => {
 
       assert.deepEqual(stale, []);
       assert.deepEqual(temps, []);
+    });
+
+    it('an_item_removed_in_part_may_be_smaller_or_gone', () => {
+      for (const outcome of ['partly-deleted', 'partly-moved']) {
+        const home = temp();
+        const [left, gone] = [join(home, 'left'), join(home, 'gone')];
+        make(join(left, 'rest'), 'x');
+        const entry = { allocated: 9 * MIB, completeness: 'complete', module: 'other' };
+
+        // The finding stays in the scan's results: the app removes only what went whole.
+        const shape: Shape = {
+          clear: [
+            { ...entry, outcome, path: left },
+            { ...entry, outcome, path: gone },
+          ],
+          findings: [{ ...entry, path: left }],
+          home,
+        };
+
+        assert.deepEqual(checkRecord(record(shape), nodeDisk), [], outcome);
+      }
+    });
+
+    it('a_finding_inside_a_folder_removed_in_part_may_be_smaller_or_gone', () => {
+      const home = temp();
+      const folder = join(home, 'folder');
+      make(join(folder, 'left', 'rest'), 'x');
+      const entry = { allocated: 9 * MIB, completeness: 'complete', module: 'other' };
+
+      const shape: Shape = {
+        clear: [{ ...entry, outcome: 'partly-deleted', path: folder }],
+        findings: ['left', 'gone'].map((name) => ({ ...entry, path: join(folder, name) })),
+        home,
+      };
+
+      assert.deepEqual(checkRecord(record(shape), nodeDisk), []);
     });
 
     it('hard_links_are_counted_once', () => {

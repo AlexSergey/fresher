@@ -4,14 +4,15 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, SystemTime};
 
 use fresher_core::{
     BeginRecord, BlockedReason, BundleId, ByteSize, CancelToken, CleanupId, CleanupReport, CommandError, ConfirmError,
-    Confirmation, EndRecord, Ended, Event, FindingId, ItemDone, ItemOutcome, ItemReport, JournalError, Method,
-    PlanItem, Timestamp, VolumeSpace, Volumes,
+    Confirmation, EndRecord, Ended, Event, FindingId, ItemDone, ItemOutcome, ItemProgress, ItemReport, JournalError,
+    Method, PlanItem, Timestamp, VolumeSpace, Volumes,
 };
 
 use crate::apps::{management, uninstall};
@@ -101,9 +102,18 @@ pub(crate) fn confirm(shared: &Arc<Shared>, echo: &Confirmation) -> Result<Clean
     let spawned = thread::Builder::new().name(format!("fresher-cleanup-{cleanup}")).spawn(move || {
         // Dropped when the thread ends, on a return or a panic: `shutdown` waits for that, not for ever.
         let _done = done;
+        let told = AtomicBool::new(false);
         let mut run = Run::new(&shared_by_thread, &ports, cleanup, method, before, items, uninstalled);
         shared_by_thread.bus.publish(&Event::CleanupStarted { cleanup, method, total });
-        let ended = ports.cleaner.execute(confirmed, &cx.borrow(), &token, &mut |item| run.item(&item, &token));
+        // Called on the cleaner's watching thread, under a lock the cleaning thread takes to end an item: it publishes
+        // and sets the flag, nothing more.
+        let progress = |item: ItemProgress| {
+            told.store(true, Ordering::Relaxed);
+            shared_by_thread.bus.publish(&Event::CleanupProgress { cleanup, item });
+        };
+        let ended = ports.cleaner.execute(confirmed, &cx.borrow(), &token, &progress, &mut |item| {
+            run.item(&item, told.swap(false, Ordering::Relaxed), &token);
+        });
         run.end(ended);
     });
     let handle = spawned.map_err(|error| {
@@ -167,6 +177,9 @@ struct Run<'a> {
     /// The paths whose every byte went, with how: those of `went`, and every folder emptied with no entry left. The
     /// storage map takes them out of the last state's sizes.
     cleaned: Vec<Cleaned>,
+    /// The paths of the items that went in part, less those of `went`, and of the one in hand at a panic: their sizes
+    /// are no longer true.
+    in_part: Vec<PathBuf>,
     /// What an uninstall teaches App Management at the end; `None` for any other plan and for an uninstall App
     /// Management is not involved in.
     uninstalled: Option<Uninstalled>,
@@ -200,6 +213,7 @@ impl<'a> Run<'a> {
             items,
             went: Vec::new(),
             cleaned: Vec::new(),
+            in_part: Vec::new(),
             uninstalled,
             unsynced: 0,
             synced_at: shared.ports.clock.now(),
@@ -210,8 +224,9 @@ impl<'a> Run<'a> {
     }
 
     /// One item ended: its record appended (durable every 50 items and every second), counted, and batched into
-    /// `CleanupItems`. A record that cannot be written cancels the rest: no removal goes unrecorded.
-    fn item(&mut self, item: &ItemDone, cancel: &CancelToken) {
+    /// `CleanupItems`, sent at once when a progress of it was `told`, so it does not stay on the screen as if in hand.
+    /// A record that cannot be written cancels the rest: no removal goes unrecorded.
+    fn item(&mut self, item: &ItemDone, told: bool, cancel: &CancelToken) {
         let now = self.shared.ports.clock.now();
         if !self.stopped {
             let mut written = self.ports.journal.item(&item.record(self.cleanup));
@@ -241,6 +256,9 @@ impl<'a> Run<'a> {
         });
         let went = went(&item.outcome, paths, item.went);
         self.went.extend_from_slice(went);
+        if item.outcome.in_part() {
+            self.in_part.extend_from_slice(&paths[went.len()..]);
+        }
         let method = match item.outcome {
             ItemOutcome::Moved => Method::Trash,
             ItemOutcome::Deleted => Method::Permanent,
@@ -252,17 +270,18 @@ impl<'a> Run<'a> {
             uninstalled.ends.push((item.outcome.clone(), item.went));
         }
         self.done = self.done.saturating_add(1);
-        if let Some(batch) = self.batcher.push(item.report(), now) {
+        let due = self.batcher.push(item.report(), now);
+        if let Some(batch) = due.or_else(|| if told { self.batcher.take() } else { None }) {
             self.publish(batch);
         }
     }
 
     /// The cleanup ended: the last outcomes, the space measured again, the journal's end, the growth of what was acted
     /// on forgotten and what the user cleaned summed again, the removed findings (and those at or below a path that
-    /// went, an uninstalled app's bundle and parts among them) out of the results, what went and the last state's
-    /// volumes read again kept for the storage map, the last scan marked changed, what an uninstall taught App Management
-    /// (`AccessChanged` once when it changed the state), `FindingsRemoved`, `CleanupFinished`, then `Idle` — the last
-    /// three under the state's lock.
+    /// went, an uninstalled app's bundle and parts among them) out of the results, the paths of what went in part kept
+    /// out of the next plans, what went and the last state's volumes read again kept for the storage map, the last scan
+    /// marked changed, what an uninstall taught App Management (`AccessChanged` once when it changed the state),
+    /// `FindingsRemoved`, `CleanupFinished`, then `Idle` — the last three under the state's lock.
     fn end(&mut self, ended: Ended) {
         self.ended = true;
         if let Some(batch) = self.batcher.take() {
@@ -298,6 +317,7 @@ impl<'a> Run<'a> {
             results.forget_growth_of(&uninstalled);
             results.keep_cleaned_sums(cleaned);
             let findings = results.remove(&self.removed, &self.cleared, &self.went);
+            results.keep_in_part(std::mem::take(&mut self.in_part));
             results.keep_cleaned(&self.cleaned, volumes);
             results.mark_changed(self.cleanup);
             (results.last().map(|last| last.scan), findings)
@@ -334,24 +354,27 @@ impl Drop for Run<'_> {
     fn drop(&mut self) {
         if !self.ended {
             tracing::error!(cleanup = self.cleanup.get(), "the cleanup stopped on a panic");
+            // Nobody knows what went of the item in hand, the first with no outcome.
+            let in_hand = usize::try_from(self.done).ok().and_then(|done| self.items.get(done));
+            self.in_part.extend(in_hand.into_iter().flat_map(|item| item.paths.iter().cloned()));
             self.end(Ended::Stopped);
         }
     }
 }
 
-/// Whether the item left: its finding leaves the results.
+/// Whether the item left: its finding leaves the results. One that went in part stays.
 const fn removes(outcome: &ItemOutcome) -> bool {
     matches!(outcome, ItemOutcome::Moved | ItemOutcome::Emptied { .. } | ItemOutcome::Deleted | ItemOutcome::ToolDone)
 }
 
 /// Whether the item's whole path went, and with it every finding below it: moved, deleted, or emptied with no entry
-/// left.
+/// left; never for an item that went in part.
 const fn clears(outcome: &ItemOutcome) -> bool {
     matches!(outcome, ItemOutcome::Moved | ItemOutcome::Deleted | ItemOutcome::Emptied { skipped: 0, .. })
 }
 
 /// The paths of an item that went, of its `paths`: every one when it was moved or deleted, the first `went` of an item
-/// of several paths that stopped part way, none otherwise. An emptied folder stays: it did not go.
+/// of several paths that went in part, none otherwise. A folder emptied, or deleted in part, stays: it did not go.
 fn went<'a>(outcome: &ItemOutcome, paths: &'a [PathBuf], went: Option<u32>) -> &'a [PathBuf] {
     if matches!(outcome, ItemOutcome::Moved | ItemOutcome::Deleted) {
         return paths;

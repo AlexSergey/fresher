@@ -165,6 +165,7 @@ impl fresher_core::Cleaner for Panicking {
         _plan: fresher_core::ConfirmedPlan,
         _cx: &fresher_core::CleanupContext<'_>,
         _cancel: &fresher_core::CancelToken,
+        _progress: &(dyn Fn(fresher_core::ItemProgress) + Sync),
         _out: &mut dyn FnMut(fresher_core::ItemDone),
     ) -> Ended {
         crate::testing::panic_now("the cleaner panics")

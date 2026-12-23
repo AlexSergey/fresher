@@ -174,6 +174,14 @@ mod negative {
     }
 
     #[test]
+    fn a_stop_before_the_bundle_moved_and_a_stopped_delete_teach_nothing() {
+        let (moved, deleted) = (ItemOutcome::PartlyMoved { gone: 1 }, ItemOutcome::PartlyDeleted { gone: 9 });
+        for (outcome, went) in [(moved, None), (deleted, Some(1))] {
+            assert!(!Management::default().learn(&outcome, went, 1), "{outcome:?}");
+        }
+    }
+
+    #[test]
     fn an_ordinary_cleanup_teaches_nothing() {
         let refused = ItemOutcome::Failed { reason: Failure::TrashRefused.text() };
         let (refusing, _) = scanned(FakeCleaner::default().ending(FindingId::new(1), refused));
@@ -246,6 +254,18 @@ mod positive {
         assert_eq!(management(&engine), Access::Granted);
         let partly = ItemOutcome::Failed { reason: Failure::Partly { done: 1, of: 3, way: PartlyWay::Trash }.text() };
         assert!(Management::default().learn(&partly, Some(1), 1));
+    }
+
+    #[test]
+    fn a_stopped_uninstall_whose_bundle_moved_is_granted() {
+        let stopped = ItemOutcome::PartlyMoved { gone: 1 };
+        let (engine, _) = scanned(FakeCleaner::default().ending(UNINSTALL, stopped));
+        let view = engine.prepare_uninstall(EDITOR, UninstallChoice::KeepData).unwrap();
+
+        let events = confirm(&engine, &view);
+
+        assert_eq!(learned(&events), [Access::Granted]);
+        assert_eq!(management(&engine), Access::Granted);
     }
 
     #[test]

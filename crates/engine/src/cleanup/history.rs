@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 
 use fresher_core::{
     ActionKind, BlockedReason, ByteSize, CategoryDescriptor, CategoryId, CleanupDetail, CleanupId, CleanupItemView,
-    CleanupJournal, CleanupSummary, CleanupsPage, CleanupsQuery, CommandError, JournalItem, JournalState, PutBackItem,
-    PutBackOutcome, PutBackRecord, PutBackReport, RecordedCleanup, RecordedOutcome, Sizes, SkipCode, Timestamp,
-    TrashState, TrashedItem,
+    CleanupJournal, CleanupSummary, CleanupsPage, CleanupsQuery, CommandError, Completeness, JournalItem, JournalState,
+    PutBackItem, PutBackOutcome, PutBackRecord, PutBackReport, RecordedCleanup, RecordedOutcome, Sizes, SkipCode,
+    Timestamp, TrashState, TrashedItem,
 };
 
 use crate::cleanup::context::{Context, Scope};
@@ -18,7 +18,8 @@ use crate::error::{EngineError, lock, lock_anyway};
 use crate::growth;
 
 /// A page of the history, newest first, at most [`CleanupsQuery::MAX_LIMIT`] cleanups. Each cleanup's "in the Trash"
-/// counts the items the cleaner finds still there; `waiting` sums their allocated sizes over the page. A journal
+/// counts the items the cleaner finds still there; `waiting` sums their allocated sizes over the page, less what went
+/// in part, whose size there is not known. A journal
 /// that cannot be written says so in `blocked`; one that cannot be read answers an empty page.
 pub(crate) fn page(shared: &Shared, offset: u32, limit: u32) -> CleanupsPage {
     let limit = CleanupsQuery::new(offset, limit).limit();
@@ -195,7 +196,8 @@ pub(crate) struct Located {
     items: Vec<(u32, Vec<(TrashedItem, TrashState)>)>,
     /// The items put back.
     returned: Vec<u32>,
-    /// The sizes of each item, by index.
+    /// The sizes in the Trash of each item with entries there, by index: the item's own when it went whole or was
+    /// emptied; nothing, not completely known, when it went in part.
     sizes: Vec<(u32, Sizes)>,
 }
 
@@ -204,7 +206,7 @@ impl Located {
         let put_back = |index: u32| {
             recorded.put_backs.iter().any(|record| record.index == index && record.outcome == PutBackOutcome::PutBack)
         };
-        let (mut items, mut returned) = (Vec::new(), Vec::new());
+        let (mut items, mut returned, mut sizes) = (Vec::new(), Vec::new(), Vec::new());
         for item in &recorded.begin.items {
             if put_back(item.index) {
                 returned.push(item.index);
@@ -221,8 +223,10 @@ impl Located {
                 (entry, state)
             });
             items.push((item.index, entries.collect()));
+            let known = matches!(record.outcome, RecordedOutcome::Moved | RecordedOutcome::Emptied { .. });
+            let unknown = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
+            sizes.push((item.index, if known { item.sizes } else { unknown }));
         }
-        let sizes = recorded.begin.items.iter().map(|item| (item.index, item.sizes)).collect();
         Self { items, returned, sizes }
     }
 
@@ -269,7 +273,7 @@ impl Located {
         u32::try_from(self.still_in_trash().count()).unwrap_or(u32::MAX)
     }
 
-    /// The allocated size of the items still in the Trash.
+    /// The allocated size of the items still in the Trash; one that went in part adds nothing.
     fn waiting(&self) -> u64 {
         self.still_in_trash().map(|index| self.sizes_of(index).allocated.bytes()).fold(0, u64::saturating_add)
     }
@@ -507,9 +511,9 @@ mod tests {
         use std::sync::Arc;
 
         use fresher_core::{
-            ActionKind, BeginRecord, BlockedReason, CleanupId, CleanupJournal, CommandError, DangerLevel, EndRecord,
-            Ended, EntryKind, FindingId, ItemIdentity, ItemRecord, JournalItem, Method, Operation, PutBackOutcome,
-            RecordedOutcome, SkipCode, SystemUiError, Timestamp, TrashState, TrashedItem,
+            ActionKind, BeginRecord, BlockedReason, ByteSize, CleanupId, CleanupJournal, CommandError, DangerLevel,
+            EndRecord, Ended, EntryKind, FindingId, ItemIdentity, ItemOutcome, ItemRecord, JournalItem, Method,
+            Operation, PutBackOutcome, RecordedOutcome, SkipCode, SystemUiError, Timestamp, TrashState, TrashedItem,
         };
         use fresher_testing::{FakeCleaner, FakeSystemUi, MemoryCleanupJournal};
 
@@ -737,6 +741,20 @@ mod tests {
         }
 
         #[test]
+        fn an_item_in_the_trash_in_part_is_counted_and_adds_no_size() {
+            let model = FindingId::new(MODEL);
+            let stopped = FakeCleaner::default().ending(model, ItemOutcome::PartlyMoved { gone: 2 });
+            for cleaner in [stopped, FakeCleaner::default().partly(model, 2)] {
+                let (engine, id, ..) = cleaned_model(cleaner);
+
+                let page = engine.cleanups(0, 10);
+
+                assert_eq!((page.cleanups[0].in_trash, page.waiting), (1, ByteSize::ZERO));
+                assert_eq!(engine.cleanup(id).unwrap().items[0].trash, Some(TrashState::InTrash));
+            }
+        }
+
+        #[test]
         fn a_partly_item_whose_last_moved_part_landed_unknown_never_brings_the_subject_back() {
             let model = FindingId::new(MODEL);
             let (engine, id, cleaner, _) =
@@ -847,7 +865,7 @@ mod tests {
         use std::sync::Arc;
 
         use fresher_core::{
-            ByteSize, CleanupId, Ended, FindingId, Method, PutBackOutcome, RecordedOutcome, TrashState,
+            ByteSize, CleanupId, Ended, FindingId, ItemOutcome, Method, PutBackOutcome, RecordedOutcome, TrashState,
         };
         use fresher_testing::{FakeCleaner, SystemUiCall};
 
@@ -917,6 +935,19 @@ mod tests {
 
             assert_eq!(report.items[0].outcome, PutBackOutcome::PutBack);
             assert_eq!(cleaner.put_backs_tried(), [landed(1), landed(0)], "the layer that never moved is not tried");
+        }
+
+        #[test]
+        fn an_item_of_several_paths_stopped_part_way_puts_back_what_went() {
+            let stopped = ItemOutcome::PartlyMoved { gone: 2 };
+            let (engine, id, cleaner, _) = cleaned_model(FakeCleaner::default().ending(FindingId::new(MODEL), stopped));
+            assert_eq!(engine.cleanup(id).unwrap().items[0].outcome, RecordedOutcome::PartlyMoved { gone: 2 });
+
+            let report = engine.put_back(id, Some(&[0])).unwrap();
+
+            assert_eq!(report.items[0].outcome, PutBackOutcome::PutBack);
+            assert_eq!(cleaner.put_backs_tried(), [landed(1), landed(0)], "the layer that never moved is not tried");
+            assert_eq!(engine.cleanup(id).unwrap().summary.in_trash, 0);
         }
 
         #[test]

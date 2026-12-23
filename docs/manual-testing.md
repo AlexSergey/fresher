@@ -1171,8 +1171,8 @@ file's order; the real Trash, the real process table, an image and the real wind
 - [ ] **Permanent delete** of the trial folders left: "Freed", the measured space next to the estimate; nothing in the
       Trash.
 - [ ] **Quit during a long cleanup** (a few thousand small trial folders): Cmd-Q asks, **Keep cleaning** changes
-      nothing, **Stop and quit** stops after the current item and the history shows the cleanup as stopped; closing
-      the window asks the same; the Dock's Quit does not ask (known issue
+      nothing, **Stop and quit** stops at the item it is on, which may stay partly removed, and the history shows the
+      cleanup as stopped; closing the window asks the same; the Dock's Quit does not ask (known issue
       [`app-quit-during-cleanup`](./known-issues/app-quit-during-cleanup.md)) and the next start shows the cleanup as
       interrupted.
 - [ ] **The release build in sandbox mode**: `npm run build`, then

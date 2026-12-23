@@ -684,7 +684,7 @@ describe('ReviewScreen', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
       fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-      expect(screen.getByText('Stopping after this item…')).toBeInTheDocument();
+      expect(screen.getByText('Stopping…')).toBeInTheDocument();
       act(() => {
         store.dispatch(events.finished);
       });

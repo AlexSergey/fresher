@@ -23,12 +23,13 @@ mod flow;
 mod flows {
     use std::collections::BTreeMap;
     use std::fs;
-    use std::os::unix::fs::symlink;
+    use std::os::unix::fs::{MetadataExt as _, symlink};
     use std::path::PathBuf;
 
     use fresher_core::{
-        Access, CleanupPlanView, CommandError, Confirmation, DangerLevel, FootprintItem, FootprintKind, ItemOutcome,
-        LeftOut, NotOffered, PutBackOutcome, SkipReason, UninstallChoice,
+        Access, CleanupPlanView, CommandError, Completeness, Confirmation, DangerLevel, Finding, FindingOrder,
+        FindingsQuery, FootprintItem, FootprintKind, ItemOutcome, LeftOut, NotOffered, PutBackOutcome, Sizes,
+        SkipReason, Subject, UninstallChoice,
     };
     use fresher_testing::TreeReport;
     use serde_json::{Value, json};
@@ -36,6 +37,7 @@ mod flows {
     use crate::flow::{self, BundleModule, EDITOR_ID, EXECUTABLE, HELPER_ID, Home, Setup};
     use crate::tree::contents;
 
+    const MIB: usize = 1024 * 1024;
     const BUNDLE: &str = "Applications/Editor.app";
     const CACHES: &str = "home/Library/Caches/com.example.Editor";
     const HELPER_CACHES: &str = "home/Library/Caches/com.example.Editor.Helper";
@@ -641,6 +643,60 @@ mod flows {
         assert_eq!(trashed_bytes(&home), bytes_of(&moving));
     }
 
+    /// The space the files under `path` take on the disk, as the cleaner's check of growth counts it.
+    fn allocated(home: &Home, path: &str) -> u64 {
+        contents(&home.path(path)).keys().map(|file| fs::metadata(file).unwrap().blocks() * 512).sum()
+    }
+
+    /// The user empties Editor's caches and stops part way, then uninstalls Editor with no new scan. How much of the
+    /// caches is left was not measured: the page and the plan count nothing for it and say so, and the more than 64 MiB
+    /// that are left are no growth. The uninstall moves what was planned, the rest of the caches with it.
+    pub(crate) fn an_app_whose_caches_were_emptied_in_part_goes_with_no_new_scan() {
+        let home = Home::with(Setup { stop_after: Some(1), ..Setup::default() });
+        // Whichever of the four entries goes first, two of these stay. A copy on the same volume shares its bytes.
+        let big = home.path(CACHES).join("big-1.db");
+        fs::write(&big, vec![7_u8; 40 * MIB]).unwrap();
+        for name in ["big-2.db", "big-3.db"] {
+            fs::copy(&big, home.path(CACHES).join(name)).unwrap();
+        }
+        home.scan();
+        let sizes_of_caches = || {
+            let items = home.engine.app(home.app_id(BUNDLE).unwrap()).unwrap().items;
+            items.iter().find(|item| item.path == home.path(CACHES)).unwrap().sizes
+        };
+        assert!(sizes_of_caches().allocated.bytes() > 120 * MIB as u64);
+        let page = home.engine.findings(&FindingsQuery::new(None, None, FindingOrder::Found, 0, 10)).unwrap();
+        let is_caches = |finding: &&Finding| *finding.finding().subject() == Subject::Path(home.path(CACHES));
+        let caches = page.findings.iter().find(is_caches).unwrap().id();
+        let selection = json!({ "findings": [caches], "categories": [] });
+        let emptying = home.engine.prepare_cleanup(&serde_json::from_value(selection).unwrap()).unwrap();
+
+        let stopped = home.clean_stopped(&emptying);
+
+        assert_eq!(home.outcomes(&emptying, &stopped), [(CACHES.to_owned(), ItemOutcome::PartlyMoved { gone: 1 })]);
+        assert!(allocated(&home, CACHES) > 64 * MIB as u64, "more is left than the check of growth lets pass");
+        let not_known = Sizes { completeness: Completeness::Partial, ..Sizes::ZERO };
+        assert_eq!(sizes_of_caches(), not_known, "the page counts nothing for what is left");
+
+        let view = home.uninstall(BUNDLE, UninstallChoice::KeepData).unwrap();
+
+        assert_eq!(home.planned(&view), KEEP_DATA);
+        assert_eq!(view.summary.sizes.completeness, Completeness::Partial);
+        assert!(view.summary.sizes.allocated.bytes() < 40 * MIB as u64, "{:?}", view.summary.sizes);
+        let (moving, staying) = (files(&home, &KEEP_DATA), files(&home, &DATA));
+        let in_the_trash = contents(&home.sandbox.trash());
+
+        let (_, events) = home.clean(&view);
+
+        assert_eq!(home.outcomes(&view, &events), [(BUNDLE.to_owned(), ItemOutcome::Moved)]);
+        assert!(KEEP_DATA.iter().all(|path| !exists(&home, path)), "every path of the choice went");
+        let mut went = [bytes_of(&moving), bytes_of(&in_the_trash)].concat();
+        went.sort();
+        assert!(trashed_bytes(&home) == went, "exactly what was planned joined the Trash");
+        assert_eq!(files(&home, &DATA), staying, "the data stays");
+        assert_eq!(home.app_id(BUNDLE), None, "the app leaves the list");
+    }
+
     /// Viewer has no data: its plan is one path, the bundle, moved alone.
     pub(crate) fn an_app_with_no_data_is_one_path() {
         let home = Home::new();
@@ -826,6 +882,11 @@ mod positive {
     #[test]
     fn a_byhost_plist_and_an_agent_go_with_everything() {
         flows::a_byhost_plist_and_an_agent_go_with_everything();
+    }
+
+    #[test]
+    fn an_app_whose_caches_were_emptied_in_part_goes_with_no_new_scan() {
+        flows::an_app_whose_caches_were_emptied_in_part_goes_with_no_new_scan();
     }
 
     #[test]

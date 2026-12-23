@@ -126,7 +126,7 @@ pub(crate) struct ClearItem {
 }
 
 /// The outcomes that mean the disk changed.
-pub(crate) const ACTED: [&str; 4] = ["moved", "emptied", "deleted", "tool-done"];
+pub(crate) const ACTED: [&str; 6] = ["moved", "emptied", "deleted", "tool-done", "partly-deleted", "partly-moved"];
 
 /// How an item's `outcome` is written: a dry run's skip says what would have happened.
 pub(crate) fn clear_outcome(
@@ -151,6 +151,8 @@ pub(crate) fn clear_outcome(
         RecordedOutcome::ToolDone => ("tool-done", None),
         RecordedOutcome::Failed { .. } => ("failed", None),
         RecordedOutcome::NotReached => ("not-reached", None),
+        RecordedOutcome::PartlyDeleted { .. } => ("partly-deleted", None),
+        RecordedOutcome::PartlyMoved { .. } => ("partly-moved", None),
         RecordedOutcome::Unknown => ("unknown", None),
     }
 }
@@ -178,7 +180,7 @@ mod tests {
     mod positive {
         use fresher_core::{ActionKind, Method, RecordedOutcome, SkipCode};
 
-        use crate::dev_runs::record::clear_outcome;
+        use crate::dev_runs::record::{ACTED, clear_outcome};
 
         #[test]
         fn a_dry_run_says_what_would_have_happened() {
@@ -208,6 +210,13 @@ mod tests {
                 clear_outcome(&RecordedOutcome::NotReached, ActionKind::Remove, Method::Trash),
                 ("not-reached", None)
             );
+            for (partly, word) in [
+                (RecordedOutcome::PartlyDeleted { gone: 2 }, "partly-deleted"),
+                (RecordedOutcome::PartlyMoved { gone: 2 }, "partly-moved"),
+            ] {
+                assert_eq!(clear_outcome(&partly, ActionKind::Remove, Method::Permanent), (word, None));
+                assert!(ACTED.contains(&word), "{word} changed the disk");
+            }
         }
     }
 }
