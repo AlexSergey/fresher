@@ -13,6 +13,9 @@ use libc::{c_char, c_int, pid_t};
 const PROC_PIDFDVNODEPATHINFO: c_int = 2;
 /// `PROC_PIDREGIONPATHINFO` of `<sys/proc_info.h>`: the mapped region at or after an address, with its file's path.
 const PROC_PIDREGIONPATHINFO: c_int = 8;
+/// `PROC_PIDREGIONPATHINFO2` of the kernel's own `proc_info.h`, not of the SDK's: the same answer for the next region
+/// that maps a file, so the others (almost all of them) cost no call (`docs/hacks/README.md`).
+const PROC_PIDREGIONPATHINFO2: c_int = 22;
 /// Room for what appears between asking a list's size and reading it.
 const SPARE: usize = 64;
 /// How often a list that filled its whole buffer is read again with a larger one.
@@ -179,9 +182,14 @@ pub(crate) fn working_folder(pid: pid_t) -> io::Result<Option<PathBuf>> {
     Ok(path_from(&info.pvi_cdir.vip_path))
 }
 
-/// Every file `pid` maps, each once: one walk over its regions (hundreds of them; a file mapped without a
-/// descriptor, such as a database, is seen only here).
+/// Every file `pid` maps, each once (a file mapped without a descriptor, such as a database, is seen only here): one
+/// walk over the regions that map a file, or over every region when the system refuses that call.
 pub(crate) fn mapped_files(pid: pid_t) -> io::Result<Vec<PathBuf>> {
+    walk_regions(pid, PROC_PIDREGIONPATHINFO2).or_else(|_| walk_regions(pid, PROC_PIDREGIONPATHINFO))
+}
+
+/// One walk over the regions `flavor` gives.
+fn walk_regions(pid: pid_t, flavor: c_int) -> io::Result<Vec<PathBuf>> {
     let size = buffer_size(size_of::<ProcRegionWithPathInfo>())?;
     let mut files = Vec::new();
     let mut address = 0_u64;
@@ -189,8 +197,7 @@ pub(crate) fn mapped_files(pid: pid_t) -> io::Result<Vec<PathBuf>> {
         // SAFETY: the structure holds integers and arrays of integers only, for which all-zero bytes are valid.
         let mut region: ProcRegionWithPathInfo = unsafe { std::mem::zeroed() };
         // SAFETY: `region` is writable for exactly `size` bytes and alive until the call returns.
-        let written =
-            unsafe { libc::proc_pidinfo(pid, PROC_PIDREGIONPATHINFO, address, (&raw mut region).cast(), size) };
+        let written = unsafe { libc::proc_pidinfo(pid, flavor, address, (&raw mut region).cast(), size) };
         if written != size {
             // The first region refused is the answer (`EPERM`, `ESRCH`); a later one is the end of the walk.
             if address == 0 {
@@ -260,5 +267,42 @@ impl Drop for Mapping {
     fn drop(&mut self) {
         // SAFETY: the region was mapped by `Mapping::of` with this length, and nothing borrows it.
         unsafe { libc::munmap(self.address.as_ptr(), self.length) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::{Mapping, PROC_PIDREGIONPATHINFO, PROC_PIDREGIONPATHINFO2, walk_regions};
+
+    fn this_process() -> libc::pid_t {
+        libc::pid_t::try_from(std::process::id()).unwrap()
+    }
+
+    mod negative {
+        use super::{this_process, walk_regions};
+
+        #[test]
+        fn a_call_the_system_does_not_know_is_an_error_not_an_empty_walk() {
+            assert!(walk_regions(this_process(), 9_999).is_err());
+        }
+    }
+
+    mod positive {
+        use super::{Mapping, PROC_PIDREGIONPATHINFO, PROC_PIDREGIONPATHINFO2, fs, this_process, walk_regions};
+
+        #[test]
+        fn the_regions_that_map_a_file_give_every_file_the_full_walk_gives() {
+            let folder = tempfile::tempdir().unwrap();
+            let file = fs::canonicalize(folder.path()).unwrap().join("mapped.db");
+            fs::write(&file, vec![7_u8; 64 * 1024]).unwrap();
+            let _mapping = Mapping::of(&fs::File::open(&file).unwrap(), 64 * 1024).unwrap();
+
+            let files = walk_regions(this_process(), PROC_PIDREGIONPATHINFO2).unwrap();
+
+            assert!(files.contains(&file));
+            assert_eq!(files, walk_regions(this_process(), PROC_PIDREGIONPATHINFO).unwrap());
+        }
     }
 }

@@ -291,7 +291,8 @@ The app deletes files from a real person's disk. These rules hold in every versi
 - **Why:** removing files under a running program corrupts its data or crashes it.
 - **Enforced by:** the cleaner's check 10 (`crates/cleaner/src/guard/in_use.rs`) over the `OpenFiles` snapshot
   (`fresher-macos`'s `MacOpenFiles`: the descriptors, working folders and mapped files of the user's own processes),
-  taken at the start and again every two seconds; a snapshot that cannot be taken skips every item from then on. The
+  taken at the start and again every two seconds, its mapped files at most 30 seconds after their last walk ended; a
+  snapshot that cannot be taken skips every item from then on. The
   item is skipped `InUse` with the holder's name. The cleaner never forces, never retries with more rights and never
   quits an app; a tool removal never forces. Processes of other users are not seen
   ([`../known-issues/cleaner-other-users-processes.md`](../known-issues/cleaner-other-users-processes.md)). Tests:
