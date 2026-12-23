@@ -35,7 +35,7 @@ are in the table below, one column per release.
 
 ## Results
 
-✔️ passed (0.2.0: on the user's word after the walk of 2026-11-30; 0.3.0: the walks of plans 053 to 060, 2026-12-01 and 2026-12-05, and the user's run of the other cases; 0.4.0: the user's walk of plans 061 to 063 on 2026-12-12, the older cases skipped by the user's decision) · ❌ failed (the link says what was done) · ⚠️ passed with a known issue · — not run
+✔️ passed (0.2.0: on the user's word after the walk of 2026-11-30; 0.3.0: the walks of plans 053 to 060, 2026-12-01 and 2026-12-05, and the user's run of the other cases; 0.4.0: the user's walk of plans 061 to 063 on 2026-12-12, the older cases skipped by the user's decision; 0.4.1, a fix release, has no column: of its cases only SC-02 is touched, to be run on the draft) · ❌ failed (the link says what was done) · ⚠️ passed with a known issue · — not run
 
 | Case  | What                                                          | 0.1.0                                                                             | 0.2.0                                                                   | 0.3.0                                                                   | 0.4.0 |
 | ----- | ------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----- |

@@ -5,7 +5,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # A fix release is cut on its own branch (docs/release.md, "A fix release without main's new work").
+    branches: [main, 'release/**']
 
 permissions:
   contents: read

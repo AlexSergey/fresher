@@ -136,3 +136,15 @@ Every place where the code takes a shortcut or makes a non-obvious decision, and
   confirmation shows the core's plan, never this sum.
 - **If cleaned up:** ticking a folder on Folders and a file inside it on Files shows a total larger than what goes.
   Move it to the core only together with the rest of the preview's sums.
+
+## The regions that map a file, by a call the SDK does not name
+
+- **What:** the walk of a process's mapped files asks `proc_pidinfo` for flavor 22 (`PROC_PIDREGIONPATHINFO2`), which is
+  in the kernel's published `proc_info.h` but not in the SDK's. When the system refuses it, the walk is done again with
+  the SDK's flavor 8 over every region.
+- **Where:** `mapped_files` in `crates/macos/src/ffi/libproc.rs`.
+- **Why:** flavor 8 costs one call for every region, mapped file or not. On the developer's Mac (2026-12-23, about 340
+  processes) that was 812,000 calls and 2.3 s, against 8,800 calls and 0.26 s, with the same files found. On a user's
+  Mac one walk took about 34 s and held up every item of a cleanup (issue #26).
+- **If cleaned up:** a cleanup on a Mac with large processes waits for the slow walk again. A test compares the files of
+  the two flavors.

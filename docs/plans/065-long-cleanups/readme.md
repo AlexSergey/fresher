@@ -113,5 +113,6 @@ The user, 2026-12-23:
 Built, not done: the user has not seen it yet ([the walk](./04-finish/readme.md#the-walk)). What each part found and
 decided is in its own readme. Merged on 2026-12-23 before the walk, at the user's word;
 the walk is due before the 0.5.0 release ([the deferred walks](../../deferred/walks-before-0.5.0.md)). Still open: the
-walk, and the two checks of pictures on the developer's Mac ([04](./04-finish/readme.md#conclusions)). The cause of issue #26 is
-still not known.
+walk, and the two checks of pictures on the developer's Mac ([04](./04-finish/readme.md#conclusions)). The cause of
+issue #26 was found the same day, from the reporter's process sample, and fixed in 0.4.1: the walk of mapped files took
+about 34 s there and was repeated for every item ([the hack](../../hacks/README.md)).

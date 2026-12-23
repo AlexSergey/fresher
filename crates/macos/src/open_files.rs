@@ -11,8 +11,9 @@ use libc::pid_t;
 
 use crate::ffi::libproc;
 
-/// How long one walk of the mapped regions is reused: it takes up to a second, the descriptors milliseconds (design,
-/// call 38).
+/// How long one walk of the mapped regions is reused, from its end: it takes up to a second, and on some Macs far
+/// longer (issue #26: about 34 s), the descriptors milliseconds (design, call 38). Counted from its start, a walk longer
+/// than this would never be reused, and every item of a cleanup would wait for its own.
 const MAPPED_REUSE: Duration = Duration::from_secs(30);
 
 /// The files and folders the current user's processes hold: every vnode descriptor, every working folder and every
@@ -39,7 +40,7 @@ enum Asked {
 #[derive(Debug)]
 struct MappedWalk {
     within: Vec<PathBuf>,
-    taken: Instant,
+    ended: Instant,
     held: Vec<(PathBuf, String)>,
 }
 
@@ -65,21 +66,34 @@ impl MacOpenFiles {
 
     /// The mapped files under `within`, from the last walk while it is fresh, else from a new one.
     fn mapped(&self, pids: &[pid_t], within: &[PathBuf], names: &mut Names) -> Vec<(PathBuf, String)> {
-        let mut walk = self.mapped.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(walk) = walk.as_ref().filter(|walk| walk.within == within && walk.taken.elapsed() < MAPPED_REUSE) {
-            return walk.held.clone();
-        }
-        let taken = Instant::now();
-        let mut held = Vec::new();
-        for &pid in pids {
-            match libproc::mapped_files(pid) {
-                Ok(files) => held.extend(kept(files, within).map(|file| (file, names.of(pid)))),
-                Err(error) => tracing::debug!(pid, %error, "the mapped files of a process are unknown"),
+        let mut last = self.mapped.lock().unwrap_or_else(PoisonError::into_inner);
+        reused(&mut last, within, Instant::now, || {
+            let mut held = Vec::new();
+            for &pid in pids {
+                match libproc::mapped_files(pid) {
+                    Ok(files) => held.extend(kept(files, within).map(|file| (file, names.of(pid)))),
+                    Err(error) => tracing::debug!(pid, %error, "the mapped files of a process are unknown"),
+                }
             }
-        }
-        *walk = Some(MappedWalk { within: within.to_vec(), taken, held: held.clone() });
-        held
+            held
+        })
     }
+}
+
+/// What `last` holds while it is fresh and of the same `within`, else what `walk` finds, kept in `last`.
+fn reused(
+    last: &mut Option<MappedWalk>,
+    within: &[PathBuf],
+    now: impl Fn() -> Instant,
+    walk: impl FnOnce() -> Vec<(PathBuf, String)>,
+) -> Vec<(PathBuf, String)> {
+    let fresh = |last: &&MappedWalk| last.within == within && now().duration_since(last.ended) < MAPPED_REUSE;
+    if let Some(last) = last.as_ref().filter(fresh) {
+        return last.held.clone();
+    }
+    let held = walk();
+    *last = Some(MappedWalk { within: within.to_vec(), ended: now(), held: held.clone() });
+    held
 }
 
 impl OpenFiles for MacOpenFiles {
@@ -173,6 +187,7 @@ fn app_name(executable: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::process::{Child, Command, Stdio};
@@ -180,6 +195,7 @@ mod tests {
 
     use fresher_core::{OpenFiles as _, OpenSet};
 
+    use super::reused;
     use crate::MacOpenFiles;
 
     /// The variable that makes `map_a_file_and_wait` map a file: the path of that file.
@@ -223,6 +239,29 @@ mod tests {
         Holder(child)
     }
 
+    /// The times the regions are walked when the snapshots of `within` are asked, each after a pause, and one walk
+    /// takes `walk` long.
+    fn walks(walk: Duration, asked: &[(Duration, &str)]) -> usize {
+        let now = Cell::new(Instant::now());
+        let walks = Cell::new(0);
+        let mut last = None;
+        for (pause, within) in asked {
+            now.set(now.get() + *pause);
+            let held = reused(
+                &mut last,
+                &[PathBuf::from(within)],
+                || now.get(),
+                || {
+                    now.set(now.get() + walk);
+                    walks.set(walks.get() + 1);
+                    vec![(PathBuf::from(within).join("db"), "Notes".to_owned())]
+                },
+            );
+            assert_eq!(held, [(PathBuf::from(within).join("db"), "Notes".to_owned())]);
+        }
+        walks.get()
+    }
+
     /// Snapshots until `path` has a holder, or gives the last snapshot after `PATIENCE`.
     fn until_held(open_files: &MacOpenFiles, within: &[PathBuf], path: &Path) -> OpenSet {
         let start = Instant::now();
@@ -238,10 +277,11 @@ mod tests {
     mod negative {
         use std::fs::{self, File};
         use std::path::Path;
+        use std::time::Duration;
 
         use fresher_core::OpenFiles as _;
 
-        use super::{folder, hold, until_held};
+        use super::{folder, hold, until_held, walks};
         use crate::MacOpenFiles;
         use crate::open_files::{app_name, this_process, user_processes};
 
@@ -249,6 +289,14 @@ mod tests {
         fn a_process_outside_an_app_bundle_has_no_app_name() {
             assert_eq!(app_name(Path::new("/bin/sleep")), None);
             assert_eq!(app_name(Path::new("/opt/tools/app/bin/tool")), None);
+        }
+
+        #[test]
+        fn an_old_walk_or_one_of_other_places_is_not_reused() {
+            let (none, walk) = (Duration::ZERO, Duration::from_secs(1));
+
+            assert_eq!(walks(walk, &[(none, "/a"), (Duration::from_secs(30), "/a")]), 2);
+            assert_eq!(walks(walk, &[(none, "/a"), (none, "/b")]), 2);
         }
 
         #[test]
@@ -322,7 +370,7 @@ mod tests {
 
         use fresher_core::OpenFiles as _;
 
-        use super::{Holder, MAP_FILE, PATIENCE, folder, hold, until_held};
+        use super::{Holder, MAP_FILE, PATIENCE, folder, hold, until_held, walks};
         use crate::ffi::libproc::Mapping;
         use crate::open_files::app_name;
 
@@ -333,6 +381,13 @@ mod tests {
 
             assert_eq!(app_name(Path::new(helper)).as_deref(), Some("Big Browser"));
             assert_eq!(app_name(Path::new("/Applications/Notes.APP/Contents/MacOS/Notes")).as_deref(), Some("Notes"));
+        }
+
+        #[test]
+        fn a_walk_longer_than_its_reuse_is_still_reused() {
+            let (none, second) = (Duration::ZERO, Duration::from_secs(1));
+
+            assert_eq!(walks(Duration::from_secs(34), &[(none, "/a"), (none, "/a"), (second, "/a")]), 1);
         }
 
         #[test]
