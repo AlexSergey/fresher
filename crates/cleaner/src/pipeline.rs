@@ -141,12 +141,12 @@ pub(crate) fn rehearse(
 }
 
 /// Acts on the confirmed plan's items one at a time, in plan order: the cancel token (once set, every remaining item
-/// is `NotReached`), the snapshot of open files taken again when `SNAPSHOT_AGE` has passed, every check with the
-/// folder walk, then the item's removal; `out` gets each item's end before the next one starts. A snapshot that cannot
-/// be taken skips every item from then on (`CheckFailed`): nothing is acted on without it. In a dry run every check
-/// still runs and every item that passes them ends `DryRun`: nothing is acted on. A thread watches the item in hand:
-/// it tells `progress` of one that takes long, never after that item's end, and the log. It ends with the cleanup and
-/// touches nothing; without it the cleanup runs the same.
+/// is `NotReached` and no snapshot is taken), the snapshot of open files taken again when `SNAPSHOT_AGE` has passed,
+/// every check with the folder walk, then the item's removal; `out` gets each item's end before the next one starts. A
+/// snapshot that cannot be taken skips every item from then on (`CheckFailed`): nothing is acted on without it. In a
+/// dry run every check still runs and every item that passes them ends `DryRun`: nothing is acted on. A thread watches
+/// the item in hand: it tells `progress` of one that takes long, never after that item's end, and the log. It ends
+/// with the cleanup and touches nothing; without it the cleanup runs the same.
 pub(crate) fn execute(
     cleaning: &Cleaning<'_>,
     plan: &ConfirmedPlan,
@@ -190,7 +190,8 @@ fn execute_watched(
         let now = ports.clock.now();
         tally.start();
         watch.begin(index, item, now);
-        if now.duration_since(taken).map_or(true, |age| age >= SNAPSHOT_AGE) {
+        let old = now.duration_since(taken).map_or(true, |age| age >= SNAPSHOT_AGE);
+        if old && !cancel.is_cancelled() {
             snapshot = snapshot.and_then(|_| InUse::take(ports, &within));
             taken = now;
         }
@@ -515,6 +516,26 @@ mod tests {
             assert_eq!(outcomes, [ItemOutcome::Moved, ItemOutcome::NotReached, ItemOutcome::NotReached]);
             assert_eq!(ended, Ended::Cancelled);
             assert!(rig.at("home/b.bin").exists() && rig.at("home/c.bin").exists());
+        }
+
+        #[test]
+        fn a_cancel_takes_no_more_snapshots_for_the_items_left() {
+            let cancel = CancelToken::new();
+            let rig = rig();
+            let clock = std::sync::Arc::clone(&rig.clock);
+            let items = rig.items(files(&rig));
+            let plan = crate::test_support::confirmed(&rig.setup, &items, Method::Trash);
+            let snapshots = rig.open_files.snapshots();
+            let mut done = Vec::new();
+
+            rig.cleaner.execute(plan, &rig.cx(), &cancel, &|_| {}, &mut |item| {
+                done.push(item.outcome);
+                cancel.cancel();
+                clock.advance(Duration::from_secs(60));
+            });
+
+            assert_eq!(done, [ItemOutcome::Moved, ItemOutcome::NotReached, ItemOutcome::NotReached]);
+            assert_eq!(rig.open_files.snapshots() - snapshots, 1);
         }
 
         #[test]
