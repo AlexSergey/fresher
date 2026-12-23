@@ -77,6 +77,7 @@ Not in 0.5.0: folder-level comparison (010), plan [014](./014-onboarding/readme.
 | 012 | [The storage map](./012-storage-map/readme.md)                       | ✔️ done       | 0.1.0   | core, macos, scanner, engine, testing, sandbox, app, app/ui |
 | 013 | [Release and distribution](./013-release/readme.md)                  | ✔️ done (01 moved to 048) | 0.1.0   | repo, ci, scripts, app, app/ui, docs              |
 | 014 | [Onboarding and the first scan](./014-onboarding/readme.md)          | 📝 draft       | later   | engine, store, app/ui                             |
+| 065 | [A long cleanup shows it is alive, and Stop stops it](./065-long-cleanups/readme.md) | 📝 draft | 0.6.0 | core, cleaner, store, engine, app/ui, testing, sandbox, e2e, docs |
 | 015 | [Module groups and ignoring a module](./015-module-groups/readme.md) | ✔️ done       | 0.1.0 | core, engine, modules, testing, app, app/ui |
 | 016 | [JetBrains IDE leftovers](./016-jetbrains/readme.md) | ✔️ done       | 0.1.0 | modules, core, sandbox, testing, app, app/ui, docs |
 | 017 | [Temporary files](./017-temp-files/readme.md)                        | ✔️ done       | 0.1.0   | core, macos, system, scanner, engine, cleaner, testing, sandbox, modules, app, app/ui |
