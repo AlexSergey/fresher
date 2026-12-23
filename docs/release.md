@@ -149,6 +149,18 @@ A broken draft is deleted, fixed on `main` and released as the next patch versio
 deleted (the rulesets of "Signing"). Both the dry run and the tag wait for the maintainer's approval of the
 environment `release` in Actions ("Review deployments") before anything is signed.
 
+### A fix release without main's new work
+
+When `main` already holds work of the next version that is not ready, a fix release is cut from the last tag (first
+used for 0.4.1, 2026-12-23):
+
+1. `git worktree add ../fresher-X.Y.Z -b release/X.Y.Z vPREV`; the fix, then steps 1 to 4 above, are committed there.
+2. Push the branch; CI runs on `release/**`, so the release's own commit passes CI before its tag.
+3. Merge the branch into `main` with a merge commit (`git merge --no-ff release/X.Y.Z`), never a squash: the tag must be
+   on a commit `main` holds. Push `main`.
+4. Tag the release's commit, not the merge, and go on from step 9. Of the test cases by hand, those the fix touches are
+   run, on the draft's image.
+
 ## The website
 
 `https://getfresher.app` is built from `site/` by `npm run site:build` (`scripts/site.ts`; plan
