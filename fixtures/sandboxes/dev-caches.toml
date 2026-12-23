@@ -10,6 +10,7 @@
 # Positives' files are filled with data, so the map's numbers are blocks; the valid tags are written by
 # `fill = "cachedir-tag"`. The Homebrew positive takes its sign (`api/`) from the negative case "Homebrew's own data
 # beside its downloads is never claimed": a path is written once per file, so deleting that case breaks the positive.
+# Poetry's `artifacts` take theirs (`cache/`) from the positive case before them in the same way.
 feature = "dev-caches"
 module = "dev-caches"
 
@@ -177,6 +178,16 @@ path = "home/Library/Caches/deno/dep_analysis_cache_v2"
 size = 4096
 [[case.file]]
 path = "home/Library/Caches/deno/registries/x"
+size = 4096
+
+[[case]]
+name = "Poetry's virtual environments are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.cfg"
+size = 4096
+[[case.file]]
+path = "home/Library/Caches/pypoetry/virtualenvs/envs.toml"
 size = 4096
 
 # Then the positive cases: each cache is offered in its category, goes to the Trash, and the rest stays.
@@ -472,5 +483,31 @@ fill = "data"
 [case.expect]
 item = "home/Library/Caches/deno/gen"
 category = "dev-caches.deno"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Poetry's package information goes"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/pypoetry/cache/repositories/PyPI/_http/0/1/2/x"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/pypoetry/cache"
+category = "dev-caches.poetry"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Poetry's downloaded packages go"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/pypoetry/artifacts/ab/cd/ef/x-1.0-py3-none-any.whl"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/pypoetry/artifacts"
+category = "dev-caches.poetry"
 danger = "low"
 after-cleanup = "in-trash"

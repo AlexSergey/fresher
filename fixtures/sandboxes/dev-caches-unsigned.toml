@@ -120,3 +120,10 @@ size = 4096
 [[case.file]]
 path = "home/Library/Caches/deno/gen/file/script.ts.js"
 size = 4096
+
+[[case]]
+name = "Poetry's artifacts without its cache beside them are not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/pypoetry/artifacts/ab/cd/ef/u-1.0-py3-none-any.whl"
+size = 4096

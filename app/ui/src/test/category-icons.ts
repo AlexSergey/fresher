@@ -25,6 +25,7 @@ const ICONS: Readonly<Record<string, CategoryIcon>> = {
   'dev-caches.node-gyp': 'download',
   'dev-caches.npm': 'download',
   'dev-caches.pip': 'download',
+  'dev-caches.poetry': 'download',
   'dev-caches.test-browsers': 'download',
   'dev-caches.typescript': 'download',
   'dev-caches.uv': 'download',

@@ -53,3 +53,19 @@ target = "../../../elsewhere/deno-remote"
 [[file]]
 path = "elsewhere/deno-remote/https/deno.land/0123456789abcdef"
 size = 4096
+
+[[symlink]]
+path = "Library/Caches/pypoetry/cache"
+target = "../../../elsewhere/pypoetry-cache"
+
+[[file]]
+path = "elsewhere/pypoetry-cache/repositories/PyPI/x"
+size = 4096
+
+[[symlink]]
+path = "Library/Caches/pypoetry/artifacts"
+target = "../../../elsewhere/pypoetry-artifacts"
+
+[[file]]
+path = "elsewhere/pypoetry-artifacts/ab/cd/ef/x-1.0-py3-none-any.whl"
+size = 4096

@@ -1,7 +1,7 @@
-# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: nineteen
+# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: twenty-one
 # findings, one per row and two derived data projects (`Demo`, `My-App`). Cargo's index, Homebrew's `api` and its
 # top-level link beside the downloads are not offered, nor Deno's scripts' saved data (`location_data/`) and its own
-# files beside its three caches.
+# files beside its three caches, nor Poetry's virtual environments beside its two.
 
 [[file]]
 path = ".npm/_cacache/index-v5/ab/cd/x"
@@ -165,3 +165,15 @@ size = 4096
 [[file]]
 path = "Library/Caches/deno/location_data/0123456789abcdef/kv.sqlite3"
 size = 4096
+
+[[file]]
+path = "Library/Caches/pypoetry/cache/repositories/PyPI/_http/0/1/2/x"
+size = 4096
+
+[[file]]
+path = "Library/Caches/pypoetry/artifacts/ab/cd/ef/x-1.0-py3-none-any.whl"
+size = 8192
+
+[[file]]
+path = "Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.cfg"
+size = 256

@@ -107,7 +107,7 @@ pub struct DevCachesModule {
 }
 
 impl DevCachesModule {
-    /// The module, with its fourteen categories, its left-out reasons, no setting beyond its switch, and the interests
+    /// The module, with its fifteen categories, its left-out reasons, no setting beyond its switch, and the interests
     /// of its tools table.
     ///
     /// # Errors
@@ -271,6 +271,7 @@ fn icon(category: &str) -> CategoryIcon {
         | "dev-caches.pip"
         | "dev-caches.uv"
         | "dev-caches.deno"
+        | "dev-caches.poetry"
         | "dev-caches.test-browsers"
         | "dev-caches.node-gyp"
         | "dev-caches.typescript" => CategoryIcon::Download,
