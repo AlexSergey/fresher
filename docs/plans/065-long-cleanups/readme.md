@@ -1,6 +1,6 @@
 # 065 — A long cleanup shows it is alive, and Stop stops it
 
-**Status:** 📝 draft · **Version:** 0.6.0 · **Date:** 2026-12-23 · **Modules:** core, cleaner, store, engine, app/ui,
+**Status:** 📝 draft · **Version:** 0.5.0 · **Date:** 2026-12-23 · **Modules:** core, cleaner, store, engine, app/ui,
 testing, sandbox, e2e, docs
 
 A one-file draft: the design in short, with the recommended decisions taken as agent's calls. `00-design.md` and the
@@ -78,10 +78,15 @@ So an hour takes millions of files, a slow volume, or a system call that does no
 
 ## Open questions
 
-1. **When.** The draft says 0.6.0, so that 0.5.0 (about 01-09) keeps its date. If the answers in issue #26 show that
-   people hit this often, the screen alone, without the new Stop, fits a 0.5.x.
-2. **Stop in the middle of a permanent delete** leaves an item half deleted, which cannot be undone. Recommended: yes,
-   the user confirmed the whole item for good and asked to stop; the alternative is today's wait.
+None.
+
+## Decisions
+
+The user, 2026-12-23:
+
+1. **Stop may end a permanent delete in the middle of a folder**, leaving the item partly deleted; the result says so
+   plainly.
+2. **It ships in 0.5.0**, the whole plan.
 
 ## Agent's calls (to check)
 
