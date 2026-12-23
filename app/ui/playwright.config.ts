@@ -13,6 +13,7 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixels: 50 } },
   forbidOnly: true,
   fullyParallel: true,
+  globalSetup: './e2e/support/full-keyboard-access.ts',
   outputDir: '../../test-results/ui',
   projects: [
     // Every story of the gallery, photographed in the reference engine only.

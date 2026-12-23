@@ -376,9 +376,11 @@ cleanups of a hundred items through the real journal.
   app and the gallery in `dist-e2e/`), served with the app's production CSP; every spec checks that the policy
   refused nothing. The screenshots are compared only on the developer's Mac, by hand (`npm run test:e2e:ui`; no git hook
   runs the suite): the CI runner has another macOS version, which draws text a few pixels differently, so CI runs the
-  suite with `--ignore-snapshots` (every other check still runs) and turns on full keyboard access
-  (`AppleKeyboardUIMode` 3), without which WebKit's Tab skips buttons. When the runner has the developer's macOS
-  version, CI can compare the screenshots again.
+  suite with `--ignore-snapshots` (every other check still runs). When the runner has the developer's macOS version, CI
+  can compare the screenshots again. Without full keyboard access WebKit's Tab skips buttons, so every run turns it on
+  (`AppleKeyboardUIMode` 3) for Playwright's WebKit alone, `org.webkit.Playwright`
+  (`e2e/support/full-keyboard-access.ts`, the suite's global setup): the Mac's own keyboard setting is neither needed
+  nor changed. To undo it: `defaults delete org.webkit.Playwright AppleKeyboardUIMode`.
   `--update-snapshots` keeps a baseline whose difference is under the tolerance (50 pixels), so a small change can
   leave a committed screenshot that is not the real render: after a change that touches many screens, delete the
   baselines first and take them again (`npm run test:e2e:update --workspace app/ui`), then look at them.

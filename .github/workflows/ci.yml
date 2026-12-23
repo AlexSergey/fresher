@@ -115,9 +115,6 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: npm exec --workspace app/ui -- playwright install "$BROWSER"
-      # Full keyboard access, as on a developer's Mac: without it WebKit's Tab skips buttons.
-      - name: Turn on full keyboard access
-        run: defaults write -g AppleKeyboardUIMode -int 3
       # The screenshots are compared on the developer's Mac only (pre-push, docs/testing.md): the runner's macOS draws
       # text a few pixels differently from the one the baselines were taken on.
       # The core's e2e suite does not depend on the browser: it runs once, in the WebKit job.

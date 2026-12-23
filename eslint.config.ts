@@ -294,7 +294,8 @@ const customJsConfig: Linter.Config = {
 };
 
 const defaultExportAllowed: Linter.Config = {
-  files: [...configFiles, '**/*.d.ts'],
+  // Playwright calls the default export of its global setup.
+  files: [...configFiles, '**/*.d.ts', 'app/ui/e2e/support/full-keyboard-access.ts'],
   rules: {
     '@import-lite/no-default-export': 'off',
   },

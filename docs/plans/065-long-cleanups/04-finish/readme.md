@@ -29,6 +29,6 @@ Built; the plan is not done until the user has seen the result (the walk below).
 
 1. `rm -rf sandbox/trial && npm run sandbox -- trial`, then [SC-13 to SC-15](../../../test-cases/sandbox-cleanup.md),
    and SC-10 and SC-11 again.
-2. With full keyboard access on, the `keyboard`, `layout`, `flows` and `primitives` specs in WebKit, and a look at
-   `keyboard/CleanupProgress/focus-webkit`.
+2. ~~The `keyboard`, `layout`, `flows` and `primitives` specs in WebKit.~~ Done on 2026-12-23: the suite turns full
+   keyboard access on for its own WebKit, and all 278 passed, their screenshots compared.
 3. The agent's calls 1 to 16 of [`../00-design.md`](../00-design.md), to confirm or overrule.
