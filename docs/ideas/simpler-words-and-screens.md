@@ -38,9 +38,13 @@ an app in `~/Applications`. Neither label says so.
 - Less at once: five sections, a ring, steps, tool cards and rows with checkboxes compete on one screen. Start from
   the one or two things worth doing, with the rest folded or a click away.
 - Keep apart what asks for an action and what only informs (swap, what is held back for now).
-- Both are built by plan [064](../plans/064-lighter-suggestions/readme.md) (2026-12-14, merged, waiting for the
-  user's walk): a tab per section, the five largest lines, the small ones only counted, and a setting for the smallest line
+- Both are built by plan [064](../plans/064-lighter-suggestions/readme.md) (2026-12-14, walked by the user on
+  2026-12-24): a tab per section, the five largest lines, the small ones only counted, and a setting for the smallest line
   shown. The words and "Why it fills again" stay ideas.
+
+- The user after the walk of 0.5.0 (2026-12-24, translated): "Suggestions got better, it is divided and there is no chaos.
+  Later I would work on the UI and UX some more." Seen that day: in a narrow window the disk card cuts "Your files and
+  apps" short when the size beside it has a plus.
 
 **Why it fills again**
 
