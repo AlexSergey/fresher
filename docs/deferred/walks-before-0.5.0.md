@@ -16,6 +16,10 @@ Five parts of 0.5.0 were merged into `main` before the user walked them. Each st
 The walk of 065 in full: SC-13 to SC-15, SC-10 and SC-11 again; and the agent's calls 1 to 16. (The WebKit
 keyboard specs passed on 2026-12-23.) The user, 2026-12-23 (translated): "merge into main, I will check before the release".
 
+**Walked on 2026-12-24, by the user:** every case above in its sandbox (SU-01, 02, 03, 07; GR-01 to GR-04; HI-01 to HI-04,
+HI-06, HI-07; SC-10, SC-11, SC-13 to SC-15); what the walk found is fixed on `main`. **Left:** GR-05, HI-05 and HI-08 on a
+real Mac, after three scans over three days (the first was on 2026-12-24), and the agent's calls of each plan.
+
 **What it needs:** each sandbox from `main` (`rm -rf sandbox/<name> && npm run dev:sandbox -- <name>`), and real scans a
 day or more apart for GR-05, HI-05 and HI-08. A finding becomes a fix on `main`; then the plan's conclusions get the walk's
 results and the plan is closed. When all of them are walked, this file and its row are removed.
