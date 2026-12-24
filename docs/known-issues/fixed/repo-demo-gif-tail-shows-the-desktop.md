@@ -1,6 +1,6 @@
 # The demo recording's last frames show the desktop
 
-**Status:** open until a recording confirms the fix of 2026-12-13 · **Updated:** 2026-12-13
+**Status:** fixed (the cut is counted back from the end of the capture) · **Updated:** 2026-12-24
 
 ## Symptom
 
@@ -21,9 +21,9 @@ the capture of 2026-12-13), so every cut landed that much too late, after the wi
   cleanup.gif -coalesce -delete <first>--1 -layers OptimizeTransparency`.
 - Cutting 0.7 s before the result, still counted from the start: one frame of the desktop was left.
 
-## The fix to confirm
+## The fix
 
 The cut is counted back from the capture's end, whose length `ffprobe` tells, and lands 0.7 s before the result
-(`keepSeconds` in `scripts/demo-record.ts`). It is unit tested; no recording has been made with it yet. When the next
-one ends on the app's window, this issue is fixed. Until then: look at the last frames of every recorded GIF before it
-is committed ([`release.md`](../release.md), "Cutting a release", step 6).
+(`keepSeconds` in `scripts/demo-record.ts`), with a unit test. Confirmed by the recording of 2026-12-24: all 164 frames
+show the app's window only. Every frame of a new recording is still looked at before it is committed
+([`release.md`](../../release.md), "Cutting a release", step 6).
