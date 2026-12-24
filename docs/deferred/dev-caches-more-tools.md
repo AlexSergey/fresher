@@ -12,7 +12,7 @@ on a real install**: none of them was on that Mac on 2026-12-03. Their places be
 defaults, not yet seen. uv left the list on 2026-12-16 (`dev-caches.uv`, checked with uv 0.12.13 and 0.13.15). Deno
 left it on 2026-12-16 (`dev-caches.deno`, checked with Deno 2.9.8): only its three cache folders are offered, never its
 scripts' saved data. Poetry left it on 2026-12-23 (`dev-caches.poetry`, its layout checked with Poetry 1.8.5 and 2.5.3
-on Linux, its place on macOS from its documentation): only `cache` and `artifacts` are offered, never `virtualenvs`.
+on Linux, its place on macOS with 2.5.3): only `cache` and `artifacts` are offered, never `virtualenvs`.
 
 | Tool     | Documented place                                                                                | What doing it needs                                                                                                                                                                                         |
 | -------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

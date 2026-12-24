@@ -135,8 +135,8 @@ comes-back = "build"
 # Poetry 1.8.5 and 2.5.3, installed on Linux with their cache folder set: `cache/repositories/` (package information
 # and downloads, one folder per source), `artifacts/` (package archives in folders named by a hash, so no name of its
 # own to look for) and `virtualenvs/`, the projects' environments. The sign of `artifacts` is the `cache` folder
-# beside it. Only these two folders are offered, never the `pypoetry` folder whole nor `virtualenvs/`. The place on
-# macOS is the documented one.
+# beside it. Only these two folders are offered, never the `pypoetry` folder whole nor `virtualenvs/`. Poetry 2.5.3 on
+# macOS made the same three folders in the documented place.
 [[cache]]
 id = "poetry-cache"
 category = "dev-caches.poetry"

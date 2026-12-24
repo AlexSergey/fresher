@@ -66,6 +66,12 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Nothing that frees nothing**: a line that would free no space, such as a download that has not written anything
   yet, is no longer shown or counted.
 
+### What Fresher finds
+
+- **Three more tools' caches**: uv's package cache, Deno's downloaded modules, npm packages and compiled code, and
+  Poetry's downloaded packages and package information. Your virtual environments and your Deno scripts' saved data are
+  never offered.
+
 ### Fixed
 
 - **The sidebar is dark on a Mac set to light**: macOS drew its light material under it, so the sidebar turned grey and
