@@ -33,6 +33,7 @@ import {
   holders,
   openSection,
   openSuggestions,
+  smallSetting,
   suggestionsTile,
   summaryCard,
   tools,
@@ -554,13 +555,13 @@ test.describe('positive cases', () => {
       await looksTheSame(page, 'suggestions-folded.png');
     });
 
-    test('Suggestions with the small lines unfolded', async ({ page }) => {
+    test('Suggestions with the folded lines unfolded', async ({ page }) => {
       await suggestionsAfter(page, SCRIPTS.suggestionsFolded);
       const held = await openSection(page, 'Held back');
       await unfold(held);
-      await held.getByRole('checkbox', { name: 'Select small-12' }).scrollIntoViewIfNeeded();
+      await held.getByRole('checkbox', { name: 'Select large-120' }).scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
-      await expect(held.getByRole('checkbox', { name: 'Select small-12' })).toBeInViewport();
+      await expect(held.getByRole('checkbox', { name: 'Select large-120' })).toBeInViewport();
 
       await looksTheSame(page, 'suggestions-unfolded.png');
     });
@@ -569,7 +570,7 @@ test.describe('positive cases', () => {
       await suggestionsAfter(page, SCRIPTS.suggestionsSmall);
       const held = await openSection(page, 'Held back');
       await page.mouse.move(0, 0);
-      await expect(foldToggle(held)).toBeVisible();
+      await expect(smallSetting(held)).toBeVisible();
 
       await looksTheSame(page, 'suggestions-small.png');
     });

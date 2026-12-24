@@ -835,9 +835,9 @@ Plan 064 makes the figure lighter:
 - **A notable line is one worth a look**: a `step` count or a `held-back` line (a held finding by its own size, or a
   recent count) of at least the threshold on the disk, every coverage step, and every line of the other sections.
   `SuggestionTotal` and `SuggestionsTotal` carry `notable` beside `lines` (every line that is not a zero line, the small
-  ones too) and `sizes` (the sums of all of them). The sidebar's count, the summary's title, the Clean up tile and the
+  ones too) and `sizes` (the sums of the notable ones only, as the screen lists only those). The sidebar's count, the summary's title, the Clean up tile and the
   tabs read `notable`. When lines are left but none is notable, the summary and the Clean up tile say "Only small
-  things"; the sidebar shows no count, and a tab its name alone.
+  things" with no size; the sidebar shows no count, and a tab its name alone.
 - **The threshold** is the core setting `core.suggestions.min-size`, "Smallest suggestion to show" (10 MB, 50 MB,
   100 MB by default, 500 MB, 1 GB; effect `Now`, so no new scan), read by the engine on each `overview`.
   `Overview.suggestionsMinSize` is the figure it used, so the interface splits its lines at the same number and never
@@ -1105,7 +1105,8 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   Move to the Trash, inactive while nothing is ticked. Its panel (`screens/review/cleanup-panel.tsx`) asks the core
   for a plan and shows it in the confirmation (`product/confirm-dialog/`: Cancel first, the permanent choice off and
   red when ticked, the High tick for a High plan, what will not be removed and why); then the progress with Stop
-  (`product/cleanup-progress/`) and the result (`product/result-summary/`, the space measured beside the estimate).
+  (`product/cleanup-progress/`) and the result (`product/result-summary/`, the space measured beside the estimate; "Nothing was removed" with the reasons alone when
+  nothing went).
   Once an item takes long, a line under its title says from `cleanup-progress` what is done to it, how many files or
   parts went of how many, for how long, and when Stop has to wait. Its height is always kept, nothing in it animates
   and it is in no live region. An item that went in part has its own sentence in the result; when Fresher
@@ -1131,7 +1132,7 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
 - **Suggestions** (`screens/suggestions/`, plans 061 and 064; screen kind `suggestions`): the sidebar's second entry,
   with the count of notable lines (`Overview.suggestionsTotal.notable`) beside it. It reads nothing itself: it draws
   `Overview.suggestions`. A summary card (`summary-card.tsx`: a ring by section, the size "yours to decide", a legend
-  whose rows carry the tabs' short names and are buttons that open their tab), the separator "What you can do", then
+  of the sections with a notable line whose rows carry the tabs' short names and are buttons that open their tab), the separator "What you can do", then
   the sections the core counted, in its order, on tabs (`design/layout/tabs`, the component Largest uses; each tab has
   its label and the count of its notable lines; one section alone has no tabs). The tab shown first is open and
   stays open when an earlier section appears during a scan, until the user opens another or its section goes; then the
@@ -1150,10 +1151,13 @@ Plan [059](../plans/059-theme-groundwork/readme.md) laid the groundwork; no seco
   the settings are not loaded, `use-shown-left-out.ts` asks for them and draws no left-out line until they come, so the
   lines agree with the core's count.
   **The fold** (`fold.ts`, `fold-toggle.tsx`; Needs a step and Held back only): lines go largest first by size on the
-  disk. In view are the five largest of at least `Overview.suggestionsMinSize` (the setting itself is never read); the
-  rest are under one toggle, "Show 12 more · 340 MB", then "Show less". Coverage steps come first and are never folded;
-  a held row the user ticked is added in view, as the five places go by size alone and ticks are ignored. Findings and
-  recent counts share the five places. The toggle's size is the sum of the folded lines, a path inside another line
+  disk. Only lines of at least `Overview.suggestionsMinSize` are listed (the setting itself is never read): the five
+  largest in view, the rest under one toggle, "Show 12 more · 1.4 GB", then "Show less". So the rows listed are the
+  tab's count. The smaller ones are only counted in a last line (`small-note.tsx`), "3 smaller than 100 MB are not
+  listed.", with a button that opens the setting; when nothing is listed it first says "Nothing here takes 100 MB or
+  more." Coverage steps come first and are never folded; a held row the user ticked is always listed and in view, a
+  small one too, as the five places go by size alone and ticks are ignored. Findings and recent counts share the five
+  places. The toggle's size is the sum of the folded lines, a path inside another line
   counted once; when it is a lower bound ("+") only because the core listed 100 of more held findings, no reason is given for
   it. It can exceed the section's size when an offered item lies inside a held folder (the section leaves
   that item's bytes out). Your tools, Only you and Your data are not folded. Check again's asking state lives with

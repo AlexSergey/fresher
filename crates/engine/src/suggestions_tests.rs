@@ -77,8 +77,15 @@ fn scanned(paths: &[&str], module: TestModuleBuilder) -> Engine {
     scanned_over(ScriptedWalk::new().walked(paths), module)
 }
 
-/// Each section of the overview's suggestions as (section, lines, allocated bytes).
+/// Each section of the suggestions as (section, lines, allocated bytes), counted from one byte on, so that small
+/// numbers do in the tests that are not about the threshold.
 fn sections(engine: &Engine) -> Vec<(SuggestionSection, u32, u64)> {
+    let suggestions = engine.shared.results.lock().unwrap().suggestions(None, ByteSize::new(1));
+    suggestions.iter().map(|total| (total.section, total.lines, total.sizes.allocated.bytes())).collect()
+}
+
+/// Each section of the overview's suggestions as (section, lines, allocated bytes), at the threshold of the setting.
+fn listed(engine: &Engine) -> Vec<(SuggestionSection, u32, u64)> {
     let suggestions = engine.overview().unwrap().suggestions;
     suggestions.iter().map(|total| (total.section, total.lines, total.sizes.allocated.bytes())).collect()
 }
@@ -120,7 +127,7 @@ mod negative {
     use fresher_core::EntryFacts;
 
     use super::{
-        ADMIN, KEPT, LOCKED, MIN, NEWEST, PARTIAL_ZERO, RECENT, STEP, alpha, held_page, insight, item, notable,
+        ADMIN, KEPT, LOCKED, MIN, NEWEST, PARTIAL_ZERO, RECENT, STEP, alpha, held_page, insight, item, listed, notable,
         of_coverage, scanned, scanned_over, sections, temp,
     };
     use crate::testing::{Fixture, ScriptedWalk, scan};
@@ -332,7 +339,7 @@ mod negative {
     }
 
     #[test]
-    fn a_line_one_byte_under_the_threshold_is_not_notable() {
+    fn a_line_one_byte_under_the_threshold_is_not_notable_and_adds_no_size() {
         let engine = scanned(
             &["/home/New"],
             alpha(|out| {
@@ -343,10 +350,21 @@ mod negative {
         );
 
         assert_eq!(notable(&engine), [(SuggestionSection::Step, 1, 0), (SuggestionSection::HeldBack, 2, 0)]);
-        assert_eq!(
-            sections(&engine),
-            [(SuggestionSection::Step, 1, MIN - 1), (SuggestionSection::HeldBack, 2, 2 * (MIN - 1))]
+        assert_eq!(listed(&engine), [(SuggestionSection::Step, 1, 0), (SuggestionSection::HeldBack, 2, 0)]);
+    }
+
+    #[test]
+    fn small_findings_inside_a_small_held_folder_add_no_size() {
+        let engine = scanned(
+            &["/home/target", "/home/target/cache"],
+            alpha(|out| {
+                out.push(temp("/home/target", MIN - 1).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/target/cache", 30).held(Hold::Recent, NEWEST));
+            }),
         );
+
+        assert_eq!(listed(&engine), [(SuggestionSection::HeldBack, 2, 0)]);
+        assert_eq!(held_page(&engine, 0, 10).1, 2);
     }
 }
 
@@ -357,8 +375,8 @@ mod positive {
     };
 
     use super::{
-        ADMIN, LOCKED, MIN, NEWEST, RECENT, STEP, alpha, insight, item, notable, of_coverage, scanned, scanned_over,
-        sections, temp,
+        ADMIN, LOCKED, MIN, NEWEST, RECENT, STEP, alpha, insight, item, listed, notable, of_coverage, scanned,
+        scanned_over, sections, temp,
     };
     use crate::testing::ScriptedWalk;
 
@@ -375,10 +393,7 @@ mod positive {
         );
 
         assert_eq!(notable(&engine), [(SuggestionSection::Step, 2, 1), (SuggestionSection::HeldBack, 2, 2)]);
-        assert_eq!(
-            sections(&engine),
-            [(SuggestionSection::Step, 2, MIN + 1), (SuggestionSection::HeldBack, 2, 2 * MIN)]
-        );
+        assert_eq!(listed(&engine), [(SuggestionSection::Step, 2, MIN), (SuggestionSection::HeldBack, 2, 2 * MIN)]);
     }
 
     #[test]
@@ -393,7 +408,7 @@ mod positive {
         );
 
         assert_eq!(notable(&engine), [(SuggestionSection::HeldBack, 2, 2)]);
-        assert_eq!(sections(&engine), [(SuggestionSection::HeldBack, 2, MIN - 5)]);
+        assert_eq!(listed(&engine), [(SuggestionSection::HeldBack, 2, MIN - 5)]);
     }
 
     #[test]
@@ -442,7 +457,7 @@ mod positive {
     }
 
     #[test]
-    fn the_total_adds_the_notable_lines() {
+    fn the_total_adds_the_notable_lines_and_their_sizes() {
         let engine = scanned(
             &[],
             alpha(|out| {
@@ -455,7 +470,7 @@ mod positive {
 
         let total = engine.overview().unwrap().suggestions_total;
 
-        assert_eq!((total.lines, total.notable), (4, 2));
+        assert_eq!((total.lines, total.notable, total.sizes.allocated.bytes()), (4, 2, MIN + 1_000));
     }
 
     #[test]
@@ -589,10 +604,10 @@ mod positive {
             alpha(|out| {
                 out.describe(insight("photos", 2_000, true));
                 out.left_out(item("alpha.temp", ADMIN, 1));
-                out.push(temp("/home/New", 40).held(Hold::Recent, NEWEST));
+                out.push(temp("/home/New", MIN).held(Hold::Recent, NEWEST));
                 out.push(temp("/home/Old", 9));
                 out.describe(insight("docker", 1_000, false));
-                out.left_out(item("alpha.logs", STEP, 3));
+                out.left_out(item("alpha.logs", STEP, MIN));
             }),
         );
         let overview = engine.overview().unwrap();
@@ -603,7 +618,7 @@ mod positive {
             (overview.suggestions_total.lines, overview.suggestions_total.sizes.allocated.bytes()),
             (lines, bytes)
         );
-        assert_eq!((lines, bytes), (5, 3_044));
+        assert_eq!((lines, bytes), (5, 2 * MIN + 3_001));
         assert_eq!(overview.found.allocated.bytes(), 9);
     }
 }

@@ -96,32 +96,34 @@ describe('StepTiles', () => {
     });
 
     it('draws no step that takes nothing, and counts none', async () => {
-      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(500, 20, 0));
+      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(500, 0));
 
       expect(titles()).toStrictEqual(['Quit App 500 to free 500 MB']);
-
-      fireEvent.click(foldToggle('Show 1 more · 20 MB'));
-
-      expect(titles()).toStrictEqual(['Quit App 500 to free 500 MB', 'Quit App 20 to free 20 MB']);
+      expect(screen.queryByText(/not listed/u)).toBeNull();
     });
 
-    it('says that nothing is large when every step is small, folded or not', async () => {
+    it('lists no small step, but says how many there are', async () => {
+      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(500, 20, 10));
+
+      expect(titles()).toStrictEqual(['Quit App 500 to free 500 MB']);
+      expect(screen.queryByRole('button', { name: /^Show/u })).toBeNull();
+      expect(screen.getByText('2 smaller than 100 MB are not listed.')).toBeInTheDocument();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+    });
+
+    it('says that nothing is large when every step is small', async () => {
       await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(40, 20));
 
       expect(titles()).toStrictEqual([]);
       expect(screen.getByText('Nothing here takes 100 MB or more.')).toBeInTheDocument();
-
-      fireEvent.click(foldToggle('Show 2 more · 60 MB'));
-
-      expect(titles()).toHaveLength(2);
-      expect(screen.getByText('Nothing here takes 100 MB or more.')).toBeInTheDocument();
+      expect(screen.getByText(/2 smaller than 100 MB are not listed\./u)).toBeInTheDocument();
     });
 
     it('takes the threshold the core used', async () => {
       await renderTiles(FULL_COVERAGE, { ...SUGGESTIONS_OVERVIEW, suggestionsMinSize: 500 * MB }, quitSteps(400, 300));
 
       expect(screen.getByText('Nothing here takes 500 MB or more.')).toBeInTheDocument();
-      expect(foldToggle('Show 2 more · 700 MB')).toBeInTheDocument();
+      expect(screen.getByText(/2 smaller than 500 MB are not listed\./u)).toBeInTheDocument();
     });
 
     it('shows no kept or recent count', async () => {
@@ -240,11 +242,11 @@ describe('StepTiles', () => {
       await screen.findByRole('listitem', { name: 'Let Fresher look in Desktop' });
 
       expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
-      expect(foldToggle('Show 1 more · 40 MB')).toBeInTheDocument();
+      expect(screen.getByText('1 smaller than 100 MB is not listed.')).toBeInTheDocument();
     });
 
     it('shows the five largest, the rest behind the toggle that unfolds and folds them', async () => {
-      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(20, 150, 600, 500, 400, 300, 200));
+      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(120, 150, 600, 500, 400, 300, 200));
 
       const inView = [600, 500, 400, 300, 200].map(
         (megabytes) => `Quit App ${String(megabytes)} to free ${String(megabytes)} MB`,
@@ -252,13 +254,13 @@ describe('StepTiles', () => {
 
       expect(titles()).toStrictEqual(inView);
 
-      const toggle = foldToggle('Show 2 more · 170 MB');
+      const toggle = foldToggle('Show 2 more · 270 MB');
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
       expect(controlsSomething(toggle)).toBe(true);
 
       fireEvent.click(toggle);
 
-      expect(titles()).toStrictEqual([...inView, 'Quit App 150 to free 150 MB', 'Quit App 20 to free 20 MB']);
+      expect(titles()).toStrictEqual([...inView, 'Quit App 150 to free 150 MB', 'Quit App 120 to free 120 MB']);
       expect(toggle).toHaveAttribute('aria-expanded', 'true');
       expect(toggle).toHaveAccessibleName('Show less');
 
@@ -268,11 +270,11 @@ describe('StepTiles', () => {
     });
 
     it('folding the focused tile moves the focus to the toggle', async () => {
-      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(500, 20));
-      const toggle = foldToggle('Show 1 more · 20 MB');
+      await renderTiles(FULL_COVERAGE, SUGGESTIONS_OVERVIEW, quitSteps(600, 500, 400, 300, 200, 150));
+      const toggle = foldToggle('Show 1 more · 150 MB');
       fireEvent.click(toggle);
 
-      within(screen.getByRole('listitem', { name: 'Quit App 20 to free 20 MB' }))
+      within(screen.getByRole('listitem', { name: 'Quit App 150 to free 150 MB' }))
         .getByRole('button', { name: /^1 item/u })
         .focus();
       fireEvent.click(toggle);

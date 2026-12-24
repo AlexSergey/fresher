@@ -64,11 +64,14 @@ export const openSection = async (page: Page, tab: SectionTab): Promise<Locator>
   return opened;
 };
 
-// The toggle over a section's folded lines: "Show 4 more · 195 MB", or "Show less" while they show.
+// The toggle over a section's folded lines: "Show 1 more · 120 MB", or "Show less" while they show.
 export const foldToggle = (opened: Locator): Locator =>
   opened.getByRole('button', { name: /^Show (?:\d+ more|less)/u });
 
-// Unfolds a section's small lines.
+// The way to the setting after the number of small lines a section does not list.
+export const smallSetting = (opened: Locator): Locator => opened.getByRole('button', { name: 'Change in Settings' });
+
+// Unfolds a section's lines past the fifth.
 export const unfold = async (opened: Locator): Promise<void> => {
   await expect(foldToggle(opened)).toHaveAttribute('aria-expanded', 'false');
   await foldToggle(opened).click();

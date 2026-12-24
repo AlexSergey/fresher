@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 
+import type { Build } from '../../ipc/bindings.generated';
 import type { CleanupState } from '../../state/cleanup';
 
 import { PageHeader } from '../../design/layout/page-header/page-header';
@@ -14,6 +15,15 @@ import { useCore, useCoreStore } from '../../state/store';
 import { useAppInfo } from '../use-app-info';
 import styles from './review-screen.module.css';
 
+// Where a sandbox's cleanups go, its Trash told from the sandbox's folder: the banner names that folder in full.
+const trashNoteOf = ({ path, trash }: Extract<Build, { readonly kind: 'sandbox' }>): string => {
+  const at = trash.args.path;
+
+  return at?.kind === 'path' && at.value.startsWith(`${path}/`)
+    ? tText({ ...trash, args: { ...trash.args, path: { kind: 'path', value: at.value.slice(path.length + 1) } } })
+    : tText(trash);
+};
+
 type CleanupPanelProps = {
   readonly cleanup: Extract<CleanupState, { readonly kind: 'finished' | 'running' }>;
 };
@@ -26,7 +36,7 @@ export const CleanupPanel = ({ cleanup }: CleanupPanelProps): JSX.Element => {
   const demo = useCore((state) => state.demo);
   // A sandbox's cleanups do not go to the Trash the user knows: the result says where they went, in the core's words.
   // A demo does not say it: the sentence names the sandbox's folder.
-  const trashNote = build?.kind === 'sandbox' && !demo ? { trashNote: tText(build.trash) } : {};
+  const trashNote = build?.kind === 'sandbox' && !demo ? { trashNote: trashNoteOf(build) } : {};
 
   return (
     <>

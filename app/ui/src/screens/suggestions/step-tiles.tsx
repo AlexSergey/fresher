@@ -17,8 +17,10 @@ import { useAppInfo } from '../use-app-info';
 import { useModules } from '../use-modules';
 import { foldLines } from './fold';
 import { FoldToggle } from './fold-toggle';
+import { SmallNote } from './small-note';
 import styles from './step-tiles.module.css';
 import { useShownLeftOut } from './use-shown-left-out';
+import { useSmallSetting } from './use-small-setting';
 
 export type StepTileProps = {
   readonly count: LeftOutCount;
@@ -113,15 +115,17 @@ export type StepListProps = {
   readonly home: null | string;
   // The icon of a category.
   readonly iconFor: (category: LeftOutCount['category']) => CategoryIcon;
-  // The smallest size in view (`Overview.suggestionsMinSize`).
+  // The smallest size listed (`Overview.suggestionsMinSize`).
   readonly minSize: number;
+  // Opens the setting that says what is small.
+  readonly onSettings: () => void;
 };
 
 // "Needs a step from you": one tile per capability the last scan could not use (the notice that opens it), always in
-// view, then one per count, the largest first, the small ones and those past the fifth folded.
-export const StepList = ({ counts, coverage, home, iconFor, minSize }: StepListProps): JSX.Element => {
+// view, then one per count, the largest first, those past the fifth folded, the small ones only counted.
+export const StepList = ({ counts, coverage, home, iconFor, minSize, onSettings }: StepListProps): JSX.Element => {
   const [open, setOpen] = useState(false);
-  const { count, folded, shown, sizes } = foldLines(
+  const { count, folded, shown, sizes, small } = foldLines(
     counts.map((step) => ({ path: null, pinned: false, sizes: step.sizes, step })),
     minSize,
   );
@@ -148,7 +152,6 @@ export const StepList = ({ counts, coverage, home, iconFor, minSize }: StepListP
       )}
       <FoldToggle
         count={count}
-        nothingFrom={nothingInView ? minSize : null}
         onToggle={() => {
           setOpen(!open);
         }}
@@ -157,6 +160,7 @@ export const StepList = ({ counts, coverage, home, iconFor, minSize }: StepListP
       >
         <StepGrid>{tilesOf(folded)}</StepGrid>
       </FoldToggle>
+      <SmallNote count={small} minSize={minSize} nothing={nothingInView} onSettings={onSettings} />
     </>
   );
 };
@@ -170,6 +174,7 @@ export const StepTiles = (): JSX.Element | null => {
   const minSize = useCore((state) => state.overview?.suggestionsMinSize);
   const counts = (useShownLeftOut() ?? []).filter(({ kind }) => kind === 'needs-step');
   const coverage = useCoverageSteps();
+  const onSettings = useSmallSetting();
 
   return minSize === undefined ? null : (
     <StepList
@@ -178,6 +183,7 @@ export const StepTiles = (): JSX.Element | null => {
       home={home}
       iconFor={(category) => iconOf(modules, category)}
       minSize={minSize}
+      onSettings={onSettings}
     />
   );
 };

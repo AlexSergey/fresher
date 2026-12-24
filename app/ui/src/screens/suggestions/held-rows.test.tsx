@@ -102,7 +102,19 @@ const FOLD = /^Show (?:\d|less)/u;
 const heldOf = (...sizes: readonly number[]): readonly Finding[] =>
   sizes.map((megabytes, index) => heldFinding(910 + index, `item-${String(megabytes)}`, megabytes * MB));
 
-// The card over these findings and recent counts only.
+// Five sizes that fill the places in view, and the names of their rows.
+const FIVE = [900, 800, 700, 600, 500] as const;
+const FIVE_ROWS = FIVE.map((megabytes) => `item-${String(megabytes)}`);
+
+// The overview whose core counts `notable` large lines held back.
+const withNotable = (notable: number): Overview => ({
+  ...SUGGESTIONS_OVERVIEW,
+  suggestions: SUGGESTIONS_OVERVIEW.suggestions.map((total) =>
+    total.section === 'held-back' ? { ...total, notable } : total,
+  ),
+});
+
+// The card over these findings and recent counts only, some of them folded.
 const listed = async (findings: readonly Finding[], counts: readonly LeftOutCount[] = []): Promise<CoreStore> => {
   const store = await scanned({ counts, getFindings: (query) => pageOf(findings, query) });
   await screen.findAllByRole('button', { name: FOLD });
@@ -169,11 +181,11 @@ describe('HeldRows', () => {
     it('draws nothing of the fold while the findings are on their way', async () => {
       let answer = (): void => undefined;
       await scanned({
-        counts: [recentOf('temp.old-files', 30 * MB)],
+        counts: [recentOf('temp.old-files', 130 * MB)],
         getFindings: (query) =>
           new Promise<FindingsPage>((resolve) => {
             answer = (): void => {
-              resolve(pageOf(heldOf(300, 20), query));
+              resolve(pageOf(heldOf(...FIVE, 120), query));
             };
           }),
       });
@@ -185,19 +197,19 @@ describe('HeldRows', () => {
         answer();
       });
 
-      expect(await screen.findByRole('button', { name: 'Show 2 more · 50 MB' })).toBeInTheDocument();
-      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(await screen.findByRole('button', { name: 'Show 2 more · 250 MB' })).toBeInTheDocument();
+      expect(rowNames()).toStrictEqual(FIVE_ROWS);
     });
 
-    it('shows every count and no fold when the core could not list the findings', async () => {
+    it('shows every large count and no fold when the core could not list the findings', async () => {
       await scanned({
-        counts: [recentOf('temp.old-files', 30 * MB), recentOf('temp.empty', 0)],
+        counts: [recentOf('temp.old-files', 130 * MB), recentOf('logs.app-logs', 30 * MB), recentOf('temp.empty', 0)],
         getFindings: () => {
           throw new Error('not today');
         },
       });
 
-      expect(await screen.findByRole('button', { name: /^2 items left out \(30 MB\)/u })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^2 items left out \(130 MB\)/u })).toBeInTheDocument();
       expect(within(screen.getByRole('list', { name: LEFT_OUT })).getAllByRole('button')).toHaveLength(1);
       expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
       expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
@@ -232,31 +244,46 @@ describe('HeldRows', () => {
         answer();
       });
 
-      expect(await screen.findByRole('button', { name: 'Show 1 more · 40 MB' })).toBeInTheDocument();
+      expect(await screen.findByText('1 smaller than 100 MB is not listed.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /\(500 MB\)/u })).toBeInTheDocument();
       expect(screen.queryByText(/30 MB/u)).toBeNull();
     });
 
     it('a recent count that takes nothing is neither drawn nor counted', async () => {
-      await listed(heldOf(300, 20), [recentOf('temp.empty', 0)]);
+      await listed(heldOf(...FIVE, 120), [recentOf('temp.empty', 0)]);
 
-      fireEvent.click(foldToggle('Show 1 more · 20 MB'));
+      fireEvent.click(foldToggle('Show 1 more · 120 MB'));
 
-      expect(rowNames()).toStrictEqual(['item-300', 'item-20']);
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-120']);
+      expect(screen.queryByText(/not listed/u)).toBeNull();
       expect(screen.queryByRole('list', { name: LEFT_OUT })).toBeNull();
     });
 
-    it('says that nothing is large when every line is small, without the note until a row is in view', async () => {
-      await listed(heldOf(40, 20), [recentOf('temp.old-files', 30 * MB)]);
+    it('lists no small line, but says how many there are, the ones the page does not list too', async () => {
+      await scanned({
+        counts: [recentOf('temp.old-files', 30 * MB)],
+        getFindings: (query) => ({ ...pageOf(heldOf(300, 40, 20), query), total: 12 }),
+        overview: withNotable(1),
+      });
 
-      expect(screen.getByText('Nothing here takes 100 MB or more.')).toBeInTheDocument();
+      expect(await screen.findByText('12 smaller than 100 MB are not listed.')).toBeInTheDocument();
+      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(screen.queryByRole('list', { name: LEFT_OUT })).toBeNull();
+      expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
+      expect(screen.queryByText(/^Nothing here takes/u)).toBeNull();
+    });
+
+    it('says that nothing is large when every line is small, without the note on ticked lines', async () => {
+      await scanned({
+        counts: [recentOf('temp.old-files', 30 * MB)],
+        getFindings: (query) => pageOf(heldOf(40, 20), query),
+        overview: withNotable(0),
+      });
+
+      expect(await screen.findByText('Nothing here takes 100 MB or more.')).toBeInTheDocument();
+      expect(screen.getByText(/3 smaller than 100 MB are not listed\./u)).toBeInTheDocument();
       expect(rowNames()).toStrictEqual([]);
       expect(screen.queryByText(NOTE)).toBeNull();
-
-      fireEvent.click(foldToggle('Show 3 more · 90 MB'));
-
-      expect(rowNames()).toStrictEqual(['item-40', 'item-20']);
-      expect(screen.getByText(NOTE)).toBeInTheDocument();
     });
 
     it("nothing is ticked before the user's click", async () => {
@@ -341,7 +368,7 @@ describe('HeldRows', () => {
     });
 
     it('draws no ticked finding that is not held back, nor one the core does not count', async () => {
-      const store = await listed(heldOf(300, 20));
+      const store = await listed(heldOf(...FIVE, 120));
 
       act(() => {
         store.dispatch({ finding: heldFinding(990, 'gone', 10 * MB), type: 'toggle-finding' });
@@ -350,17 +377,17 @@ describe('HeldRows', () => {
         store.dispatch({ finding: offered, type: 'toggle-finding' });
       });
 
-      expect(rowNames()).toStrictEqual(['item-300']);
-      expect(foldToggle()).toHaveAccessibleName('Show 1 more · 20 MB');
+      expect(rowNames()).toStrictEqual(FIVE_ROWS);
+      expect(foldToggle()).toHaveAccessibleName('Show 1 more · 120 MB');
     });
   });
 
   describe('positive cases', () => {
     it('stays unfolded, with its rows and the focus, when only another section changes', async () => {
-      const getFindings = vi.fn((query: FindingsQuery) => pageOf(heldOf(300, 30, 20), query));
+      const getFindings = vi.fn((query: FindingsQuery) => pageOf(heldOf(...FIVE, 130, 120), query));
       const store = await scanned({ counts: [], getFindings });
       fireEvent.click(await screen.findByRole('button', { name: FOLD }));
-      rowBox('item-20').focus();
+      rowBox('item-120').focus();
       const asked = getFindings.mock.calls.length;
 
       act(() => {
@@ -368,8 +395,8 @@ describe('HeldRows', () => {
       });
 
       expect(foldToggle()).toHaveAccessibleName('Show less');
-      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
-      expect(rowBox('item-20')).toHaveFocus();
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-130', 'item-120']);
+      expect(rowBox('item-120')).toHaveFocus();
       expect(getFindings).toHaveBeenCalledTimes(asked);
     });
 
@@ -379,22 +406,22 @@ describe('HeldRows', () => {
       await waitFor(() => {
         expect(answers).toHaveLength(1);
       });
-      await answers[0]?.(heldOf(300, 30, 20));
+      await answers[0]?.(heldOf(...FIVE, 130, 120));
       fireEvent.click(foldToggle());
-      rowBox('item-30').focus();
+      rowBox('item-130').focus();
 
       act(() => {
         store.dispatch({ overview: grown('held-back'), type: 'overview-loaded' });
       });
 
       expect(answers).toHaveLength(2);
-      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-130', 'item-120']);
 
-      await answers[1]?.(heldOf(300, 30));
+      await answers[1]?.(heldOf(...FIVE, 130));
 
-      expect(rowNames()).toStrictEqual(['item-300', 'item-30']);
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-130']);
       expect(foldToggle()).toHaveAccessibleName('Show less');
-      expect(rowBox('item-30')).toHaveFocus();
+      expect(rowBox('item-130')).toHaveFocus();
     });
 
     it('ticking one of the five largest changes nothing else in view', async () => {
@@ -414,22 +441,23 @@ describe('HeldRows', () => {
     it('a ticked finding the page does not list is in view, and not in the number of the rest', async () => {
       const store = await scanned({
         counts: [],
-        getFindings: (query) => ({ ...pageOf(heldOf(300, 40), query), total: 12 }),
+        getFindings: (query) => ({ ...pageOf(heldOf(...FIVE, 140), query), total: 16 }),
+        overview: withNotable(16),
       });
-      expect(await screen.findByRole('button', { name: 'Show 11 more · at least 40 MB' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Show 11 more · at least 140 MB' })).toBeInTheDocument();
 
       act(() => {
-        store.dispatch({ finding: heldFinding(990, 'far-down', 10 * MB), type: 'toggle-finding' });
+        store.dispatch({ finding: heldFinding(990, 'far-down', 110 * MB), type: 'toggle-finding' });
       });
 
-      expect(rowNames()).toStrictEqual(['item-300', 'far-down']);
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'far-down']);
       expect(rowBox('far-down')).toBeChecked();
-      fireEvent.click(foldToggle('Show 10 more · at least 40 MB'));
+      fireEvent.click(foldToggle('Show 10 more · at least 140 MB'));
       expect(screen.getByText('And 9 more items')).toBeInTheDocument();
     });
 
     it('the toggle names the folded part it controls', async () => {
-      await listed(heldOf(300, 20));
+      await listed(heldOf(...FIVE, 120));
 
       expect(foldToggle()).toHaveAttribute('aria-expanded', 'false');
       expect(controlsSomething(foldToggle())).toBe(true);
@@ -457,72 +485,93 @@ describe('HeldRows', () => {
       expect(toggle).toHaveAccessibleName('Show less');
     });
 
-    it('a ticked small row stays where it is until the fold closes, then in view beside five others', async () => {
-      await listed(heldOf(600, 500, 400, 300, 200, 30, 20));
-      const toggle = foldToggle('Show 2 more · 50 MB');
-      fireEvent.click(toggle);
+    it('a small row the user ticked stays listed, and off the list once unticked', async () => {
+      const store = await scanned({ counts: [], getFindings: (query) => pageOf(heldOf(300, 20), query) });
+      expect(await screen.findByText('1 smaller than 100 MB is not listed.')).toBeInTheDocument();
+      const [, small] = heldOf(300, 20);
+
+      act(() => {
+        store.dispatch({ finding: small as Finding, type: 'toggle-finding' });
+      });
+
+      expect(rowNames()).toStrictEqual(['item-300', 'item-20']);
+      expect(screen.queryByText(/not listed/u)).toBeNull();
       rowBox('item-20').focus();
+
       fireEvent.click(rowBox('item-20'));
 
-      expect(rowNames().at(-1)).toBe('item-20');
-      expect(rowBox('item-20')).toHaveFocus();
+      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(rowBox('item-300')).toHaveFocus();
+      expect(screen.getByText('1 smaller than 100 MB is not listed.')).toBeInTheDocument();
+    });
+
+    it('a ticked folded row stays where it is until the fold closes, then in view beside five others', async () => {
+      await listed(heldOf(...FIVE, 130, 120));
+      const toggle = foldToggle('Show 2 more · 250 MB');
+      fireEvent.click(toggle);
+      rowBox('item-120').focus();
+      fireEvent.click(rowBox('item-120'));
+
+      expect(rowNames().at(-1)).toBe('item-120');
+      expect(rowBox('item-120')).toHaveFocus();
 
       fireEvent.click(toggle);
 
-      expect(rowNames()).toStrictEqual(['item-600', 'item-500', 'item-400', 'item-300', 'item-200', 'item-20']);
-      expect(rowBox('item-20')).toBeChecked();
-      expect(toggle).toHaveAccessibleName('Show 1 more · 30 MB');
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-120']);
+      expect(rowBox('item-120')).toBeChecked();
+      expect(toggle).toHaveAccessibleName('Show 1 more · 130 MB');
     });
 
-    it('a small row unticked goes back to its place in the fold, and the focus to the toggle', async () => {
-      await listed(heldOf(300, 30, 20));
+    it('a row past the five unticked goes back to its place in the fold, and the focus to the toggle', async () => {
+      await listed(heldOf(...FIVE, 130, 120));
       fireEvent.click(foldToggle());
-      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(rowBox('item-130'));
       fireEvent.click(foldToggle());
-      rowBox('item-30').focus();
+      rowBox('item-130').focus();
 
-      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(rowBox('item-130'));
 
-      expect(rowNames()).toStrictEqual(['item-300']);
-      expect(foldToggle('Show 2 more · 50 MB')).toHaveFocus();
+      expect(rowNames()).toStrictEqual(FIVE_ROWS);
+      expect(foldToggle('Show 2 more · 250 MB')).toHaveFocus();
 
       fireEvent.click(foldToggle());
 
-      expect(rowNames()).toStrictEqual(['item-300', 'item-30', 'item-20']);
+      expect(rowNames()).toStrictEqual([...FIVE_ROWS, 'item-130', 'item-120']);
     });
 
     it('unticking by the pointer, with the focus elsewhere, does not move the focus', async () => {
-      await listed(heldOf(300, 30, 20));
+      await listed(heldOf(...FIVE, 130, 120));
       fireEvent.click(foldToggle());
-      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(rowBox('item-130'));
       fireEvent.click(foldToggle());
 
-      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(rowBox('item-130'));
 
-      expect(rowNames()).toStrictEqual(['item-300']);
+      expect(rowNames()).toStrictEqual(FIVE_ROWS);
       expect(document.body).toHaveFocus();
     });
 
     it('keeps the focus on a row when folding leaves nothing to unfold', async () => {
-      await listed(heldOf(300, 30));
+      await listed(heldOf(...FIVE, 130));
       fireEvent.click(foldToggle());
-      fireEvent.click(rowBox('item-30'));
+      fireEvent.click(rowBox('item-130'));
       foldToggle().focus();
 
       fireEvent.click(foldToggle());
 
       expect(screen.queryByRole('button', { name: FOLD })).toBeNull();
-      expect(rowBox('item-30')).toHaveFocus();
+      expect(rowBox('item-130')).toHaveFocus();
     });
 
     it('counts the findings the page does not list, marks the size, and says so in the unfolded part', async () => {
-      const findings = heldOf(300, 200, 40, 30);
+      const findings = heldOf(...FIVE, 140, 130);
       await scanned({
         counts: [],
-        getFindings: (query) => ({ ...pageOf(findings, query), total: 32 }),
+        getFindings: (query) => ({ ...pageOf(findings, query), total: 35 }),
+        overview: withNotable(35),
       });
 
-      const toggle = await screen.findByRole('button', { name: 'Show 30 more · at least 70 MB' });
+      const toggle = await screen.findByRole('button', { name: 'Show 30 more · at least 270 MB' });
       expect(screen.queryByText('And 28 more items')).toBeNull();
 
       fireEvent.click(toggle);

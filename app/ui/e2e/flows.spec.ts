@@ -44,16 +44,7 @@ import { highTick, tickHigh } from './support/confirm';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { revealed } from './support/largest-mock';
 import { closedGroups, settingsPage } from './support/settings';
-import {
-  cannotRemove,
-  foldToggle,
-  heldBack,
-  heldLine,
-  openSection,
-  steps,
-  stepTile,
-  unfold,
-} from './support/suggestions';
+import { cannotRemove, foldToggle, heldBack, heldLine, openSection, steps, stepTile } from './support/suggestions';
 
 // The user's paths through the screens on the mocked core, by pointer and by keyboard alone.
 
@@ -670,7 +661,7 @@ test.describe('negative cases', () => {
   test('the left-out line of the logs is not an item: nothing on it can be selected', async ({ page }) => {
     await openLogs(page);
     await toSuggestions(page);
-    await unfold(await openSection(page, 'Held back'));
+    await openSection(page, 'Held back');
     await expect(heldLine(page, `1 item left out (3 MB): ${lg('left-out.recent')}`)).toBeVisible();
     await expect(heldBack(page).getByRole('checkbox')).toHaveCount(0);
     await navScan(page).click();
@@ -686,7 +677,6 @@ test.describe('negative cases', () => {
     await openAiAssistants(page);
     await toSuggestions(page);
     const held = await openSection(page, 'Held back');
-    await unfold(held);
     await heldLine(page, `1 item left out (1 MB): ${aa('left-out.recent')}`).click();
     await expect(held).toContainText('shop: Claude Code session of Jun 1, 2024');
     await expect(held.getByRole('checkbox')).toHaveCount(0);
@@ -770,7 +760,7 @@ test.describe('negative cases', () => {
     await openLeftovers(page);
     await toSuggestions(page);
     // Used lately, the settings wait in Held back for now; the caches of a running app are a step.
-    await unfold(await openSection(page, 'Held back'));
+    await openSection(page, 'Held back');
     await expect(heldLine(page, `1 item left out (3 MB): ${left('left-out.used-recently')}`)).toBeVisible();
     await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
     await openSection(page, 'Needs a step');
@@ -806,7 +796,7 @@ test.describe('negative cases', () => {
   test('the left-out lines of downloads cannot be selected', async ({ page }) => {
     await openDownloads(page);
     await toSuggestions(page);
-    await unfold(await openSection(page, 'Needs a step'));
+    await openSection(page, 'Needs a step');
     await expect(stepTile(page, dl('left-out.browser-open'))).toContainText('48 MB');
     await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
     await openSection(page, 'Held back');
@@ -851,7 +841,7 @@ test.describe('negative cases', () => {
   test("an open app's cache cannot be selected", async ({ page }) => {
     await openAppCaches(page);
     await toSuggestions(page);
-    await unfold(await openSection(page, 'Needs a step'));
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, ac('left-out.app-open'));
     await expect(step).toContainText('90 MB');
     await expect(step.getByRole('checkbox')).toHaveCount(0);
@@ -3183,7 +3173,7 @@ test.describe('positive cases', () => {
     await openBrowserCaches(page);
     // The cache of the open browser is a step on Suggestions, with nothing to tick.
     await toSuggestions(page);
-    await unfold(await openSection(page, 'Needs a step'));
+    await openSection(page, 'Needs a step');
     const step = stepTile(page, ac('left-out.app-open'));
     await expect(step).toContainText('30 MB');
     await expect(step.getByRole('checkbox')).toHaveCount(0);

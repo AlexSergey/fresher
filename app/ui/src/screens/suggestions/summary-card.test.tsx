@@ -44,11 +44,12 @@ describe('SummaryCard', () => {
       expect(container).toBeEmptyDOMElement();
     });
 
-    it('tells there are only small things when no line is notable, with no count', () => {
+    it('tells there are only small things when no line is notable, with no count and no size', () => {
       render(<SummaryCard onOpen={vi.fn()} total={SMALL_TOTAL} totals={SMALL_TOTALS} />);
 
       expect(screen.getByText('Only small things')).toBeInTheDocument();
-      expect(screen.getByText('200 MB')).toBeInTheDocument();
+      expect(screen.queryByText(/bytes|KB|MB/u)).not.toBeInTheDocument();
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
       expect(screen.queryByText(/Fresher found but does not tick/u)).not.toBeInTheDocument();
     });
 
@@ -56,6 +57,18 @@ describe('SummaryCard', () => {
       render(<SummaryCard onOpen={vi.fn()} total={SMALL_TOTAL} totals={SMALL_TOTALS.slice(0, 1)} />);
 
       expect(screen.getByText('Only small things')).toBeInTheDocument();
+    });
+
+    it('leaves a section with only small lines out of the ring and the legend', () => {
+      const totals = SUGGESTION_TOTALS.map((total) =>
+        total.section === 'held-back'
+          ? { ...total, notable: 0, sizes: { ...total.sizes, allocated: 0, logical: 0, reclaimable: 0 } }
+          : total,
+      );
+      render(<SummaryCard onOpen={vi.fn()} total={SUGGESTIONS_TOTAL} totals={totals} />);
+
+      expect(arcs()).toHaveLength(4);
+      expect(screen.queryByRole('button', { name: /^Held back/u })).not.toBeInTheDocument();
     });
 
     it('shows no ring for one section', () => {

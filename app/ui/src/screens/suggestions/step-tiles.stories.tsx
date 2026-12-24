@@ -88,7 +88,7 @@ const quitting =
   (notable: number, ...sizes: readonly (readonly [app: string, megabytes: number])[]) =>
   (): JSX.Element => {
     setCoreDictionary({ ...STORY_DICTIONARY, ...SUGGESTIONS_DICTIONARY });
-    const bytes = sizes.reduce((sum, [, megabytes]) => sum + megabytes * MB, 0);
+    const bytes = sizes.reduce((sum, [, megabytes]) => (megabytes < 100 ? sum : sum + megabytes * MB), 0);
 
     return (
       <Section
@@ -105,6 +105,7 @@ const quitting =
           home={HOME}
           iconFor={() => 'cache'}
           minSize={100 * MB}
+          onSettings={() => undefined}
         />
       </Section>
     );

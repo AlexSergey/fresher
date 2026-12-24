@@ -1,5 +1,5 @@
-//! The line check of a case file: a `[[case.left-out]]` or `[[case.held]]` that states its `line` is in view, folded or
-//! hidden on the Suggestions screen as it says, at the threshold the engine used (docs/plans/064-lighter-suggestions/
+//! The line check of a case file: a `[[case.left-out]]` or `[[case.held]]` that states its `line` is in view, folded,
+//! small or hidden on the Suggestions screen as it says, at the threshold the engine used (docs/plans/064-lighter-suggestions/
 //! 00-design.md, "The fold"); and the sums of Suggestions for the report of such a file.
 
 use std::path::{Path, PathBuf};
@@ -97,7 +97,7 @@ fn lines_of(left_out: &[LeftOutCount], findings: &[Finding]) -> Vec<Line> {
 }
 
 /// How the screen shows each of `lines` when it opens: in view are the five largest of each section from `min_size` on
-/// the disk, the others folded, and what takes nothing is hidden.
+/// the disk, the others of that size folded, the smaller ones not listed, and what takes nothing is hidden.
 fn shown(lines: &[Line], min_size: ByteSize) -> Vec<SuggestionLine> {
     lines
         .iter()
@@ -108,7 +108,9 @@ fn shown(lines: &[Line], min_size: ByteSize) -> Vec<SuggestionLine> {
                 .count();
             if line.sizes.takes_nothing() {
                 SuggestionLine::Hidden
-            } else if line.sizes.allocated >= min_size && larger < IN_VIEW {
+            } else if line.sizes.allocated < min_size {
+                SuggestionLine::Small
+            } else if larger < IN_VIEW {
                 SuggestionLine::InView
             } else {
                 SuggestionLine::Folded
@@ -140,7 +142,7 @@ mod tests {
 
     mod negative {
         use fresher_core::SuggestionSection::HeldBack;
-        use fresher_sandbox::SuggestionLine::{Folded, Hidden, InView};
+        use fresher_sandbox::SuggestionLine::{Folded, Hidden, InView, Small};
 
         use super::super::shown;
         use super::{MIN, line};
@@ -151,8 +153,8 @@ mod tests {
         }
 
         #[test]
-        fn a_line_under_the_threshold_is_folded() {
-            assert_eq!(shown(&[line(HeldBack, 9), line(HeldBack, 10)], MIN), [Folded, InView]);
+        fn a_line_under_the_threshold_is_small() {
+            assert_eq!(shown(&[line(HeldBack, 9), line(HeldBack, 10)], MIN), [Small, InView]);
         }
 
         #[test]

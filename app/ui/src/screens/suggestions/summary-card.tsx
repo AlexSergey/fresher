@@ -64,25 +64,27 @@ const Heading = ({ notable }: { readonly notable: number }): JSX.Element => (
 // What Suggestions holds at a glance: a ring split by section with what they take in its centre ("82.8 GB yours to
 // decide"), how many lines are worth a look and that none of it is removed on its own, and a legend of the sections
 // (colour, its tab's name, size), each row a button that opens its section; a legend row and its arc highlight each
-// other, the pointer before the focus. One section needs no ring: the size, the title and the line on one row. No
-// section, nothing.
+// other, the pointer before the focus. A section whose lines are all small is not in it. One section needs no ring: the
+// size, the title and the line on one row; only small things have no size. No section, nothing.
 export const SummaryCard = ({ onOpen, total, totals }: SummaryCardProps): JSX.Element | null => {
   const [pointed, setPointed] = useState<null | SuggestionSection>(null);
   const [focused, setFocused] = useState<null | SuggestionSection>(null);
   const highlighted = pointed ?? focused;
-  const shown = totals.filter(({ lines }) => lines > 0);
+  const shown = totals.filter(({ notable }) => notable > 0);
   const size = sizeLabel(total.sizes);
 
-  if (shown.length === 0 || total.lines === 0) {
+  if (total.lines === 0) {
     return null;
   }
 
-  if (shown.length === 1) {
+  if (shown.length <= 1) {
     return (
       <section aria-label={t('ui.screen.suggestions.summary.label')} className={styles.card} data-single="">
-        <span className={styles.single} data-numeric>
-          {size}
-        </span>
+        {shown.length === 0 ? null : (
+          <span className={styles.single} data-numeric>
+            {size}
+          </span>
+        )}
         <Heading notable={total.notable} />
       </section>
     );

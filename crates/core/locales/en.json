@@ -385,7 +385,7 @@
   "core.storage.summary.mac-os.name": "macOS",
   "core.storage.summary.system-space.description": "Memory macOS keeps on disk, and space the disk keeps for itself.",
   "core.storage.summary.system-space.name": "System space",
-  "core.suggestions.min-size.description": "Smaller suggestions are folded under one line, never removed from the total.",
+  "core.suggestions.min-size.description": "Smaller suggestions are not listed or added up, only counted.",
   "core.suggestions.min-size.label": "Smallest suggestion to show",
   "core.suggestions.min-size.options.1-gb": "1 GB",
   "core.suggestions.min-size.options.10-mb": "10 MB",

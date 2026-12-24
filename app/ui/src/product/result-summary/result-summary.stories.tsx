@@ -68,6 +68,12 @@ const PROBLEMS: ResultSummaryProps['problems'] = SKIPPED_OUTCOMES.flatMap((outco
   outcome.kind === 'skipped' ? [{ outcome, title: TITLES[index] ?? null }] : [],
 );
 
+// Nothing went: every item was gone or in use.
+const NOTHING_REPORT = reportOf(DEMO_PLAN, {
+  measured: null,
+  outcomes: TITLES.map((): ItemOutcome => ({ kind: 'skipped', reason: { kind: 'vanished' } })),
+});
+
 // A summary with `props`; with `trash`, the trash note a sandbox build gives, in the core's words.
 const summary = (props: Partial<ResultSummaryProps>, trash?: Text): (() => JSX.Element) =>
   function Story(): JSX.Element {
@@ -95,6 +101,11 @@ export const stories = storiesOf('ResultSummary', {
   deleted: { render: summary({ report: DELETED_REPORT }), surface: 'raised', width: 560 },
   moved: { render: summary({}), surface: 'raised', width: 560 },
   'not-measured': { render: summary({ report: UNMEASURED_REPORT }), surface: 'raised', width: 560 },
+  'nothing-removed': {
+    render: summary({ problems: PROBLEMS, report: NOTHING_REPORT }),
+    surface: 'raised',
+    width: 560,
+  },
   'partly-deleted': {
     render: summary(partly(DEMO_PLAN, PARTLY_DELETED_OUTCOMES, PARTLY_DELETED_REPORT)),
     surface: 'raised',

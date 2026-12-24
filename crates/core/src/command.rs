@@ -62,7 +62,7 @@ pub struct Overview {
     /// The registered modules the ignore lists hide, each with the reason, in registration order.
     pub hidden_modules: Vec<HiddenModule>,
     /// What Suggestions shows, per section in `SuggestionSection` order, a section with no line left out: its lines
-    /// and their allocated sums. Lines are what the section draws: a step is each count left out for a step and each
+    /// and the allocated sums of the notable ones. What a line is: a step is each count left out for a step and each
     /// place a scan did not enter for a permission (a tool's or one this system lacks is none); a tool and a holder
     /// are each insight of that section, adding its size; held back is each held finding and each count left out
     /// only by time; only you is each reason with something the app cannot remove (findings and left-out counts
@@ -98,19 +98,20 @@ pub enum SuggestionSection {
     Holder,
 }
 
-/// The lines of one section of Suggestions and their sizes.
+/// The lines of one section of Suggestions and the sizes of the notable ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct SuggestionTotal {
     pub section: SuggestionSection,
     pub lines: u32,
     /// The lines worth a look, of `lines`: a count left out for a step, a held finding and a count left out by time
     /// are when they take at least `Overview.suggestions_min_size` on the disk; a place not entered and every line of
-    /// the other sections always are.
+    /// the other sections always are. The screen lists these; the others it only counts.
     pub notable: u32,
+    /// What the notable lines take together, no byte counted twice.
     pub sizes: Sizes,
 }
 
-/// All the lines of Suggestions and their sizes, every section together.
+/// All the lines of Suggestions and the sizes of the notable ones, every section together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct SuggestionsTotal {
     pub lines: u32,

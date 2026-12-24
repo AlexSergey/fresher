@@ -23,6 +23,7 @@ import {
   openSection,
   openSuggestions,
   SECTION_TABS,
+  smallSetting,
   suggestionsTile,
   tools,
   unfold,
@@ -373,7 +374,7 @@ test.describe('positive cases', () => {
         await lines.scrollIntoViewIfNeeded();
 
         expect(await violations(page)).toStrictEqual([]);
-        // Opened, the small lines behind Show more and every line's items pass too.
+        // Opened, the lines behind Show more and every line's items pass too.
         while ((await closed.count()) > 0) {
           await closed.first().click();
         }
@@ -438,7 +439,7 @@ test.describe('positive cases', () => {
     });
 
     for (const script of ['suggestionsFolded', 'suggestionsSmall'] as const) {
-      test(`the sections of ${script} that fold, folded and unfolded`, async ({ page }) => {
+      test(`the sections of ${script} with small lines not listed`, async ({ page }) => {
         await mockCore(page, SCRIPTS[script]);
         await page.goto('/');
         await scanButton(page).click();
@@ -446,19 +447,28 @@ test.describe('positive cases', () => {
         await openSuggestions(page);
 
         for (const tab of ['Needs a step', 'Held back'] as const) {
-          const section = await openSection(page, tab);
-          await expect(foldToggle(section)).toBeVisible();
-          expect.soft(await violations(page), `${tab}, folded`).toStrictEqual([]);
-          await unfold(section);
-          expect.soft(await violations(page), `${tab}, unfolded`).toStrictEqual([]);
+          await expect(smallSetting(await openSection(page, tab))).toBeVisible();
+          expect.soft(await violations(page), tab).toStrictEqual([]);
         }
-        // A small row ticked stays in view once folded.
-        await heldBack(page).getByRole('checkbox', { name: 'Select small-12' }).check();
-        await foldToggle(heldBack(page)).click();
-        await expect(heldBack(page).getByRole('checkbox', { name: 'Select small-12' })).toBeChecked();
-        expect(await violations(page)).toStrictEqual([]);
       });
     }
+
+    test('Held back folded, unfolded and with a ticked row past the fifth', async ({ page }) => {
+      await mockCore(page, SCRIPTS.suggestionsFolded);
+      await page.goto('/');
+      await scanButton(page).click();
+      await scanFinished(page);
+      await openSuggestions(page);
+      const held = await openSection(page, 'Held back');
+      const row = held.getByRole('checkbox', { name: 'Select large-120' });
+
+      await unfold(held);
+      expect.soft(await violations(page), 'unfolded').toStrictEqual([]);
+      await row.check();
+      await foldToggle(held).click();
+      await expect(row).toBeChecked();
+      expect(await violations(page)).toStrictEqual([]);
+    });
 
     test('Suggestions while Check again asks a tool', async ({ page }) => {
       await mockCore(page, SCRIPTS.suggestionsAsking);

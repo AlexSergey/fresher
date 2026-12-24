@@ -111,6 +111,29 @@ describe('ResultSummary', () => {
       expect(screen.queryByText(/empty it yourself/u)).toBeNull();
     });
 
+    it('a cleanup that removed nothing shows no success, no size and nothing of the Trash, but why', () => {
+      const report = reportOf(DEMO_PLAN, { measured: null, outcomes: ALL_SKIPPED });
+      fakeFrames();
+      renderSummary({ problems: PROBLEMS.slice(2), report, trashNote: TRASH_NOTE });
+
+      expect(screen.getByRole('region', { name: 'Nothing was removed' })).toBeInTheDocument();
+      expect(screen.getByText('1 item was not removed')).toBeInTheDocument();
+      expect(mark('check')).toBeNull();
+      expect(wave()).not.toBeInTheDocument();
+      expect(counting()).toBe('');
+      expect(screen.queryByText(/Trash|space|^Moved/u)).toBeNull();
+      expect(screen.queryByText(TRASH_NOTE)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Removed something you need?' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+    });
+
+    it('a permanent cleanup that deleted nothing says the same', () => {
+      renderSummary({ report: reportOf(DEMO_PLAN, { method: 'permanent', outcomes: ALL_SKIPPED }) });
+
+      expect(screen.getByRole('region', { name: 'Nothing was removed' })).toBeInTheDocument();
+      expect(screen.queryByText(/^(?:Freed|Deleted)/u)).toBeNull();
+    });
+
     it('does not invite to the Trash without the way to show it', () => {
       render(<ResultSummary onDone={vi.fn()} partly={null} problems={[]} report={MOVED_REPORT} />);
 

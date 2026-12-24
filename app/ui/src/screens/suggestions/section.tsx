@@ -17,7 +17,7 @@ export type SectionProps = {
 };
 
 // One section of Suggestions: its icon in the section's colour, its title, "· its line" and its size at the end, then
-// its lines. The section's colour, tint and border are set for what it holds. A section with no line draws nothing.
+// its lines. A section whose lines are all small has no size. The section's colour, tint and border are set for what it holds. A section with no line draws nothing.
 export const Section = ({ children, total }: SectionProps): JSX.Element | null => {
   const headingId = useId();
 
@@ -39,9 +39,11 @@ export const Section = ({ children, total }: SectionProps): JSX.Element | null =
         <span className={styles.line}>
           {t('ui.screen.scan.group-line', { line: { kind: 'text', value: t(look.line) } })}
         </span>
-        <span className={styles.size}>
-          <SizeText {...honestSize(total.sizes)} />
-        </span>
+        {total.notable === 0 ? null : (
+          <span className={styles.size}>
+            <SizeText {...honestSize(total.sizes)} />
+          </span>
+        )}
       </div>
       {children}
     </section>

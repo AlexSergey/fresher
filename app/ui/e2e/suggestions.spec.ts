@@ -6,7 +6,6 @@ import { navScan, navSuggestions, scanButton, scanFinished } from './support/car
 import { tickHigh } from './support/confirm';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { onboardingCalls } from './support/onboarding-mock';
-import { settingsPage } from './support/settings';
 import {
   cannotRemove,
   foldToggle,
@@ -18,6 +17,7 @@ import {
   SECTIONS,
   sectionTab,
   sectionTabs,
+  smallSetting,
   steps,
   stepTile,
   suggestionsTile,
@@ -27,7 +27,7 @@ import {
 } from './support/suggestions';
 
 // Suggestions in its states (before a scan, nothing to suggest, one section, every section, only small things), its
-// tabs and its legend, the small lines folded and the setting that says what is small, Check again of a tool, the way
+// tabs and its legend, the lines past the fifth folded, the small ones only counted and the setting that says what is small, Check again of a tool, the way
 // back from a tool's details, a held-back item ticked through Review to the Trash, and Clean up's tile that opens the
 // screen.
 
@@ -135,7 +135,7 @@ test.describe('negative cases', () => {
     await expect(selectionBar(page)).toHaveCount(0);
   });
 
-  test('only small things left: no count anywhere, and the lines wait behind Show more', async ({ page }) => {
+  test('only small things left: no count and no size anywhere, and the lines are only counted', async ({ page }) => {
     await scanned(page, SCRIPTS.suggestionsSmall);
 
     await expect(navSuggestions(page)).toHaveAccessibleName('Suggestions');
@@ -144,18 +144,11 @@ test.describe('negative cases', () => {
     await expect(summaryCard(page)).toContainText('Only small things');
     await expect(sectionTabs(page).getByRole('tab')).toHaveText(['Needs a step', 'Held back']);
 
-    for (const [tab, toggle, names] of [
-      ['Needs a step', /^Show 2 more · 55 MB$/u, ['Quit Editor to free 40 MB', 'Quit Mailer to free 15 MB']],
-      ['Held back', /^Show 2 more · 72 MB$/u, ['small-60', 'small-12']],
-    ] as const) {
+    for (const tab of ['Needs a step', 'Held back'] as const) {
       const section = await openSection(page, tab);
-      await expect(section).toContainText('Nothing here takes 100 MB or more.');
-      await expect(foldToggle(section)).toHaveAccessibleName(toggle);
+      await expect(section).toContainText('Nothing here takes 100 MB or more. 2 smaller than 100 MB are not listed.');
+      await expect(foldToggle(section)).toHaveCount(0);
       await expect(section.getByRole('listitem')).toHaveCount(0);
-      await unfold(section);
-      for (const name of names) {
-        await expect(section).toContainText(name);
-      }
     }
   });
 });
@@ -217,18 +210,18 @@ test.describe('positive cases', () => {
     }
   });
 
-  test('the five largest are in view, the rest behind Show more, the largest first', async ({ page }) => {
+  test('the five largest are in view, the other large ones behind Show more, the small ones only counted', async ({
+    page,
+  }) => {
     await scanned(page, SCRIPTS.suggestionsFolded);
     await expect(navSuggestions(page)).toHaveAccessibleName('Suggestions 11 suggestions');
     await openSuggestions(page);
 
     const step = await openSection(page, 'Needs a step');
-    await expect(foldToggle(step)).toHaveAccessibleName('Show 2 more · 55 MB');
     await expect(stepTile(page, 'Quit Slack to free 620 MB')).toBeVisible();
     await expect(stepTile(page, 'Quit Editor to free 40 MB')).toHaveCount(0);
-    await unfold(step);
-    await expect(stepTile(page, 'Quit Editor to free 40 MB')).toBeVisible();
-    await expect(stepTile(page, 'Quit Mailer to free 15 MB')).toBeVisible();
+    await expect(foldToggle(step)).toHaveCount(0);
+    await expect(step).toContainText('2 smaller than 100 MB are not listed.');
 
     const held = await openSection(page, 'Held back');
     const rows = held.getByRole('list', { name: 'Items held back for now' }).getByRole('listitem');
@@ -236,44 +229,44 @@ test.describe('positive cases', () => {
       (name) => new RegExp(`^Select ${name}`, 'u'),
     );
     await expect(rows).toHaveText(large);
-    await expect(foldToggle(held)).toHaveAccessibleName('Show 4 more · 195 MB');
-    await expect(held).not.toContainText('2 items left out (3 MB)');
+    await expect(sectionTab(page, 'Held back')).toHaveText('Held back · 6');
+    await expect(foldToggle(held)).toHaveAccessibleName('Show 1 more · 120 MB');
+    await expect(held).toContainText('3 smaller than 100 MB are not listed.');
     await unfold(held);
-    await expect(rows).toHaveText([...large, /^Select large-120/u, /^Select small-60/u, /^Select small-12/u]);
-    await expect(held).toContainText('2 items left out (3 MB)');
+    await expect(rows).toHaveText([...large, /^Select large-120/u]);
+    await expect(held).not.toContainText('2 items left out (3 MB)');
 
     await foldToggle(held).click();
 
     await expect(rows).toHaveText(large);
-    await expect(foldToggle(held)).toHaveAccessibleName('Show 4 more · 195 MB');
+    await expect(foldToggle(held)).toHaveAccessibleName('Show 1 more · 120 MB');
   });
 
-  test('a small row ticked stays in view when the rest folds, and goes to Review', async ({ page }) => {
+  test('a row past the fifth ticked stays in view when the rest folds, and goes to Review', async ({ page }) => {
     await scanned(page, SCRIPTS.suggestionsFolded);
     await openSuggestions(page);
     const held = await openSection(page, 'Held back');
     await unfold(held);
-    await heldBox(page, 'small-12').check();
+    await heldBox(page, 'large-120').check();
 
     await foldToggle(held).click();
 
-    await expect(heldBox(page, 'small-12')).toBeChecked();
-    await expect(heldBox(page, 'small-12')).toBeVisible();
-    await expect(heldBox(page, 'small-60')).toHaveCount(0);
+    await expect(heldBox(page, 'large-120')).toBeChecked();
+    await expect(heldBox(page, 'large-120')).toBeVisible();
     await expect(held.getByRole('checkbox')).toHaveCount(6);
-    await expect(foldToggle(held)).toHaveAccessibleName('Show 3 more · 183 MB');
+    await expect(foldToggle(held)).toHaveCount(0);
     // It stays ticked and in view on the way to another tab and back.
     await openSection(page, 'Your data');
     await openSection(page, 'Held back');
-    await expect(heldBox(page, 'small-12')).toBeChecked();
+    await expect(heldBox(page, 'large-120')).toBeChecked();
 
     await expect(selectionBar(page)).toContainText('1 item to review');
     await selectionBar(page).getByRole('button', { name: 'Review' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeFocused();
-    await expect(page.getByRole('listitem').filter({ hasText: 'small-12' })).toContainText('Changed or read recently');
+    await expect(page.getByRole('listitem').filter({ hasText: 'large-120' })).toContainText('Changed or read recently');
   });
 
-  test('the smallest suggestion to show, changed in Settings, changes the fold and the count with no scan', async ({
+  test('the smallest suggestion to show, changed in Settings, changes the lines and the count with no scan', async ({
     page,
   }) => {
     await scanned(page, SCRIPTS.suggestionsFolded);
@@ -281,19 +274,24 @@ test.describe('positive cases', () => {
       (await onboardingCalls(page)).filter(({ command }) => command === COMMANDS.startScan).length;
     expect(await scans()).toBe(1);
     await openSuggestions(page);
-    await expect(foldToggle(await openSection(page, 'Held back'))).toHaveAccessibleName('Show 4 more · 195 MB');
+    await openSection(page, 'Held back');
+    await heldBox(page, 'large-180').check();
 
-    await page.getByRole('button', { exact: true, name: 'Settings' }).click();
-    await settingsPage(page, 'Scan', 'Scan');
-    await page.getByRole('combobox', { name: 'Smallest suggestion to show' }).selectOption({ label: '500 MB' });
+    await smallSetting(heldBack(page)).click();
+    const setting = page.getByRole('combobox', { name: 'Smallest suggestion to show' });
+    await expect(setting).toBeFocused();
+    await setting.selectOption({ label: '500 MB' });
 
     await expect(navSuggestions(page)).toHaveAccessibleName('Suggestions 5 suggestions');
     await openSuggestions(page);
     await expect(summaryCard(page)).toContainText('5 things Fresher found but does not tick');
     const held = await openSection(page, 'Held back');
-    await expect(held).toContainText('Nothing here takes 500 MB or more.');
+    // The ticked row stays; unticked it goes, and nothing is left to list.
+    await expect(held.getByRole('checkbox')).toHaveCount(1);
+    await expect(held).toContainText('8 smaller than 500 MB are not listed.');
+    await heldBox(page, 'large-180').click();
+    await expect(held).toContainText('Nothing here takes 500 MB or more. 9 smaller than 500 MB are not listed.');
     await expect(held.getByRole('checkbox')).toHaveCount(0);
-    await expect(foldToggle(held)).toHaveAccessibleName('Show 9 more · 1.8 GB');
     await expect(sectionTab(page, 'Held back')).toHaveText('Held back');
     await openSection(page, 'Needs a step');
     await expect(steps(page).getByRole('listitem', { name: 'Quit Slack to free 620 MB' })).toBeVisible();

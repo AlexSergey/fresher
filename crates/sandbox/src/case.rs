@@ -136,8 +136,10 @@ pub struct HeldExpectation {
 pub enum SuggestionLine {
     /// One of the five largest at or over the smallest suggestion to show.
     InView,
-    /// Behind the section's "Show more".
+    /// At or over it past those five: behind the section's "Show more".
     Folded,
+    /// Under it: not listed, only counted at the end of the section.
+    Small,
     /// Nowhere: it takes nothing on the disk. A held finding of no size is in no list, so a case cannot state it of one.
     Hidden,
 }
@@ -254,6 +256,7 @@ struct RawLeftOut {
 enum RawLeftOutLine {
     InView,
     Folded,
+    Small,
     Hidden,
 }
 
@@ -262,6 +265,7 @@ impl RawLeftOutLine {
         match self {
             Self::InView => SuggestionLine::InView,
             Self::Folded => SuggestionLine::Folded,
+            Self::Small => SuggestionLine::Small,
             Self::Hidden => SuggestionLine::Hidden,
         }
     }
@@ -321,6 +325,7 @@ struct RawHeld {
 enum RawHeldLine {
     InView,
     Folded,
+    Small,
 }
 
 impl RawHeldLine {
@@ -328,6 +333,7 @@ impl RawHeldLine {
         match self {
             Self::InView => SuggestionLine::InView,
             Self::Folded => SuggestionLine::Folded,
+            Self::Small => SuggestionLine::Small,
         }
     }
 }

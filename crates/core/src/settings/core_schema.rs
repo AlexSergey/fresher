@@ -55,7 +55,7 @@ pub fn folder_min_size_of(choice: &str) -> ByteSize {
     ByteSize::new(bytes_of(choice).or_else(|| bytes_of(FOLDER_MIN_SIZE_DEFAULT)).unwrap_or_default())
 }
 
-/// The smallest suggestion worth a look: smaller steps and held back lines are folded. The choices are
+/// The smallest suggestion worth a look: smaller steps and held back lines are not listed. The choices are
 /// [`LARGEST_MIN_SIZE`]'s.
 pub const SUGGESTIONS_MIN_SIZE: &str = "core.suggestions.min-size";
 

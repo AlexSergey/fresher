@@ -28,8 +28,8 @@ import {
 } from '../../src/test/suggestions-scan';
 
 // Scans whose steps and held-back lines do not all fit in view, as the core streams them and counts them at each
-// choice of "Smallest suggestion to show". At 100 MB: one step in view and two folded; of nine held-back lines five in
-// view, the sixth large one and three small ones folded. The small scan has no line of 100 MB.
+// choice of "Smallest suggestion to show". At 100 MB: one step in view and two small ones only counted; of nine
+// held-back lines five in view, the sixth large one folded and three small ones only counted. The small scan has no line of 100 MB.
 
 const MB = 1_000_000;
 
@@ -53,13 +53,15 @@ type Lines = {
   readonly withOthers: boolean;
 };
 
-// A section's lines and sizes; `notable` counts them from `minSize`, as the core does for the sections that fold.
+// A section's lines; `notable` counts them and `sizes` adds them from `minSize`, as the core does for the sections that
+// fold.
 const totalOf = (section: SuggestionSection, sizes: readonly number[], minSize: number): SuggestionTotal => {
-  const bytes = sizes.reduce((sum, size) => sum + size, 0);
+  const large = sizes.filter((size) => size >= minSize);
+  const bytes = large.reduce((sum, size) => sum + size, 0);
 
   return {
     lines: sizes.length,
-    notable: sizes.filter((size) => size >= minSize).length,
+    notable: large.length,
     section,
     sizes: { allocated: bytes, completeness: 'complete', logical: bytes, reclaimable: bytes },
   };

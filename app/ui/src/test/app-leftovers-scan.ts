@@ -186,7 +186,8 @@ const overviewOf = (found: number, totals: Overview['totals']): Overview => ({
   },
   status: { state: 'idle' },
   suggestions: [],
-  suggestionsMinSize: 100_000_000,
+  // Small, so the lines of a megabyte are listed.
+  suggestionsMinSize: 1_000_000,
   suggestionsTotal: {
     lines: 0,
     notable: 0,

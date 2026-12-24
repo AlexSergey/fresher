@@ -65,8 +65,11 @@
     white-space: nowrap;
   }
 
+  /* One width for every size, so the badges before it stand in one column. */
   .size {
     flex: none;
+    min-width: 76px;
+    text-align: end;
     color: var(--text-primary);
     font-weight: 600;
   }

@@ -275,19 +275,20 @@ describe('ScanScreen', () => {
       expect(within(tile).getByRole('button', { name: 'Open Suggestions' })).toBeInTheDocument();
     });
 
-    it('tells there are only small things when no suggestion is worth a look, with the bar', async () => {
+    it('tells there are only small things when no suggestion is worth a look, with no bar', async () => {
+      const nothing: Sizes = { ...SOME, allocated: 0, logical: 0, reclaimable: 0 };
       core({
         getOverview: () => ({
           ...SUGGESTED,
-          suggestions: SUGGESTED.suggestions.map((total) => ({ ...total, notable: 0 })),
-          suggestionsTotal: { ...SUGGESTED.suggestionsTotal, notable: 0 },
+          suggestions: SUGGESTED.suggestions.map((total) => ({ ...total, notable: 0, sizes: nothing })),
+          suggestionsTotal: { ...SUGGESTED.suggestionsTotal, notable: 0, sizes: nothing },
         }),
       });
 
       await renderOverview();
 
       const tile = await screen.findByRole('region', { name: 'Only small things' });
-      expect(within(tile).getByRole('img', { name: /Suggestions by section/u })).toBeInTheDocument();
+      expect(within(tile).queryByRole('img', { name: /Suggestions by section/u })).toBeNull();
       expect(within(tile).getByRole('button', { name: 'Open Suggestions' })).toBeInTheDocument();
     });
 

@@ -39,7 +39,7 @@ an app in `~/Applications`. Neither label says so.
   the one or two things worth doing, with the rest folded or a click away.
 - Keep apart what asks for an action and what only informs (swap, what is held back for now).
 - Both are built by plan [064](../plans/064-lighter-suggestions/readme.md) (2026-12-14, merged, waiting for the
-  user's walk): a tab per section, the five largest lines, the small ones folded, and a setting for the smallest line
+  user's walk): a tab per section, the five largest lines, the small ones only counted, and a setting for the smallest line
   shown. The words and "Why it fills again" stay ideas.
 
 **Why it fills again**

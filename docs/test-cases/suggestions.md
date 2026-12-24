@@ -91,17 +91,18 @@ does not read Downloads, and the next check would pass for the wrong reason; wit
 than said here.
 
 1. The download running in Chrome takes nothing on the disk yet: it shows nowhere, and is in no count.
-2. "Held back · 6": the five largest temporary files are in view, the largest first, and under them one row "Show 4 more ·
-   15.7 MB" (the sixth large file, two small temporary files and the small log). Press it: the rest shows under it and the
-   row reads "Show less"; press again, they fold.
-3. Unfold, tick `suggestions-small-1.tmp` and fold: it stays in view after the five others, which are the same, and the row
-   reads "Show 3 more". **Untick it**: it goes back behind "Show 4 more". A ticked row stays in view at any threshold, so
-   step 5 needs it unticked.
-4. "Needs a step · 1": the step to quit Courier is in view, and the one to quit Telegraph is behind "Show 1 more". "Only
-   you", "Your tools" and "Your data" have no fold.
-5. Open Settings, the page Scan, "Smallest suggestion to show", and pick 500 MB. With no new scan the sidebar's count and
-   the summary's title go from 13 to 6, and the tabs "Needs a step" and "Held back" lose their counts. Each of the two says
-   "Nothing here takes 500 MB or more." above its row: "Show 2 more" and "Show 9 more". The other tabs do not change. Put
-   it back to 10 MB.
-6. The same on a real scan (SU-05): with the default 100 MB, is the screen light, and does "Show more" hide nothing you
-   would want to see first? The default is a guess until this is judged.
+2. "Held back · 6": the five largest temporary files are in view, the largest first, and under them one row "Show 1 more ·
+   12.6 MB" (the sixth). Press it: the sixth shows under it and the row reads "Show less"; press again, it folds. The two
+   small temporary files and the small log are not listed; the last line says "3 smaller than 10 MB are not listed." The
+   High badges stand in one column.
+3. Unfold, tick `suggestions-large-6.tmp` and fold: it stays in view after the five others, which are the same, and the
+   "Show more" row is gone. Leave it ticked.
+4. "Needs a step · 1": the step to quit Courier is in view, and the one to quit Telegraph is not: "1 smaller than 10 MB is
+   not listed." "Only you", "Your tools" and "Your data" have no such line.
+5. Press **Change in Settings** there: Settings opens on the page Scan with "Smallest suggestion to show" focused. Pick
+   500 MB. With no new scan the sidebar's count and the summary's title go from 13 to 6, and the tabs "Needs a step" and
+   "Held back" lose their counts. "Needs a step" says "Nothing here takes 500 MB or more. 2 smaller than 500 MB are not
+   listed." "Held back" still lists the ticked file, with "8 smaller than 500 MB are not listed."; untick it, and it goes
+   too. The other tabs do not change. Put it back to 10 MB.
+6. The same on a real scan (SU-05): with the default 100 MB, is the screen light, and is nothing you would
+   want to see left out? The default is a guess until this is judged.

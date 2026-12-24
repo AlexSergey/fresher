@@ -14,8 +14,6 @@ export type FoldToggleProps = {
   readonly children: ReactNode;
   // How many lines are folded.
   readonly count: number;
-  // The threshold the core used, told when no line of the section is in view; `null` when one is.
-  readonly nothingFrom: null | number;
   // The size is a lower bound only because some folded lines are not listed: no other reason is given for it.
   readonly onlyUnlisted?: boolean;
   readonly onToggle: () => void;
@@ -35,13 +33,11 @@ const sizeOf = (sizes: Sizes, onlyUnlisted: boolean): SizeTextProps => {
     : size;
 };
 
-// The small lines of a section, and those past the fifth, behind one row: "Show 12 more · 340 MB", then "Show less"
-// with the lines under it. Over it, when no line is in view, that nothing in the section is large. Nothing when no
-// line is folded. Folding the focused line moves the focus to the row.
+// The lines of a section past the fifth, behind one row: "Show 12 more · 1.4 GB", then "Show less" with the lines
+// under it. Nothing when no line is folded. Folding the focused line moves the focus to the row.
 export const FoldToggle = ({
   children,
   count,
-  nothingFrom,
   onlyUnlisted = false,
   onToggle,
   open,
@@ -57,9 +53,6 @@ export const FoldToggle = ({
 
   return (
     <div className={styles.fold}>
-      {nothingFrom === null ? null : (
-        <p className={styles.none}>{t('ui.suggestions.fold.none', { size: { kind: 'size', value: nothingFrom } })}</p>
-      )}
       <button
         aria-controls={linesId}
         aria-expanded={open}

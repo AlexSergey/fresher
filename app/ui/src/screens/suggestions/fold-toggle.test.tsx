@@ -13,7 +13,6 @@ const restOnPlus = (onlyUnlisted: boolean): void => {
   render(
     <FoldToggle
       count={30}
-      nothingFrom={null}
       onlyUnlisted={onlyUnlisted}
       onToggle={() => undefined}
       open={false}

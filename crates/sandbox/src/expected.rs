@@ -29,8 +29,9 @@ const FIRST_RUN: &str = "\nA fresh sandbox opens on the first-run screen: Skip f
 
 /// The header's sentence on how Suggestions is laid out: the lines below name the tab.
 const SUGGESTIONS: &str = "\nSuggestions shows one section at a time, each on its tab; one section alone has no tabs. On «Needs a step» and \
-                           «Held back» the small lines, and those past the five largest, are behind «Show … more». A \
-                           line that takes nothing on the disk does not show.\n";
+                           «Held back» the lines past the five largest are behind «Show … more», and the small ones \
+                           are not listed: the last line says how many. A line that takes nothing on the disk does \
+                           not show.\n";
 
 /// The header's warning on a sandbox of several case files, which share one world; `{}` is the files whose world joins
 /// the others'.
@@ -439,6 +440,9 @@ fn left_out_sentence(left_out: &LeftOutExpectation) -> String {
             "Not on Suggestions, since it takes nothing on the disk: {reason} ({items} under '{category}')"
         );
     }
+    if left_out.line() == Some(SuggestionLine::Small) {
+        return format!("{}: {reason} ({items} under '{category}')", small(left_out.kind()));
+    }
     let folded = folded(left_out.line());
     match left_out.kind() {
         None => format!("Under '{category}', {items} left out: {reason}"),
@@ -464,7 +468,17 @@ fn left_out_sentence(left_out: &LeftOutExpectation) -> String {
 const fn folded(line: Option<SuggestionLine>) -> &'static str {
     match line {
         Some(SuggestionLine::Folded) => ", behind «Show … more»",
-        Some(SuggestionLine::InView | SuggestionLine::Hidden) | None => "",
+        Some(SuggestionLine::InView | SuggestionLine::Small | SuggestionLine::Hidden) | None => "",
+    }
+}
+
+/// Where a line the case states as small is: only in the number at the end of its tab.
+const fn small(kind: Option<LeftOutKind>) -> &'static str {
+    match kind {
+        Some(LeftOutKind::NeedsStep) => {
+            "Not listed on Suggestions, only counted at the end of «Needs a step», since it is small"
+        }
+        _ => "Not listed on Suggestions, only counted at the end of «Held back», since it is small",
     }
 }
 
@@ -488,6 +502,10 @@ fn step_title(reason: &fresher_core::TextKey) -> String {
 
 /// What the case's held expectation says: the category is named by its id.
 fn held_sentence(held: &HeldExpectation) -> String {
+    if held.line() == Some(SuggestionLine::Small) {
+        let small = small(Some(LeftOutKind::Recent));
+        return format!("{small} ({} under '{}')", held.items(), held.category().as_str());
+    }
     format!(
         "On Suggestions, tab «Held back»{}, a row with a checkbox, never ticked for you ({} under '{}'): tick it, and \
          Review asks the High tick before it goes",
@@ -1437,15 +1455,16 @@ reason = "in-use"
         }
 
         #[test]
-        fn a_stated_line_says_whether_it_is_folded_or_not_shown() {
+        fn a_stated_line_says_whether_it_is_folded_small_or_not_shown() {
             let left_out = |line: &str| {
                 format!(
                     "[[case.left-out]]\ncategory = \"trial.caches\"\nreason = \"trial.error.{line}\"\nitems = 1\n\
                      kind = \"recent\"\nline = \"{line}\"\n"
                 )
             };
-            let held = "[[case.held]]\ncategory = \"trial.caches\"\nitems = 2\nline = \"folded\"\n";
-            let all: String = ["in-view", "folded", "hidden"].map(left_out).concat() + held;
+            let held = "[[case.held]]\ncategory = \"trial.caches\"\nitems = 2\nline = \"folded\"\n\
+                        [[case.held]]\ncategory = \"trial.logs\"\nitems = 1\nline = \"small\"\n";
+            let all: String = ["in-view", "folded", "small", "hidden"].map(left_out).concat() + held;
             let cases = CASES.replace("path = \"home/other.bin\"\n", &format!("path = \"home/other.bin\"\n{all}"));
 
             let text = checklist(&[CaseFile::parse(&cases).unwrap()], &[], Path::new("/sandbox"), super::now());
@@ -1458,10 +1477,14 @@ reason = "in-use"
                      'trial.caches'); a scan after enough days offers it.",
                     "  - On Suggestions, tab «Held back», behind «Show … more», a line without a checkbox: \
                      trial.error.folded (1 under 'trial.caches'); a scan after enough days offers it.",
+                    "  - Not listed on Suggestions, only counted at the end of «Held back», since it is small: \
+                     trial.error.small (1 under 'trial.caches').",
                     "  - Not on Suggestions, since it takes nothing on the disk: trial.error.hidden (1 under \
                      'trial.caches').",
                     "  - On Suggestions, tab «Held back», behind «Show … more», a row with a checkbox, never ticked for \
                      you (2 under 'trial.caches'): tick it, and Review asks the High tick before it goes.",
+                    "  - Not listed on Suggestions, only counted at the end of «Held back», since it is small (1 under \
+                     'trial.logs').",
                 ]
             );
         }
@@ -1644,8 +1667,8 @@ reason = "in-use"
                  tick each case.\n\nBefore the first cleanup, a fresh sandbox asks you to accept the short \
                  agreement: Not now starts nothing; I understand goes on to the confirmation.\n\nA fresh sandbox opens on the first-run screen: Skip for now goes on to Scan.\n\n\
                  Suggestions shows one section at a time, each on its tab; one section alone has no tabs. On «Needs a \
-                 step» and «Held back» the small lines, and those past the five largest, are behind «Show … more». A \
-                 line that takes nothing on the disk does not show.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
+                 step» and «Held back» the lines past the five largest are behind «Show … more», and the small ones are not \
+                 listed: the last line says how many. A line that takes nothing on the disk does not show.\n\n## developer-mac\n\nA demo world: what it shows is not checked.\n\n\
                  - Xcode's build products\n- a browser's cache\n\n## Open the app on it\n\n```sh\n\
                  npm run dev:sandbox -- /private/tmp/fresher-demo/overview\n```\n"
             );

@@ -1,0 +1,23 @@
+/*
+ * How many small lines a section leaves out: one quiet line with the way to the setting after it.
+ */
+@layer components {
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .text {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  }
+
+  .none {
+    color: var(--text-secondary);
+  }
+}

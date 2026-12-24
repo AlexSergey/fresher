@@ -1013,7 +1013,7 @@ const withLines = (
   const sized = added.filter((sizes) => sizes.allocated > 0 || sizes.completeness !== 'complete');
   const lines = sized.length;
   const notable = sized.filter(isNotable).length;
-  const allocated = sized.reduce((sum, sizes) => sum + sizes.allocated, 0);
+  const allocated = sized.filter(isNotable).reduce((sum, sizes) => sum + sizes.allocated, 0);
 
   if (lines === 0) {
     return overview;

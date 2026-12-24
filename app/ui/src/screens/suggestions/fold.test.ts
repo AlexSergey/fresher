@@ -27,6 +27,7 @@ const line = (name: string, sizes: Sizes, more: Partial<Line> = {}): Line => ({
 const names = (lines: readonly Line[]): readonly string[] => lines.map(({ name }) => name);
 
 const SIX_LARGE = [600, 500, 400, 300, 200, 150].map((megabytes) => line(String(megabytes), sized(megabytes)));
+const FIVE_LARGE = SIX_LARGE.slice(0, 5);
 
 describe('takesNothing', () => {
   describe('negative cases', () => {
@@ -53,69 +54,65 @@ describe('foldLines', () => {
       expect(fold).toMatchObject({ count: 0, folded: [], sizes: sized(0) });
     });
 
-    it('drops a complete zero and folds an incomplete one', () => {
+    it('drops a complete zero and counts an incomplete one as small', () => {
       const fold = foldLines([line('zero', sized(0)), line('unread', sized(0, 'partial'))], THRESHOLD);
 
-      expect(names(fold.shown)).toStrictEqual([]);
-      expect(names(fold.folded)).toStrictEqual(['unread']);
-      expect(fold.count).toBe(1);
-      expect(fold.sizes.completeness).toBe('partial');
+      expect(fold).toMatchObject({ count: 0, folded: [], shown: [], small: 1 });
     });
 
     it('drops a complete zero even when it is pinned', () => {
       const fold = foldLines([line('zero', sized(0), { pinned: true })], THRESHOLD);
 
-      expect(fold).toMatchObject({ count: 0, folded: [], shown: [] });
+      expect(fold).toMatchObject({ count: 0, folded: [], shown: [], small: 0 });
     });
 
-    it('shows none when every line is under the threshold', () => {
+    it('lists none when every line is under the threshold, and only counts them', () => {
       const fold = foldLines([line('a', sized(40)), line('b', sized(99))], THRESHOLD);
 
-      expect(names(fold.shown)).toStrictEqual([]);
-      expect(names(fold.folded)).toStrictEqual(['b', 'a']);
-      expect(fold.sizes).toStrictEqual(sized(139));
+      expect(fold).toMatchObject({ count: 0, folded: [], shown: [], sizes: sized(0), small: 2 });
     });
 
     it("does not add a nested path's bytes twice", () => {
       const fold = foldLines(
         [
-          line('seen', sized(200), { path: '/tmp/seen' }),
-          line('in seen', sized(50), { path: '/tmp/seen/part' }),
-          line('outer', sized(40), { path: '/tmp/outer' }),
-          line('in outer', sized(30), { path: '/tmp/outer/deep/part' }),
+          ...FIVE_LARGE,
+          line('seen', sized(900), { path: '/tmp/seen' }),
+          line('in seen', sized(180), { path: '/tmp/seen/part' }),
+          line('outer', sized(140), { path: '/tmp/outer' }),
+          line('in outer', sized(130), { path: '/tmp/outer/deep/part' }),
         ],
         THRESHOLD,
       );
 
-      expect(fold.count).toBe(3);
-      expect(fold.sizes).toStrictEqual(sized(40));
+      expect(names(fold.folded)).toStrictEqual(['200', 'in seen', 'outer', 'in outer']);
+      expect(fold.sizes).toStrictEqual(sized(340));
     });
 
     it('counts two lines about one path once', () => {
       const fold = foldLines(
-        [line('a', sized(40), { path: '/tmp/same' }), line('b', sized(40), { path: '/tmp/same' })],
+        [...FIVE_LARGE, line('a', sized(140), { path: '/tmp/same' }), line('b', sized(140), { path: '/tmp/same' })],
         THRESHOLD,
       );
 
       expect(fold.count).toBe(2);
-      expect(fold.sizes).toStrictEqual(sized(40));
+      expect(fold.sizes).toStrictEqual(sized(140));
     });
 
     it('does not blame the list for a size that is not known in full', () => {
-      const unread = line('unread', sized(40, 'partial'));
+      const unread = [...FIVE_LARGE, line('unread', sized(140, 'partial'))];
 
-      expect(foldLines([unread], THRESHOLD).onlyUnlisted).toBe(false);
-      expect(foldLines([unread], THRESHOLD, 3).onlyUnlisted).toBe(false);
-      expect(foldLines([line('small', sized(40))], THRESHOLD).onlyUnlisted).toBe(false);
+      expect(foldLines(unread, THRESHOLD).onlyUnlisted).toBe(false);
+      expect(foldLines(unread, THRESHOLD, 3).onlyUnlisted).toBe(false);
+      expect(foldLines(SIX_LARGE, THRESHOLD).onlyUnlisted).toBe(false);
     });
 
     it('a path that only starts with the name of another is not inside it', () => {
       const fold = foldLines(
-        [line('a', sized(40), { path: '/tmp/build' }), line('b', sized(30), { path: '/tmp/build-2' })],
+        [...FIVE_LARGE, line('a', sized(140), { path: '/tmp/build' }), line('b', sized(130), { path: '/tmp/build-2' })],
         THRESHOLD,
       );
 
-      expect(fold.sizes).toStrictEqual(sized(70));
+      expect(fold.sizes).toStrictEqual(sized(270));
     });
   });
 
@@ -133,7 +130,7 @@ describe('foldLines', () => {
       const fold = foldLines([line('under', under), line('at', sized(100))], THRESHOLD);
 
       expect(names(fold.shown)).toStrictEqual(['at']);
-      expect(names(fold.folded)).toStrictEqual(['under']);
+      expect(fold.small).toBe(1);
     });
 
     it('pinning one of the five largest changes nothing in view', () => {
@@ -157,13 +154,15 @@ describe('foldLines', () => {
 
       expect(names(fold.shown)).toStrictEqual(['600', '500', '400', '300', '200', 'small']);
       expect(names(fold.folded)).toStrictEqual(['150']);
+      expect(fold.small).toBe(0);
     });
 
-    it('counts the lines not listed and marks the size incomplete', () => {
-      const fold = foldLines([line('large', sized(200)), line('small', sized(40))], THRESHOLD, 28);
+    it('counts the large lines not listed and marks the size incomplete', () => {
+      const fold = foldLines([...SIX_LARGE, line('small', sized(40))], THRESHOLD, 28);
 
       expect(fold.count).toBe(29);
-      expect(fold.sizes).toStrictEqual(sized(40, 'partial'));
+      expect(fold.sizes).toStrictEqual(sized(150, 'partial'));
+      expect(fold.small).toBe(1);
       expect(fold.onlyUnlisted).toBe(true);
     });
   });

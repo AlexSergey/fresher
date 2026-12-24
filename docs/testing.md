@@ -423,9 +423,10 @@ cleanups of a hundred items through the real journal.
   and the scan hint before a scan; the calm card, no count and no tile on Clean up when nothing is suggested; one
   section with no ring and no tabs; Scan again leaving no count, summary or tab of the last scan; nothing ticked on its own and only a held-back item with a box; the sidebar's count
   (of notable lines); every section on its tab in the core's order, the tabs by pointer, arrows, Home and End; a press
-  on a legend row opening its tab; the fold of Needs a step and Held back (five in view, "Show 4 more · 195 MB", "Show
-  less", the order, a ticked small row kept in view and in Review); the setting "Smallest suggestion to show" going from
-  100 MB to 500 MB and changing the fold, the tab's count and the badge with `start_scan` sent once in all; "Only
+  on a legend row opening its tab; the fold of Held back (five in view, "Show 1 more · 120 MB", "Show
+  less", the order, a ticked row past the fifth kept in view and in Review); the small lines only counted, "Change in
+  Settings" going to the setting "Smallest suggestion to show", its change from 100 MB to 500 MB changing the lines (a
+  ticked row stays), the tab's count and the badge with `start_scan` sent once in all; "Only
   small things" with no badge; back from a tool's Details to Your tools; axe on each tab, folded, unfolded and with a
   ticked row; Check again dimming the card and showing the tool's new figures; a held-back item ticked
   into Review with its reason, the High tick asked, moved to the Trash; Clean up's tile opening the screen. The mock's
@@ -911,9 +912,9 @@ The case files:
 - `suggestions.toml`: the Suggestions screen (plans 061 and 064), with every module (no `module`; the Debug group ignored
   in its `[settings]`, which also sets the smallest suggestion to 10 MB so the files stay small: about 134 MB on the
   disk), one case or more per section. Needs a step from you: an open app's cache of 14 MiB (`app-open`, in view), a
-  small one of 1 MiB (folded) and a download running in an open browser that takes nothing on the disk yet (`browser-open`,
+  small one of 1 MiB (`small`, only counted) and a download running in an open browser that takes nothing on the disk yet (`browser-open`,
   `hidden`, never shown); held back for now: six temporary files changed yesterday over the threshold (five in view, the
-  sixth folded), two small ones and a log written today (folded) (`[[case.held]]`, a row to tick, at High); only you can remove: a log of the system (`not-yours`) and a log you
+  sixth folded), two small ones and a log written today (`small`) (`[[case.held]]`, a row to tick, at High); only you can remove: a log of the system (`not-yours`) and a log you
   locked (`locked`); your tools: OrbStack answering, one card of 2 figures, 4 parts and 3 commands; your data and the
   system: Mail's `V10` over 1 GiB and the `[system]` header's 2 GiB of swap and 3 GiB waiting update. One old log is
   offered, so Clean up keeps a card. Every left-out states its `kind` and every insight its `section`, so `EXPECTED.md`
@@ -997,7 +998,7 @@ insight's; a run fails naming the case otherwise. Neither is required: a case th
 
 A stated `line` (plan 064) on a `[[case.left-out]]` or a `[[case.held]]` must be how Suggestions shows the case's line when
 it opens, at the threshold the engine used: `in-view` (one of the five largest of its section from the threshold on),
-`folded` (behind Show more) or `hidden` (it takes nothing on the disk; never of a held finding, which is then in no
+`folded` (behind Show more), `small` (under the threshold: only counted at the end of the section) or `hidden` (it takes nothing on the disk; never of a held finding, which is then in no
 list). The report of a file that states one holds `suggestions`: the threshold and the core's sums per section and
 together. Nothing is hidden or in view by a sparse file's `size`: a line that must show is of a file with a `fill`, a
 `written` head or a stated `allocated`.
@@ -1098,11 +1099,11 @@ category = "trial.caches"    # a category of the module's descriptor
 reason = "trial.error.failed"   # one of the module's declared problems (`with_problems`)
 items = 1                    # at least 1; the file's expectations of one category and reason add up
 kind = "needs-step"          # optional: kept | recent | needs-step | needs-administrator | locked, checked
-line = "in-view"             # optional, a step or a recent one: in-view | folded | hidden, how Suggestions shows it, checked
+line = "in-view"             # optional, a step or a recent one: in-view | folded | small | hidden, how Suggestions shows it, checked
 [[case.held]]                # optional, on any case: what the module holds back for now (a removable held finding)
 category = "trial.caches"    # a category of the module's descriptor
 items = 1                    # at least 1; the file's expectations of one category add up
-line = "folded"              # optional: in-view | folded, how Suggestions shows each of them, checked
+line = "folded"              # optional: in-view | folded | small, how Suggestions shows each of them, checked
 [[case.grew]]                # optional, on any case of a file with `[earlier]`
 kind = "folder"              # app | folder | category
 name = "Recordings"          # the app's or the folder's name, or the category's id

@@ -67,6 +67,10 @@ None.
 
 - 2026-12-14, the user: build it autonomously with the recommended decisions. So the tabs are taken without a separate
   round of mockups; the user judges the built screen in the walk.
+- 2026-12-24, the user, in the walk of the sandbox (the tab said 6, the list showed 5 and "Show 4 more"): only the lines
+  from the threshold on are listed, so the tab's count is the rows listed, and "Show more" holds only the large ones past
+  the fifth. The small ones are not listed and add nothing to a size; a last line says how many there are and leads to
+  the setting. A ticked row stays listed at any threshold. This replaces "The fold" above for the small lines.
 
 ## Agent's calls (to check)
 

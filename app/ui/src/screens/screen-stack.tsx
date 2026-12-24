@@ -6,6 +6,7 @@ import { usePresence } from '../design/motion';
 import { DURATION } from '../design/tokens/motion';
 import styles from './app-frame.module.css';
 import { focusCard, focusHeading, focusInsightCard, useKeepFocus } from './keep-focus';
+import { focusSetting } from './settings/focus-setting';
 
 export type ScreenStackProps = {
   // The screen itself, inside its `ScrollArea`.
@@ -14,7 +15,7 @@ export type ScreenStackProps = {
 };
 
 // One screen on the stack: open (the current one) or leaving. `arrived` when a screen change brought it: it fades in
-// and its heading takes the focus (Scan after a details screen: the card it came from); the first screen of the app just appears.
+// and its heading takes the focus (Scan after a details screen: the card it came from; Settings opened on a setting: its control); the first screen of the app just appears.
 // `mount` counts the openings of one key: a screen opened again while it still fades out is a new mount, so it reads
 // its data anew as any screen does when it opens.
 type Layer = {
@@ -71,11 +72,13 @@ const ScreenLayer = ({ children, layer, onGone }: ScreenLayerProps): JSX.Element
   const land = useEffectEvent(() => {
     const from = layer.screen.kind === 'scan' ? layer.screen.from : undefined;
     const fromInsight = layer.screen.kind === 'suggestions' ? layer.screen.fromInsight : undefined;
-    const returned =
+    const setting = layer.screen.kind === 'settings' ? layer.screen.focus : undefined;
+    const landed =
       (from !== undefined && focusCard(ref.current, from)) ||
-      (fromInsight !== undefined && focusInsightCard(ref.current, fromInsight));
+      (fromInsight !== undefined && focusInsightCard(ref.current, fromInsight)) ||
+      (setting !== undefined && focusSetting(setting));
 
-    if (!returned) {
+    if (!landed) {
       focusHeading(ref.current);
     }
   });

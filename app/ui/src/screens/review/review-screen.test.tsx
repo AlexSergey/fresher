@@ -723,9 +723,7 @@ describe('ReviewScreen', () => {
 
       const result = screen.getByRole('region', { name: 'Moved to the Trash' });
       expect(
-        await within(result).findByText(
-          "Cleanups move items to the sandbox's Trash: /Users/dev/sandboxes/trial/home/.Trash",
-        ),
+        await within(result).findByText("Cleanups move items to the sandbox's Trash: home/.Trash"),
       ).toBeInTheDocument();
     });
 

@@ -24,6 +24,12 @@ describe('Section', () => {
 
       expect(container).toBeEmptyDOMElement();
     });
+
+    it('tells no size when every line is small', () => {
+      render(<Section total={{ ...HELD, notable: 0, sizes: { ...HELD.sizes, allocated: 0 } }} />);
+
+      expect(screen.getByRole('region', { name: 'Held back for now' })).not.toHaveTextContent(/bytes|KB|MB|GB/u);
+    });
   });
 
   describe('positive cases', () => {

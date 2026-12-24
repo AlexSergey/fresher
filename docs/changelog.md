@@ -60,9 +60,10 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 - **Suggestions is lighter**: its five sections are tabs now, each with the number of things worth a look, and a press
   on a section in the summary opens its tab.
 - **The five largest first**: "Needs a step" and "Held back" show their five largest lines, and the rest wait under one
-  row, "Show 12 more", with their size. Nothing is hidden without being counted, and the total still adds them all.
-- **A new setting, "Smallest suggestion to show"**, 100 MB to start with. It changes the screen at once, with no new
-  scan.
+  row, "Show 12 more", with their size.
+- **Small things stay out of the way**: a new setting, "Smallest suggestion to show", 100 MB to start with. Smaller
+  lines are not listed or added up; the end of the section says how many there are and leads to the setting. It changes
+  the screen at once, with no new scan.
 - **Nothing that frees nothing**: a line that would free no space, such as a download that has not written anything
   yet, is no longer shown or counted.
 
@@ -83,6 +84,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   still counted before you cleaned up. It is dropped from your picks now.
 - **macOS is counted once**: when the Mac had both the system's volume and its snapshot mounted, their space was added
   twice.
+- **A cleanup that removes nothing says so**: it showed a green check and "Moved to the Trash, 0 bytes". Now it says
+  "Nothing was removed", with the reason for each item.
 - **A long list does not freeze the window**: a list of many thousands of items shown before its styles were ready
   could build every row at once.
 

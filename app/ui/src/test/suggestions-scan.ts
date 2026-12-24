@@ -195,12 +195,12 @@ export const SUGGESTIONS_OVERVIEW: Overview = {
   unremovable: [{ count: 1, removability: 'locked', sizes: sized(120 * MB) }],
 };
 
-// The same sections when nothing in them reaches the threshold: lines are left, and none is worth a look.
+// The same sections when nothing in them reaches the threshold: lines are left, and none is worth a look or in the sizes.
 export const SMALL_TOTALS: readonly SuggestionTotal[] = [
-  { lines: 4, notable: 0, section: 'step', sizes: sized(60 * MB) },
-  { lines: 9, notable: 0, section: 'held-back', sizes: sized(140 * MB) },
+  { lines: 4, notable: 0, section: 'step', sizes: sized(0) },
+  { lines: 9, notable: 0, section: 'held-back', sizes: sized(0) },
 ];
-export const SMALL_TOTAL: SuggestionsTotal = { lines: 13, notable: 0, sizes: sized(200 * MB) };
+export const SMALL_TOTAL: SuggestionsTotal = { lines: 13, notable: 0, sizes: sized(0) };
 
 // The same scan with nothing to suggest: Xcode's findings only.
 export const NOTHING_SUGGESTED_OVERVIEW: Overview = { ...XCODE_OVERVIEW, suggestions: [] };

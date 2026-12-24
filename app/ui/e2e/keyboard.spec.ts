@@ -429,7 +429,7 @@ test.describe('positive cases', () => {
     await scanFinished(page);
     await openSuggestions(page);
     const toggle = foldToggle(heldBack(page));
-    const small = heldBack(page).getByRole('checkbox', { name: 'Select small-12' });
+    const folded = heldBack(page).getByRole('checkbox', { name: 'Select large-120' });
     const tabTo = async (target: Locator, key: string): Promise<void> => {
       for (let press = 0; press < 30; press++) {
         if (await target.evaluate((element) => element === document.activeElement)) {
@@ -452,16 +452,16 @@ test.describe('positive cases', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(toggle).toBeFocused();
 
-    await tabTo(small, 'Tab');
+    await tabTo(folded, 'Tab');
     await page.keyboard.press('Space');
-    await expect(small).toBeChecked();
+    await expect(folded).toBeChecked();
     await tabTo(toggle, 'Shift+Tab');
     await page.keyboard.press('Enter');
 
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle).toBeFocused();
-    await expect(small).toBeChecked();
-    await expect(heldBack(page).getByRole('checkbox', { name: 'Select small-60' })).toHaveCount(0);
+    // Nothing is left to fold: the toggle goes, and the focus stays on the last row.
+    await expect(toggle).toHaveCount(0);
+    await expect(folded).toBeChecked();
+    await expect(folded).toBeFocused();
   });
 
   test("Tab reaches each row menu of Largest's Folders in order", async ({ page }) => {

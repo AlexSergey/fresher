@@ -35,6 +35,7 @@ pub(crate) struct Described {
 /// withheld); `described` what each module left out and described, of which the ignore lists leave out what they hide;
 /// `coverage` the scan's, when it is known. A line that takes nothing on the disk is left out, but for a step of the
 /// coverage, a tool and a holder; a step or a held back line is notable from `min_size` on the disk, any other always.
+/// The screen lists the notable lines, so a section's size is theirs alone.
 pub(crate) fn totals<'a>(
     shown: impl Iterator<Item = &'a Finding>,
     described: &[Described],
@@ -119,12 +120,18 @@ impl Sections {
         self.add(section, lines, lines, sizes);
     }
 
-    /// One more line of `section` that takes `own` on the disk and adds `adds` to the section's size: none when it
-    /// takes nothing, notable from the threshold.
+    /// One more line of `section` that takes `own` on the disk: none when it takes nothing; from the threshold it is
+    /// notable and adds `adds` to the section's size.
     fn add_sized(&mut self, section: SuggestionSection, own: Sizes, adds: Sizes) {
         if !own.takes_nothing() {
-            self.add(section, 1, u32::from(own.allocated >= self.min_size), adds);
+            let notable = self.is_notable(own);
+            self.add(section, 1, u32::from(notable), if notable { adds } else { Sizes::ZERO });
         }
+    }
+
+    /// Whether a step or a held back line of `sizes` is worth a look.
+    fn is_notable(&self, sizes: Sizes) -> bool {
+        sizes.allocated >= self.min_size
     }
 
     fn add(&mut self, section: SuggestionSection, lines: u32, notable: u32, sizes: Sizes) {
@@ -144,7 +151,8 @@ impl Sections {
     /// Adds the held-back findings of `entries`, the shown findings about a path each with whether it is held back,
     /// each one line, without counting a byte twice: a held finding at or below another of them adds its line but not
     /// its size (what holds it already counts it, in "can be freed", Only you or Held back), and one that holds others
-    /// adds its size less that of the outermost of them not held back (offered or not removable, counted there).
+    /// adds its size less that of the outermost of them not held back (offered or not removable, counted there). One
+    /// under the threshold adds no size, and neither can what lies inside it.
     fn add_held(&mut self, mut entries: Vec<(&Path, &Finding, bool)>) {
         // Paths order by their components, so what a path holds comes right after it.
         entries.sort_unstable_by(|a, b| a.0.cmp(b.0).then(a.1.id().cmp(&b.1.id())));
@@ -160,7 +168,7 @@ impl Sections {
             let Some((_, adds)) = top.as_mut().filter(|(outer, _)| path.starts_with(outer)) else {
                 self.flush(top.take());
                 inner = None;
-                top = Some((path, held_back.then_some(sizes)));
+                top = Some((path, (held_back && self.is_notable(sizes)).then_some(sizes)));
                 continue;
             };
             if !held_back

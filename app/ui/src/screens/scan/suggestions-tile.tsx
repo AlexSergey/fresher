@@ -32,13 +32,15 @@ export const SuggestionsTile = ({ suggestions, total }: SuggestionsTileProps): J
     return null;
   }
 
-  const segments: readonly Segment[] = suggestions.map(({ section, sizes }) => ({
-    key: section,
-    label: t(SECTIONS[section].title),
-    size: sizeLabel(sizes),
-    tone: SECTIONS[section].tone,
-    value: sizes.allocated,
-  }));
+  const segments: readonly Segment[] = suggestions
+    .filter(({ notable }) => notable > 0)
+    .map(({ section, sizes }) => ({
+      key: section,
+      label: t(SECTIONS[section].title),
+      size: sizeLabel(sizes),
+      tone: SECTIONS[section].tone,
+      value: sizes.allocated,
+    }));
 
   return (
     <>

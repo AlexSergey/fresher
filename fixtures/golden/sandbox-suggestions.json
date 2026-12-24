@@ -639,10 +639,10 @@
         "notable": 1,
         "section": "step",
         "sizes": {
-          "allocated": 15728640,
+          "allocated": 14680064,
           "completeness": "complete",
-          "logical": 15728640,
-          "reclaimable": 15728640
+          "logical": 14680064,
+          "reclaimable": 14680064
         }
       },
       {
@@ -661,10 +661,10 @@
         "notable": 6,
         "section": "held-back",
         "sizes": {
-          "allocated": 120590336,
+          "allocated": 117440512,
           "completeness": "complete",
-          "logical": 120590336,
-          "reclaimable": 120590336
+          "logical": 117440512,
+          "reclaimable": 117440512
         }
       },
       {
@@ -694,10 +694,10 @@
       "lines": 17,
       "notable": 13,
       "sizes": {
-        "allocated": 6709230592,
+        "allocated": 6705032192,
         "completeness": "complete",
-        "logical": 6709230592,
-        "reclaimable": 6709230592
+        "logical": 6705032192,
+        "reclaimable": 6705032192
       }
     }
   },
