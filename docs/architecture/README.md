@@ -1244,6 +1244,8 @@ demo mode.
 - The sidebar is the native sidebar material through a transparent window (`transparent: true`, `windowEffects`
   `sidebar`, following the window's active state). `main.tsx` sets `data-window="vibrant"` only inside the app; in a
   browser and in every test the window is drawn solid (`design/base/window.css`).
+- The window is dark whatever the system's appearance (`theme: "Dark"`): the one theme is dark, and on a Mac set to
+  light the material under the sidebar would be light, with light text on it. A light theme must change this too.
 - `app.macOSPrivateApi: true` with the `macos-private-api` feature of `tauri`: the transparent window needs it, and it
   only bars the Mac App Store, which the app does not use (the user's decision of 2026-11-15; plan
   [013](../plans/013-release/readme.md) distributes outside it). Since Tauri 2.12.1 both are documented as no-ops, but

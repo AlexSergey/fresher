@@ -279,4 +279,9 @@ mod positive {
         assert_eq!(window["windowEffects"]["effects"], serde_json::json!(["sidebar"]));
         assert_eq!(window["windowEffects"]["state"], "followsWindowActiveState");
     }
+
+    #[test]
+    fn the_main_window_is_dark_whatever_the_system_appearance() {
+        assert_eq!(config()["app"]["windows"][0]["theme"], "Dark");
+    }
 }

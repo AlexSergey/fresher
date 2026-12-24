@@ -14,5 +14,7 @@ colours: it may bring components that look different, even a different form for 
 - A theme that redraws a component keeps its props: a `design/` component behind its props, a `product/` component
   behind its props. The data and the logic stay in the core, `state/` and the screens' hooks, so a theme only changes
   the drawing.
+- The window's own appearance is fixed to dark (`theme` in `tauri.conf.json`), for the sidebar's material: a light theme
+  changes it together with the tokens.
 - Open: light following the system's appearance or a setting; which forms a theme may change (the disk ring, the tile
   layout, the sidebar); how the gallery shows every theme.

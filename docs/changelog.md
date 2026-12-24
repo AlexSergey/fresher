@@ -68,6 +68,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ### Fixed
 
+- **The sidebar is dark on a Mac set to light**: macOS drew its light material under it, so the sidebar turned grey and
+  its text was hard to read.
 - **Stop ends the cleanup at once after the item in hand**: Fresher still checked which files are open before it passed
   over each item left. On a Mac where that check is slow, the count went on for hours and it looked as if the cleanup
   did not stop. Nothing was moved or deleted after Stop.
