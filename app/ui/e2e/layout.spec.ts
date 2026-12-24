@@ -5,6 +5,7 @@ import { type CoreScript, mockCore, SCRIPTS } from './core-mock';
 import { scanButton, scanFinished } from './support/cards';
 import { expectNoCspViolation, failOnCspViolation } from './support/csp';
 import { motionOff } from './support/motion';
+import { settingsPage } from './support/settings';
 
 // The modal dialog and the sidebar in the real engines: what a unit test's DOM cannot do (the inert page, the focus
 // trap, the scroll of a short window).
@@ -185,6 +186,36 @@ test.describe('positive cases', () => {
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', { name: 'Move to Trash' })).toBeFocused();
   });
+
+  for (const [name, script] of [
+    ['General', SCRIPTS.settings],
+    ['Scan', SCRIPTS.suggestionsFolded],
+  ] as const) {
+    test(`at the smallest window no control on ${name} squeezes its setting's text or passes its row`, async ({
+      page,
+    }) => {
+      await mockCore(page, script);
+      await page.setViewportSize({ height: 600, width: 900 });
+      await page.goto('/');
+      await page.getByRole('button', { exact: true, name: 'Settings' }).click();
+      await settingsPage(page, name, name);
+      const rows = page.locator('[data-setting]');
+      await expect(rows.first()).toBeVisible();
+
+      const boxes = await rows.evaluateAll((all) =>
+        all.map((row) => ({
+          setting: row.getAttribute('data-setting') ?? '',
+          spill: row.scrollWidth - row.clientWidth,
+          text: row.querySelector('p')?.getBoundingClientRect().width ?? 0,
+        })),
+      );
+
+      for (const { setting, spill, text } of boxes) {
+        expect.soft(text, `the text of ${setting}`).toBeGreaterThanOrEqual(200);
+        expect.soft(spill, `the row of ${setting}`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
 
   test('in a short frame the sidebar scrolls and Settings can be reached and opened by keyboard', async ({ page }) => {
     await mockCore(page, SCRIPTS.demo);

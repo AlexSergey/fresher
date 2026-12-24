@@ -1,6 +1,6 @@
 /*
- * A settings row: the label and description on the leading side, the control on the trailing side; a number, a
- * select or a folder list takes the row's full width under the text. The error and the read-only note follow.
+ * A settings row: the label and description on the leading side, the control on the trailing side, or under the
+ * text when a choice would squeeze it; a number or a folder list takes the row's full width under the text. The error and the read-only note follow.
  */
 @layer components {
   .row {
@@ -17,6 +17,20 @@
   .row[data-kind='ids'],
   .row[data-kind='paths'] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A choice is as wide as its options: it goes under the text when it would leave the text too narrow to read. */
+  .row[data-kind='choice'] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .row[data-kind='choice'] > .text {
+    flex: 1 1 200px;
+  }
+
+  .row[data-kind='choice'] > :is(.reset, .error, .note) {
+    flex: 0 0 100%;
   }
 
   .text {

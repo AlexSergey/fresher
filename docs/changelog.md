@@ -86,6 +86,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   twice.
 - **A cleanup that removes nothing says so**: it showed a green check and "Moved to the Trash, 0 bytes". Now it says
   "Nothing was removed", with the reason for each item.
+- **Settings can be read in a small window**: a wide choice, such as "Motion", squeezed its description into a narrow
+  column. It goes under the text now.
 - **A long list does not freeze the window**: a list of many thousands of items shown before its styles were ready
   could build every row at once.
 
