@@ -24,10 +24,9 @@ Readers of a post about the app asked for a CLI, and proposed a way to use it:
 - The user's own script checks the report. When it is not satisfied, the report opens in the app for a closer look.
   This fits too, as a way into the app with those items at hand. A report is old and can be edited, so the app would
   take it only as a list to look at, and decide again from its own scan.
-- When the script is satisfied, it applies the cleanup. **This conflicts with the rules**: nothing is deleted without
-  the user's confirmation of that exact set, and no deletion is automatic
-  ([`../restrictions/deletion-safety.md`](../restrictions/deletion-safety.md)). Not part of the idea unless the user
-  changes the rule.
+- When the script is satisfied, it applies the cleanup. **Turned down by the user (2026-12-24)**: nothing is deleted
+  without the user's confirmation of that exact set, and no deletion is automatic
+  ([`../restrictions/deletion-safety.md`](../restrictions/deletion-safety.md)).
 
 Open questions:
 
