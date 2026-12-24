@@ -188,8 +188,8 @@ describe('CompareScans', () => {
       await screen.findByText('Apps and folders');
       const text = screen.getByRole('region', { name: 'Compare two scans' }).textContent;
       const places = [
-        'One of the scans was made by an older version',
-        'One of the two scans could not read everything',
+        'At least one of the scans was made by an older version',
+        'At least one of the two scans could not read everything',
         'The used space of one scan is unknown, or the two scans were made on disks of different sizes',
         'macOS was updated to 27.2 in between',
       ].map((note) => text.indexOf(note));

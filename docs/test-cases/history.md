@@ -40,7 +40,7 @@ Under **Compare two scans**, the default pair is the newest scan (**To**) and th
 Choose the oldest scan as **From**: **Recordings** grew, **Archive** shrank, **App caches** grew. **Drafts** and
 **Interviews** are not there. Under the lists a line says "You cleaned 2 GB with Fresher between these scans": the
 sandbox's journal holds a cleanup of that size from 20 days ago. A note says that macOS was updated in between. Choose the scan that was not read in full
-as **To**: a note says that one of the two scans could not read everything. **From** offers only scans earlier than
+as **To**: a note says that at least one of the two scans could not read everything. **From** offers only scans earlier than
 **To**, and **To** only scans later than **From**.
 
 Under the lists a line says that some places are not listed, so the lines may not add up to the used space.
