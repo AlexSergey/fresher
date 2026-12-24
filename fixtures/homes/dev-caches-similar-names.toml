@@ -165,3 +165,16 @@ size = 512
 [[file]]
 path = "Library/Caches/deno/gen/file/Users/me/script.ts.js"
 size = 512
+
+# Poetry's folder with its virtual environments, never offered, and a `cache` that holds no `repositories/`.
+[[file]]
+path = "Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.cfg"
+size = 256
+
+[[file]]
+path = "Library/Caches/pypoetry/cache/notes.txt"
+size = 512
+
+[[file]]
+path = "Library/Caches/pypoetry/artifacts-old/ab/cd/ef/x-1.0-py3-none-any.whl"
+size = 4096

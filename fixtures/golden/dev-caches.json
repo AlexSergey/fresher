@@ -462,6 +462,76 @@
         }
       },
       {
+        "category": "dev-caches.poetry",
+        "danger": "low",
+        "key": {
+          "identity": "poetry-artifacts/artifacts",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Poetry"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/pypoetry/artifacts"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 8192,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/pypoetry/artifacts"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.poetry-artifacts"
+        }
+      },
+      {
+        "category": "dev-caches.poetry",
+        "danger": "low",
+        "key": {
+          "identity": "poetry-cache/cache",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Poetry"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/pypoetry/cache"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4096,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/pypoetry/cache"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.poetry-cache"
+        }
+      },
+      {
         "category": "dev-caches.test-browsers",
         "danger": "low",
         "key": {

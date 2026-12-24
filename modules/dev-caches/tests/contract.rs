@@ -88,7 +88,7 @@ mod positive {
                 "dev-caches.finding.reason-install",
             ])
         );
-        assert_eq!(titles.len(), 18);
+        assert_eq!(titles.len(), 20);
     }
 
     #[test]

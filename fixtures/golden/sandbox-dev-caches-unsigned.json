@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67178773,
+            "allocated": 67182869,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738123499,
+            "allocated": 738119403,
             "part": {
               "kind": "disk-own"
             }
@@ -420,6 +420,36 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/artifacts"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/artifacts/ab"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/artifacts/ab/cd"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/artifacts/ab/cd/ef"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/pypoetry/artifacts/ab/cd/ef/u-1.0-py3-none-any.whl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/typescript"
       },
       {
@@ -468,6 +498,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 74005
+    "totalLogicalSize": 78101
   }
 }

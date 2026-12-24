@@ -153,6 +153,26 @@
       },
       {
         "action": "remove",
+        "category": "dev-caches.poetry",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/pypoetry/artifacts",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "dev-caches.poetry",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/pypoetry/cache",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.typescript",
         "danger": "low",
         "outcome": {
@@ -305,6 +325,22 @@
     },
     {
       "app": null,
+      "category": "dev-caches.poetry",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/pypoetry/artifacts"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.poetry",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/pypoetry/cache"
+    },
+    {
+      "app": null,
       "category": "dev-caches.typescript",
       "danger": "low",
       "logical": 8192,
@@ -448,7 +484,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 151552,
+            "allocated": 159744,
             "part": {
               "kind": "explained"
             }
@@ -460,7 +496,7 @@
             }
           },
           {
-            "allocated": 67187508,
+            "allocated": 67195700,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -487,7 +523,7 @@
             }
           },
           {
-            "allocated": 737959116,
+            "allocated": 737942732,
             "part": {
               "kind": "disk-own"
             }
@@ -505,11 +541,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 147456,
+        "fromCleanups": 155648,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 147456
+        "waiting": 155648
       }
     ],
     "before": []
@@ -754,6 +790,36 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/.Trash/artifacts"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/artifacts/ab"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/artifacts/ab/cd"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/artifacts/ab/cd/ef"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/artifacts/ab/cd/ef/x-1.0-py3-none-any.whl"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/.Trash/cache"
       },
       {
@@ -765,6 +831,41 @@
         "kind": "file",
         "logical_size": 8192,
         "path": "home/.Trash/cache/index.crates.io-x/a-1.0.crate"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories/PyPI"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories/PyPI/_http"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories/PyPI/_http/0"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories/PyPI/_http/0/1"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/repositories/PyPI/_http/0/1/2"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/cache/repositories/PyPI/_http/0/1/2/x"
       },
       {
         "kind": "dir",
@@ -1359,6 +1460,31 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/virtualenvs"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/pypoetry/virtualenvs/envs.toml"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.cfg"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/typescript"
       },
       {
@@ -1502,6 +1628,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 238388
+    "totalLogicalSize": 254772
   }
 }
