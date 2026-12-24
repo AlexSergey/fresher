@@ -70,7 +70,7 @@ const scanLabel = ({ at, partial }: HistoryScan): string =>
   });
 
 // Compare two scans: From and To, the used space, what was cleaned between them, the apps, folders and categories that
-// moved, and why the comparison may say less than it could. Every number, sign and order is the core's.
+// moved, why the lines need not add up to the used space, and why the comparison may say less than it could. Every number, sign and order is the core's.
 export const CompareScans = ({ busy, comparison, onChoose, pair, scans }: CompareScansProps): JSX.Element => {
   const options = (
     keep: (scan: HistoryScan) => boolean,
@@ -141,6 +141,9 @@ export const CompareScans = ({ busy, comparison, onChoose, pair, scans }: Compar
             <p className={styles.quiet}>
               {t('ui.screen.history.compare.nothing', { size: { kind: 'size', value: comparison.min } })}
             </p>
+          ) : null}
+          {comparison.disk !== null && places.length > 0 ? (
+            <p className={styles.quiet}>{t('ui.screen.history.compare.not-listed')}</p>
           ) : null}
           {comparison.notes.map((note) => (
             <p className={styles.quiet} key={note}>

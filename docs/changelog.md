@@ -15,7 +15,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   twelve largest are shown.
 - **Compare any two scans**: choose a scan to start from and one to end at, and see what took more room and what took
   less: the disk's used space, apps, folders and categories, and what you cleaned with Fresher in between. Changes under
-  100 MB are not shown. The newest scan and the one Clean up counts "since" are chosen for you.
+  100 MB are not shown. The newest scan and the one Clean up counts "since" are chosen for you. A line says that places such as Library and the folders
+  Finder hides are not listed, so the lines may not add up to the used space.
 - **Your older scans still count**: scans made with 0.4.0 and older give the used space and the folders only; the
   categories and apps start with the first scan of this version, and a note says so.
 - **Never a guess**: Fresher draws only what it measured. A category's value that was not read in full, a folder or

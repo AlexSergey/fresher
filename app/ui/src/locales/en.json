@@ -315,6 +315,7 @@
   "ui.screen.history.compare.less": "{size} less",
   "ui.screen.history.compare.more": "{size} more",
   "ui.screen.history.compare.more-lines.other": "and {count} more",
+  "ui.screen.history.compare.not-listed": "Some places are not listed here, such as Library, macOS and folders that Finder hides, so the lines may not add up to the used space.",
   "ui.screen.history.compare.nothing": "No app, folder or category Fresher could compare changed by {size} or more.",
   "ui.screen.history.compare.places": "Apps and folders",
   "ui.screen.history.compare.same": "About the same",

@@ -43,6 +43,8 @@ sandbox's journal holds a cleanup of that size from 20 days ago. A note says tha
 as **To**: a note says that one of the two scans could not read everything. **From** offers only scans earlier than
 **To**, and **To** only scans later than **From**.
 
+Under the lists a line says that some places are not listed, so the lines may not add up to the used space.
+
 ### HI-03 The cleanups tab
 
 On **Clean up**, clean **App caches** first, so History has a cleanup besides the one the sandbox already has (the

@@ -27,6 +27,8 @@ const Harness = (): null | React.JSX.Element => {
 const show = (comparison?: null | ScanComparison): ReturnType<typeof renderHistory> =>
   renderHistory(<Harness />, comparison === undefined ? {} : { compareScans: () => comparison });
 
+const NOT_LISTED = /^Some places are not listed here, such as Library, macOS and folders that Finder hides/u;
+
 const scanAt = (index: number): number => HISTORY_SCANS[index]?.at ?? 0;
 const MOMENT = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 const momentOf = (index: number): string => MOMENT.format(new Date(scanAt(index) * 1000));
@@ -64,6 +66,7 @@ describe('CompareScans', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('About the same')).toBeInTheDocument();
       expect(screen.queryByRole('list')).toBeNull();
+      expect(screen.queryByText(NOT_LISTED)).toBeNull();
     });
 
     it('shows no disk tile without a disk change', async () => {
@@ -71,6 +74,7 @@ describe('CompareScans', () => {
 
       await screen.findByText('Apps and folders');
       expect(screen.queryByText('Used space')).toBeNull();
+      expect(screen.queryByText(NOT_LISTED)).toBeNull();
     });
 
     it('shows no cleaned line without a cleaned sum', async () => {
@@ -101,6 +105,12 @@ describe('CompareScans', () => {
   });
 
   describe('positive cases', () => {
+    it('says that the apps and folders listed need not add up to the used space', async () => {
+      show();
+
+      expect(await screen.findByText(NOT_LISTED)).toBeInTheDocument();
+    });
+
     it("compares the core's pair on opening", async () => {
       const { seen } = show();
 
