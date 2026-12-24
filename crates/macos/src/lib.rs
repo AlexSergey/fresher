@@ -38,7 +38,7 @@ pub use privacy::{
 pub use process::{
     Process, all_processes, current_user, peak_memory, process, process_owner, running_processes, working_folder,
 };
-pub use protection::{is_user_temp, protection};
+pub use protection::{is_user_temp, protection, sandbox_home_protection};
 pub use trash::MacTrash;
 pub use volume::{MacVolumes, MountedVolume, mount_point_of, mounted_volumes};
 

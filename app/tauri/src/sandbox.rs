@@ -14,7 +14,7 @@ use fresher_core::{
 };
 use fresher_engine::{CleanupPorts, Engine};
 use fresher_macos::{
-    MacFolderReader, MacOpenFiles, MacTrash, MacVolumes, current_user, places_that_prompt, protection,
+    MacFolderReader, MacOpenFiles, MacTrash, MacVolumes, current_user, places_that_prompt, sandbox_home_protection,
 };
 use fresher_sandbox::{Sandbox, StatedSpace, StatedTimes, StatedUpdate, World};
 use fresher_store::{DataFolder, FileCleanupJournal};
@@ -323,9 +323,11 @@ pub(crate) fn compose(
     // Mac (its `Documents` whole, its `.Trash` never touched, its own `T` carved out of its users' folders). The
     // Mac's lists carve the real user's `T` out of every user's temporary folders, so a sandbox generated there stays
     // reachable; the sandbox's `T` is no user's of the Mac, so it is carved by a list of its own. The sandbox's apps
-    // folder is a list of its own too, opened like `/Applications`: a whole bundle may go, nothing inside one.
+    // folder is a list of its own too, opened like `/Applications`: a whole bundle may go, nothing inside one. The
+    // sandbox home's list refuses the rest of `/Users`, so it carves the sandbox folder out: in a repository its `T`
+    // and its apps lie there, beside its home.
     let joined = real
-        .joined(&protection(&home, data.path(), None, real_temp.as_deref())?)?
+        .joined(&sandbox_home_protection(&home, data.path(), sandbox.path(), real_temp.as_deref())?)?
         .joined(&sandbox.places_protection()?)?
         .joined(&apps_protection(&sandbox)?)?;
     // With the system's Trash, the sandbox's items land in the Mac's own home Trash: the Trash view counts it too.

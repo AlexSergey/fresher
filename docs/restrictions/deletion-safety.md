@@ -258,7 +258,8 @@ The app deletes files from a real person's disk. These rules hold in every versi
   the core's settings check (`crates/core/src/settings/folders.rs`). A development build has a third reach, a sandbox
   folder (`Reach::SandboxFolder`, [`../architecture/removal.md`](../architecture/removal.md)): the cleaner acts only
   strictly inside a folder that holds a valid marker, is no link (also named with a trailing slash) and is no
-  protected or whole place of the real Mac, with the real and the sandbox protection lists joined, so it removes
+  protected or whole place of the real Mac, with the real and the sandbox protection lists joined (the sandbox home's
+  list carves only the sandbox folder out of `/Users`; the real Mac's list keeps its own answer), so it removes
   nothing the real list would keep. Tests: `crates/cleaner/tests/reach.rs`, `crates/core/src/cleanup/protection.rs`,
   `app/tauri/tests/sandboxes.rs`. A development build outside a sandbox has a fourth, the dry run (`Reach::DryRun`,
   debug builds only): every check runs on the real disk and no item is acted on; it ends "a dry run". The one exception

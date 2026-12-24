@@ -89,6 +89,30 @@ pub fn protection(
     places.protection()
 }
 
+/// The protection of a sandbox's `home`, as [`protection`] gives a Mac's, with the whole `sandbox` folder carved out of
+/// `/Users` when it lies there (a sandbox in a repository): its temporary folders and its apps lie beside its home, and
+/// lists of their own guard them. Only for a list joined with the real Mac's, which keeps its own answer for the rest
+/// of `/Users`.
+pub fn sandbox_home_protection(
+    home: &Path,
+    data_folder: &Path,
+    sandbox: &Path,
+    user_temp: Option<&Path>,
+) -> Result<Protection, ProtectionError> {
+    let mut places = Places::of(
+        &canonical(home),
+        &canonical(data_folder),
+        None,
+        user_temp.map(canonical).as_deref(),
+        &mounted_volumes(),
+    );
+    let sandbox = canonical(sandbox);
+    if is_strictly_inside(&sandbox, Path::new(USERS)) {
+        places.except.push(sandbox);
+    }
+    places.protection()
+}
+
 /// The three lists of the core's `Protection`.
 #[derive(Debug)]
 struct Places {
@@ -241,8 +265,8 @@ mod tests {
         use fresher_core::{Protected, ProtectionError};
 
         use super::{USER_TEMP, home, physical, protect, with_temp};
-        use crate::protection;
         use crate::protection::{Places, is_user_temp};
+        use crate::{protection, sandbox_home_protection};
 
         #[test]
         fn the_home_and_its_standard_folders_are_whole() {
@@ -498,6 +522,20 @@ mod tests {
         }
 
         #[test]
+        fn a_sandboxs_list_opens_nothing_of_the_users_folder_around_it() {
+            let sandbox = Path::new("/Users/ann/work/sandbox/temp");
+            let protection =
+                sandbox_home_protection(&sandbox.join("home"), &sandbox.join("data"), sandbox, None).unwrap();
+
+            for path in ["/Users/ann", "/Users/ann/work/sandbox/other/x", "/Users/ann/work/notes", "/Users/bob/x"] {
+                assert!(protection.check(Path::new(path)).is_err(), "{path}");
+            }
+            assert!(protection.check(sandbox).is_err());
+            assert_eq!(protection.check(&sandbox.join("data/settings.json")), Err(Protected::Never));
+            assert_eq!(protection.check(&sandbox.join("home/.Trash/x")), Err(Protected::Never));
+        }
+
+        #[test]
         fn a_path_that_cannot_be_made_canonical_is_refused() {
             let made = protection(Path::new("relative/home"), Path::new("/data"), None, None);
 
@@ -511,10 +549,10 @@ mod tests {
         use fresher_core::Protected;
 
         use super::{USER_TEMP, home, physical, protect, with_temp};
-        use crate::protection;
         use crate::protection::{
             APP_FOLDERS, HOME_NEVER, HOME_WHOLE, Places, SYSTEM, TRANSIENT, canonical, is_user_temp, mounted_volumes,
         };
+        use crate::{protection, sandbox_home_protection};
 
         #[test]
         fn a_whole_app_bundle_in_the_apps_folder_passes() {
@@ -589,6 +627,17 @@ mod tests {
 
             assert_eq!(protection.check(Path::new("/Users/ann/Library/Caches/x")), Ok(()));
             assert_eq!(protection.check(Path::new("/Users/Shared/old installer.pkg")), Ok(()));
+        }
+
+        #[test]
+        fn a_sandboxs_places_beside_its_home_may_go() {
+            let sandbox = Path::new("/Users/ann/work/sandbox/temp");
+            let protection =
+                sandbox_home_protection(&sandbox.join("home"), &sandbox.join("data"), sandbox, None).unwrap();
+
+            for path in ["private/tmp/x", "private/var/folders/xx/sandbox/T/x", "Applications/A.app"] {
+                assert_eq!(protection.check(&sandbox.join(path)), Ok(()), "{path}");
+            }
         }
 
         #[test]

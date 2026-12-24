@@ -606,6 +606,21 @@ mod positive {
         xcode_open => "xcode-open",
     }
 
+    #[test]
+    fn a_sandbox_in_the_repository_shows_its_temporary_files() {
+        crate::harness::check_case_file_in_the_repository("temp");
+    }
+
+    #[test]
+    fn a_sandbox_in_the_repository_shows_what_is_held_back() {
+        crate::harness::check_case_file_in_the_repository("suggestions");
+    }
+
+    #[test]
+    fn a_sandbox_in_the_repository_uninstalls_an_app() {
+        crate::harness::check_case_file_in_the_repository("uninstall");
+    }
+
     /// A module whose findings are made up rather than read from the disk: no sandbox can show them.
     const NOT_ON_DISK: &[&str] = &["demo"];
 

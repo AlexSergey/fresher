@@ -85,8 +85,19 @@ pub(crate) fn read_case_file(name: &str) -> String {
 /// The autotest of `fixtures/sandboxes/<name>.toml`: the run passes and its report equals
 /// `fixtures/golden/sandbox-<name>.json` (`UPDATE_GOLDEN=1` rewrites the file instead).
 pub(crate) fn check_case_file(name: &str) {
+    check_golden(name, World::new);
+}
+
+/// The same autotest with the sandbox where `npm run dev:sandbox` makes it: inside the user's home and, in a
+/// repository below `/Users`, below `/Users` as well (Cargo's own folder for test files, in `target/`).
+pub(crate) fn check_case_file_in_the_repository(name: &str) {
+    check_golden(name, |name| World::inside_the_real_home(name, Path::new(env!("CARGO_TARGET_TMPDIR"))));
+}
+
+fn check_golden(name: &str, world: impl FnOnce(&str) -> Result<World, Failure>) {
     assert_golden_volume();
-    let report = run(name, &read_case_file(name)).map_err(|failure| format!("{name}.toml: {failure}")).unwrap();
+    let report =
+        run_in(name, &read_case_file(name), world).map_err(|failure| format!("{name}.toml: {failure}")).unwrap();
     let golden = fixtures().join("golden").join(format!("sandbox-{name}.json"));
     let actual = serde_json::to_string_pretty(&report).unwrap() + "\n";
     if std::env::var_os("UPDATE_GOLDEN").is_some() {
@@ -130,8 +141,13 @@ pub(crate) fn registered_modules() -> Vec<String> {
 /// does not state fails the run after the scan and after the cleanup; the insights its module described must be the
 /// ones its cases expect.
 pub(crate) fn run(name: &str, text: &str) -> Result<Value, Failure> {
+    run_in(name, text, World::new)
+}
+
+/// [`run`] in the world `world` makes, once the case file is accepted.
+fn run_in(name: &str, text: &str, world: impl FnOnce(&str) -> Result<World, Failure>) -> Result<Value, Failure> {
     let file = CaseFile::parse(text).map_err(|error| failure(name, format!("the case file is refused: {error}")))?;
-    let world = World::new(name)?;
+    let world = world(name)?;
     let (engine, commands) = world.engine(std::slice::from_ref(&file), file.module().map(ModuleId::as_str))?;
     // The core's own category is a positive's to expect too: a row the run picks on the Largest screen.
     let categories: Vec<_> = engine
@@ -250,6 +266,7 @@ fn without_sandbox_dashes(report: Value, sandbox: &Path) -> Value {
 pub(crate) struct World {
     folder: TempDir,
     name: String,
+    real_home: PathBuf,
 }
 
 impl World {
@@ -257,11 +274,18 @@ impl World {
         let folder = tempfile::tempdir().map_err(|error| failure(name, error))?;
         let real_home = folder.path().join("real-home");
         fs::create_dir(&real_home).map_err(|error| failure(name, error))?;
-        Ok(Self { folder, name: name.to_owned() })
+        Ok(Self { folder, name: name.to_owned(), real_home })
+    }
+
+    /// The world as a developer has it: the sandbox somewhere inside the real home, itself below `parent`.
+    fn inside_the_real_home(name: &str, parent: &Path) -> Result<Self, Failure> {
+        let folder = tempfile::tempdir_in(parent).map_err(|error| failure(name, error))?;
+        let real_home = folder.path().to_path_buf();
+        Ok(Self { folder, name: name.to_owned(), real_home })
     }
 
     fn real_home(&self) -> PathBuf {
-        self.folder.path().join("real-home")
+        self.real_home.clone()
     }
 
     fn real_data(&self) -> PathBuf {
