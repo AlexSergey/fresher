@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type JSX } from 'react';
@@ -60,6 +60,33 @@ const placeItems = (): void => {
 
 describe('Sidebar', () => {
   describe('negative cases', () => {
+    it('Up on the first item and Down on the last one keep the focus', () => {
+      render(<Navigation active="Scan" />);
+      const scan = screen.getByRole('button', { name: 'Scan' });
+      const settings = screen.getByRole('button', { name: 'Settings' });
+
+      scan.focus();
+      fireEvent.keyDown(scan, { key: 'ArrowUp' });
+
+      expect(scan).toHaveFocus();
+
+      settings.focus();
+      fireEvent.keyDown(settings, { key: 'ArrowDown' });
+
+      expect(settings).toHaveFocus();
+    });
+
+    it('leaves an arrow with a modifier and every other key alone', () => {
+      render(<Navigation active="Scan" />);
+      const scan = screen.getByRole('button', { name: 'Scan' });
+
+      scan.focus();
+      fireEvent.keyDown(scan, { key: 'ArrowDown', metaKey: true });
+      fireEvent.keyDown(scan, { key: 'ArrowRight' });
+
+      expect(scan).toHaveFocus();
+    });
+
     it('the nav indicator does not animate under motion off', () => {
       const transition = /\.indicator \{[^}]*transition: ([^;]+);/u.exec(css)?.[1];
 
@@ -119,6 +146,26 @@ describe('Sidebar', () => {
   });
 
   describe('positive cases', () => {
+    it('Down and Up move the focus between the items, through the sections and the footer', () => {
+      render(<Navigation active="Scan" />);
+      const scan = screen.getByRole('button', { name: 'Scan' });
+      const review = screen.getByRole('button', { name: 'Review' });
+      const settings = screen.getByRole('button', { name: 'Settings' });
+
+      scan.focus();
+      fireEvent.keyDown(scan, { key: 'ArrowDown' });
+
+      expect(review).toHaveFocus();
+
+      fireEvent.keyDown(review, { key: 'ArrowDown' });
+
+      expect(settings).toHaveFocus();
+
+      fireEvent.keyDown(settings, { key: 'ArrowUp' });
+
+      expect(review).toHaveFocus();
+    });
+
     it('places the indicator from the active item inside the scroll container', () => {
       render(<Navigation active="Scan" />);
 

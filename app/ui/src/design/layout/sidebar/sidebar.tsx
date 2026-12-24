@@ -1,5 +1,6 @@
 import { type JSX, type ReactNode, useLayoutEffect, useRef } from 'react';
 
+import { moveFocusWithArrows } from './arrow-focus';
 import styles from './sidebar.module.css';
 
 export type SidebarProps = {
@@ -14,7 +15,8 @@ export type SidebarProps = {
 // The sidebar's content: the strip the traffic lights sit in (a drag region), then a scroll container with the
 // sections and a footer, so a short window never hides an item. One indicator per sidebar slides under the active
 // item; it is placed from the item's offset in the scroll container after every render. Between the sections and the
-// footer it jumps: a slide across the empty space between them reads as a glitch.
+// footer it jumps: a slide across the empty space between them reads as a glitch. Up and Down move the focus between
+// the items.
 export const Sidebar = ({ children, footer, label }: SidebarProps): JSX.Element => {
   const navRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -56,7 +58,8 @@ export const Sidebar = ({ children, footer, label }: SidebarProps): JSX.Element 
   });
 
   return (
-    <nav aria-label={label} className={styles.sidebar} ref={navRef}>
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- the keys of the buttons inside it
+    <nav aria-label={label} className={styles.sidebar} onKeyDown={moveFocusWithArrows} ref={navRef}>
       <div className={styles.strip} data-tauri-drag-region />
       <div className={styles.scroll}>
         <span aria-hidden="true" className={styles.indicator} data-nav-indicator ref={indicatorRef} />

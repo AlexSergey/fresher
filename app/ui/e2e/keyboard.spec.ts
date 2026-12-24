@@ -554,6 +554,47 @@ test.describe('positive cases', () => {
     await expect(heading(page, 'Apps')).toBeFocused();
   });
 
+  test('Down and Up move the focus in the sidebar and in the sections of Settings, and Enter opens', async ({
+    page,
+  }) => {
+    await mockCore(page, SCRIPTS.settings);
+    await page.goto('/');
+    const item = (name: string): Locator => page.getByRole('navigation').getByRole('button', { exact: true, name });
+
+    await item('Clean up').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Suggestions')).toBeFocused();
+    await expect(item('Clean up')).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'Suggestions')).toBeFocused();
+
+    await item('Settings').focus();
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'General')).toBeFocused();
+    await item('General').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Scan')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(item('General')).toBeFocused();
+  });
+
+  test('the arrows move the tabs after a click, as after Tab', async ({ page }) => {
+    await mockCore(page, SCRIPTS.history);
+    await page.goto('/');
+    await page.getByRole('navigation').getByRole('button', { name: 'History' }).click();
+    const disk = page.getByRole('tab', { name: 'Disk over time' });
+    const cleanups = page.getByRole('tab', { name: 'Cleanups' });
+
+    await cleanups.click();
+    await expect(cleanups).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(disk).toBeFocused();
+    await expect(disk).toHaveAttribute('aria-selected', 'true');
+    await disk.click();
+    await page.keyboard.press('ArrowRight');
+    await expect(cleanups).toHaveAttribute('aria-selected', 'true');
+  });
+
   test("History's tabs are one tab stop the arrows move, and Tab goes on to From and To", async ({ page }) => {
     await mockCore(page, SCRIPTS.history);
     await page.goto('/');

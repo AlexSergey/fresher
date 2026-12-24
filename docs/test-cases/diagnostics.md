@@ -60,5 +60,6 @@ refused with a clear message.
 
 Quit with the menu (Fresher → Quit), start, and no notice shows. Quit with the Dock (right-click → Quit), start: none.
 Quit with Cmd-Q from the window: none. On a release build with Full Disk Access turned off, grant it in System Settings
-and use the system's "Quit & Reopen": the relaunch shows no notice. Only a `kill -9` (DG-04), a crash or a power
-cut is reported.
+and use the system's "Quit & Reopen": the relaunch shows no notice. Only a `kill` (DG-04), a crash or a power
+cut is reported. Ctrl-C in the terminal of `npm run dev` or `npm run dev:sandbox` ends the app like a `kill`, and both
+share one marker: quit with Cmd-Q first.

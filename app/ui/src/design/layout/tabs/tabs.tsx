@@ -98,7 +98,9 @@ export const Tabs = <T extends string>({
             aria-selected={index === selected}
             className={styles.tab}
             id={tabId(index)}
-            onClick={() => {
+            onClick={(event) => {
+              // A click does not focus a button in WebKit, and the arrows go on from the focused tab.
+              event.currentTarget.focus();
               onChange(tab.value);
             }}
             onKeyDown={onKeyDown}

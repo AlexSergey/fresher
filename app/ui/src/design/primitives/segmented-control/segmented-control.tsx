@@ -92,7 +92,9 @@ export const SegmentedControl = <T extends string>({
           aria-checked={index === selected}
           className={styles.option}
           disabled={disabled}
-          onClick={() => {
+          onClick={(event) => {
+            // A click does not focus a button in WebKit, and the arrows go on from the focused option.
+            event.currentTarget.focus();
             if (index !== selected) {
               onChange(option.value);
             }

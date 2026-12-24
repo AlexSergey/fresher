@@ -47,8 +47,8 @@ as **To**: a note says that one of the two scans could not read everything. **Fr
 
 On **Clean up**, clean **App caches** first, so History has a cleanup besides the one the sandbox already has (the
 older one is of 20 days ago, 2 GB, and cannot be put back). On History switch to **Cleanups**: it lists two. Open the
-cleanup you made, and go back with the link: the **Cleanups** tab is shown, not Disk over time. Switch tabs with the arrow keys:
-the focus stays on the tabs.
+cleanup you made, and go back with the link: the **Cleanups** tab is shown, not Disk over time. Click a tab, then switch
+tabs with the left and right arrow keys: the focus stays on the tabs.
 
 ### HI-04 Ignore and restore
 

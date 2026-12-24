@@ -88,6 +88,9 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   "Nothing was removed", with the reason for each item.
 - **Settings can be read in a small window**: a wide choice, such as "Motion", squeezed its description into a narrow
   column. It goes under the text now.
+- **The up and down arrow keys move in the sidebar** and in the sections of Settings; Enter opens the chosen one.
+- **The arrow keys move the tabs after a click**: they did only when the tab was reached with the keyboard. The same
+  for a choice such as "Motion" in Settings.
 - **A long list does not freeze the window**: a list of many thousands of items shown before its styles were ready
   could build every row at once.
 

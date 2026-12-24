@@ -7,6 +7,7 @@ import type { SearchHit } from './settings-search';
 
 import { Icon } from '../../design/icons/icon';
 import { ChevronDown, ChevronRight } from '../../design/icons/icons';
+import { moveFocusWithArrows } from '../../design/layout/sidebar/arrow-focus';
 import { t, tText } from '../../i18n';
 import { hitsOn } from './settings-search';
 import styles from './settings-sidebar.module.css';
@@ -32,12 +33,14 @@ type SettingsSidebarProps = {
 };
 
 // The sections of Settings, then "What it looks for": each module group that has a module with settings as a branch
-// that opens on a click (always open while it holds the current page), its modules under it.
+// that opens on a click (always open while it holds the current page), its modules under it. Up and Down move the focus
+// between them.
 export const SettingsSidebar = ({ groups, hits, onSelect, page, search }: SettingsSidebarProps): JSX.Element => {
   const [toggled, setToggled] = useState<Readonly<Record<string, boolean>>>({});
 
   return (
-    <nav aria-label={t('ui.screen.settings.sections')} className={styles.sidebar}>
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- the keys of the buttons inside it
+    <nav aria-label={t('ui.screen.settings.sections')} className={styles.sidebar} onKeyDown={moveFocusWithArrows}>
       <div className={styles.list}>
         {search}
         {CORE_PAGES.map(({ kind, label }) => (
@@ -45,6 +48,7 @@ export const SettingsSidebar = ({ groups, hits, onSelect, page, search }: Settin
             aria-current={page.kind === kind ? 'page' : undefined}
             className={styles.item}
             data-dimmed={hits !== null && hitsOn(hits, { kind }) === 0 ? '' : undefined}
+            data-nav-item
             key={kind}
             onClick={() => {
               onSelect({ kind });
@@ -67,6 +71,7 @@ export const SettingsSidebar = ({ groups, hits, onSelect, page, search }: Settin
                 aria-expanded={open}
                 className={`${styles.item} ${styles.group}`}
                 data-dimmed={hits !== null && found === 0 ? '' : undefined}
+                data-nav-item
                 onClick={() => {
                   setToggled({ ...toggled, [group]: !open });
                 }}
@@ -84,6 +89,7 @@ export const SettingsSidebar = ({ groups, hits, onSelect, page, search }: Settin
                         aria-current={page.kind === 'module' && page.module === module ? 'page' : undefined}
                         className={`${styles.item} ${styles.module}`}
                         data-dimmed={hits !== null && inModule === 0 ? '' : undefined}
+                        data-nav-item
                         key={module}
                         onClick={() => {
                           onSelect({ kind: 'module', module });

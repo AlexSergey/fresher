@@ -95,6 +95,15 @@ describe('Tabs', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('focuses the tab that is clicked, so the arrows go on from it', () => {
+      show('groups');
+      const clicked = screen.getByRole('tab', { name: 'Ignored items' });
+
+      fireEvent.click(clicked);
+
+      expect(clicked).toHaveFocus();
+    });
+
     it('selects the tab that is clicked', () => {
       const onChange = show('groups');
 

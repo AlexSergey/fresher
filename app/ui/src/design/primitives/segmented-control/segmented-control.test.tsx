@@ -121,6 +121,15 @@ describe('SegmentedControl', () => {
       expect(screen.getByRole('radio', { name: 'Count' })).toHaveFocus();
     });
 
+    it('focuses the option that is clicked, so the arrows go on from it', () => {
+      showSort('size');
+      const clicked = screen.getByRole('radio', { name: 'Count' });
+
+      fireEvent.click(clicked);
+
+      expect(clicked).toHaveFocus();
+    });
+
     it('chooses an option on click', () => {
       const onChange = showSort('size');
 
