@@ -36,7 +36,8 @@ impl DiskImage {
     pub(crate) fn mount_read_only(format: Format, fill: impl FnOnce(&Path)) -> Option<Self> {
         let image = Self::create(format, fill)?;
         let point = image.mount_point.as_os_str();
-        assert!(hdiutil(&["detach".as_ref(), "-quiet".as_ref(), point]), "hdiutil could not detach the image");
+        let detached = hdiutil_retrying(&["detach".as_ref(), "-quiet".as_ref(), point]);
+        assert!(detached.is_ok(), "hdiutil could not detach the image: {detached:?}");
         attach(&image.image, &image.mount_point, true);
         Some(image)
     }
@@ -96,7 +97,7 @@ fn attach(image: &Path, mount_point: &Path, read_only: bool) {
     assert!(attached.is_ok(), "hdiutil could not attach the image: {attached:?}");
 }
 
-/// `hdiutil` now and then fails when many tests make images at once: a few tries, apart, before the test fails.
+/// `hdiutil` now and then fails when many tests use images at once: a few tries, apart, before the test fails.
 fn hdiutil_retrying(arguments: &[&OsStr]) -> Result<(), String> {
     const TRIES: u32 = 4;
     let mut error = String::new();
