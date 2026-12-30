@@ -111,7 +111,7 @@ fn holder(id: &str, at: &str, holds: &[&str]) -> Match {
     folder(holder_interest(id), Path::new("/home").join(at), holds, 0)
 }
 
-/// Every row's folder with its sign, and the three sign holders.
+/// Every row's folder with its sign, and the four sign holders.
 fn every_cache() -> Vec<Match> {
     vec![
         cache("npm", &["index-v5", "content-v2"]),
@@ -131,6 +131,8 @@ fn every_cache() -> Vec<Match> {
         cache("poetry-cache", &["repositories"]),
         cache("poetry-artifacts", &[]),
         holder("poetry-artifacts", "Library/Caches/pypoetry", &["cache"]),
+        cache("bun", &[]),
+        holder("bun", ".bun", &["bin"]),
         cache("go-build", &["README", "trim.txt"]),
         cache("xcode-derived-data", &["info.plist"]),
     ]
@@ -249,9 +251,15 @@ mod negative {
             Match { marker: Some(MarkerCheck::Invalid), ..holder("cargo-src", ".cargo/registry", &["CACHEDIR.TAG"]) };
         let no_api = holder("homebrew", "Library/Caches/Homebrew", &["Cask"]);
         let only_environments = holder("poetry-artifacts", "Library/Caches/pypoetry", &["artifacts", "virtualenvs"]);
+        let no_programs = holder("bun", ".bun", &["install"]);
 
-        for holders in [vec![], vec![link], vec![invalid], vec![no_api], vec![only_environments]] {
-            let mut matches = vec![cache("cargo-cache", &[]), cache("homebrew", &[]), cache("poetry-artifacts", &[])];
+        for holders in [vec![], vec![link], vec![invalid], vec![no_api], vec![only_environments], vec![no_programs]] {
+            let mut matches = vec![
+                cache("cargo-cache", &[]),
+                cache("homebrew", &[]),
+                cache("poetry-artifacts", &[]),
+                cache("bun", &[]),
+            ];
             matches.extend(holders);
 
             assert_eq!(Scan::new().run(&matches), Recorded::default());
@@ -375,7 +383,7 @@ mod positive {
     }
 
     #[test]
-    fn the_descriptor_names_the_module_its_group_and_its_fifteen_categories_in_order() {
+    fn the_descriptor_names_the_module_its_group_and_its_sixteen_categories_in_order() {
         let module = DevCachesModule::new().unwrap();
 
         let descriptor = module.descriptor();
@@ -396,6 +404,7 @@ mod positive {
                 ("dev-caches.uv", DangerLevel::Low),
                 ("dev-caches.deno", DangerLevel::Low),
                 ("dev-caches.poetry", DangerLevel::Low),
+                ("dev-caches.bun", DangerLevel::Low),
                 ("dev-caches.test-browsers", DangerLevel::Low),
                 ("dev-caches.node-gyp", DangerLevel::Low),
                 ("dev-caches.typescript", DangerLevel::Low),
@@ -424,13 +433,13 @@ mod positive {
     }
 
     #[test]
-    fn the_module_asks_for_the_tables_twenty_three_interests() {
+    fn the_module_asks_for_the_tables_twenty_five_interests() {
         let module = DevCachesModule::new().unwrap();
 
         let shipped = crate::tools::Tools::shipped().unwrap().interests().unwrap();
 
         assert_eq!(module.interests(), shipped.interests.as_slice());
-        assert_eq!(module.interests().len(), 23);
+        assert_eq!(module.interests().len(), 25);
     }
 
     #[test]
@@ -447,6 +456,7 @@ mod positive {
         assert_eq!(
             offered,
             [
+                ("bun/cache", "dev-caches.bun", DangerLevel::Low),
                 ("uv/uv", "dev-caches.uv", DangerLevel::Low),
                 ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low),
                 ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low),
@@ -571,7 +581,7 @@ mod positive {
         let backward = Scan::new().run(&matches);
 
         assert_eq!(forward, backward);
-        assert_eq!(forward.findings.len(), 16);
+        assert_eq!(forward.findings.len(), 17);
         assert_eq!(forward.left_out.len(), 1);
     }
 

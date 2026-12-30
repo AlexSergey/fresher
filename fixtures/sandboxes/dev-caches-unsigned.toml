@@ -127,3 +127,10 @@ kind = "negative"
 [[case.file]]
 path = "home/Library/Caches/pypoetry/artifacts/ab/cd/ef/u-1.0-py3-none-any.whl"
 size = 4096
+
+[[case]]
+name = "Bun's cache without its programs is not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.bun/install/cache/u@1.0.0@@@1/package.json"
+size = 4096

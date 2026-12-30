@@ -16,6 +16,7 @@ const ICONS: Readonly<Record<string, CategoryIcon>> = {
   'demo.downloads': 'download',
   'demo.images': 'archive',
   'demo.volumes': 'archive',
+  'dev-caches.bun': 'download',
   'dev-caches.cargo': 'download',
   'dev-caches.cocoapods': 'download',
   'dev-caches.deno': 'download',

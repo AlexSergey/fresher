@@ -2,6 +2,41 @@
   "caches": {
     "findings": [
       {
+        "category": "dev-caches.bun",
+        "danger": "low",
+        "key": {
+          "identity": "bun/cache",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Bun"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": ".bun/install/cache"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4608,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": ".bun/install/cache"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.bun"
+        }
+      },
+      {
         "category": "dev-caches.cargo",
         "danger": "low",
         "key": {

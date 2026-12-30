@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67182869,
+            "allocated": 67186965,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738119403,
+            "allocated": 738115307,
             "part": {
               "kind": "disk-own"
             }
@@ -106,6 +106,31 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/.Trash"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install/cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install/cache/u@1.0.0@@@1"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.bun/install/cache/u@1.0.0@@@1/package.json"
       },
       {
         "kind": "dir",
@@ -498,6 +523,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 78101
+    "totalLogicalSize": 82197
   }
 }

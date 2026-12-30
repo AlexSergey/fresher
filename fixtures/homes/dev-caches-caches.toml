@@ -1,7 +1,8 @@
-# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: twenty-one
+# A home for the dev-caches module where every place holds its tool's cache with its sign, Xcode closed: twenty-two
 # findings, one per row and two derived data projects (`Demo`, `My-App`). Cargo's index, Homebrew's `api` and its
 # top-level link beside the downloads are not offered, nor Deno's scripts' saved data (`location_data/`) and its own
-# files beside its three caches, nor Poetry's virtual environments beside its two.
+# files beside its three caches, nor Poetry's virtual environments beside its two, nor
+# Bun's program, launchers and global packages beside its cache.
 
 [[file]]
 path = ".npm/_cacache/index-v5/ab/cd/x"
@@ -177,3 +178,19 @@ size = 8192
 [[file]]
 path = "Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.cfg"
 size = 256
+
+[[file]]
+path = ".bun/install/cache/example@1.0.0@@@1/package.json"
+size = 4096
+
+[[file]]
+path = ".bun/install/cache/0123456789abcdef.npm"
+size = 512
+
+[[file]]
+path = ".bun/install/global/node_modules/example/package.json"
+size = 256
+
+[[file]]
+path = ".bun/bin/bun"
+size = 8192

@@ -156,6 +156,21 @@ sign-at = "pypoetry"
 sign = ["cache"]
 comes-back = "download"
 
+# Bun 1.4.5, run on Linux with an empty home: `~/.bun/install/cache` held one folder per package and version
+# (`globals@17.14.0@@@1`), a folder of links to them per package and one `.npm` file per package: no name of its own to
+# look for. The sign is the folder of programs in `~/.bun`: `bin/`, where Bun's installer puts `bun` and Bun puts the
+# launchers of global packages. Only `cache` is offered, never the `.bun` folder whole, nor `bin/`, nor
+# `install/global/`, the packages installed for every project. The place on macOS is the documented one.
+[[cache]]
+id = "bun"
+category = "dev-caches.bun"
+tool = "Bun"
+folder = "home"
+path = ".bun/install/cache"
+sign-at = ".bun"
+sign = ["bin"]
+comes-back = "download"
+
 # Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder
 # per browser and version (`chromium-1255`, `webkit-2388`). Offered whole: every browser version in one finding.
 [[cache]]

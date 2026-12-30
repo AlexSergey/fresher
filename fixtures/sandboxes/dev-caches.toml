@@ -10,7 +10,8 @@
 # Positives' files are filled with data, so the map's numbers are blocks; the valid tags are written by
 # `fill = "cachedir-tag"`. The Homebrew positive takes its sign (`api/`) from the negative case "Homebrew's own data
 # beside its downloads is never claimed": a path is written once per file, so deleting that case breaks the positive.
-# Poetry's `artifacts` take theirs (`cache/`) from the positive case before them in the same way.
+# Poetry's `artifacts` take theirs (`cache/`) from the positive case before them in the same way, and Bun's cache its
+# (`bin/`) from the negative case of Bun's program.
 feature = "dev-caches"
 module = "dev-caches"
 
@@ -188,6 +189,16 @@ path = "home/Library/Caches/pypoetry/virtualenvs/example-AbCdEfGh-py3.14/pyvenv.
 size = 4096
 [[case.file]]
 path = "home/Library/Caches/pypoetry/virtualenvs/envs.toml"
+size = 4096
+
+[[case]]
+name = "Bun's program, its launchers and its global packages are never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.bun/bin/bun"
+size = 4096
+[[case.file]]
+path = "home/.bun/install/global/node_modules/example/package.json"
 size = 4096
 
 # Then the positive cases: each cache is offered in its category, goes to the Trash, and the rest stays.
@@ -509,5 +520,18 @@ fill = "data"
 [case.expect]
 item = "home/Library/Caches/pypoetry/artifacts"
 category = "dev-caches.poetry"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Bun's download cache goes"
+kind = "positive"
+[[case.file]]
+path = "home/.bun/install/cache/example@1.0.0@@@1/package.json"
+size = 4096
+fill = "data"
+[case.expect]
+item = "home/.bun/install/cache"
+category = "dev-caches.bun"
 danger = "low"
 after-cleanup = "in-trash"
