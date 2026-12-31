@@ -11,12 +11,19 @@ pub(crate) enum Category {
     PythonEnvironments,
     RustBuildCache,
     ToolCaches,
+    TerraformCaches,
 }
 
 impl Category {
     /// Every category, in the order the module lists them.
-    pub(crate) const ALL: [Self; 5] =
-        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::RustBuildCache, Self::ToolCaches];
+    pub(crate) const ALL: [Self; 6] = [
+        Self::Dependencies,
+        Self::BuildOutput,
+        Self::PythonEnvironments,
+        Self::RustBuildCache,
+        Self::ToolCaches,
+        Self::TerraformCaches,
+    ];
 
     /// The category's name: the start of each of its findings' identities (`dependencies/Code/shop/node_modules`).
     pub(crate) const fn name(self) -> &'static str {
@@ -26,6 +33,7 @@ impl Category {
             Self::PythonEnvironments => "python-environments",
             Self::RustBuildCache => "rust-build-cache",
             Self::ToolCaches => "tool-caches",
+            Self::TerraformCaches => "terraform-caches",
         }
     }
 
@@ -37,13 +45,14 @@ impl Category {
             Self::PythonEnvironments => "stale-projects.python-environments",
             Self::RustBuildCache => "stale-projects.rust-build-cache",
             Self::ToolCaches => "stale-projects.tool-caches",
+            Self::TerraformCaches => "stale-projects.terraform-caches",
         }
     }
 
     pub(crate) const fn danger(self) -> DangerLevel {
         match self {
             Self::ToolCaches => DangerLevel::Safe,
-            Self::PythonEnvironments => DangerLevel::Medium,
+            Self::PythonEnvironments | Self::TerraformCaches => DangerLevel::Medium,
             Self::Dependencies | Self::BuildOutput | Self::RustBuildCache => DangerLevel::Low,
         }
     }
@@ -56,7 +65,7 @@ impl Category {
 
     /// The category a table row names; `rust-build-cache` is no row's, since a cache is the code's.
     pub(crate) fn of_table(name: &str) -> Option<Self> {
-        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::ToolCaches]
+        [Self::Dependencies, Self::BuildOutput, Self::PythonEnvironments, Self::ToolCaches, Self::TerraformCaches]
             .into_iter()
             .find(|c| c.name() == name)
     }
@@ -89,6 +98,11 @@ mod tests {
         #[test]
         fn a_row_may_name_the_tool_caches() {
             assert_eq!(Category::of_table("tool-caches"), Some(Category::ToolCaches));
+        }
+
+        #[test]
+        fn a_row_may_name_the_terraform_caches() {
+            assert_eq!(Category::of_table("terraform-caches"), Some(Category::TerraformCaches));
         }
 
         #[test]

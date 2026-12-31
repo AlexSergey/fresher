@@ -180,6 +180,7 @@ module could not judge (a folder not read in full, a cache no app of an incomple
 | `stale-projects.python-environments` | Medium | none (the module's code, `modules/stale-projects`) | [`stale-projects-python-environments.md`](./stale-projects-python-environments.md) |
 | `stale-projects.rust-build-cache` | Low | none (the module's code, `modules/stale-projects`) | [`stale-projects-rust-build-cache.md`](./stale-projects-rust-build-cache.md) |
 | `stale-projects.tool-caches` | Safe | none (the module's code, `modules/stale-projects`) | [`stale-projects-tool-caches.md`](./stale-projects-tool-caches.md) |
+| `stale-projects.terraform-caches` | Medium | none (the module's code, `modules/stale-projects`) | [`stale-projects-terraform-caches.md`](./stale-projects-terraform-caches.md) |
 | `local-ai-models.hugging-face-models` | Low | none (the module's code, `modules/local-ai-models`) | [`local-ai-models-hugging-face-models.md`](./local-ai-models-hugging-face-models.md) |
 | `local-ai-models.hugging-face-datasets` | Low | none (the module's code, `modules/local-ai-models`) | [`local-ai-models-hugging-face-datasets.md`](./local-ai-models-hugging-face-datasets.md) |
 | `local-ai-models.lm-studio` | Medium | none (the module's code, `modules/local-ai-models`) | [`local-ai-models-lm-studio.md`](./local-ai-models-lm-studio.md) |

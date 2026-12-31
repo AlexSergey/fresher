@@ -16,6 +16,7 @@ const BUILD_OUTPUT: &str = "stale-projects.build-output";
 const PYTHON: &str = "stale-projects.python-environments";
 const CACHE: &str = "stale-projects.rust-build-cache";
 const TOOL_CACHES: &str = "stale-projects.tool-caches";
+const TERRAFORM: &str = "stale-projects.terraform-caches";
 
 /// How many items the run left out and their logical bytes, by category and reason.
 fn left_out(run: &ModuleRun) -> Vec<(&str, &str, usize, u64)> {
@@ -98,7 +99,7 @@ mod positive {
     use fresher_core::{DangerLevel, Removal, StoredSettings, Subject, Text, TextArg, TextKey};
 
     use crate::support::{System, fixtures, kept, not_claimed, offered, offered_with, scan_with};
-    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TOOL_CACHES, held, identities, left_out};
+    use crate::{BUILD_OUTPUT, CACHE, DEPENDENCIES, PYTHON, TERRAFORM, TOOL_CACHES, held, identities, left_out};
 
     const DEPS: &str = "stale-projects.reason.dependencies";
     const BUILD: &str = "stale-projects.reason.build-output";
@@ -106,10 +107,11 @@ mod positive {
     const CACHE_REASON: &str = "stale-projects.reason.rust-build-cache";
     const TOOL: &str = "stale-projects.reason.tool-caches";
     const TAGGED: &str = "stale-projects.reason.tagged";
+    const TERRAFORM_REASON: &str = "stale-projects.reason.terraform-caches";
 
     /// Per finding: its identity, its category, its danger, the key of its reason, its project and its folder in the
     /// project (the title's two parts).
-    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 34] = [
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 35] = [
         ("build-output/Code/android-old/.gradle", BUILD_OUTPUT, DangerLevel::Low, BUILD, "android-old", ".gradle"),
         ("build-output/Code/android-old/build", BUILD_OUTPUT, DangerLevel::Low, BUILD, "android-old", "build"),
         ("build-output/Code/dart-old/.dart_tool", BUILD_OUTPUT, DangerLevel::Low, BUILD, "dart-old", ".dart_tool"),
@@ -186,6 +188,14 @@ mod positive {
         ("tool-caches/Code/py-tools/.mypy_cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "py-tools", ".mypy_cache"),
         ("tool-caches/Code/py-tools/.ruff_cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "py-tools", ".ruff_cache"),
         ("tool-caches/Code/zig-old/.zig-cache", TOOL_CACHES, DangerLevel::Safe, TOOL, "zig-old", ".zig-cache"),
+        (
+            "terraform-caches/Code/terraform-old/.terraform",
+            TERRAFORM,
+            DangerLevel::Medium,
+            TERRAFORM_REASON,
+            "terraform-old",
+            ".terraform",
+        ),
     ];
 
     /// The offers come through the real walk and the projects the engine finds: a mismatch between the walk's paths
@@ -256,7 +266,7 @@ mod positive {
             ]
         );
         assert_eq!(left_out(&run), []);
-        assert_eq!(held(&run).iter().map(|(_, _, count, _)| count).sum::<usize>(), 32);
+        assert_eq!(held(&run).iter().map(|(_, _, count, _)| count).sum::<usize>(), 33);
         assert!(held(&run).iter().all(|(_, reason, ..)| *reason == "recent"));
     }
 

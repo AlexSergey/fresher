@@ -68,6 +68,7 @@ const fn kind_name(kind: ProjectKind) -> &'static str {
         ProjectKind::Haskell => "haskell",
         ProjectKind::CMake => "cmake",
         ProjectKind::Zig => "zig",
+        ProjectKind::Terraform => "terraform",
     }
 }
 
@@ -315,18 +316,28 @@ mod tests {
                     assert!(table.row(kind, folder).is_some(), "{} {folder}", kind_name(kind));
                 }
             }
-            assert_eq!(table.rows.len(), 30);
+            assert_eq!(table.rows.len(), 31);
         }
 
         #[test]
-        fn python_environments_are_the_only_medium_rows() {
+        fn python_environments_and_terraform_caches_are_the_medium_rows() {
             let table = Artifacts::shipped().unwrap();
 
             for row in &table.rows {
                 let medium = row.category.danger() == fresher_core::DangerLevel::Medium;
-                assert_eq!(medium, row.category == Category::PythonEnvironments, "{}", row.folder);
+                assert_eq!(
+                    medium,
+                    matches!(row.category, Category::PythonEnvironments | Category::TerraformCaches),
+                    "{}",
+                    row.folder
+                );
             }
             assert!(table.rows.iter().any(|row| row.category == Category::PythonEnvironments));
+            assert!(table.rows.iter().any(|row| row.category == Category::TerraformCaches));
+            assert_eq!(
+                table.row(ProjectKind::Terraform, ".terraform").map(|row| row.command.as_str()),
+                Some("terraform init")
+            );
         }
 
         #[test]

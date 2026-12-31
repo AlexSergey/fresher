@@ -160,6 +160,16 @@
         },
         "path": "home/Code/shop/packages/web/node_modules",
         "trash": "in-trash"
+      },
+      {
+        "action": "remove",
+        "category": "stale-projects.terraform-caches",
+        "danger": "medium",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Code/terraform-old/.terraform",
+        "trash": "in-trash"
       }
     ],
     "leftOut": []
@@ -356,6 +366,14 @@
       "logical": 4096,
       "module": "stale-projects",
       "subject": "home/Code/tagged-data/node_modules"
+    },
+    {
+      "app": null,
+      "category": "stale-projects.terraform-caches",
+      "danger": "medium",
+      "logical": 4608,
+      "module": "stale-projects",
+      "subject": "home/Code/terraform-old/.terraform"
     }
   ],
   "map": {
@@ -397,19 +415,19 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 73728,
+            "allocated": 81920,
             "part": {
               "kind": "explained"
             }
           },
           {
-            "allocated": 307200,
+            "allocated": 344064,
             "part": {
               "kind": "your-folders"
             }
           },
           {
-            "allocated": 67168660,
+            "allocated": 67162947,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -436,7 +454,7 @@
             }
           },
           {
-            "allocated": 737756780,
+            "allocated": 737717437,
             "part": {
               "kind": "disk-own"
             }
@@ -454,11 +472,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 73728,
+        "fromCleanups": 81920,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 73728
+        "waiting": 81920
       }
     ],
     "before": []
@@ -534,6 +552,26 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/.pytest_cache/README.md"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/.terraform"
+      },
+      {
+        "kind": "file",
+        "logical_size": 512,
+        "path": "home/.Trash/.terraform/environment"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/.terraform/providers"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/.terraform/providers/provider"
       },
       {
         "kind": "dir",
@@ -1683,6 +1721,76 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Code/terraform-bare"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/terraform-bare/.terraform"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-bare/.terraform/provider"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-bare/main.tf"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/terraform-old"
+      },
+      {
+        "kind": "file",
+        "logical_size": 512,
+        "path": "home/Code/terraform-old/.terraform.lock.hcl"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-old/main.tf"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-old/terraform.tfstate"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/terraform-state"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-state/.terraform.lock.hcl"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-state/main.tf"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-state/terraform.tfstate"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Code/terraform-state/terraform.tfstate.d"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Code/terraform-state/terraform.tfstate.d/prod.tfstate"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Code/unsigned-tag"
       },
       {
@@ -1742,10 +1850,10 @@
       },
       {
         "kind": "file",
-        "logical_size": 18169,
+        "logical_size": 19624,
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 440724
+    "totalLogicalSize": 480067
   }
 }

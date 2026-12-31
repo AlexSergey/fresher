@@ -774,3 +774,119 @@ size = 512
 age = "400d"
 changed = "400d"
 fill = "data"
+
+[[dir]]
+path = "Code/terraform-bare"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-bare/.terraform"
+age = "400d"
+changed = "400d"
+
+[[file]]
+path = "Code/terraform-bare/main.tf"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-bare/.terraform/provider"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[dir]]
+path = "Code/terraform-state"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-state/terraform.tfstate.d"
+age = "400d"
+changed = "400d"
+
+[[file]]
+path = "Code/terraform-state/main.tf"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-state/.terraform.lock.hcl"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-state/terraform.tfstate"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-state/terraform.tfstate.d/terraform.tfstate"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+# A module Terraform cloned from a git repository keeps its `.git`: the whole `.terraform` is kept.
+[[dir]]
+path = "Code/terraform-git"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-git/.terraform"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-git/.terraform/modules"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-git/.terraform/modules/network"
+age = "400d"
+changed = "400d"
+
+[[dir]]
+path = "Code/terraform-git/.terraform/modules/network/.git"
+age = "400d"
+changed = "400d"
+
+[[file]]
+path = "Code/terraform-git/main.tf"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-git/.terraform.lock.hcl"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-git/.terraform/modules/network/main.tf"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"
+
+[[file]]
+path = "Code/terraform-git/.terraform/modules/network/.git/HEAD"
+size = 512
+age = "400d"
+changed = "400d"
+fill = "data"

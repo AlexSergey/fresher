@@ -877,6 +877,66 @@ category = "stale-projects.tool-caches"
 items = 1
 
 [[case]]
+name = "a .terraform folder without its lock file is never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/terraform-bare"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/terraform-bare/.terraform"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-bare/main.tf"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-bare/.terraform/provider"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
+name = "Terraform state files are never claimed"
+kind = "negative"
+[[case.dir]]
+path = "home/Code/terraform-state"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/terraform-state/terraform.tfstate.d"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-state/main.tf"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-state/.terraform.lock.hcl"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-state/terraform.tfstate"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-state/terraform.tfstate.d/prod.tfstate"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+
+[[case]]
 name = "an old Node project's packages go"
 kind = "positive"
 [[case.dir]]
@@ -1466,4 +1526,55 @@ changed = "400d"
 item = "home/Code/old-tagged/tools/.cache"
 category = "stale-projects.tool-caches"
 danger = "safe"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "an old Terraform project's .terraform goes, at Medium, and its state files stay"
+kind = "positive"
+[[case.dir]]
+path = "home/Code/terraform-old"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/terraform-old/.terraform"
+age = "400d"
+changed = "400d"
+[[case.dir]]
+path = "home/Code/terraform-old/.terraform/providers"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-old/main.tf"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-old/.terraform.lock.hcl"
+size = 512
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-old/.terraform/environment"
+size = 512
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-old/.terraform/providers/provider"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[[case.file]]
+path = "home/Code/terraform-old/terraform.tfstate"
+size = 4096
+fill = "data"
+age = "400d"
+changed = "400d"
+[case.expect]
+item = "home/Code/terraform-old/.terraform"
+category = "stale-projects.terraform-caches"
+danger = "medium"
 after-cleanup = "in-trash"

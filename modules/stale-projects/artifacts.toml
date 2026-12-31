@@ -1,10 +1,10 @@
 # The folders of projects the module may offer, one row per artifact of each kind of project.
 #
 # kind      the kind of project: node, rust, gradle, maven, python, swift-package, go, dart, dotnet, php, elixir,
-#           haskell, cmake or zig.
+#           haskell, cmake, zig or terraform.
 # folder    one of the kind's artifact folders in the core (`ProjectKind::artifacts`), beside the project's marker file
 #           (a .NET project has none: it is known by its `obj` holding `project.assets.json`).
-# category  what the folder is: dependencies, build-output, python-environments or tool-caches.
+# category  what the folder is: dependencies, build-output, python-environments, tool-caches or terraform-caches.
 # inside    a file the folder must hold, in its own listing, before it is claimed (optional).
 # command   what the reason names as the way to make the folder again; for a tool cache, the tool that reads it. It is
 #           only text: the app never runs it.
@@ -199,3 +199,9 @@ kind = "zig"
 folder = "zig-out"
 category = "build-output"
 command = "zig build"
+
+[[artifact]]
+kind = "terraform"
+folder = ".terraform"
+category = "terraform-caches"
+command = "terraform init"

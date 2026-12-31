@@ -520,7 +520,7 @@ mod negative {
         let recorded = Scan::default().run(&every_folder(&home()));
 
         assert_eq!((recorded.findings.len(), recorded.left_out.len()), (0, 0));
-        assert_eq!((recorded.in_part().len(), recorded.not_judged().len()), (5, 0), "no category is known");
+        assert_eq!((recorded.in_part().len(), recorded.not_judged().len()), (6, 0), "no category is known");
     }
 
     #[test]
