@@ -309,7 +309,7 @@ mod positive {
     }
 
     #[test]
-    fn the_shipped_table_has_its_twenty_rows_in_order_and_uses_every_category() {
+    fn the_shipped_table_has_its_twenty_one_rows_in_order_and_uses_every_category() {
         let tools = Tools::shipped().unwrap();
 
         let ids: Vec<&str> = tools.caches().iter().map(|row| row.id.as_str()).collect();
@@ -330,6 +330,7 @@ mod positive {
                 "deno-gen",
                 "poetry-cache",
                 "poetry-artifacts",
+                "bun",
                 "playwright",
                 "puppeteer",
                 "node-gyp",
@@ -374,6 +375,7 @@ mod positive {
                 ("Deno", caches, "deno/gen", None, vec!["https"], build),
                 ("Poetry", caches, "pypoetry/cache", None, vec!["repositories"], download),
                 ("Poetry", caches, "pypoetry/artifacts", Some("pypoetry"), vec!["cache"], download),
+                ("Bun", home, ".bun/install/cache", Some(".bun"), vec!["bin"], download),
                 ("Playwright", caches, "ms-playwright", None, vec![".links"], install),
                 ("Puppeteer", home, ".cache/puppeteer", None, vec!["chrome"], install),
                 ("node-gyp", caches, "node-gyp/*", None, vec!["installVersion", "include"], download),
@@ -405,7 +407,7 @@ mod positive {
     }
 
     #[test]
-    fn the_shipped_interests_are_twenty_folders_whole_then_three_sign_holders_as_items() {
+    fn the_shipped_interests_are_twenty_one_folders_whole_then_four_sign_holders_as_items() {
         let tools = Tools::shipped().unwrap();
 
         let built = tools.interests().unwrap();
@@ -438,6 +440,7 @@ mod positive {
                 (under(caches, "deno/gen"), whole, vec!["https"]),
                 (under(caches, "pypoetry/cache"), whole, vec!["repositories"]),
                 (under(caches, "pypoetry/artifacts"), whole, vec![]),
+                (under(home, ".bun/install/cache"), whole, vec![]),
                 (under(caches, "ms-playwright"), whole, vec![".links"]),
                 (under(home, ".cache/puppeteer"), whole, vec!["chrome"]),
                 (under(caches, "node-gyp/*"), whole, vec!["installVersion", "include"]),
@@ -447,6 +450,7 @@ mod positive {
                 (under(caches, "Homebrew"), item, vec!["api"]),
                 (under(home, ".cargo/registry"), item, vec!["CACHEDIR.TAG"]),
                 (under(caches, "pypoetry"), item, vec!["cache"]),
+                (under(home, ".bun"), item, vec!["bin"]),
             ]
         );
         assert!(built.interests.iter().all(|interest| interest.siblings().is_empty()));
@@ -458,10 +462,10 @@ mod positive {
 
         let built = tools.interests().unwrap();
 
-        let mut roles: Vec<Role> = (0..20).map(Role::Cache).collect();
-        roles.extend([Role::SignHolder(0), Role::SignHolder(1), Role::SignHolder(2)]);
+        let mut roles: Vec<Role> = (0..21).map(Role::Cache).collect();
+        roles.extend([Role::SignHolder(0), Role::SignHolder(1), Role::SignHolder(2), Role::SignHolder(3)]);
         assert_eq!(built.roles, roles);
-        let holders: Vec<Option<usize>> = (0..20).map(|row| built.holder_of(row)).collect();
+        let holders: Vec<Option<usize>> = (0..21).map(|row| built.holder_of(row)).collect();
         assert_eq!(
             holders,
             [
@@ -479,6 +483,7 @@ mod positive {
                 None,
                 None,
                 Some(2),
+                Some(3),
                 None,
                 None,
                 None,
@@ -487,6 +492,6 @@ mod positive {
                 None
             ]
         );
-        assert_eq!(built.holder_of(20), None);
+        assert_eq!(built.holder_of(21), None);
     }
 }

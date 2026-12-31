@@ -3,6 +3,16 @@
     "items": [
       {
         "action": "remove",
+        "category": "dev-caches.bun",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/.bun/install/cache",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.test-browsers",
         "danger": "low",
         "outcome": {
@@ -195,6 +205,14 @@
     "leftOut": []
   },
   "findings": [
+    {
+      "app": null,
+      "category": "dev-caches.bun",
+      "danger": "low",
+      "logical": 4096,
+      "module": "dev-caches",
+      "subject": "home/.bun/install/cache"
+    },
     {
       "app": null,
       "category": "dev-caches.test-browsers",
@@ -484,7 +502,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 159744,
+            "allocated": 163840,
             "part": {
               "kind": "explained"
             }
@@ -496,7 +514,7 @@
             }
           },
           {
-            "allocated": 67195700,
+            "allocated": 67203892,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -523,7 +541,7 @@
             }
           },
           {
-            "allocated": 737942732,
+            "allocated": 737930444,
             "part": {
               "kind": "disk-own"
             }
@@ -541,11 +559,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 155648,
+        "fromCleanups": 159744,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 155648
+        "waiting": 159744
       }
     ],
     "before": []
@@ -821,6 +839,21 @@
         "kind": "dir",
         "logical_size": 0,
         "path": "home/.Trash/cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/cache/example@1.0.0@@@1"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/cache/example@1.0.0@@@1/package.json"
       },
       {
         "kind": "dir",
@@ -1116,6 +1149,46 @@
         "kind": "file",
         "logical_size": 4096,
         "path": "home/.Trash/uv/sdists-v11/example/package.tar.gz"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/bin"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.bun/bin/bun"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install/global"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install/global/node_modules"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.bun/install/global/node_modules/example"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.bun/install/global/node_modules/example/package.json"
       },
       {
         "kind": "dir",
@@ -1628,6 +1701,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 254772
+    "totalLogicalSize": 267060
   }
 }

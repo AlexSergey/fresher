@@ -178,3 +178,17 @@ size = 512
 [[file]]
 path = "Library/Caches/pypoetry/artifacts-old/ab/cd/ef/x-1.0-py3-none-any.whl"
 size = 4096
+
+# Bun's folder with only what is never offered: its program (`bin/`), the packages installed for every project
+# (`install/global/`) and a `cache-old` beside the place.
+[[file]]
+path = ".bun/bin/bun"
+size = 8192
+
+[[file]]
+path = ".bun/install/global/node_modules/example/package.json"
+size = 256
+
+[[file]]
+path = ".bun/install/cache-old/example@1.0.0@@@1/package.json"
+size = 4096

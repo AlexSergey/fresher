@@ -112,7 +112,7 @@ mod positive {
     use crate::{DEMO, MY_APP, identities, left_out};
 
     /// Per finding: its identity, its category, its danger, the tool its reason names, how the tool makes it again (download, build or install), and its folder in the home.
-    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 19] = [
+    const EXPECTED: [(&str, &str, DangerLevel, &str, &str, &str); 20] = [
         ("cargo-cache/cache", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/cache"),
         ("cargo-src/src", "dev-caches.cargo", DangerLevel::Low, "Cargo", "download", ".cargo/registry/src"),
         (
@@ -162,6 +162,7 @@ mod positive {
             "download",
             "Library/Caches/pypoetry/cache",
         ),
+        ("bun/cache", "dev-caches.bun", DangerLevel::Low, "Bun", "download", ".bun/install/cache"),
         ("uv/uv", "dev-caches.uv", DangerLevel::Low, "uv", "download", ".cache/uv"),
         (
             "playwright/ms-playwright",

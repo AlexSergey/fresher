@@ -69,3 +69,15 @@ target = "../../../elsewhere/pypoetry-artifacts"
 [[file]]
 path = "elsewhere/pypoetry-artifacts/ab/cd/ef/x-1.0-py3-none-any.whl"
 size = 4096
+
+[[file]]
+path = ".bun/bin/bun"
+size = 8192
+
+[[symlink]]
+path = ".bun/install/cache"
+target = "../../elsewhere/bun-cache"
+
+[[file]]
+path = "elsewhere/bun-cache/example@1.0.0@@@1/package.json"
+size = 4096
