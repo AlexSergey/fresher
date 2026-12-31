@@ -134,3 +134,10 @@ kind = "negative"
 [[case.file]]
 path = "home/.bun/install/cache/u@1.0.0@@@1/package.json"
 size = 4096
+
+[[case]]
+name = "Composer's folder with its git clones only is not claimed"
+kind = "negative"
+[[case.file]]
+path = "home/Library/Caches/composer/vcs/https---example.com-u.git/HEAD"
+size = 4096

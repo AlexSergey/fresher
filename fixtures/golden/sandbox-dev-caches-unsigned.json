@@ -24,7 +24,7 @@
             }
           },
           {
-            "allocated": 67186965,
+            "allocated": 67191061,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -51,7 +51,7 @@
             }
           },
           {
-            "allocated": 738115307,
+            "allocated": 738111211,
             "part": {
               "kind": "disk-own"
             }
@@ -335,6 +335,26 @@
       {
         "kind": "dir",
         "logical_size": 0,
+        "path": "home/Library/Caches/composer"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/composer/vcs"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/Library/Caches/composer/vcs/https---example.com-u.git"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/Library/Caches/composer/vcs/https---example.com-u.git/HEAD"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
         "path": "home/Library/Caches/deno"
       },
       {
@@ -523,6 +543,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 82197
+    "totalLogicalSize": 86293
   }
 }

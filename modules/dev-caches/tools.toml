@@ -171,6 +171,18 @@ sign-at = ".bun"
 sign = ["bin"]
 comes-back = "download"
 
+# Checked on a real Mac with Composer 2.11.4: `~/Library/Caches/composer` held `files/` (the packages' archives), `repo/`
+# (what it read about them) and a `.htaccess`. `vcs/`, its clones of git repositories, came only once a package was
+# installed from one, so it is not part of the sign.
+[[cache]]
+id = "composer"
+category = "dev-caches.composer"
+tool = "Composer"
+folder = "app-caches"
+path = "composer"
+sign = ["files", "repo"]
+comes-back = "download"
+
 # Checked on a real Mac: `~/Library/Caches/ms-playwright` held `.links/` (files named by a hash) beside one folder
 # per browser and version (`chromium-1255`, `webkit-2388`). Offered whole: every browser version in one finding.
 [[cache]]
