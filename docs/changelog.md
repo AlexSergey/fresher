@@ -6,6 +6,11 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
 
 ## [Unreleased]
 
+### What Fresher finds
+
+- **Old Terraform caches**: the `.terraform` folder of a Terraform project you have not changed for a long time, at
+  Medium. Your state files are never offered.
+
 ## [0.5.0] - 2026-12-27
 
 ### Your disk over time

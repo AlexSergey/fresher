@@ -1921,6 +1921,54 @@
         }
       },
       {
+        "category": "stale-projects.terraform-caches",
+        "danger": "medium",
+        "key": {
+          "identity": "terraform-caches/Code/terraform-old/.terraform",
+          "module": "stale-projects"
+        },
+        "reason": {
+          "args": {
+            "command": {
+              "kind": "text",
+              "value": "terraform init"
+            },
+            "date": {
+              "kind": "date",
+              "value": 1732665600
+            }
+          },
+          "key": "stale-projects.reason.terraform-caches"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Code/terraform-old/.terraform"
+        },
+        "sizes": {
+          "allocated": 16384,
+          "completeness": "complete",
+          "logical": 9216,
+          "reclaimable": 16384
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Code/terraform-old/.terraform"
+        },
+        "title": {
+          "args": {
+            "folder": {
+              "kind": "text",
+              "value": ".terraform"
+            },
+            "project": {
+              "kind": "text",
+              "value": "terraform-old"
+            }
+          },
+          "key": "stale-projects.title"
+        }
+      },
+      {
         "category": "stale-projects.tool-caches",
         "danger": "safe",
         "key": {

@@ -3,7 +3,8 @@
 //! It offers the installed packages (`node_modules`, `vendor`, `deps`, `.tox`, `.nox`), the build output (`target`,
 //! `build`, `.gradle`, `.cxx`, `.build`, `.dart_tool`, `obj`, `bin`, `_build`, `dist-newstyle`, `.stack-work`,
 //! `cmake-build-*`, `zig-out`) and the Python environments (`.venv`, `venv`) of Node, Rust, Gradle, Maven, Python,
-//! Swift package, Dart, .NET, PHP, Elixir, Haskell, `CMake` and Zig projects nothing in which changed for a long time;
+//! Swift package, Dart, .NET, PHP, Elixir, Haskell, `CMake`, Zig and Terraform projects nothing in which changed for a
+//! long time;
 //! their tool caches (`.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `.zig-cache` and a folder named like a cache that
 //! a tool tagged with `CACHEDIR.TAG`); and Rust's build cache, which only makes the next build faster. It never offers
 //! source, the project folder, `.git`, a folder holding a `.git`, or framework output (`dist`, `.next` and the like,
@@ -381,6 +382,7 @@ mod built {
                     ".pytest_cache",
                     ".ruff_cache",
                     ".stack-work",
+                    ".terraform",
                     ".tox",
                     ".venv",
                     ".zig-cache",
@@ -430,7 +432,7 @@ mod built {
 
             let categories = module.descriptor().categories();
 
-            assert_eq!(categories.len(), 5);
+            assert_eq!(categories.len(), 6);
             assert!(categories.iter().all(|category| category.needs().is_empty()));
         }
 

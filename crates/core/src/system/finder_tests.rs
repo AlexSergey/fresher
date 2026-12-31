@@ -524,7 +524,7 @@ mod positive {
             ProjectKind::ALL.iter().flat_map(|kind| kind.artifacts().iter()).collect();
 
         assert!(interests.iter().all(|interest| interest.claim() == Claim::Item));
-        assert_eq!(artifacts.len(), 27);
+        assert_eq!(artifacts.len(), 28);
         assert_eq!(interests.len(), markers + 1 + artifacts.len() + 2 + 1);
         assert_eq!(interests[markers].pattern(), &Pattern::MarkerFile("project.assets.json".into()));
         let names: Vec<_> =

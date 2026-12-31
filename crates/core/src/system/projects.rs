@@ -21,11 +21,12 @@ pub enum ProjectKind {
     Haskell,
     CMake,
     Zig,
+    Terraform,
 }
 
 impl ProjectKind {
     /// Every kind, in a fixed order.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Node,
         Self::Rust,
         Self::Gradle,
@@ -40,6 +41,7 @@ impl ProjectKind {
         Self::Haskell,
         Self::CMake,
         Self::Zig,
+        Self::Terraform,
     ];
 
     /// The file names that make a folder a project of this kind; none for a kind known only by its inner marker.
@@ -59,6 +61,7 @@ impl ProjectKind {
             Self::Haskell => &["cabal.project", "stack.yaml"],
             Self::CMake => &["CMakeLists.txt"],
             Self::Zig => &["build.zig"],
+            Self::Terraform => &[".terraform.lock.hcl"],
         }
     }
 
@@ -84,6 +87,7 @@ impl ProjectKind {
                 "cmake-build-minsizerel",
             ],
             Self::Zig => &[".zig-cache", "zig-out"],
+            Self::Terraform => &[".terraform"],
         }
     }
 
@@ -105,7 +109,8 @@ impl ProjectKind {
             | Self::Elixir
             | Self::Haskell
             | Self::CMake
-            | Self::Zig => &[],
+            | Self::Zig
+            | Self::Terraform => &[],
         }
     }
 
@@ -269,6 +274,7 @@ mod tests {
             assert_eq!(ProjectKind::of_marker("cabal.project"), Some(ProjectKind::Haskell));
             assert_eq!(ProjectKind::of_marker("CMakeLists.txt"), Some(ProjectKind::CMake));
             assert_eq!(ProjectKind::of_marker("build.zig"), Some(ProjectKind::Zig));
+            assert_eq!(ProjectKind::of_marker(".terraform.lock.hcl"), Some(ProjectKind::Terraform));
             assert_eq!(ProjectKind::of_marker("project.assets.json"), None);
         }
 
@@ -294,7 +300,8 @@ mod tests {
                 ]
             );
             assert_eq!(ProjectKind::Zig.artifacts(), [".zig-cache", "zig-out"]);
-            assert_eq!(ProjectKind::ALL.len(), 14);
+            assert_eq!(ProjectKind::Terraform.artifacts(), [".terraform"]);
+            assert_eq!(ProjectKind::ALL.len(), 15);
         }
     }
 }

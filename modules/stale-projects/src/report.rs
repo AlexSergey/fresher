@@ -20,6 +20,7 @@ pub(crate) struct Categories {
     python_environments: CategoryDescriptor,
     rust_build_cache: CategoryDescriptor,
     tool_caches: CategoryDescriptor,
+    terraform_caches: CategoryDescriptor,
 }
 
 impl Categories {
@@ -31,6 +32,7 @@ impl Categories {
             python_environments: make(Category::PythonEnvironments)?,
             rust_build_cache: make(Category::RustBuildCache)?,
             tool_caches: make(Category::ToolCaches)?,
+            terraform_caches: make(Category::TerraformCaches)?,
         })
     }
 
@@ -41,6 +43,7 @@ impl Categories {
             Category::PythonEnvironments => &self.python_environments,
             Category::RustBuildCache => &self.rust_build_cache,
             Category::ToolCaches => &self.tool_caches,
+            Category::TerraformCaches => &self.terraform_caches,
         }
     }
 }
@@ -76,6 +79,7 @@ struct ReasonKeys {
     python_environments: TextKey,
     rust_build_cache: TextKey,
     tool_caches: TextKey,
+    terraform_caches: TextKey,
 }
 
 impl ReasonKeys {
@@ -87,6 +91,7 @@ impl ReasonKeys {
             python_environments: key(Category::PythonEnvironments)?,
             rust_build_cache: key(Category::RustBuildCache)?,
             tool_caches: key(Category::ToolCaches)?,
+            terraform_caches: key(Category::TerraformCaches)?,
         })
     }
 
@@ -97,6 +102,7 @@ impl ReasonKeys {
             Category::PythonEnvironments => &self.python_environments,
             Category::RustBuildCache => &self.rust_build_cache,
             Category::ToolCaches => &self.tool_caches,
+            Category::TerraformCaches => &self.terraform_caches,
         }
     }
 }
