@@ -133,6 +133,7 @@ fn every_cache() -> Vec<Match> {
         holder("poetry-artifacts", "Library/Caches/pypoetry", &["cache"]),
         cache("bun", &[]),
         holder("bun", ".bun", &["bin"]),
+        cache("composer", &["files", "repo"]),
         cache("go-build", &["README", "trim.txt"]),
         cache("xcode-derived-data", &["info.plist"]),
     ]
@@ -282,6 +283,10 @@ mod negative {
             cache("poetry-cache", &[]),
             cache("poetry-cache", &["virtualenvs"]),
             Match { kind: EntryKind::Symlink, ..cache("poetry-cache", &["repositories"]) },
+            cache("composer", &[]),
+            cache("composer", &["files"]),
+            cache("composer", &["repo", "vcs"]),
+            Match { kind: EntryKind::Symlink, ..cache("composer", &["files", "repo"]) },
             cache("gradle", &[]),
             Match { marker: Some(MarkerCheck::Invalid), ..cache("gradle", &["CACHEDIR.TAG"]) },
             cache("go-build", &["README"]),
@@ -383,7 +388,7 @@ mod positive {
     }
 
     #[test]
-    fn the_descriptor_names_the_module_its_group_and_its_sixteen_categories_in_order() {
+    fn the_descriptor_names_the_module_its_group_and_its_seventeen_categories_in_order() {
         let module = DevCachesModule::new().unwrap();
 
         let descriptor = module.descriptor();
@@ -405,6 +410,7 @@ mod positive {
                 ("dev-caches.deno", DangerLevel::Low),
                 ("dev-caches.poetry", DangerLevel::Low),
                 ("dev-caches.bun", DangerLevel::Low),
+                ("dev-caches.composer", DangerLevel::Low),
                 ("dev-caches.test-browsers", DangerLevel::Low),
                 ("dev-caches.node-gyp", DangerLevel::Low),
                 ("dev-caches.typescript", DangerLevel::Low),
@@ -433,13 +439,13 @@ mod positive {
     }
 
     #[test]
-    fn the_module_asks_for_the_tables_twenty_five_interests() {
+    fn the_module_asks_for_the_tables_twenty_six_interests() {
         let module = DevCachesModule::new().unwrap();
 
         let shipped = crate::tools::Tools::shipped().unwrap().interests().unwrap();
 
         assert_eq!(module.interests(), shipped.interests.as_slice());
-        assert_eq!(module.interests().len(), 25);
+        assert_eq!(module.interests().len(), 26);
     }
 
     #[test]
@@ -465,6 +471,7 @@ mod positive {
                 ("cocoapods/CocoaPods", "dev-caches.cocoapods", DangerLevel::Low),
                 ("homebrew/downloads", "dev-caches.homebrew", DangerLevel::Low),
                 ("yarn/Yarn", "dev-caches.yarn", DangerLevel::Low),
+                ("composer/composer", "dev-caches.composer", DangerLevel::Low),
                 ("deno-gen/gen", "dev-caches.deno", DangerLevel::Low),
                 ("deno-npm/npm", "dev-caches.deno", DangerLevel::Low),
                 ("deno-remote/remote", "dev-caches.deno", DangerLevel::Low),
@@ -581,7 +588,7 @@ mod positive {
         let backward = Scan::new().run(&matches);
 
         assert_eq!(forward, backward);
-        assert_eq!(forward.findings.len(), 17);
+        assert_eq!(forward.findings.len(), 18);
         assert_eq!(forward.left_out.len(), 1);
     }
 

@@ -331,6 +331,7 @@ mod positive {
                 "poetry-cache",
                 "poetry-artifacts",
                 "bun",
+                "composer",
                 "playwright",
                 "puppeteer",
                 "node-gyp",
@@ -376,6 +377,7 @@ mod positive {
                 ("Poetry", caches, "pypoetry/cache", None, vec!["repositories"], download),
                 ("Poetry", caches, "pypoetry/artifacts", Some("pypoetry"), vec!["cache"], download),
                 ("Bun", home, ".bun/install/cache", Some(".bun"), vec!["bin"], download),
+                ("Composer", caches, "composer", None, vec!["files", "repo"], download),
                 ("Playwright", caches, "ms-playwright", None, vec![".links"], install),
                 ("Puppeteer", home, ".cache/puppeteer", None, vec!["chrome"], install),
                 ("node-gyp", caches, "node-gyp/*", None, vec!["installVersion", "include"], download),
@@ -407,7 +409,7 @@ mod positive {
     }
 
     #[test]
-    fn the_shipped_interests_are_twenty_one_folders_whole_then_four_sign_holders_as_items() {
+    fn the_shipped_interests_are_twenty_two_folders_whole_then_four_sign_holders_as_items() {
         let tools = Tools::shipped().unwrap();
 
         let built = tools.interests().unwrap();
@@ -441,6 +443,7 @@ mod positive {
                 (under(caches, "pypoetry/cache"), whole, vec!["repositories"]),
                 (under(caches, "pypoetry/artifacts"), whole, vec![]),
                 (under(home, ".bun/install/cache"), whole, vec![]),
+                (under(caches, "composer"), whole, vec!["files", "repo"]),
                 (under(caches, "ms-playwright"), whole, vec![".links"]),
                 (under(home, ".cache/puppeteer"), whole, vec!["chrome"]),
                 (under(caches, "node-gyp/*"), whole, vec!["installVersion", "include"]),
@@ -462,10 +465,10 @@ mod positive {
 
         let built = tools.interests().unwrap();
 
-        let mut roles: Vec<Role> = (0..21).map(Role::Cache).collect();
+        let mut roles: Vec<Role> = (0..22).map(Role::Cache).collect();
         roles.extend([Role::SignHolder(0), Role::SignHolder(1), Role::SignHolder(2), Role::SignHolder(3)]);
         assert_eq!(built.roles, roles);
-        let holders: Vec<Option<usize>> = (0..21).map(|row| built.holder_of(row)).collect();
+        let holders: Vec<Option<usize>> = (0..22).map(|row| built.holder_of(row)).collect();
         assert_eq!(
             holders,
             [
@@ -489,9 +492,10 @@ mod positive {
                 None,
                 None,
                 None,
+                None,
                 None
             ]
         );
-        assert_eq!(built.holder_of(21), None);
+        assert_eq!(built.holder_of(22), None);
     }
 }

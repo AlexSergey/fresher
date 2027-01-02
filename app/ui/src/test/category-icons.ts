@@ -19,6 +19,7 @@ const ICONS: Readonly<Record<string, CategoryIcon>> = {
   'dev-caches.bun': 'download',
   'dev-caches.cargo': 'download',
   'dev-caches.cocoapods': 'download',
+  'dev-caches.composer': 'download',
   'dev-caches.deno': 'download',
   'dev-caches.go-build': 'build',
   'dev-caches.gradle': 'build',

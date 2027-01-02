@@ -93,6 +93,16 @@
       },
       {
         "action": "remove",
+        "category": "dev-caches.composer",
+        "danger": "low",
+        "outcome": {
+          "kind": "moved"
+        },
+        "path": "home/Library/Caches/composer",
+        "trash": "in-trash"
+      },
+      {
+        "action": "remove",
         "category": "dev-caches.deno",
         "danger": "low",
         "outcome": {
@@ -284,6 +294,14 @@
       "logical": 512,
       "module": "dev-caches",
       "subject": "home/Library/Caches/Yarn"
+    },
+    {
+      "app": null,
+      "category": "dev-caches.composer",
+      "danger": "low",
+      "logical": 4608,
+      "module": "dev-caches",
+      "subject": "home/Library/Caches/composer"
     },
     {
       "app": null,
@@ -502,7 +520,7 @@
         "name": "Sandbox",
         "parts": [
           {
-            "allocated": 163840,
+            "allocated": 172032,
             "part": {
               "kind": "explained"
             }
@@ -514,7 +532,7 @@
             }
           },
           {
-            "allocated": 67203892,
+            "allocated": 67208500,
             "part": {
               "kind": "remainder",
               "outsideScan": true,
@@ -541,7 +559,7 @@
             }
           },
           {
-            "allocated": 737930444,
+            "allocated": 737917644,
             "part": {
               "kind": "disk-own"
             }
@@ -559,11 +577,11 @@
   "trash": {
     "after": [
       {
-        "fromCleanups": 159744,
+        "fromCleanups": 167936,
         "goneBy": null,
         "index": 0,
         "volume": "Sandbox",
-        "waiting": 159744
+        "waiting": 167936
       }
     ],
     "before": []
@@ -929,6 +947,46 @@
         "kind": "file",
         "logical_size": 17,
         "path": "home/.Trash/caches/modules-2/modules-2.lock"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer/files"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer/files/example"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer/files/example/demo"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.Trash/composer/files/example/demo/0123456789abcdef.zip"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer/repo"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.Trash/composer/repo/https---repo.packagist.org"
+      },
+      {
+        "kind": "file",
+        "logical_size": 512,
+        "path": "home/.Trash/composer/repo/https---repo.packagist.org/packages.json"
       },
       {
         "kind": "dir",
@@ -1304,6 +1362,31 @@
         "kind": "file",
         "logical_size": 1024,
         "path": "home/.cargo/registry/src/index.crates.io-x/a-1.0/src/lib.rs"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.composer"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.composer/auth.json"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.composer/vendor"
+      },
+      {
+        "kind": "dir",
+        "logical_size": 0,
+        "path": "home/.composer/vendor/bin"
+      },
+      {
+        "kind": "file",
+        "logical_size": 4096,
+        "path": "home/.composer/vendor/bin/example"
       },
       {
         "kind": "dir",
@@ -1701,6 +1784,6 @@
         "path": "world.toml"
       }
     ],
-    "totalLogicalSize": 267060
+    "totalLogicalSize": 279860
   }
 }

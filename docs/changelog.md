@@ -12,6 +12,8 @@ versioning; until 1.0.0 a minor version may change how the app behaves. How a re
   project are never offered.
 - **Old Terraform caches**: the `.terraform` folder of a Terraform project you have not changed for a long time, at
   Medium. Your state files are never offered.
+- **Composer's download cache**: the PHP packages Composer downloaded and what it read about them. Composer's settings,
+  your credentials and the programs you installed with it are never offered.
 
 ## [0.5.0] - 2026-12-27
 

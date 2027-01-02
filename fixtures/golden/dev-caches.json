@@ -142,6 +142,41 @@
         }
       },
       {
+        "category": "dev-caches.composer",
+        "danger": "low",
+        "key": {
+          "identity": "composer/composer",
+          "module": "dev-caches"
+        },
+        "reason": {
+          "args": {
+            "tool": {
+              "kind": "text",
+              "value": "Composer"
+            }
+          },
+          "key": "dev-caches.finding.reason-download"
+        },
+        "removal": {
+          "kind": "move-to-trash",
+          "value": "Library/Caches/composer"
+        },
+        "sizes": {
+          "allocated": 0,
+          "completeness": "complete",
+          "logical": 4672,
+          "reclaimable": 0
+        },
+        "subject": {
+          "kind": "path",
+          "value": "Library/Caches/composer"
+        },
+        "title": {
+          "args": {},
+          "key": "dev-caches.title.composer"
+        }
+      },
+      {
         "category": "dev-caches.deno",
         "danger": "low",
         "key": {

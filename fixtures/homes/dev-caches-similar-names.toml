@@ -192,3 +192,29 @@ size = 256
 [[file]]
 path = ".bun/install/cache-old/example@1.0.0@@@1/package.json"
 size = 4096
+
+# Composer's own folder, never offered: the programs installed for every project (`vendor/`), its settings and
+# credentials, and the cache of an old version; and a `composer-old` holding the sign.
+[[file]]
+path = ".composer/vendor/bin/example"
+size = 512
+
+[[file]]
+path = ".composer/auth.json"
+size = 128
+
+[[file]]
+path = ".composer/cache/files/example/demo/x.zip"
+size = 4096
+
+[[file]]
+path = ".composer/cache/repo/https---repo.packagist.org/packages.json"
+size = 512
+
+[[file]]
+path = "Library/Caches/composer-old/files/example/demo/x.zip"
+size = 4096
+
+[[file]]
+path = "Library/Caches/composer-old/repo/https---repo.packagist.org/packages.json"
+size = 512

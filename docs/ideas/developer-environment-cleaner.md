@@ -34,7 +34,7 @@ Open questions:
 and archives, in the module `xcode`. **Deferred:** the simulator devices and runtimes
 ([why](../deferred/xcode-simulator-devices.md)). **Built by plan [032](../plans/032-docker/readme.md)**
 (2026-11-22) as a description: the four parts with their commands and the disk file's figures; the app never cleans Docker.
-**Still an idea:** simulator runtimes, VS Code, pnpm's store, Maven's repository, Cargo's git caches and index, derived data's module cache, Composer's cache.
+**Still an idea:** simulator runtimes, VS Code, pnpm's store, Maven's repository, Cargo's git caches and index, derived data's module cache.
 
 **Composer's cache** (added 2026-12-03, from a reader of the launch article): the download cache of PHP's package
 manager grows large for a developer who moves between many Laravel projects. Facts to check on a Mac: where it lives
@@ -42,5 +42,5 @@ manager grows large for a developer who moves between many Laravel projects. Fac
 whether the module `app-caches` already counts it under `~/Library/Caches`. A project's `vendor` folder is
 [`more-project-kinds.md`](./more-project-kinds.md).
 
-Composer's cache is not on the developer's Mac, so plan 055 did not build it: deferred with the other tools ([more
-tools' caches](../deferred/dev-caches-more-tools.md)); still an idea.
+Composer's cache was not on the developer's Mac, so plan 055 did not build it. **Built since** as `dev-caches.composer`:
+its current place only, which `app-caches` does not count (`composer` is no bundle id).

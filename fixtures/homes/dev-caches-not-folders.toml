@@ -81,3 +81,15 @@ target = "../../elsewhere/bun-cache"
 [[file]]
 path = "elsewhere/bun-cache/example@1.0.0@@@1/package.json"
 size = 4096
+
+[[symlink]]
+path = "Library/Caches/composer"
+target = "../../elsewhere/composer"
+
+[[file]]
+path = "elsewhere/composer/files/example/demo/x.zip"
+size = 4096
+
+[[file]]
+path = "elsewhere/composer/repo/https---repo.packagist.org/packages.json"
+size = 512

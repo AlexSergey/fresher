@@ -201,6 +201,16 @@ size = 4096
 path = "home/.bun/install/global/node_modules/example/package.json"
 size = 4096
 
+[[case]]
+name = "Composer's own folder, its programs and credentials, is never claimed"
+kind = "negative"
+[[case.file]]
+path = "home/.composer/vendor/bin/example"
+size = 4096
+[[case.file]]
+path = "home/.composer/auth.json"
+size = 4096
+
 # Then the positive cases: each cache is offered in its category, goes to the Trash, and the rest stays.
 
 [[case]]
@@ -533,5 +543,22 @@ fill = "data"
 [case.expect]
 item = "home/.bun/install/cache"
 category = "dev-caches.bun"
+danger = "low"
+after-cleanup = "in-trash"
+
+[[case]]
+name = "Composer's download cache goes"
+kind = "positive"
+[[case.file]]
+path = "home/Library/Caches/composer/files/example/demo/0123456789abcdef.zip"
+size = 4096
+fill = "data"
+[[case.file]]
+path = "home/Library/Caches/composer/repo/https---repo.packagist.org/packages.json"
+size = 512
+fill = "data"
+[case.expect]
+item = "home/Library/Caches/composer"
+category = "dev-caches.composer"
 danger = "low"
 after-cleanup = "in-trash"
