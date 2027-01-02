@@ -341,7 +341,7 @@ cleanups of a hundred items through the real journal.
   OrbStack insight with its four parts and three commands, and a stopped Docker Desktop with the disk file's figures,
   texts read from the module's `en.json`); the e2e mock plays it (`SCRIPTS.docker`, `dockerHeld` for a scan held after
   the module finished, `dockerStopped`) on the section "Described, not cleaned", the insight screen with Copy (the
-  clipboard read only in chromium; both engines check the status line), the visual baselines and axe; Review is
+  clipboard read only in Chromium, `e2e/clipboard.spec.ts`; WebKit checks the status line), the visual baselines and axe; Review is
   unaffected.
 - `src/test/trash-view.ts` holds the samples of the Trash view (a line with a share, a dated one, one not measured, two
   Trashes); the e2e mock plays them (`SCRIPTS.trash`, `trashDated`, `trashCleaning`, `trashNotMeasured`, `trashTwo`,
@@ -371,8 +371,10 @@ cleanups of a hundred items through the real journal.
   of those, no insight part at High, and the Apps mock's `withheld` world (no Everything choice, no item at High on a
   page, no part at High in a row nor its bytes). Its known limit: it does not touch the cleanup and Largest parts of a
   script, so a spec that cleans or picks under `withheld` must state only what a withholding core would answer.
-  Screenshots in `app/ui/e2e/screenshots/`, per browser. WebKit is the
-  reference engine (the app runs in WebKit on macOS); Chromium runs too. The suite runs on `npm run build:e2e` (the
+  Screenshots in `app/ui/e2e/screenshots/`. The suite runs in WebKit, the engine the app has on macOS; Chromium runs
+  only `clipboard.spec.ts`, since WebKit does not grant reading the clipboard (until 2027-01-02 it ran every spec: almost
+  half the time, for an engine the app never has). A run takes four workers, so the Mac stays usable; `--workers` changes
+  it. The suite runs on `npm run build:e2e` (the
   app and the gallery in `dist-e2e/`), served with the app's production CSP; every spec checks that the policy
   refused nothing. The screenshots are compared only on the developer's Mac, by hand (`npm run test:e2e:ui`; no git hook
   runs the suite): the CI runner has another macOS version, which draws text a few pixels differently, so CI runs the
@@ -450,7 +452,7 @@ cleanups of a hundred items through the real journal.
   the number, and a number typed outside its limits is refused and the slider does not move.
 - **The gallery** (`app/ui/gallery.html`, `src/gallery/`): every component in every state, each `*.stories.tsx`
   found by `import.meta.glob`; built only by `build:e2e`, never into the app's `dist/`. `gallery.spec.ts` photographs
-  every story in WebKit; `visual.spec.ts` photographs every screen in each of its states in WebKit and Chromium.
+  every story in WebKit; `visual.spec.ts` photographs every screen in each of its states, in WebKit too.
 - **Motion is off in the visual tests**: `e2e/support/motion.ts` sets `data-motion="off"` before the app runs (every
   duration 0, every loop at its first frame), so a screenshot is the same on every run. `motion.spec.ts` checks the
   system's "Reduce motion" and full motion in the engines.
@@ -462,7 +464,8 @@ cleanups of a hundred items through the real journal.
   only semantic tokens and write no radius in pixels), the motion tokens' mirror (`src/design/tokens/motion.test.ts`: `motion.css` and `motion.ts` agree);
   the import boundaries are ESLint's ([`architecture/`](./architecture/README.md), "UI").
 - **Accessibility**: `axe.spec.ts` (every screen state and every story, no WCAG 2.0/2.1 A or AA violation; its one
-  exemption is written in the spec), `keyboard.spec.ts` (every focus stop reached by Tab with a visible ring, a
+  exemption is written in the spec; the checker runs in its legacy mode, which skips only frames of another origin: the
+  app has none, and a check is several times faster), `keyboard.spec.ts` (every focus stop reached by Tab with a visible ring, a
   control answers its key, a dialog keeps and returns the focus, a screen change never drops it), `contrast.spec.ts`
   (under `prefers-contrast: more` no glow and no noise, stronger borders), `zoom.spec.ts` (125 % and 150 %: nothing
   cut or overlapping). VoiceOver and the real window's materials are checked by hand.

@@ -40,7 +40,7 @@ import {
   unfold,
 } from './support/suggestions';
 
-// Every screen in each of its states, motion off, in WebKit and Chromium.
+// Every screen in each of its states, motion off, in WebKit.
 
 // An ignored path under the mocked home, longer than any row.
 const IGNORED_LONG_PATH =
@@ -53,11 +53,13 @@ const open = async (page: Page, script: CoreScript): Promise<void> => {
   await expect(scanButton(page)).toBeVisible();
 };
 
-// Scans and waits for the overview the core answers at the end and the disk card's sizes after it.
+// Scans and waits for the overview the core answers at the end and the disk card's sizes after it, then for the
+// tiles: the store may ask for them again up to 250 ms after the scan's end, with an empty screen until then.
 const scan = async (page: Page): Promise<void> => {
   await scanButton(page).click();
   await scanFinished(page);
   await expect(page.getByText('can be freed', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-card]').first()).toBeVisible();
 };
 
 const go = async (page: Page, nav: RegExp | string, heading: string): Promise<void> => {

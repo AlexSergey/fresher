@@ -3508,22 +3508,6 @@ test.describe('positive cases', () => {
     await expect(described(page).getByRole('button', { name: 'Details' })).toBeFocused();
   });
 
-  test('Copy puts the command line on the clipboard and says Copied', async ({ browserName, context, page }) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- WebKit does not grant reading the clipboard; the next test covers it
-    test.skip(browserName !== 'chromium');
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await openDocker(page);
-    await openInsight(page, 'OrbStack');
-    const part = insightScreen(page)
-      .getByRole('listitem')
-      .filter({ hasText: dk('part.build-cache.label') });
-
-    await part.getByRole('button', { name: 'Copy' }).click();
-
-    await expect(part).toContainText('Copied.');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COPIED_LINE);
-  });
-
   test('Copy says Copied or that it could not copy, and the line stays selectable', async ({ page }) => {
     await openDocker(page);
     await openInsight(page, 'OrbStack');

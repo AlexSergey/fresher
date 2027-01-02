@@ -413,8 +413,6 @@ beyond the one read.
       sandbox's Trash in the banner and the result.
 - [ ] On a category's Details, walk the boxes of 028/02/02 "By the user": the row's menu, the focus after an ignore,
       the keyboard path, Restore from Settings, Review without the item.
-- [ ] Known flaky in the autotests, not a defect of the app: the chromium screenshot
-      `category-details-app-leftovers-chosen` fails now and then in the full run and passes alone.
 
 ### 1.20 The largest files ([035/05/01](./plans/035-large-files/05-finish/01-docs-and-conclusions.md))
 

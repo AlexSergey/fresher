@@ -46,7 +46,9 @@ const inactive = (page: Page, selector: string): Promise<boolean> =>
 
 // The violations of the page (or of `include`), each with the selectors of the elements it concerns.
 const violations = async (page: Page, include?: string): Promise<readonly Violation[]> => {
-  const builder = new AxeBuilder({ page }).withTags(WCAG_21_AA);
+  // The legacy mode skips only frames of another origin, and the app has none. Without it every check opens one more
+  // page to put the frames' results together, which takes several times longer than the check itself.
+  const builder = new AxeBuilder({ page }).withTags(WCAG_21_AA).setLegacyMode();
   const results = await (include === undefined ? builder : builder.include(include)).analyze();
   const found: Violation[] = [];
 

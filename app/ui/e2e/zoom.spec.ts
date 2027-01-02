@@ -67,32 +67,23 @@ for (const zoom of [125, 150]) {
       viewport: { height: Math.round(WINDOW.height / scale), width: Math.round(WINDOW.width / scale) },
     });
 
-    // Only the reference engine is photographed; both engines are checked. The policy is checked first: a screenshot
-    // adds a style of its own.
-    const photograph = async (page: Page, browserName: string, name: string): Promise<void> => {
+    // The policy is checked first: a screenshot adds a style of its own.
+    const photograph = async (page: Page, name: string): Promise<void> => {
       await expectNoCspViolation(page);
-      if (browserName === 'webkit') {
-        await expect(page).toHaveScreenshot(`${name}-${String(zoom)}.png`);
-      }
+      await expect(page).toHaveScreenshot(`${name}-${String(zoom)}.png`);
     };
 
     test.describe('negative cases', () => {
-      test('the Scan screen cuts no text, breaks no number and does not scroll sideways', async ({
-        browserName,
-        page,
-      }) => {
+      test('the Scan screen cuts no text, breaks no number and does not scroll sideways', async ({ page }) => {
         await scanned(page);
 
         expect(await cutText(page)).toStrictEqual([]);
         expect(await brokenNumbers(page)).toStrictEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
-        await photograph(page, browserName, 'scan');
+        await photograph(page, 'scan');
       });
 
-      test("a category's details cut no text, break no number and do not scroll sideways", async ({
-        browserName,
-        page,
-      }) => {
+      test("a category's details cut no text, break no number and do not scroll sideways", async ({ page }) => {
         await scanned(page);
         await openDetails(page, 'Example caches');
         await page.getByRole('checkbox', { name: 'Select Example: browser-cache' }).check();
@@ -101,10 +92,10 @@ for (const zoom of [125, 150]) {
         expect(await cutText(page)).toStrictEqual([]);
         expect(await brokenNumbers(page)).toStrictEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
-        await photograph(page, browserName, 'category-details');
+        await photograph(page, 'category-details');
       });
 
-      test('the cleanups cut no text, break no number and do not scroll sideways', async ({ browserName, page }) => {
+      test('the cleanups cut no text, break no number and do not scroll sideways', async ({ page }) => {
         await mockCore(page, SCRIPTS.cleaning);
         await page.goto('/');
         await page.getByRole('button', { name: 'History' }).click();
@@ -114,27 +105,27 @@ for (const zoom of [125, 150]) {
         expect(await cutText(page)).toStrictEqual([]);
         expect(await brokenNumbers(page)).toStrictEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
-        await photograph(page, browserName, 'cleanups');
+        await photograph(page, 'cleanups');
       });
 
-      test('the confirmation with an item left out cuts no text', async ({ browserName, page }) => {
+      test('the confirmation with an item left out cuts no text', async ({ page }) => {
         await page.goto('/gallery.html#/ConfirmDialog/left-out');
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
         expect(await cutText(page)).toStrictEqual([]);
         expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-        await photograph(page, browserName, 'confirmation-left-out');
+        await photograph(page, 'confirmation-left-out');
       });
 
-      test('the confirmation cuts no text and does not scroll sideways', async ({ browserName, page }) => {
+      test('the confirmation cuts no text and does not scroll sideways', async ({ page }) => {
         await page.goto('/gallery.html#/ConfirmDialog/trash');
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
         expect(await cutText(page)).toStrictEqual([]);
         expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-        await photograph(page, browserName, 'confirmation');
+        await photograph(page, 'confirmation');
       });
     });
   });

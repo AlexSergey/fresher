@@ -895,7 +895,6 @@ test.describe('positive cases', () => {
 
   for (let part = 0; part < PARTS; part += 1) {
     test(`every story, part ${String(part + 1)}: Tab reaches each focus stop, its ring shows and a control answers its key`, async ({
-      browserName,
       page,
     }) => {
       test.setTimeout(240_000);
@@ -943,7 +942,7 @@ test.describe('positive cases', () => {
             if (!(await ringShows(page, stop))) {
               noRing.push(index);
             }
-            if (browserName === 'webkit' && !photographed.has(component)) {
+            if (!photographed.has(component)) {
               photographed.add(component);
               await expect.soft(page).toHaveScreenshot([component, 'focus.png'], { clip: await aroundFocus(stop) });
             }
