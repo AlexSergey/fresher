@@ -22,6 +22,38 @@ env:
   NEXTEST_PROFILE: ci
 
 jobs:
+  # Whether anything but documents changed (scripts/ci-scope.ts): if not, the e2e suites and the app bundle are left out.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # A pull request is compared with its base. A push is compared with the branch's last green run, not with the
+      # commit before it: a push cancels the run before it, whose code would otherwise never be tested.
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git rev-parse HEAD^1)"
+          else
+            base="$(gh run list --workflow ci.yml --branch "$GITHUB_REF_NAME" --event push --status success \
+              --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          fi
+          node scripts/ci-scope.ts "$base" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -89,20 +121,11 @@ jobs:
             target/**/nextest/ci/junit.xml
           retention-days: 14
 
-  # The UI e2e suite is split by browser into two parallel jobs: on one runner it outgrew 30 minutes (901 tests, the
-  # runner's 3 cores give Playwright one worker).
   e2e:
-    needs: test
+    needs: [scope, test]
+    if: ${{ needs.scope.outputs.code == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - browser: webkit
-            projects: --project gallery --project webkit
-          - browser: chromium
-            projects: --project chromium
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,24 +135,15 @@ jobs:
         with:
           tool: cargo-nextest@0.9.155
       - name: Install the Playwright browsers
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: npm exec --workspace app/ui -- playwright install "$BROWSER"
-      # The screenshots are compared on the developer's Mac only (pre-push, docs/testing.md): the runner's macOS draws
+        run: npm exec --workspace app/ui -- playwright install webkit chromium
+      - run: npm run test:e2e:core
+      # The screenshots are compared on the developer's Mac only (by hand, docs/testing.md): the runner's macOS draws
       # text a few pixels differently from the one the baselines were taken on.
-      # The core's e2e suite does not depend on the browser: it runs once, in the WebKit job.
-      - if: ${{ matrix.browser == 'webkit' }}
-        run: npm run test:e2e:core
-      - name: Run the UI e2e tests
-        env:
-          PROJECTS: ${{ matrix.projects }}
-        run: |
-          read -ra projects <<< "$PROJECTS"
-          npm exec --workspace app/ui -- playwright test "${projects[@]}" --workers 2 --ignore-snapshots
+      - run: npm run test:e2e --workspace app/ui -- --workers 2 --ignore-snapshots
       - if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report
           path: |
             playwright-report/
             test-results/

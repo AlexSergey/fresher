@@ -154,7 +154,8 @@ their timings depend on the machine and its load. The deterministic bars of the 
 the cache's cap, the data folder's footprint) are tests and run in the hook; see
 [`testing.md`](./testing.md#performance).
 
-CI (GitHub Actions) runs the same on every pull request and on `main`, release commits included: a tag is never the
+CI (GitHub Actions) runs the same on every pull request and on `main`, release commits included (a change of documents
+alone skips the e2e suites and the app bundle, which read none of them): a tag is never the
 first build of its tree. The workflows live in `.github/workflows/`; every action is pinned to a full commit SHA with its version in a
 comment, and every tool is installed through `taiki-e/install-action` at an exact version, checked against its
 checksum (nothing is downloaded and run unverified). The exceptions are `lftp` in `site.yml`, installed from the
@@ -163,10 +164,11 @@ macOS runner's own, which only checks the cask's text (plan 049).
 
 | Workflow     | Job     | Runs                                                                                           |
 | ------------ | ------- | ---------------------------------------------------------------------------------------------- |
-| `ci.yml`     | `lint`  | actionlint, `npm run lint`, `npm run lint:release`, `npm run check:readme`, `npm run check:notices` (after `cargo fetch --locked`), the crate dependency guard, the lock check, the version check, the text check, the flags check, knip, cargo-machete, cargo-deny, typos, `npm audit` |
+| `ci.yml`     | `scope` | `scripts/ci-scope.ts`: whether anything but documents (`docs/`, the Markdown files of the root and of `.github/`) changed since the pull request's base, or since the branch's last green run |
+|              | `lint`  | actionlint, `npm run lint`, `npm run lint:release`, `npm run check:readme`, `npm run check:notices` (after `cargo fetch --locked`), the crate dependency guard, the lock check, the version check, the text check, the flags check, knip, cargo-machete, cargo-deny, typos, `npm audit` |
 |              | `test`  | `npm run test:scripts`, `npm run test:cov`; the coverage and JUnit reports kept as an artifact |
-|              | `e2e`   | the UI e2e split by browser into two parallel jobs (gallery + WebKit, Chromium; two workers each; the core e2e in the WebKit job); the report kept on failure or cancel |
-|              | `build` | `npm run build`: the app bundle, signed ad hoc with the hardened runtime, and its check (`npm run check:bundle`) |
+|              | `e2e`   | the core e2e, then the UI e2e (gallery, WebKit and the clipboard in Chromium; two workers); the report kept on failure or cancel. Left out when only documents changed |
+|              | `build` | `npm run build`: the app bundle, signed ad hoc with the hardened runtime, and its check (`npm run check:bundle`). Left out when only documents changed |
 | `codeql.yml` | analyze | CodeQL (`security-extended`) for the workflows, TypeScript and Rust; on pull requests, on `main` and weekly |
 | `advisories.yml` | advisories | `cargo deny check advisories` and `npm audit --omit=dev`, weekly: an advisory published after the last push |
 | `release.yml` | `build` | on a pushed tag `v*.*.*`, or by hand as a dry run: the tag is on `main`, the version check with the tag's version, `npm run test:scripts`, `npm run build:release` (the universal app and its disk image, and their check), `SHA256SUMS`; the files kept as an artifact. No caches |
